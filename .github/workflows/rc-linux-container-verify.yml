@@ -134,38 +134,31 @@ jobs:
             postgrest/postgrest:v12.2.3
 
           cat > /tmp/gw.py <<'PY'
-import http.server, urllib.error, urllib.request
-class H(http.server.BaseHTTPRequestHandler):
-    def log_message(self, *a): pass
-    def do_POST(self):
-        n = int(self.headers.get("Content-Length") or 0)
-        if n: self.rfile.read(n)
-        if self.path.startswith("/storage/v1/object/list/"):
-            out = b"[]"
-            self.send_response(200); self.send_header("Content-Type","application/json"); self.send_header("Content-Length",str(len(out))); self.end_headers(); self.wfile.write(out); return
-        self.send_response(404); self.end_headers()
-    def do_GET(self):
-        rel = self.path.removeprefix("/rest/v1") or "/"
-        req = urllib.request.Request("http://rc-pgrst:3000" + rel, headers={k:v for k,v in self.headers.items() if k.lower()!="host"})
-        try:
-            with urllib.request.urlopen(req, timeout=5) as r:
-                data = r.read(); status = r.status
-        except urllib.error.HTTPError as e:
-            data = e.read(); status = e.code
-        self.send_response(status); self.send_header("Content-Type","application/json"); self.send_header("Content-Length",str(len(data))); self.end_headers(); self.wfile.write(data)
-http.server.ThreadingHTTPServer(("0.0.0.0", 8080), H).serve_forever()
-PY
+          import http.server, urllib.error, urllib.request
+          class H(http.server.BaseHTTPRequestHandler):
+              def log_message(self, *a): pass
+              def do_POST(self):
+                  n = int(self.headers.get("Content-Length") or 0)
+                  if n: self.rfile.read(n)
+                  if self.path.startswith("/storage/v1/object/list/"):
+                      out = b"[]"
+                      self.send_response(200); self.send_header("Content-Type","application/json"); self.send_header("Content-Length",str(len(out))); self.end_headers(); self.wfile.write(out); return
+                  self.send_response(404); self.end_headers()
+              def do_GET(self):
+                  rel = self.path.removeprefix("/rest/v1") or "/"
+                  req = urllib.request.Request("http://rc-pgrst:3000" + rel, headers={k:v for k,v in self.headers.items() if k.lower()!="host"})
+                  try:
+                      with urllib.request.urlopen(req, timeout=5) as r:
+                          data = r.read(); status = r.status
+                  except urllib.error.HTTPError as e:
+                      data = e.read(); status = e.code
+                  self.send_response(status); self.send_header("Content-Type","application/json"); self.send_header("Content-Length",str(len(data))); self.end_headers(); self.wfile.write(data)
+          http.server.ThreadingHTTPServer(("0.0.0.0", 8080), H).serve_forever()
+          PY
 
           docker run -d --name rc-supa-gw --network rc-ci-net -v /tmp/gw.py:/gw.py:ro python:3.12-slim python /gw.py
 
-          SVC_JWT=$(python3 -c '
-import base64, hashlib, hmac, json, time
-def b64(d): return base64.urlsafe_b64encode(json.dumps(d, separators=(",",":")).encode()).rstrip(b"=").decode()
-hdr = b64({"alg":"HS256","typ":"JWT"})
-pay = b64({"role":"service_role","iss":"supabase","iat":int(time.time()),"exp":int(time.time())+3600})
-sig = base64.urlsafe_b64encode(hmac.new(b"ci-pg-jwt-secret-minimum-32-chars-value", f"{hdr}.{pay}".encode(), hashlib.sha256).digest()).rstrip(b"=").decode()
-print(f"{hdr}.{pay}.{sig}")
-')
+          SVC_JWT=$(python3 -c 'import base64, hashlib, hmac, json, time; b64 = lambda d: base64.urlsafe_b64encode(json.dumps(d, separators=(",",":")).encode()).rstrip(b"=").decode(); h = b64({"alg":"HS256","typ":"JWT"}); p = b64({"role":"service_role","iss":"supabase","iat":int(time.time()),"exp":int(time.time())+3600}); s = base64.urlsafe_b64encode(hmac.new(b"ci-pg-jwt-secret-minimum-32-chars-value", f"{h}.{p}".encode(), hashlib.sha256).digest()).rstrip(b"=").decode(); print(f"{h}.{p}.{s}")')
 
           docker run -d --name rc-api --network rc-ci-net \
             -e APP_ENV=development \
