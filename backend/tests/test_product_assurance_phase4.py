@@ -10,8 +10,7 @@ from app.agents.payload import allowlisted, sanitize
 from app.features.job_discovery import DiscoveryPreferences, rank
 from app.features.job_agent import _preferences, _public_profile, _skills
 
-ROOT = Path(__file__).resolve().parents[2]
-EXTRACTION = ROOT / "audit-output" / "product-assurance-phase-3.1" / "scripts" / "extraction_p31.py"
+# Self-contained mixed-scan fixture (no audit-output dependency in released tests)
 
 
 def test_allowlist_drops_contact_credentials_and_unknown_fields():
@@ -79,18 +78,39 @@ def test_supported_skills_change_strength_not_weights():
     assert result["match_score"] == 100
 
 
+def _mixed_scan_pdf() -> bytes:
+    import io
+    from PIL import Image, ImageDraw
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas
+
+    image = Image.new("RGB", (1275, 1650), "white")
+    draw = ImageDraw.Draw(image)
+    for index in range(10):
+        draw.rectangle([120, 200 + index * 90, 1150, 250 + index * 90], fill="black")
+    img_buf = io.BytesIO()
+    image.save(img_buf, format="PNG")
+    pdf_buf = io.BytesIO()
+    pdf = canvas.Canvas(pdf_buf, pagesize=(612, 792))
+    text_obj = pdf.beginText(60, 720)
+    text_obj.setFont("Helvetica", 11)
+    for line in ["Sam Okafor", "Skills", "Python, SQL, Docker"]:
+        text_obj.textLine(line)
+    pdf.drawText(text_obj)
+    pdf.showPage()
+    pdf.drawImage(ImageReader(io.BytesIO(img_buf.getvalue())), 0, 0, width=612, height=792)
+    pdf.showPage()
+    pdf.save()
+    return pdf_buf.getvalue()
+
+
 def test_partial_pdf_scan_is_explicit_and_never_claims_completeness():
     """A mixed scan either fails with a stated reason or warns about the gap."""
-    import importlib.util as loader
-
     from app.core.errors import ApiError
     from app.features.document_parsing.parsing.text_extract import extract_text_meta
 
-    spec = loader.spec_from_file_location("extraction_p31", EXTRACTION)
-    module = loader.module_from_spec(spec)
-    spec.loader.exec_module(module)
     try:
-        text, meta = extract_text_meta(module.mixed_scan(), "application/pdf")
+        text, meta = extract_text_meta(_mixed_scan_pdf(), "application/pdf")
     except ApiError as exc:
         assert exc.status_code == 422
         assert exc.code == "document_has_no_text"
