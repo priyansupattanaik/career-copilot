@@ -1,4 +1,5 @@
 import { vitePublicAppOrigin } from "@/shared/config";
+import { returnDestination } from "./safe-path";
 
 /**
  * Canonical public origin for auth emails and OAuth continue URLs.
@@ -39,14 +40,36 @@ function usablePublicOrigin(origin: string | null | undefined): string {
   return trimmed;
 }
 
-/** Canonical public profile URL: https://careercopilotai.vercel.app/{username}. */
-export function publicProfileUrl(username: string): string {
+/**
+ * Profile URL for navigation and sharing.
+ * Loopback pages use the same-origin route so local Settings, Workspace, and Share
+ * stay on the page being viewed. Any other host uses a validated public origin.
+ * The retired Neon host is never used.
+ */
+export function publicProfileUrl(
+  username: string,
+  options?: { envOrigin?: string | null; currentOrigin?: string | null },
+): string {
   const clean = String(username || "")
     .trim()
     .toLowerCase()
     .replace(/^@+/, "")
     .replace(/^\/+|\/+$/g, "");
-  return `${CANONICAL_APP_ORIGIN}/${encodeURIComponent(clean)}`;
+  const path = clean ? `/${encodeURIComponent(clean)}` : "";
+  const current =
+    options && "currentOrigin" in options
+      ? String(options.currentOrigin || "")
+      : typeof window !== "undefined"
+        ? window.location.origin
+        : "";
+  if (current && isLoopbackOrigin(current)) {
+    return `${current.replace(/\/$/, "")}${path}`;
+  }
+  const origin = publicAppOrigin({
+    envOrigin: options?.envOrigin,
+    currentOrigin: current || null,
+  });
+  return `${origin}${path}`;
 }
 
 export function publicAppOrigin(options?: {
@@ -67,8 +90,11 @@ export function publicAppOrigin(options?: {
 
 export function authCallbackUrl(
   next = "/sign-in",
-  options?: { envOrigin?: string | null; currentOrigin?: string | null },
+  options?: { envOrigin?: string | null; currentOrigin?: string | null; returnTo?: string | null },
 ): string {
-  const dest = next.startsWith("/") ? next : `/${next}`;
-  return `${publicAppOrigin(options)}/auth/callback?next=${encodeURIComponent(dest)}`;
+  const url = new URL("/auth/callback", publicAppOrigin(options));
+  url.searchParams.set("next", next === "/sign-in" ? next : returnDestination(next) ?? "/dashboard");
+  const returnTo = returnDestination(options?.returnTo);
+  if (next === "/sign-in" && returnTo) url.searchParams.set("returnTo", returnTo);
+  return url.toString();
 }

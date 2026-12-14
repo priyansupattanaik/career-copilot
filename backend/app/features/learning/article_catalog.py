@@ -14,7 +14,7 @@ import re
 from typing import Any
 from urllib.parse import quote_plus, urlparse
 
-from app.features.learning.youtube_catalog import ALGORITHM_VERSION, normal_skill
+from app.features.learning.youtube_catalog import ALGORITHM_VERSION, normal_skill, sanitize_search_query
 
 # Hosts we may link to for reading material (search pages or official docs search).
 _ARTICLE_HOSTS = {
@@ -73,8 +73,10 @@ def is_allowed_article_url(url: str) -> bool:
         parsed = urlparse(text)
     except Exception:
         return False
-    host = (parsed.netloc or "").lower()
-    if host not in _ARTICLE_HOSTS:
+    if parsed.username or parsed.password:
+        return False
+    host = (parsed.hostname or "").lower()
+    if host not in _ARTICLE_HOSTS or (parsed.netloc or "").lower() != host:
         return False
     # Reject bare hosts without a path/query that would be useless.
     path = parsed.path or ""
@@ -85,13 +87,7 @@ def is_allowed_article_url(url: str) -> bool:
 
 
 def _clean_query(query: str, gap: str) -> str:
-    cleaned = re.sub(r"\s+", " ", (query or "").strip())
-    if not cleaned:
-        cleaned = f"{gap} tutorial guide"
-    # Keep the gap wording in the query so search stays grounded.
-    if normal_skill(gap) and normal_skill(gap) not in normal_skill(cleaned):
-        cleaned = f"{gap} {cleaned}"
-    # Encourage free reading material, not paid courses.
+    cleaned = sanitize_search_query(query, gap, "tutorial guide")
     lower = cleaned.lower()
     if "article" not in lower and "guide" not in lower and "docs" not in lower and "blog" not in lower:
         cleaned = f"{cleaned} guide OR article OR tutorial"
@@ -135,19 +131,23 @@ def _official_docs_resource(gap: str, query: str) -> dict[str, Any] | None:
             if not is_allowed_article_url(url):
                 continue
             return {
-                "title": f"{provider}: {gap}",
+                "title": f"Browse {provider}: {gap}",
                 "resource_type": "docs_search",
+                "resource_classification": "suggested_search",
                 "provider": provider,
                 "url": url,
                 "reason_recommended": (
-                    f"Official documentation search for ATS gap '{gap}'. "
-                    "Open a free page that matches the requirement — no article URLs are invented."
+                    f"Suggested {provider} documentation search for ATS requirement '{gap}'. "
+                    "No specific page was verified; access conditions may vary."
                 ),
                 "metadata": {
                     "source": "official_docs_search",
                     "requirement": gap,
                     "search_query": query,
                     "algorithm_version": ALGORITHM_VERSION,
+                    "metadata_version": "lp-v2",
+                    "verification_status": "allowlisted_search_only",
+                    "access_info": "Access conditions may vary.",
                     "grounding": "ats_evidence_only",
                     "url_policy": "allowlisted_search_only_no_invented_articles",
                 },
@@ -172,20 +172,23 @@ def build_article_search_resource(
     if not is_allowed_article_url(url):
         raise ValueError("invalid article search url")
     return {
-        "title": preferred_title or f"Blogs & articles: {gap}",
+        "title": preferred_title or f"Search articles: {gap}",
         "resource_type": "article_search",
+        "resource_classification": "suggested_search",
         "provider": provider,
         "url": url,
         "reason_recommended": (
-            f"Free blogs and articles for ATS gap '{gap}' "
-            "(freeCodeCamp, DEV, MDN, Real Python, and similar). "
-            "Pick a reputable free guide — specific post URLs are never invented."
+            f"Suggested article search for ATS requirement '{gap}' "
+            "(educational sites). No specific article was verified; access conditions may vary."
         ),
         "metadata": {
             "source": "educational_web_search",
             "requirement": gap,
             "search_query": query,
             "algorithm_version": ALGORITHM_VERSION,
+            "metadata_version": "lp-v2",
+            "verification_status": "allowlisted_search_only",
+            "access_info": "Access conditions may vary; no specific resource verified.",
             "grounding": "ats_evidence_only",
             "url_policy": "allowlisted_search_only_no_invented_articles",
             "search_engine": engine,
@@ -229,19 +232,23 @@ def build_reading_resources(
         if is_allowed_article_url(mdn_url):
             resources.append(
                 {
-                    "title": f"MDN Web Docs: {gap}",
+                    "title": f"Browse MDN Web Docs: {gap}",
                     "resource_type": "docs_search",
+                    "resource_classification": "suggested_search",
                     "provider": "MDN Web Docs",
                     "url": mdn_url,
                     "reason_recommended": (
-                        f"MDN documentation search for web-related ATS gap '{gap}'. "
-                        "Open free reference pages that match the requirement."
+                        f"Suggested MDN documentation search for ATS requirement '{gap}'. "
+                        "Access conditions may vary."
                     ),
                     "metadata": {
                         "source": "mdn_search",
                         "requirement": gap,
                         "search_query": query,
                         "algorithm_version": ALGORITHM_VERSION,
+                        "metadata_version": "lp-v2",
+                        "verification_status": "allowlisted_search_only",
+                        "access_info": "Access conditions may vary.",
                         "grounding": "ats_evidence_only",
                         "url_policy": "allowlisted_search_only_no_invented_articles",
                     },
@@ -252,19 +259,23 @@ def build_reading_resources(
         if is_allowed_article_url(fcc_url):
             resources.append(
                 {
-                    "title": f"freeCodeCamp articles: {gap}",
+                    "title": f"Search freeCodeCamp: {gap}",
                     "resource_type": "article_search",
+                    "resource_classification": "suggested_search",
                     "provider": "freeCodeCamp",
                     "url": fcc_url,
                     "reason_recommended": (
-                        f"freeCodeCamp news/articles search for ATS gap '{gap}'. "
-                        "Choose a free tutorial article — no post URLs are invented."
+                        f"Suggested freeCodeCamp article search for ATS requirement '{gap}'. "
+                        "No specific article was verified; access conditions may vary."
                     ),
                     "metadata": {
                         "source": "freecodecamp_news_search",
                         "requirement": gap,
                         "search_query": query,
                         "algorithm_version": ALGORITHM_VERSION,
+                        "metadata_version": "lp-v2",
+                        "verification_status": "allowlisted_search_only",
+                        "access_info": "Access conditions may vary.",
                         "grounding": "ats_evidence_only",
                         "url_policy": "allowlisted_search_only_no_invented_articles",
                     },

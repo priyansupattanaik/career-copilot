@@ -1,14 +1,14 @@
 """Job catalog, recommendations, and saved jobs."""
-import logging
 import threading
 import time
-import uuid
-from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends
+from typing import Annotated
 
-from app.agents.providers.routing import preferred_llm_providers
+from fastapi import APIRouter, Depends, Query
+from pydantic import ValidationError
+
+from app.api.routers.bootstrap import invalidate_job_bootstrap
 from app.api.schemas import (
     JobRecommendationGenerate,
     SavedJobPatch,
@@ -21,7 +21,6 @@ from app.core.errors import ApiError
 from app.database.repository import (
     client_for,
     owned_row,
-    owned_rows,
     sort_rows_by_recency,
     write_activity,
 )
@@ -33,15 +32,18 @@ from app.features.career_matching import (
     ALGORITHM_VERSION as CAREER_MATCH_ALGORITHM_VERSION,
 )
 from app.features.career_matching import (
-    _infer_work_mode,
     candidate_skill_evidence,
     score_job,
 )
-from app.features.job_agent import rank_jobs_with_agent
+from app.features.job_listing import eligibility, stored_listing
+from app.features.job_discovery import (
+    ALGORITHM, METHOD, SHORTLIST, CatalogFilters, DiscoveryPreferences, catalog_params,
+    listing, preference_values, rank, normalized,
+)
+
+JOB_RANK_METHOD = "confirmed-resume-keywords"
 
 router = APIRouter()
-logger = logging.getLogger(__name__)
-
 @router.get("/jobs")
 def list_jobs(user: CurrentUser = Depends(get_current_user), settings: Settings = Depends(get_settings)):
     client = client_for(settings, user)
@@ -54,31 +56,50 @@ def list_jobs(user: CurrentUser = Depends(get_current_user), settings: Settings 
         .data
         or []
     )
-    return _with_application_counts(client, jobs)
+    return [listing(job) for job in jobs]
+
+
+@router.get("/jobs/catalog")
+def search_catalog(
+    filters: Annotated[CatalogFilters, Query()],
+    user: CurrentUser = Depends(get_current_user), settings: Settings = Depends(get_settings),
+):
+    result = client_for(settings, user).rpc("search_stored_jobs", catalog_params(filters))
+    return {**result, "jobs": [listing(job) for job in result["jobs"]], "scope": "stored_catalog",
+            "offset": filters.offset, "limit": filters.limit}
+
+
+@router.get("/jobs/discovery-preferences")
+def get_discovery_preferences(
+    user: CurrentUser = Depends(get_current_user), settings: Settings = Depends(get_settings),
+):
+    return preference_values(client_for(settings, user), user.id)
+
+
+@router.put("/jobs/discovery-preferences")
+def set_discovery_preferences(
+    payload: DiscoveryPreferences,
+    user: CurrentUser = Depends(get_current_user), settings: Settings = Depends(get_settings),
+):
+    if payload.requires_sponsorship and not payload.sponsorship_country.strip():
+        raise ApiError(422, "destination_required", "Enter the country where you require sponsorship.")
+    if payload.relevant_years is not None and not payload.target_role.strip():
+        raise ApiError(422, "target_role_required", "Enter the role that your experience applies to.")
+    saved = {
+        field: " ".join(value.split()) if isinstance(value, str) else value
+        for field, value in payload.model_dump().items()
+    }
+    client_for(settings, user).table("job_discovery_preferences").upsert({
+        "user_id": str(user.id), "preferences": saved,
+    }).execute()
+    return saved
 
 
 _external_sync_lock = __import__("threading").Lock()
 _external_sync_last: dict[str, float] = {}
 _EXTERNAL_SYNC_COOLDOWN_SECONDS = 60.0
 
-_recommendation_generation_lock = threading.Lock()
-_recommendation_generation_by_user: dict[str, int] = {}
-
-
-def _with_application_counts(client: Any, jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Attach distinct tracked applicants without exposing who applied."""
-    if not jobs:
-        return jobs
-    job_ids = {str(row.get("id")) for row in jobs if row.get("id")}
-    rows = client.table("saved_jobs").select("job_id,user_id,status").execute().data or []
-    applicants: dict[str, set[str]] = {}
-    for row in rows:
-        job_id = str(row.get("job_id") or "")
-        status = str(row.get("status") or "").casefold()
-        user_id = str(row.get("user_id") or "")
-        if job_id in job_ids and user_id and status in {"applied", "interviewing", "offer"}:
-            applicants.setdefault(job_id, set()).add(user_id)
-    return [{**job, "application_count": len(applicants.get(str(job.get("id")), set()))} for job in jobs]
+_saved_job_lock = threading.RLock()
 
 
 @router.post("/jobs/external/sync")
@@ -111,8 +132,8 @@ def sync_external_jobs(
             or []
         )
         prefs = prefs_rows[0] if prefs_rows else {}
-        target_roles = [str(r).strip() for r in (prefs.get("target_roles") or []) if str(r).strip()]
-        locations = [str(loc).strip() for loc in (prefs.get("preferred_locations") or prefs.get("locations") or []) if str(loc).strip()]
+        target_roles = [" ".join(str(r).split())[:100] for r in (prefs.get("target_roles") or [])[:5] if str(r).strip()]
+        locations = [" ".join(str(loc).split())[:100] for loc in (prefs.get("preferred_locations") or prefs.get("locations") or [])[:5] if str(loc).strip()]
         fetched_by_source: list[tuple[str, list[dict[str, Any]]]] = []
         if getattr(settings, "freehire_enabled", True):
             job_search = AiJobSearchClient(
@@ -128,48 +149,34 @@ def sync_external_jobs(
         if not fetched_by_source:
             raise ApiError(503, "job_sources_not_configured", "No external job source is configured.")
         fetched = [job for _, rows in fetched_by_source for job in rows]
-        existing_rows = client.table("jobs").select("id,external_id,source").execute().data or []
-        existing_by_external = {
-            f"{row.get('source') or 'freehire'}:{str(row.get('external_id') or '').strip()}": str(row.get("id"))
-            for row in existing_rows
-            if str(row.get("external_id") or "").strip()
-        }
         created = 0
         updated = 0
         stamp = utc_now()
         for source, jobs_for_source in fetched_by_source:
-            for job in jobs_for_source:
-                external_id = str(job.get("external_id") or "").strip()
-                if not external_id:
-                    continue
-                payload = {
-                    "source": source,
-                    "external_id": external_id,
-                    "title": job.get("title") or "Unknown Title",
-                    "company": job.get("company") or "Unknown Company",
-                    "location": job.get("location"),
-                    "description": job.get("description") or "",
-                    "application_url": job.get("application_url"),
-                    "salary_min": job.get("salary_min"),
-                    "salary_max": job.get("salary_max"),
-                    "published_at": job.get("published_at") or stamp,
-                    "latitude": job.get("latitude"),
-                    "longitude": job.get("longitude"),
-                    "is_active": True,
-                    "requirements": job.get("requirements") or [],
-                    # Persist source-inferred mode so filters and UI cards stay in sync.
-                    "work_mode": job.get("work_mode"),
-                    "updated_at": stamp,
-                }
-                existing_id = existing_by_external.get(f"{payload['source']}:{external_id}")
-                if existing_id:
-                    client.table("jobs").update(payload).eq("id", existing_id).execute()
+            # A repeated provider ID in one response keeps the last supplied row.
+            for external_id, job in {row["external_id"]: row for row in jobs_for_source}.items():
+                identity = {"source": source, "external_id": external_id}
+                existing = client.table("jobs").select("id,published_at").eq("source", source).eq("external_id", external_id).limit(1).execute().data or []
+                payload = {**job, **identity, "last_observed_at": stamp}
+                if payload.get("published_at") is None or (existing and existing[0].get("published_at")):
+                    payload.pop("published_at", None)
+                if existing:
+                    client.table("jobs").update(payload).eq("id", existing[0]["id"]).execute()
                     updated += 1
-                else:
-                    new_id = str(uuid.uuid4())
-                    client.table("jobs").insert({**payload, "id": new_id, "created_at": stamp}).execute()
-                    existing_by_external[f"{payload['source']}:{external_id}"] = new_id
+                    continue
+                try:
+                    client.table("jobs").insert({
+                        **payload, "id": str(uuid4()), "created_at": stamp, "retrieved_at": stamp,
+                    }).execute()
                     created += 1
+                except ApiError as exc:
+                    if exc.status_code != 409:
+                        raise
+                    payload.pop("published_at", None)
+                    rows = client.table("jobs").update(payload).eq("source", source).eq("external_id", external_id).execute().data
+                    if not rows:
+                        raise
+                    updated += 1
         _external_sync_last[str(user.id)] = time.monotonic()
         write_activity(
             client,
@@ -202,199 +209,218 @@ def get_job(
         .table("jobs")
         .select("*")
         .eq("id", str(job_id))
-        .eq("is_active", True)
         .limit(1)
         .execute()
         .data
         or []
     )
-    if not rows:
+    if rows:
+        return listing(rows[0])
+    snapshot = (
+        client_for(settings, user).table("saved_jobs").select("*")
+        .eq("user_id", str(user.id)).eq("job_id", str(job_id)).limit(1).execute().data or []
+    )
+    if not snapshot:
         raise ApiError(404, "job_not_found", "The job was not found.")
-    return rows[0]
+    return _saved_snapshot(snapshot[0])
+
+
+def _confirmed_version(client, user, version_id):
+    version = owned_row(client, "resume_versions", version_id, user)
+    if version.get("extraction_status") != "confirmed":
+        raise ApiError(409, "confirmed_resume_required", "Confirm the extracted resume before generating job recommendations.")
+    resume = owned_row(client, "resumes", version["resume_id"], user)
+    if resume.get("deleted_at"):
+        raise ApiError(409, "resume_deleted", "The selected resume was deleted. Activate another resume first.")
+    return version, resume
+
+
+def _active_confirmed_version(client, user, version_id):
+    version, resume = _confirmed_version(client, user, version_id)
+    if not resume.get("is_active"):
+        raise ApiError(409, "active_resume_changed", "Activate this resume before generating job recommendations.")
+    newest = client.table("resume_versions").select("id").eq("resume_id", str(resume["id"])).eq(
+        "user_id", str(user.id),
+    ).order("version_number", desc=True).order("created_at", desc=True).limit(1).execute().data or []
+    if not newest or str(newest[0]["id"]) != str(version["id"]):
+        raise ApiError(409, "active_resume_changed", "Your resume changed. Use the current confirmed version.")
+    return version
+
+
+def _rank_discovery(client, user, version_id, payload):
+    version = _active_confirmed_version(client, user, version_id)
+    preferences = preference_values(client, user.id)
+    try:
+        filters = CatalogFilters.model_validate({
+            **payload.model_dump(), "location": payload.location or "", "work_mode": payload.work_mode or "",
+        })
+    except ValidationError as exc:
+        raise ApiError(422, "invalid_discovery_filters", "Choose supported catalog filters.") from exc
+    if filters.availability == "unavailable":
+        raise ApiError(422, "unavailable_in_recommendations", "Use Explore jobs to find unavailable listings.")
+    if payload.salary_min is not None and (not payload.salary_currency or not payload.salary_period):
+        raise ApiError(422, "salary_units_required", "Choose a currency and pay period for a salary threshold.")
+    result = client.rpc("search_stored_jobs", catalog_params(
+        filters, role=preferences.target_role, limit=SHORTLIST, offset=0,
+        salary_min=payload.salary_min, salary_currency=payload.salary_currency, salary_period=payload.salary_period,
+    ))
+    # Use the confirmed version alone; exposing exact snippets would create another private derivative.
+    raw_text = version.get("plain_text") or version.get("raw_text") or ""
+    structured = version.get("structured_content") or version.get("structured_sections") or {}
+    sections = structured.get("sections", {}) if isinstance(structured, dict) else {}
+    skills = []
+    if isinstance(sections, dict):
+        for name, values in sections.items():
+            if normalized(str(name)) in {"skills", "technical skills", "technologies", "tools", "tech stack"}:
+                if isinstance(values, str):
+                    values = [values]
+                if isinstance(values, list):
+                    skills.extend(term for value in values if isinstance(value, str) for term in value.split(","))
+    ranked = [rank(listing(job), raw_text, skills, preferences) for job in result["jobs"]]
+    ranked = [row for row in ranked if row["job"]["availability"] != "source_reports_unavailable"]
+    if preferences.hide_conflicts:
+        ranked = [row for row in ranked if row["eligibility"]["status"] != "explicit_conflict"]
+    if payload.sort == "relevance":
+        ranked.sort(key=lambda row: (
+            row["eligibility"]["status"] == "explicit_conflict", -row["match_score"], str(row["job"]["id"]),
+        ))
+    confirmed_again = _active_confirmed_version(client, user, version_id)
+    if confirmed_again.get("confirmed_source_revision_id") != version.get("confirmed_source_revision_id"):
+        raise ApiError(409, "active_resume_changed", "Your resume changed. Reload recommendations.")
+    page = ranked[payload.offset:payload.offset + payload.limit]
+    records = [{
+        "user_id": str(user.id), "job_id": str(row["job"]["id"]),
+        "resume_version_id": str(version["id"]), "source_revision_id": version.get("confirmed_source_revision_id"),
+        "algorithm_version": ALGORITHM, "method": METHOD, "match_score": row["match_score"],
+        "match_breakdown": row["match_breakdown"], "evidence": row["evidence"],
+    } for row in page]
+    stored = client.table("job_recommendations").upsert(records).execute().data if records else []
+    by_id = {str(rec["job_id"]): rec["id"] for rec in stored}
+    latest = _active_confirmed_version(client, user, version_id)
+    if latest.get("confirmed_source_revision_id") != version.get("confirmed_source_revision_id"):
+        raise ApiError(409, "active_resume_changed", "Your resume changed. Reload recommendations.")
+    return {
+        "resume_version_id": version["id"], "source_revision_id": version.get("confirmed_source_revision_id"),
+        "algorithm_version": ALGORITHM, "recommendations": [{**row, "id": by_id[str(row["job"]["id"])]} for row in page],
+        "total": len(ranked), "catalog_total": result["total"], "shortlist_limit": SHORTLIST,
+        "scope": "filtered_catalog_shortlist", "offset": payload.offset, "limit": payload.limit,
+    }
 
 
 @router.get("/job-recommendations")
 def list_job_recommendations(
-    user: CurrentUser = Depends(get_current_user), settings: Settings = Depends(get_settings)
+    resume_version_id: UUID | None = None,
+    algorithm_version: str | None = None,
+    user: CurrentUser = Depends(get_current_user), settings: Settings = Depends(get_settings),
 ):
     client = client_for(settings, user)
-    rows = owned_rows(client, "job_recommendations", user, "generated_at")
-    jobs = (
-        client.table("jobs")
-        .select("*")
-        .in_("id", [row["job_id"] for row in rows])
-        .execute()
-        .data
-        if rows
-        else []
-    )
-    by_id = {str(job["id"]): job for job in jobs}
+    query = client.table("job_recommendations").select("*").eq("user_id", str(user.id))
+    if resume_version_id:
+        if algorithm_version == ALGORITHM:
+            version = _active_confirmed_version(client, user, resume_version_id)
+            query = query.eq("algorithm_version", ALGORITHM)
+            if revision := version.get("confirmed_source_revision_id"):
+                query = query.eq("source_revision_id", str(revision))
+            else:
+                query = query.is_("source_revision_id", "null")
+        else:
+            version, _ = _confirmed_version(client, user, resume_version_id)
+        query = query.eq("resume_version_id", str(version["id"]))
+    if algorithm_version == ALGORITHM and not resume_version_id:
+        raise ApiError(422, "resume_version_required", "Choose an active confirmed resume to read current recommendations.")
+    rows = sort_rows_by_recency(query.execute().data or [], desc=True)
+    rows = [row for row in rows if (row.get("algorithm_version") == ALGORITHM)
+            == (algorithm_version == ALGORITHM)]
+    ids = [row["job_id"] for row in rows if row.get("job_id")]
+    jobs = client.table("jobs").select("*").in_("id", ids).execute().data if ids else []
+    by_id = {str(job["id"]): listing(job) for job in jobs or []}
     return [{**row, "job": by_id.get(str(row.get("job_id")))} for row in rows]
 
 
 @router.post("/job-recommendations/generate")
-async def generate_job_recommendations(
+def generate_job_recommendations(
     payload: JobRecommendationGenerate,
     user: CurrentUser = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ):
-    """Score active local job records against the candidate's confirmed resume evidence."""
+    """Rank the latest catalog subset with the existing deterministic scorer."""
     client = client_for(settings, user)
-    user_key = str(user.id)
-    with _recommendation_generation_lock:
-        generation = _recommendation_generation_by_user.get(user_key, 0) + 1
-        _recommendation_generation_by_user[user_key] = generation
-    if payload.resume_version_id:
-        version = owned_row(client, "resume_versions", payload.resume_version_id, user)
-        if version.get("extraction_status") != "confirmed":
-            raise ApiError(
-                409,
-                "confirmed_resume_required",
-                "Confirm the extracted resume before generating job recommendations.",
-            )
-    else:
-        active = client.table("resumes").select("id,title").eq("user_id", str(user.id)).eq("is_active", True).is_("deleted_at", "null").limit(1).execute().data or []
+    version_id = payload.resume_version_id
+    if not version_id:
+        active = client.table("resumes").select("id").eq("user_id", str(user.id)).eq("is_active", True).is_("deleted_at", "null").limit(1).execute().data or []
         if not active:
             raise ApiError(409, "active_resume_required", "Activate a confirmed resume before generating job recommendations.")
-        versions = (
-            client.table("resume_versions")
-            .select("*")
-            .eq("resume_id", active[0]["id"])
-            .eq("user_id", str(user.id))
-            .eq("extraction_status", "confirmed")
-            .execute()
-            .data
-            or []
-        )
-        versions = sort_rows_by_recency(versions, desc=True)[:1]
-        if not versions:
+        versions = client.table("resume_versions").select("*").eq("resume_id", active[0]["id"]).eq("user_id", str(user.id)).execute().data or []
+        latest = sort_rows_by_recency(versions, desc=True)[:1]
+        if not latest:
             raise ApiError(409, "confirmed_resume_required", "Confirm the extracted resume before generating job recommendations.")
-        version = versions[0]
-    resume = owned_row(client, "resumes", version["resume_id"], user)
-    if resume.get("deleted_at"):
-        raise ApiError(409, "resume_deleted", "The selected resume was deleted. Activate another resume first.")
-    skills, evidence_text = candidate_skill_evidence(client, str(user.id), resume, version)
-    jobs = (
-        client.table("jobs")
-        .select("*")
-        .order("created_at", desc=True)
-        .limit(500)
-        .execute()
-        .data
-        or []
-    )
-    jobs = _with_application_counts(client, jobs)
-    if payload.location:
-        needle = payload.location.casefold()
+        version_id = latest[0]["id"]
+    if payload.algorithm_version == ALGORITHM:
+        return _rank_discovery(client, user, version_id, payload)
+    version, _ = _confirmed_version(client, user, version_id)
+    skills, evidence_text = candidate_skill_evidence(client, str(user.id), {}, version)
+    jobs = [
+        listing(job) for job in (
+            client.table("jobs").select("*").order("created_at", desc=True).order("id")
+            .limit(500).execute().data or []
+        ) if job.get("availability") != "source_reports_unavailable"
+    ]
+    if payload.location and (needle := payload.location.strip().casefold()):
         jobs = [job for job in jobs if needle in str(job.get("location") or "").casefold()]
-    if payload.work_mode:
-        needle = payload.work_mode.casefold()
-        jobs = [
-            job
-            for job in jobs
-            if needle in str(job.get("work_mode") or _infer_work_mode(job) or "").casefold()
-        ]
+    if payload.work_mode and (mode := payload.work_mode.strip().casefold()):
+        mode = "onsite" if mode == "on-site" else mode
+        jobs = [job for job in jobs if mode == str(job.get("work_mode") or "").casefold()]
     if payload.salary_min is not None:
+        if not payload.salary_currency or not payload.salary_period:
+            raise ApiError(422, "salary_units_required", "Choose a currency and pay period for a salary threshold.")
         jobs = [
-            job
-            for job in jobs
-            if (
-                job.get("salary_max") is not None
-                and float(job.get("salary_max") or 0) >= float(payload.salary_min)
-            )
-            or (
-                job.get("salary_max") is None
-                and job.get("salary_min") is not None
-                and float(job.get("salary_min") or 0) >= float(payload.salary_min)
-            )
+            job for job in jobs
+            if job["salary_min"] is not None and job["salary_min"] >= payload.salary_min
+            and job["salary_currency"] == payload.salary_currency
+            and job["salary_period"] == payload.salary_period
         ]
-    deterministic_ranked = sorted(
+
+    ranked = sorted(
         (score_job(job, skills, evidence_text) for job in jobs),
-        key=lambda row: row["match_score"],
-        reverse=True,
+        key=lambda row: (-row["match_score"], str(row["job"]["id"])),
     )
-    profile_rows = client.table("profiles").select(
-        "full_name,bio,location,target_role,years_experience"
-    ).eq("id", str(user.id)).limit(1).execute().data or []
-    preference_rows = client.table("candidate_preferences").select("*").eq(
-        "user_id", str(user.id)
-    ).limit(1).execute().data or []
-    candidate_profile = {
-        "profile": profile_rows[0] if profile_rows else {},
-        "preferences": preference_rows[0] if preference_rows else {},
-        "skills": sorted(skills),
-        "confirmed_evidence": evidence_text[:12_000],
-    }
-    agent_status: dict[str, Any] = {"mode": "evidence", "provider": None}
-    ranked = deterministic_ranked
-    if preferred_llm_providers(settings):
-        try:
-            agent_result, provider = await rank_jobs_with_agent(
-                settings,
-                candidate=candidate_profile,
-                jobs=[row["job"] for row in deterministic_ranked[:24]],
-            )
-            decisions = {str(item["job_id"]): item for item in agent_result["evaluations"]}
-            for row in ranked:
-                decision = decisions.get(str(row["job"]["id"]))
-                if not decision:
-                    continue
-                row["match_score"] = decision["score"]
-                row["match_breakdown"] = {
-                    **row["match_breakdown"],
-                    "matched_requirements": decision["strengths"],
-                    "missing_requirements": decision["gaps"],
-                    "verdict": decision["verdict"],
-                    "rationale": decision["rationale"],
-                }
-                row["evidence"] = {
-                    **row["evidence"],
-                    "method": "llm-job-fit-v1",
-                    "provider": provider,
-                    "agent": "job_matching",
-                }
-            ranked.sort(key=lambda row: row["match_score"], reverse=True)
-            agent_status = {"mode": "agent", "provider": provider}
-        except ApiError as exc:
-            agent_status = {
-                "mode": "evidence_fallback",
-                "provider": None,
-                "error": getattr(exc, "code", "llm_generation_failed"),
-            }
     page = ranked[payload.offset : payload.offset + payload.limit]
-    # Always clear prior recommendations for this resume version before writing a page
-    # so offset>0 pagination cannot accumulate duplicate (user, resume, job) rows.
-    recommendations = []
-    with _recommendation_generation_lock:
-        if _recommendation_generation_by_user.get(user_key) != generation:
-            recommendations = [{**row, "job": row["job"]} for row in page]
-        else:
-            if payload.offset == 0:
-                client.table("job_recommendations").delete().eq("user_id", str(user.id)).eq(
-                    "resume_version_id", str(version["id"])
-                ).execute()
-            for row in page:
-                job_id = str(row["job"]["id"])
-                client.table("job_recommendations").delete().eq("user_id", str(user.id)).eq(
-                    "resume_version_id", str(version["id"])
-                ).eq("job_id", job_id).execute()
-                stored = client.table("job_recommendations").insert({
-                    "user_id": str(user.id),
-                    "job_id": job_id,
-                    "resume_version_id": str(version["id"]),
-                    "match_score": row["match_score"],
-                    "match_breakdown": row["match_breakdown"],
-                    "evidence": row["evidence"],
-                    "algorithm_version": CAREER_MATCH_ALGORITHM_VERSION,
-                }).execute().data[0]
-                recommendations.append({**stored, "job": row["job"]})
+    records = [
+        {
+            "user_id": str(user.id),
+            "job_id": str(row["job"]["id"]),
+            "resume_version_id": str(version["id"]),
+            "source_revision_id": version.get("confirmed_source_revision_id"),
+            "match_score": row["match_score"],
+            "match_breakdown": row["match_breakdown"],
+            "evidence": row["evidence"],
+            "algorithm_version": CAREER_MATCH_ALGORITHM_VERSION,
+            "method": JOB_RANK_METHOD,
+        }
+        for row in page
+    ]
+    stored = client.table("job_recommendations").upsert(records).execute().data if records else []
+    by_job_id = {str(row["job_id"]): row for row in stored or []}
     return {
         "resume_version_id": version["id"],
+        "source_revision_id": version.get("confirmed_source_revision_id"),
         "algorithm_version": CAREER_MATCH_ALGORITHM_VERSION,
-        "recommendations": recommendations,
-        "candidate_evidence": sorted(skills),
-        "agent": agent_status,
+        "recommendations": [
+            {**by_job_id[str(row["job"]["id"])], "job": row["job"], "eligibility": eligibility(row["job"])}
+            for row in page
+        ],
+        "agent": {"mode": "evidence", "provider": None},
     }
+
+
+def _saved_snapshot(row):
+    return stored_listing({
+        **{key: row.get(key) for key in ("title", "company", "location", "work_mode", "source")},
+        "id": str(row.get("job_id")),
+        "title": row.get("title") or "Saved listing",
+        "company": row.get("company") or "",
+        "availability": "catalog_unavailable",
+    }) | {"availability": "catalog_unavailable"}
 
 
 @router.get("/saved-jobs")
@@ -429,7 +455,7 @@ def list_saved_jobs(
     for row in rows:
         job = by_id.get(str(row.get("job_id")))
         item = dict(row)
-        item["jobs"] = job
+        item["jobs"] = listing(job) if job else _saved_snapshot(row)
         if job:
             for key in ("title", "company", "location", "work_mode", "url", "source"):
                 if not item.get(key) and job.get(key):
@@ -456,36 +482,36 @@ def save_job(
     if not job:
         raise ApiError(404, "job_not_found", "The job was not found.")
     job_info = job[0]
-    existing = (
-        client.table("saved_jobs")
-        .select("*")
-        .eq("user_id", str(user.id))
-        .eq("job_id", str(job_id))
-        .limit(1)
-        .execute()
-        .data
-        or []
-    )
-    # Keep pipeline progress if the candidate already marked applied/interview/offer.
-    protected = {"applied", "interviewing", "offer"}
-    if existing and str(existing[0].get("status") or "") in protected:
-        return existing[0]
-    stamp = utc_now()
-    payload = {
-        "user_id": str(user.id),
-        "job_id": str(job_id),
-        "title": job_info.get("title"),
-        "company": job_info.get("company"),
-        "location": job_info.get("location"),
-        "work_mode": job_info.get("work_mode"),
-        "url": job_info.get("url"),
-        "source": job_info.get("source"),
-        "status": "saved",
-        "saved_at": (existing[0].get("saved_at") if existing else None) or stamp,
-    }
-    if existing and existing[0].get("id"):
-        payload["id"] = existing[0]["id"]
-    result = client.table("saved_jobs").upsert(payload).execute().data[0]
+    def owned_saved():
+        return client.table("saved_jobs").eq("user_id", str(user.id)).eq("job_id", str(job_id))
+
+    with _saved_job_lock:
+        existing = owned_saved().select("*").limit(1).execute().data or []
+        if existing:
+            if existing[0].get("status") != "dismissed":
+                return existing[0]
+            changed = owned_saved().update({"status": "saved"}).eq("status", "dismissed").execute().data or []
+            if not changed:
+                current = owned_saved().select("*").limit(1).execute().data or []
+                if current:
+                    return current[0]
+                raise ApiError(409, "saved_job_changed", "This saved job changed. Refresh its status and retry.")
+            result = changed[0]
+        else:
+            record = {
+                **{key: job_info.get(key) for key in ("title", "company", "location", "work_mode", "url", "source")},
+                "user_id": str(user.id), "job_id": str(job_id), "status": "saved", "saved_at": utc_now(),
+            }
+            try:
+                result = client.table("saved_jobs").insert(record).execute().data[0]
+            except ApiError as exc:
+                if exc.status_code != 409:
+                    raise
+                current = owned_saved().select("*").limit(1).execute().data or []
+                if not current:
+                    raise
+                return current[0]
+    invalidate_job_bootstrap(str(user.id))
     write_activity(client, user, "job_saved", "Job saved", "job", str(job_id))
     return result
 
@@ -536,11 +562,12 @@ def patch_saved_job(
         **body,
         "saved_at": prev.get("saved_at") or stamp,
     }
-    if prev and prev.get("id"):
-        row["id"] = prev["id"]
+    if not prev and "status" not in body:
+        row["status"] = "saved"
     result = client.table("saved_jobs").upsert(row).execute().data or []
     if not result:
         raise ApiError(404, "saved_job_not_found", "The job could not be tracked on your account.")
+    invalidate_job_bootstrap(str(user.id))
     status = str(result[0].get("status") or body.get("status") or "saved")
     activity_map = {
         "applied": ("job_applied", "Marked job as applied"),
@@ -563,5 +590,6 @@ def unsave_job(
     client = client_for(settings, user)
     result = client.table("saved_jobs").delete().eq("job_id", str(job_id)).eq("user_id", str(user.id)).execute()
     if result.data:
+        invalidate_job_bootstrap(str(user.id))
         write_activity(client, user, "job_unsaved", "Job removed from saved jobs", "job", str(job_id))
 

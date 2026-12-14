@@ -1,11 +1,14 @@
 
 from __future__ import annotations
 
+import io
 import re
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 from uuid import UUID
+
+from PIL import Image, UnidentifiedImageError
 
 from app.core.config import Settings
 from app.core.errors import ApiError
@@ -30,11 +33,88 @@ def _sniff_image_mime(content: bytes) -> str | None:
     if len(content) >= 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP":
         return "image/webp"
     return None
+DECODABLE_IMAGE_FORMATS = {
+    "JPEG": "image/jpeg",
+    "PNG": "image/png",
+    "WEBP": "image/webp",
+}
+
+
+def _verify_decodable_image(
+    content: bytes,
+    sniffed: str,
+    *,
+    max_dimension: int,
+    max_pixels: int,
+) -> None:
+    """Reject content whose declared MIME matches a header but cannot decode.
+
+    The byte sniff only proves the first bytes look like an image. A truncated
+    PNG, a header-only JPEG, or a 4 MB file that unpacks to 900 megapixels all
+    pass that check, so the real format, pixel grid and full decode are verified
+    here before anything is allowed into the avatar bucket.
+    """
+    try:
+        with Image.open(io.BytesIO(content)) as probe:
+            actual = DECODABLE_IMAGE_FORMATS.get(str(probe.format or "").upper())
+            if actual != sniffed:
+                raise ApiError(
+                    415,
+                    "avatar_format_mismatch",
+                    "The image could not be read as the declared format.",
+                )
+            width, height = probe.size
+            probe.verify()
+    except ApiError:
+        raise
+    except (UnidentifiedImageError, Image.DecompressionBombError) as exc:
+        raise ApiError(
+            415,
+            "unsupported_avatar_type",
+            "Only JPEG, PNG, and WebP profile pictures are supported.",
+        ) from exc
+    except (OSError, ValueError, SyntaxError) as exc:
+        raise ApiError(
+            400,
+            "avatar_unreadable",
+            "The image data is incomplete or corrupted.",
+        ) from exc
+
+    if width < 1 or height < 1:
+        raise ApiError(400, "avatar_unreadable", "The image has no drawable pixels.")
+    if width > max_dimension or height > max_dimension or width * height > max_pixels:
+        raise ApiError(
+            413,
+            "avatar_dimensions_too_large",
+            f"Profile pictures must be at most {max_dimension} pixels on each side.",
+        )
+
+    # A second pass forces a full pixel decode; verify() alone only walks chunks.
+    try:
+        with Image.open(io.BytesIO(content)) as decoded:
+            decoded.load()
+    except (UnidentifiedImageError, Image.DecompressionBombError) as exc:
+        raise ApiError(
+            415,
+            "unsupported_avatar_type",
+            "Only JPEG, PNG, and WebP profile pictures are supported.",
+        ) from exc
+    except (OSError, ValueError, SyntaxError) as exc:
+        raise ApiError(
+            400,
+            "avatar_unreadable",
+            "The image data is incomplete or corrupted.",
+        ) from exc
+
+
 def validate_avatar_upload(
     filename: str | None,
     declared_mime: str | None,
     content: bytes,
     max_bytes: int,
+    *,
+    max_dimension: int | None = None,
+    max_pixels: int | None = None,
 ) -> str:
     if not content:
         raise ApiError(400, "empty_avatar", "The selected image is empty.")
@@ -66,6 +146,12 @@ def validate_avatar_upload(
                 "avatar_mime_mismatch",
                 "The declared image type does not match the file content.",
             )
+    _verify_decodable_image(
+        content,
+        sniffed,
+        max_dimension=max_dimension or 4096,
+        max_pixels=max_pixels or 16_000_000,
+    )
     return sniffed
 def avatar_extension_for_mime(mime: str) -> str:
     return AVATAR_SUFFIX_BY_MIME.get(mime, ".jpg")

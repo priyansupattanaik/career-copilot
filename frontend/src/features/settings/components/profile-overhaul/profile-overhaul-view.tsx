@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest } from "@/shared/api/client";
 import LoadingState from "@/components/ui/loading-state";
 import {
@@ -9,6 +9,10 @@ import {
   resolveProfileHash,
   type ProfileSectionId,
 } from "@/features/profile/model/profile-hash-navigation";
+import {
+  isPublicProfileUsername,
+  normalizePublicProfileUsername,
+} from "@/features/profile/model/public-profile-username";
 import { IdentityStrip } from "./identity-strip";
 import { StickySectionTabs } from "./sticky-section-tabs";
 import { ResumeSection } from "./resume-section";
@@ -42,6 +46,8 @@ interface ProfileFormData {
 
 export function ProfileOverhaulView() {
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const loadGeneration = useRef(0);
   const [activeSection, setActiveSection] = useState<ProfileSectionId>(() => {
     if (typeof window !== "undefined" && window.location.hash) {
       return resolveProfileHash(window.location.hash);
@@ -102,12 +108,17 @@ export function ProfileOverhaulView() {
   const [education, setEducation] = useState<CandidateEducation[]>([]);
   const [links, setLinks] = useState<CandidateLink[]>([]);
   const [resumes, setResumes] = useState<ResumeItem[]>([]);
+  const [privacy, setPrivacy] = useState<{
+    profile_visibility: string;
+    public_profile: boolean;
+  } | null>(null);
 
   // Action / UI states
   const [saving, setSaving] = useState(false);
   const [uploadBusy, setUploadBusy] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [saveToast, setSaveToast] = useState(false);
+  const [mutationError, setMutationError] = useState("");
   const [autofillToast, setAutofillToast] = useState(false);
 
   // Autofill option checkbox in Resume section (default ON per Step 3.1)
@@ -160,17 +171,32 @@ export function ProfileOverhaulView() {
 
   // Load all profile data
   const loadAll = useCallback(async () => {
+    const generation = ++loadGeneration.current;
+    setLoading(true);
+    setLoadFailed(false);
     try {
-      const [profilePayload, skillRows, expRows, eduRows, linkRows, resumeRows] =
-        await Promise.all([
-          apiRequest<{ profile: any; preferences: any }>("/profile"),
-          apiRequest<CandidateSkill[]>("/profile/skills").catch(() => []),
-          apiRequest<CandidateExperience[]>("/profile/experiences").catch(() => []),
-          apiRequest<CandidateEducation[]>("/profile/education").catch(() => []),
-          apiRequest<CandidateLink[]>("/profile/links").catch(() => []),
-          apiRequest<ResumeItem[]>("/resumes").catch(() => []),
-        ]);
+      const [
+        profilePayload,
+        skillRows,
+        expRows,
+        eduRows,
+        linkRows,
+        resumeRows,
+        privacyRow,
+      ] = await Promise.all([
+        apiRequest<{
+          profile: Partial<ProfileFormData>;
+          preferences: Partial<CandidatePreferences> & { locations?: string[] };
+        }>("/profile"),
+        apiRequest<CandidateSkill[]>("/profile/skills").catch(() => []),
+        apiRequest<CandidateExperience[]>("/profile/experiences").catch(() => []),
+        apiRequest<CandidateEducation[]>("/profile/education").catch(() => []),
+        apiRequest<CandidateLink[]>("/profile/links").catch(() => []),
+        apiRequest<ResumeItem[]>("/resumes").catch(() => []),
+        apiRequest<{ profile_visibility?: string; public_profile?: boolean } | null>("/settings/privacy").catch(() => null),
+      ]);
 
+      if (generation !== loadGeneration.current) return;
       const prof = profilePayload?.profile || {};
       const prefs = profilePayload?.preferences || {};
 
@@ -190,7 +216,7 @@ export function ProfileOverhaulView() {
       const nextPrefs: CandidatePreferences = {
         target_roles: Array.isArray(prefs.target_roles) ? prefs.target_roles : [],
         preferred_locations: Array.isArray(prefs.locations || prefs.preferred_locations)
-          ? prefs.locations || prefs.preferred_locations
+          ? (prefs.locations ?? prefs.preferred_locations ?? [])
           : [],
         work_modes: Array.isArray(prefs.work_modes) ? prefs.work_modes : [],
         salary_min: prefs.salary_min != null ? prefs.salary_min : null,
@@ -208,13 +234,26 @@ export function ProfileOverhaulView() {
       setLinks(Array.isArray(linkRows) ? linkRows : []);
       const rList = Array.isArray(resumeRows) ? resumeRows : [];
       setResumes(rList);
+      setPrivacy(
+        privacyRow
+          ? {
+              profile_visibility: String(privacyRow.profile_visibility || "private"),
+              public_profile: Boolean(privacyRow.public_profile),
+            }
+          : null,
+      );
 
       // Section 3.1 default: resume when user has no resume, otherwise about
       if (!window.location.hash) {
         setActiveSection(rList.length === 0 ? "resume" : "about");
       }
+      setLoadFailed(false);
+    } catch (err) {
+      if (generation !== loadGeneration.current) return;
+      setLoadFailed(true);
+      setMutationError((err as Error)?.message || "Could not load your profile.");
     } finally {
-      setLoading(false);
+      if (generation === loadGeneration.current) setLoading(false);
     }
   }, []);
 
@@ -224,15 +263,47 @@ export function ProfileOverhaulView() {
 
   // Save changes handler
   async function handleSave() {
+    setMutationError("");
+    if (!form.full_name.trim()) {
+      setMutationError("Full name is required.");
+      return;
+    }
+    if (!form.location.trim()) {
+      setMutationError("Location is required.");
+      return;
+    }
+    if (!form.current_role.trim()) {
+      setMutationError("Current role is required.");
+      return;
+    }
+    const yearsNum = form.years_experience === "" ? null : Number(form.years_experience);
+    if (yearsNum === null || Number.isNaN(yearsNum) || yearsNum < 0 || yearsNum > 80) {
+      setMutationError("Years of experience must be between 0 and 80.");
+      return;
+    }
+    if (form.bio.length > 4000) {
+      setMutationError("Biography must be 4000 characters or fewer.");
+      return;
+    }
+    if (form.headline.length > 240) {
+      setMutationError("Headline must be 240 characters or fewer.");
+      return;
+    }
+    const trimmedUsername = form.username.trim().toLowerCase().replace(/^@/, "");
+    if (trimmedUsername && !/^[a-z0-9][a-z0-9_]{1,28}[a-z0-9]$/.test(trimmedUsername)) {
+      setMutationError("Username must be 3–30 lowercase letters, numbers, or underscores.");
+      return;
+    }
+
     setSaving(true);
     try {
-      const formPayload: Record<string, any> = {
+      const formPayload: Record<string, string | number | null> = {
         full_name: form.full_name.trim() || null,
-        username: form.username.trim() || null,
+        username: trimmedUsername || null,
         headline: form.headline.trim() || null,
         current_role: form.current_role.trim() || null,
         location: form.location.trim() || null,
-        years_experience: form.years_experience === "" ? null : Number(form.years_experience),
+        years_experience: yearsNum,
         career_level: form.career_level.trim() || null,
         career_goal: form.career_goal.trim() || null,
         bio: form.bio.trim() || null,
@@ -257,7 +328,7 @@ export function ProfileOverhaulView() {
         }),
       ]);
 
-      setSavedForm({ ...form });
+      setSavedForm({ ...form, username: trimmedUsername || form.username });
       setSavedPreferences({ ...preferences });
       setSaveToast(true);
       setTimeout(() => setSaveToast(false), 2500);
@@ -269,6 +340,8 @@ export function ProfileOverhaulView() {
           total: completeness.percentage,
         },
       });
+    } catch (err) {
+      setMutationError((err as Error)?.message || "Could not save profile changes.");
     } finally {
       setSaving(false);
     }
@@ -282,112 +355,189 @@ export function ProfileOverhaulView() {
 
   // Links operations
   async function handleAddLink(link: CandidateLink) {
-    const created = await apiRequest<CandidateLink>("/profile/links", {
-      method: "POST",
-      body: JSON.stringify({
-        link_type: link.link_type,
-        url: link.url,
-      }),
-    });
-    setLinks((prev) => [...prev, created || link]);
-  }
-
-  async function handleUpdateLink(idOrIdx: string | number, link: CandidateLink) {
-    if (typeof idOrIdx === "string") {
-      const updated = await apiRequest<CandidateLink>(`/profile/links/${idOrIdx}`, {
-        method: "PATCH",
+    setMutationError("");
+    try {
+      const created = await apiRequest<CandidateLink>("/profile/links", {
+        method: "POST",
         body: JSON.stringify({
           link_type: link.link_type,
           url: link.url,
         }),
       });
-      setLinks((prev) => prev.map((l) => (l.id === idOrIdx ? { ...l, ...(updated || link) } : l)));
-    } else {
-      setLinks((prev) => prev.map((l, i) => (i === idOrIdx ? { ...l, ...link } : l)));
+      setLinks((prev) => [...prev, created || link]);
+      notifyProfileUpdated();
+    } catch (err) {
+      setMutationError((err as Error)?.message || "Could not add link.");
+      throw err;
+    }
+  }
+
+  async function handleUpdateLink(idOrIdx: string | number, link: CandidateLink) {
+    setMutationError("");
+    try {
+      if (typeof idOrIdx === "string") {
+        const updated = await apiRequest<CandidateLink>(`/profile/links/${idOrIdx}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            link_type: link.link_type,
+            url: link.url,
+          }),
+        });
+        setLinks((prev) => prev.map((l) => (l.id === idOrIdx ? { ...l, ...(updated || link) } : l)));
+      } else {
+        setLinks((prev) => prev.map((l, i) => (i === idOrIdx ? { ...l, ...link } : l)));
+      }
+      notifyProfileUpdated();
+    } catch (err) {
+      setMutationError((err as Error)?.message || "Could not update link.");
+      throw err;
     }
   }
 
   async function handleDeleteLink(idOrIdx: string | number) {
-    if (typeof idOrIdx === "string") {
-      await apiRequest(`/profile/links/${idOrIdx}`, { method: "DELETE" }).catch(() => undefined);
-      setLinks((prev) => prev.filter((l) => l.id !== idOrIdx));
-    } else {
-      const target = links[idOrIdx];
-      if (target?.id) {
-        await apiRequest(`/profile/links/${target.id}`, { method: "DELETE" }).catch(() => undefined);
+    setMutationError("");
+    try {
+      if (typeof idOrIdx === "string") {
+        await apiRequest(`/profile/links/${idOrIdx}`, { method: "DELETE" });
+        setLinks((prev) => prev.filter((l) => l.id !== idOrIdx));
+      } else {
+        const target = links[idOrIdx];
+        if (target?.id) {
+          await apiRequest(`/profile/links/${target.id}`, { method: "DELETE" });
+        }
+        setLinks((prev) => prev.filter((_, i) => i !== idOrIdx));
       }
-      setLinks((prev) => prev.filter((_, i) => i !== idOrIdx));
+      notifyProfileUpdated();
+    } catch (err) {
+      setMutationError((err as Error)?.message || "Could not remove link. Please try again.");
+      throw err;
     }
   }
 
   // Skills operations
   async function handleAddSkill(name: string) {
-    const created = await apiRequest<CandidateSkill>("/profile/skills", {
-      method: "POST",
-      body: JSON.stringify({ name }),
-    });
-    setSkills((prev) => [...prev, created || { name }]);
+    setMutationError("");
+    try {
+      const created = await apiRequest<CandidateSkill>("/profile/skills", {
+        method: "POST",
+        body: JSON.stringify({ name }),
+      });
+      setSkills((prev) => [...prev, created || { name }]);
+      notifyProfileUpdated();
+    } catch (err) {
+      setMutationError((err as Error)?.message || "Could not add skill.");
+      throw err;
+    }
   }
 
   async function handleDeleteSkill(idOrIdx: string | number) {
-    if (typeof idOrIdx === "string") {
-      await apiRequest(`/profile/skills/${idOrIdx}`, { method: "DELETE" }).catch(() => undefined);
-      setSkills((prev) => prev.filter((s) => s.id !== idOrIdx));
-    } else {
-      const target = skills[idOrIdx];
-      if (target?.id) {
-        await apiRequest(`/profile/skills/${target.id}`, { method: "DELETE" }).catch(() => undefined);
+    setMutationError("");
+    try {
+      if (typeof idOrIdx === "string") {
+        await apiRequest(`/profile/skills/${idOrIdx}`, { method: "DELETE" });
+        setSkills((prev) => prev.filter((s) => s.id !== idOrIdx));
+      } else {
+        const target = skills[idOrIdx];
+        if (target?.id) {
+          await apiRequest(`/profile/skills/${target.id}`, { method: "DELETE" });
+        }
+        setSkills((prev) => prev.filter((_, i) => i !== idOrIdx));
       }
-      setSkills((prev) => prev.filter((_, i) => i !== idOrIdx));
+      notifyProfileUpdated();
+    } catch (err) {
+      setMutationError((err as Error)?.message || "Could not remove skill. Please try again.");
+      throw err;
     }
   }
 
   // Experience operations
   async function handleAddExperience(exp: CandidateExperience) {
-    const created = await apiRequest<CandidateExperience>("/profile/experiences", {
-      method: "POST",
-      body: JSON.stringify(exp),
-    });
-    setExperiences((prev) => [created || exp, ...prev]);
+    setMutationError("");
+    try {
+      const created = await apiRequest<CandidateExperience>("/profile/experiences", {
+        method: "POST",
+        body: JSON.stringify(exp),
+      });
+      setExperiences((prev) => [created || exp, ...prev]);
+      notifyProfileUpdated();
+    } catch (err) {
+      setMutationError((err as Error)?.message || "Could not add experience.");
+      throw err;
+    }
   }
 
   async function handleUpdateExperience(id: string, exp: Partial<CandidateExperience>) {
-    const updated = await apiRequest<CandidateExperience>(`/profile/experiences/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(exp),
-    });
-    setExperiences((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...(updated || exp) } : item))
-    );
+    setMutationError("");
+    try {
+      const updated = await apiRequest<CandidateExperience>(`/profile/experiences/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(exp),
+      });
+      setExperiences((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, ...(updated || exp) } : item))
+      );
+      notifyProfileUpdated();
+    } catch (err) {
+      setMutationError((err as Error)?.message || "Could not update experience.");
+      throw err;
+    }
   }
 
   async function handleDeleteExperience(id: string) {
-    await apiRequest(`/profile/experiences/${id}`, { method: "DELETE" }).catch(() => undefined);
-    setExperiences((prev) => prev.filter((e) => e.id !== id));
+    setMutationError("");
+    try {
+      await apiRequest(`/profile/experiences/${id}`, { method: "DELETE" });
+      setExperiences((prev) => prev.filter((e) => e.id !== id));
+      notifyProfileUpdated();
+    } catch (err) {
+      setMutationError((err as Error)?.message || "Could not remove experience. Please try again.");
+      throw err;
+    }
   }
 
   // Education operations
   async function handleAddEducation(edu: CandidateEducation) {
-    const created = await apiRequest<CandidateEducation>("/profile/education", {
-      method: "POST",
-      body: JSON.stringify(edu),
-    });
-    setEducation((prev) => [created || edu, ...prev]);
+    setMutationError("");
+    try {
+      const created = await apiRequest<CandidateEducation>("/profile/education", {
+        method: "POST",
+        body: JSON.stringify(edu),
+      });
+      setEducation((prev) => [created || edu, ...prev]);
+      notifyProfileUpdated();
+    } catch (err) {
+      setMutationError((err as Error)?.message || "Could not add education.");
+      throw err;
+    }
   }
 
   async function handleUpdateEducation(id: string, edu: Partial<CandidateEducation>) {
-    const updated = await apiRequest<CandidateEducation>(`/profile/education/${id}`, {
-      method: "PATCH",
-      body: JSON.stringify(edu),
-    });
-    setEducation((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...(updated || edu) } : item))
-    );
+    setMutationError("");
+    try {
+      const updated = await apiRequest<CandidateEducation>(`/profile/education/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(edu),
+      });
+      setEducation((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, ...(updated || edu) } : item))
+      );
+      notifyProfileUpdated();
+    } catch (err) {
+      setMutationError((err as Error)?.message || "Could not update education.");
+      throw err;
+    }
   }
 
   async function handleDeleteEducation(id: string) {
-    await apiRequest(`/profile/education/${id}`, { method: "DELETE" }).catch(() => undefined);
-    setEducation((prev) => prev.filter((e) => e.id !== id));
+    setMutationError("");
+    try {
+      await apiRequest(`/profile/education/${id}`, { method: "DELETE" });
+      setEducation((prev) => prev.filter((e) => e.id !== id));
+      notifyProfileUpdated();
+    } catch (err) {
+      setMutationError((err as Error)?.message || "Could not remove education. Please try again.");
+      throw err;
+    }
   }
 
   // Resume upload: call POST /resumes with file and title
@@ -399,7 +549,7 @@ export function ProfileOverhaulView() {
       if (title) {
         formData.append("title", title);
       }
-      const res = await apiRequest<{ resume: ResumeItem; version: any }>("/resumes", {
+      const res = await apiRequest<{ resume: ResumeItem; version: Record<string, unknown> }>("/resumes", {
         method: "POST",
         body: formData,
       });
@@ -407,7 +557,10 @@ export function ProfileOverhaulView() {
         setResumes((prev) => [res.resume, ...prev]);
         setPostUploadResumeId(res.resume.id);
         setShowPostUploadModal(true);
+        notifyProfileUpdated();
       }
+    } catch (err) {
+      setMutationError((err as Error)?.message || "Could not upload resume.");
     } finally {
       setUploadBusy(false);
     }
@@ -415,25 +568,39 @@ export function ProfileOverhaulView() {
 
   // Resume rename
   async function handleRenameResume(resumeId: string, newTitle: string) {
-    const updated = await apiRequest<ResumeItem>(`/resumes/${resumeId}`, {
-      method: "PATCH",
-      body: JSON.stringify({ title: newTitle }),
-    });
-    setResumes((prev) =>
-      prev.map((r) => (r.id === resumeId ? { ...r, filename: newTitle, ...updated } : r))
-    );
+    setMutationError("");
+    try {
+      const updated = await apiRequest<ResumeItem>(`/resumes/${resumeId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ title: newTitle }),
+      });
+      setResumes((prev) =>
+        prev.map((r) => (r.id === resumeId ? { ...r, filename: newTitle, ...updated } : r))
+      );
+      notifyProfileUpdated();
+    } catch (err) {
+      setMutationError((err as Error)?.message || "Could not rename resume.");
+      throw err;
+    }
   }
 
   // Resume activate
   async function handleSelectActiveResume(resumeId: string) {
-    await apiRequest(`/resumes/${resumeId}/activate`, { method: "POST" });
-    setResumes((prev) =>
-      prev.map((r) => ({ ...r, is_active: r.id === resumeId }))
-    );
+    setMutationError("");
+    try {
+      await apiRequest(`/resumes/${resumeId}/activate`, { method: "POST" });
+      setResumes((prev) =>
+        prev.map((r) => ({ ...r, is_active: r.id === resumeId }))
+      );
+      notifyProfileUpdated();
+    } catch (err) {
+      setMutationError((err as Error)?.message || "Could not activate resume.");
+    }
   }
 
   // Avatar upload: call POST /profile/avatar with "file"
   async function handleUploadAvatar(file: File) {
+    setMutationError("");
     setAvatarBusy(true);
     try {
       const formData = new FormData();
@@ -446,6 +613,9 @@ export function ProfileOverhaulView() {
         setForm((prev) => ({ ...prev, avatar_url: res.avatar_url }));
         setSavedForm((prev) => ({ ...prev, avatar_url: res.avatar_url }));
       }
+      notifyProfileUpdated();
+    } catch (err) {
+      setMutationError((err as Error)?.message || "Could not upload profile picture.");
     } finally {
       setAvatarBusy(false);
     }
@@ -453,11 +623,15 @@ export function ProfileOverhaulView() {
 
   // Avatar remove: call DELETE /profile/avatar
   async function handleRemoveAvatar() {
+    setMutationError("");
     setAvatarBusy(true);
     try {
       await apiRequest("/profile/avatar", { method: "DELETE" });
       setForm((prev) => ({ ...prev, avatar_url: null }));
       setSavedForm((prev) => ({ ...prev, avatar_url: null }));
+      notifyProfileUpdated();
+    } catch (err) {
+      setMutationError((err as Error)?.message || "Could not remove profile picture.");
     } finally {
       setAvatarBusy(false);
     }
@@ -474,6 +648,49 @@ export function ProfileOverhaulView() {
     return <LoadingState label="Loading candidate profile..." />;
   }
 
+  if (loadFailed) {
+    return (
+      <div className="profile-overhaul-view" role="alert">
+        <p className="field-error">{mutationError || "Could not load your profile."}</p>
+        <button type="button" className="button button-primary" onClick={() => void loadAll()}>
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  const normalizedUsername = normalizePublicProfileUsername(form.username);
+  const usernameValid = isPublicProfileUsername(normalizedUsername);
+  const isPublished = Boolean(
+    privacy &&
+      privacy.public_profile &&
+      privacy.profile_visibility === "public" &&
+      usernameValid,
+  );
+  const publication = privacy
+    ? {
+        published: isPublished,
+        label: isPublished
+          ? `Public · /${normalizedUsername}`
+          : privacy.profile_visibility === "public"
+            ? "Needs a valid username"
+            : privacy.profile_visibility === "limited"
+              ? "Limited visibility"
+              : "Private",
+        detail: isPublished
+          ? "Your profile is discoverable in Community and at your public link."
+          : privacy.profile_visibility === "public"
+            ? "Public is selected, but a valid username is required before anything is published."
+            : privacy.profile_visibility === "limited"
+              ? "Limited profiles are not publicly discoverable under the current policy."
+              : "Private profiles are unavailable through public profile pages and Community.",
+      }
+    : {
+        published: false,
+        label: "Publication unknown",
+        detail: "Your saved publication setting could not be loaded, so nothing is shown as public.",
+      };
+
   return (
     <div className="profile-overhaul-view">
       {/* Identity Strip */}
@@ -489,6 +706,7 @@ export function ProfileOverhaulView() {
         completedCount={completeness.done}
         totalCount={completeness.total}
         missingItems={completeness.missing}
+        publication={publication}
         onUploadAvatar={handleUploadAvatar}
         onRemoveAvatar={handleRemoveAvatar}
         avatarBusy={avatarBusy}
@@ -546,6 +764,7 @@ export function ProfileOverhaulView() {
             onAddLink={handleAddLink}
             onUpdateLink={handleUpdateLink}
             onDeleteLink={handleDeleteLink}
+            onIdentitySubmit={() => void handleSave()}
           />
         )}
 
@@ -636,6 +855,32 @@ export function ProfileOverhaulView() {
         </div>
       )}
 
+      {/* Mutation error banner */}
+      {mutationError && (
+        <div
+          role="alert"
+          className="settings-card"
+          style={{
+            padding: "12px 16px",
+            borderColor: "var(--danger)",
+            color: "var(--danger)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+          }}
+        >
+          <span>{mutationError}</span>
+          <button
+            type="button"
+            onClick={() => setMutationError("")}
+            style={{ background: "transparent", border: "none", color: "inherit", cursor: "pointer", fontWeight: 600 }}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Autofill Review & Progress Dialog */}
       <AutofillDialog
         resumeId={autofillResumeId}
@@ -644,6 +889,7 @@ export function ProfileOverhaulView() {
         onClose={() => setIsAutofillOpen(false)}
         onApplied={async () => {
           await loadAll();
+          notifyProfileUpdated();
           setAutofillToast(true);
           setTimeout(() => setAutofillToast(false), 3000);
         }}

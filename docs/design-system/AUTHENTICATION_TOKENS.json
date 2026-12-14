@@ -1,0 +1,168 @@
+{
+  "scope": "Frozen Career Entryway reference, documentation only",
+  "source": "frontend/src/features/auth/auth.css",
+  "lightTheme": {
+    "--auth-bg": "#f8f7f4",
+    "--auth-surface": "#fff",
+    "--auth-input": "#fff",
+    "--auth-secondary": "#eeefea",
+    "--auth-muted-surface": "#f0f3f1",
+    "--auth-text": "#18272d",
+    "--auth-copy": "#52616b",
+    "--auth-muted": "#647078",
+    "--auth-border": "#dfe3e2",
+    "--auth-control": "#78868a",
+    "--auth-action": "#183c50",
+    "--auth-action-text": "#fff",
+    "--auth-hover": "#102d3d",
+    "--auth-active": "#0d2430",
+    "--auth-accent": "#28566b",
+    "--auth-accent-surface": "#e5eef0",
+    "--auth-focus": "#32748f",
+    "--auth-success": "#206247",
+    "--auth-success-surface": "#e4f0e9",
+    "--auth-warning": "#85501b",
+    "--auth-warning-surface": "#f5ebdd",
+    "--auth-error": "#a33f3f",
+    "--auth-error-surface": "#fbefef",
+    "--auth-shadow": "0 24px 64px -32px rgb(24 39 45 / 18%)",
+    "--auth-gutter": "32px",
+    "--auth-height": "48px",
+    "--auth-ease": "cubic-bezier(.22, 1, .36, 1)"
+  },
+  "darkThemeResolved": {
+    "--auth-bg": "#101413",
+    "--auth-surface": "#171c1b",
+    "--auth-input": "#1c2323",
+    "--auth-secondary": "#222a29",
+    "--auth-muted-surface": "#263130",
+    "--auth-text": "#f1f1ea",
+    "--auth-copy": "#a7b1ad",
+    "--auth-muted": "#929e99",
+    "--auth-border": "#333d3c",
+    "--auth-control": "#758582",
+    "--auth-action": "#d6e6e9",
+    "--auth-action-text": "#142a35",
+    "--auth-hover": "#e5f0f2",
+    "--auth-active": "#bdd4da",
+    "--auth-accent": "#a5cdda",
+    "--auth-accent-surface": "#263a40",
+    "--auth-focus": "#a5cdda",
+    "--auth-success": "#a5d6bb",
+    "--auth-success-surface": "#233c30",
+    "--auth-warning": "#e0bd88",
+    "--auth-warning-surface": "#3d3323",
+    "--auth-error": "#e8a4a4",
+    "--auth-error-surface": "#382728",
+    "--auth-shadow": "0 24px 64px -32px rgb(0 0 0 / 55%)",
+    "--auth-gutter": "32px",
+    "--auth-height": "48px",
+    "--auth-ease": "cubic-bezier(.22, 1, .36, 1)"
+  },
+  "responsiveOverrides": {
+    "max639px": {
+      "--auth-gutter": "20px",
+      "--auth-height": "50px"
+    },
+    "max359px": {
+      "--auth-gutter": "16px"
+    }
+  },
+  "type": {
+    "body": "400 15px/1.6 Geist, system-ui, sans-serif",
+    "display": "400 52px/1.02 \"Instrument Serif\", Georgia, serif",
+    "mobileSignupDisplayFamily": "\"Instrument Serif\", \"Times New Roman\", serif",
+    "displayTracking": "-.025em",
+    "mobileDisplay": "42px/1.04",
+    "narrowDisplaySize": "38px",
+    "statusDisplaySize": {
+      "desktop": "44px",
+      "mobile": "36px"
+    },
+    "eyebrow": {
+      "size": "11px",
+      "weight": 600,
+      "tracking": ".1em"
+    },
+    "label": "600 13px/1.4 Geist, system-ui, sans-serif",
+    "input": "400 16px/1.5 Geist, system-ui, sans-serif",
+    "feedbackSize": "13px",
+    "action": "600 14px/1.35 Geist, system-ui, sans-serif"
+  },
+  "header": {
+    "height": "72px",
+    "mobileHeight": "64px",
+    "maxWidth": "1200px",
+    "brandMark": "30px",
+    "brandGap": "9px",
+    "themeControl": "44px"
+  },
+  "card": {
+    "normal": "480px",
+    "wide": "560px",
+    "desktopPadding": "40px",
+    "tabletPadding": "32px",
+    "mobilePadding": "0",
+    "radius": "20px",
+    "border": "1px",
+    "shadow": "--auth-shadow",
+    "mobileShadow": "none"
+  },
+  "control": {
+    "inputHeight": "--auth-height",
+    "inputRadius": "8px",
+    "inputBorder": "1px",
+    "actionHeight": "--auth-height",
+    "actionInset": "8px 14px",
+    "actionRadius": "10px",
+    "revealWidth": "44px",
+    "revealMinHeight": "44px",
+    "revealRadius": "6px",
+    "revealColumn": "46px",
+    "phoneGap": "8px",
+    "phonePopupRadius": "12px"
+  },
+  "spacing": {
+    "fieldGap": "18px",
+    "formGap": "24px",
+    "labelGap": "8px",
+    "desktopHeadingGap": "28px",
+    "mobileSignupFieldGap": "14px",
+    "mobileSignupFormGap": "20px",
+    "mobileSignupLabelGap": "6px",
+    "mobileSignupHeadingGap": "20px",
+    "pairedFieldMinimumViewport": "780px"
+  },
+  "motion": {
+    "entry": "220ms",
+    "entryOffset": "6px",
+    "fieldBorder": "140ms",
+    "actionBackground": "160ms",
+    "spinner": ".75s linear infinite",
+    "easing": "--auth-ease",
+    "reducedMotion": "none for scoped rules at auth.css:315–318"
+  },
+  "status": {
+    "success": [
+      "--auth-success",
+      "--auth-success-surface"
+    ],
+    "warning": [
+      "--auth-warning",
+      "--auth-warning-surface"
+    ],
+    "error": [
+      "--auth-error",
+      "--auth-error-surface"
+    ],
+    "iconSize": "44px",
+    "iconRadius": "10px",
+    "feedbackPadding": "12px 14px"
+  },
+  "focus": {
+    "color": "--auth-focus",
+    "width": "2px",
+    "offset": "2px",
+    "revealOffset": "-2px"
+  }
+}

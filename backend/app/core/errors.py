@@ -23,8 +23,15 @@ class ApiError(Exception):
 
 async def api_error_handler(request: Request, exc: ApiError) -> JSONResponse:
     request_id = getattr(request.state, "request_id", None)
+    headers: dict[str, str] = {}
+    # Rate-limit responses advertise when the caller may retry (RFC 9110 Retry-After).
+    if exc.status_code == 429 and isinstance(exc.details, dict):
+        retry_after = exc.details.get("retry_after")
+        if isinstance(retry_after, int) and retry_after > 0:
+            headers["Retry-After"] = str(retry_after)
     return JSONResponse(
         status_code=exc.status_code,
+        headers=headers,
         content={
             "error": {
                 "code": exc.code,

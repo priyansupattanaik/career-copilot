@@ -1,0 +1,80 @@
+# Render Blueprint Reference (Template — do not deploy without owner authorization)
+# Enforces single-worker FastAPI deployment, health checks, evaluated model IDs, and core feature defaults.
+
+services:
+  - type: web
+    name: career-copilot-api
+    runtime: docker
+    dockerfilePath: ./deployment/Dockerfile.backend
+    dockerContext: .
+    # Starter ($7/mo, 0.5 CPU, 512 MB RAM) avoids 15-minute idle spin-down during staging acceptance.
+    # Render Free (512 MB RAM) pauses after 15 min idle with 30-60s cold starts; acceptable only if owner prefers $0.
+    plan: starter
+    numInstances: 1
+    autoDeploy: false
+    healthCheckPath: /api/v1/health/ready
+    envVars:
+      - key: APP_NAME
+        value: Career Copilot API
+      - key: APP_ENV
+        value: production
+      - key: API_V1_PREFIX
+        value: /api/v1
+      - key: LOG_LEVEL
+        value: info
+      # Private/CGNAT proxy CIDRs prevent arbitrary external X-Forwarded-For spoofing, but do not alone establish upstream proxy identity; hosted spoofing verification remains open for staging acceptance.
+      - key: FORWARDED_ALLOW_IPS
+        value: 127.0.0.1,10.0.0.0/8,100.64.0.0/10,172.16.0.0/12,192.168.0.0/16
+      - key: STRICT_CORS_ORIGINS
+        value: "true"
+      - key: ATS_CONFIRMED_SOURCES_ENABLED
+        value: "false"
+      - key: INTERVIEW_PERSONALIZATION_ENABLED
+        value: "false"
+      - key: INTERVIEW_ASSESSMENT_ENABLED
+        value: "false"
+      - key: FREEHIRE_ENABLED
+        value: "false"
+      - key: LLM_PROVIDER
+        value: nvidia
+      - key: NVIDIA_BASE_URL
+        value: https://integrate.api.nvidia.com/v1
+      - key: NVIDIA_MODEL
+        value: nvidia/nemotron-3.5-lightning-30b-a3b
+      - key: NVIDIA_PROMPT_VERSION
+        value: resume-improvement-v1
+      - key: GROQ_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_RESUME_PARSER_ENABLED
+        value: "true"
+      - key: GROQ_RESUME_PARSER_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_RESUME_PARSER_FALLBACK_MODEL
+        value: openai/gpt-oss-120b
+      - key: SUPABASE_STORAGE_BUCKET
+        value: career-copilot-files
+      - key: DOCUMENT_BUCKET
+        value: resumes
+      - key: AVATAR_BUCKET
+        value: avatars
+      - key: AUTH_SECRET
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_JWKS_URL
+        sync: false
+      - key: FRONTEND_ORIGINS
+        sync: false
+      - key: PUBLIC_API_BASE_URL
+        sync: false
+      # Optional server-side provider keys (leave empty in staging unless live evaluation is explicitly authorized)
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: YOUTUBE_API_KEY
+        sync: false

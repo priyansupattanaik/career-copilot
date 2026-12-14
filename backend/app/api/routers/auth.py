@@ -10,6 +10,7 @@ from uuid import UUID
 import httpx
 from fastapi import APIRouter, Body, Depends, Request, Response
 
+from app.api.support import notification_preferences_for_new_account
 from app.core.config import Settings, get_settings
 from app.core.constants import MIN_PASSWORD_LENGTH
 from app.core.errors import ApiError
@@ -58,23 +59,55 @@ def _supabase_admin_headers(settings: Settings) -> dict[str, str] | None:
     return {"apikey": key, "Authorization": f"Bearer {key}"}
 
 
+def _identity_is_confirmed(identity: dict[str, Any]) -> bool:
+    return bool(identity.get("email_confirmed_at") or identity.get("confirmed_at"))
+
+
+def _confirmed_identity_matches(identity: dict[str, Any], email: str) -> bool:
+    """A confirmation timestamp counts only for the same email address."""
+    if not _identity_is_confirmed(identity):
+        return False
+    identity_email = str(identity.get("email") or "").strip().lower()
+    return bool(email) and identity_email == email
+
+
+def _production_identity_required(settings: Settings) -> bool:
+    return str(getattr(settings, "app_env", "") or "").strip().lower() == "production"
+
+
 def _supabase_email_is_confirmed(settings: Settings, *, email: str, supabase_uid: str) -> bool:
-    """True when GoTrue confirmed the email, or when there is no Auth user to confirm."""
+    """True only when hosted Auth reports this email as confirmed.
+
+    Lookup failures, missing identities, mismatched emails, and malformed
+    payloads are not confirmation. Production with no admin URL or key fails
+    closed. Local runs without hosted Auth do not invent a GoTrue record.
+    """
     headers = _supabase_admin_headers(settings)
     base_url = settings.resolved_supabase_url
     if not headers or not base_url:
+        if _production_identity_required(settings):
+            logger.warning("sign_in_confirm_unconfigured")
+            return False
         return True
     uid = _parse_uuid(supabase_uid)
+    email_clean = email.strip().lower()
     try:
         if uid:
             response = httpx.get(f"{base_url}/auth/v1/admin/users/{uid}", headers=headers, timeout=15)
-            if response.status_code == 200:
+            if response.status_code != 200:
+                logger.warning("sign_in_confirm_lookup_failed status=%s", response.status_code)
+                return False
+            try:
                 identity = response.json()
-                if isinstance(identity, dict):
-                    return bool(identity.get("email_confirmed_at") or identity.get("confirmed_at"))
-        email_clean = email.strip().lower()
+            except ValueError:
+                logger.warning("sign_in_confirm_lookup_malformed email=%s", email_clean[:40])
+                return False
+            if not isinstance(identity, dict):
+                logger.warning("sign_in_confirm_lookup_malformed email=%s", email_clean[:40])
+                return False
+            return _confirmed_identity_matches(identity, email_clean)
         if not email_clean:
-            return not bool(uid)
+            return False
         response = httpx.get(
             f"{base_url}/auth/v1/admin/users",
             headers=headers,
@@ -83,21 +116,27 @@ def _supabase_email_is_confirmed(settings: Settings, *, email: str, supabase_uid
         )
         if response.status_code >= 400:
             logger.warning("sign_in_confirm_lookup_failed status=%s", response.status_code)
-            return not bool(uid)
-        payload = response.json() or {}
+            return False
+        try:
+            payload = response.json() or {}
+        except ValueError:
+            logger.warning("sign_in_confirm_lookup_malformed email=%s", email_clean[:40])
+            return False
         users = payload.get("users") if isinstance(payload, dict) else payload
         if not isinstance(users, list):
-            return not bool(uid)
+            logger.warning("sign_in_confirm_lookup_malformed email=%s", email_clean[:40])
+            return False
         for row in users:
             if not isinstance(row, dict):
                 continue
             if str(row.get("email") or "").strip().lower() != email_clean:
                 continue
-            return bool(row.get("email_confirmed_at") or row.get("confirmed_at"))
+            return _confirmed_identity_matches(row, email_clean)
+        logger.info("sign_in_confirm_identity_missing email=%s", email_clean[:40])
+        return False
     except httpx.HTTPError:
         logger.warning("sign_in_confirm_lookup_unreachable email=%s", email[:40])
-        return not bool(uid)
-    return not bool(uid)
+        return False
 
 
 def _supabase_password_identity(email: str, password: str, settings: Settings) -> dict[str, Any] | None:
@@ -183,7 +222,7 @@ def _create_user_records(client, user: dict[str, Any]) -> dict[str, Any]:
         for table, row in (
             ("profiles", {"id": user_id, "full_name": user.get("full_name") or "", **({"phone": user["phone"]} if user.get("phone") else {}), **({"username": user["username"]} if user.get("username") else {})}),
             ("candidate_preferences", {"user_id": user_id}),
-            ("notification_preferences", {"user_id": user_id}),
+            ("notification_preferences", notification_preferences_for_new_account(user_id)),
             ("privacy_preferences", {"user_id": user_id}),
         ):
             created_children.append(table)
@@ -361,17 +400,19 @@ def auth_sign_in(payload: dict[str, Any] = Body(...), settings: Settings = Depen
         else:
             logger.info("sign_in_password_mismatch user_id=%s lookup=%s", str(user.get("id"))[:8], lookup)
         raise ApiError(401, "invalid_credentials", "Email, phone, username, or password is incorrect.")
-    if str(user.get("auth_provider") or "email") != "google":
-        if not _supabase_email_is_confirmed(
-            settings,
-            email=email,
-            supabase_uid=str(user.get("supabase_uid") or ""),
-        ):
-            raise ApiError(
-                403,
-                "email_not_confirmed",
-                "Your email is not verified yet. Open the verification link from your inbox, then try signing in again.",
-            )
+    # A stored provider label is not an authenticated identity. Password
+    # sign-in uses the password check above and the same confirmation rule
+    # for every account. OAuth entry remains the verified token exchange.
+    if not _supabase_email_is_confirmed(
+        settings,
+        email=email,
+        supabase_uid=str(user.get("supabase_uid") or ""),
+    ):
+        raise ApiError(
+            403,
+            "email_not_confirmed",
+            "Your email is not verified yet. Open the verification link from your inbox, then try signing in again.",
+        )
     return _auth_payload(user, settings)
 
 
@@ -388,11 +429,11 @@ def auth_session(user: CurrentUser = Depends(get_current_user)):
 
 
 @router.post("/auth/sign-out", status_code=204)
-def auth_sign_out(request: Request, response: Response):
+def auth_sign_out(request: Request, response: Response, settings: Settings = Depends(get_settings)):
     response.delete_cookie(
         "career_copilot_session",
         path="/",
-        secure=request.url.scheme == "https",
+        secure=settings.is_production or request.url.scheme == "https",
         httponly=True,
         samesite="lax",
     )

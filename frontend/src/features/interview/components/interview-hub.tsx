@@ -1,337 +1,30 @@
-import { Link } from "@/shared/ui/router-link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link } from "@/shared/ui/router-link";
 import { apiRequest, isAbortError } from "@/shared/api/client";
+import { Button, PageHeader } from "@/shared/ui/workbench";
 import { deleteInterview } from "../api";
-import { Select, Textarea } from "@/shared/ui/primitives";
-import { createLiveInterview, saveLiveInterview } from "@/features/interview/live-store";
-import type { Session } from "@/features/interview/types";
+import { loadLiveInterview } from "../live-store";
+import { useInterviewOwner } from "../use-interview-owner";
+import type { Session } from "../types";
 import {
-  Button,
-  Collapsible,
-  CollapsibleTrigger,
-  CollapsibleContent,
-  PageHeader,
-  RadioCardGroup,
-  SegmentedControl,
-  Surface,
-  Switch,
-} from "@/shared/ui/workbench";
+  formatSessionDate,
+  historyStatus,
+  modeLabel,
+  sessionTitle,
+} from "../presentation";
+import "@/features/interview/interview-phase-four.css";
 
-const FOCUS_OPTIONS = [
-  { value: "mixed", title: "Mixed", description: "Stories and skills, the way a real screen usually goes" },
-  { value: "behavioural", title: "Behavioural", description: "Ownership, conflict, and how you work with people" },
-  { value: "technical", title: "Technical", description: "How you break a problem down out loud" },
-  { value: "hr", title: "Screening", description: "Intro, motivation, and how you talk about yourself" },
-] as const;
-
-const QUESTION_COUNTS = [
-  { value: 3, label: "3" },
-  { value: 5, label: "5" },
-  { value: 8, label: "8" },
-] as const;
-
-type SetupResumeOption = {
-  id: string;
-  title: string;
-  is_active?: boolean;
-  latest_version?: {
-    id: string;
-    original_filename?: string;
-    extraction_status?: string;
-  } | null;
-};
-
-function normalizeSessionList(payload: unknown): Session[] {
-  if (Array.isArray(payload)) return payload as Session[];
-  if (payload && typeof payload === "object") {
-    const record = payload as Record<string, unknown>;
-    for (const key of ["sessions", "items", "data", "results"]) {
-      if (Array.isArray(record[key])) return record[key] as Session[];
-    }
-  }
-  return [];
-}
-
-function formatMode(mode: string) {
-  return (mode || "session").replaceAll("_", " ");
-}
-
-export function InterviewStartForm() {
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const linkedResumeVersionId = searchParams.get("resume_version_id") || "";
-  const jobDescriptionId = searchParams.get("job_description_id") || "";
-  const [mode, setMode] = useState<"mixed" | "behavioural" | "technical" | "hr">("mixed");
-  const [resumeVersionId, setResumeVersionId] = useState(linkedResumeVersionId);
-  const [storedResumes, setStoredResumes] = useState<SetupResumeOption[]>([]);
-  const [resumesLoading, setResumesLoading] = useState(true);
-  const [targetRole, setTargetRole] = useState(searchParams.get("target_role") || "");
-  const [jobDescriptionText, setJobDescriptionText] = useState("");
-  const [difficulty, setDifficulty] = useState("balanced");
-  const [questionCount, setQuestionCount] = useState<number>(5);
-  const [cameraEnabled, setCameraEnabled] = useState(true);
-  const [microphoneEnabled, setMicrophoneEnabled] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    setResumesLoading(true);
-    apiRequest<SetupResumeOption[]>("/resumes")
-      .then((rows) => {
-        if (!active) return;
-        const list = rows || [];
-        setStoredResumes(list);
-        setResumeVersionId((current) => {
-          if (current && list.some((row) => row.latest_version?.id === current)) return current;
-          const preferred =
-            list.find((row) => row.is_active && row.latest_version?.id)?.latest_version?.id ||
-            list.find((row) => row.latest_version?.extraction_status === "confirmed")?.latest_version
-              ?.id ||
-            "";
-          return preferred;
-        });
-      })
-      .catch(() => {
-        if (active) setStoredResumes([]);
-      })
-      .finally(() => {
-        if (active) setResumesLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const resumesWithVersion = storedResumes.filter((row) => row.latest_version?.id);
-
-  function create() {
-    setError("");
-    const live = createLiveInterview({
-      mode,
-      target_role: targetRole.trim() || null,
-      difficulty: difficulty || "balanced",
-      question_count: questionCount,
-      camera_enabled: cameraEnabled,
-      microphone_enabled: microphoneEnabled,
-      job_description_text: jobDescriptionText.trim() || null,
-      resume_version_id: resumeVersionId || null,
-      job_description_id: jobDescriptionId || null,
-    });
-    saveLiveInterview(live);
-    navigate(`/mock-interview/session/${live.id}`);
-  }
-
-  return (
-    <Surface style={{ padding: 20 }}>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          create();
-        }}
-        style={{ display: "flex", flexDirection: "column", gap: 16 }}
-      >
-        <div>
-          <h2 style={{ fontSize: 18, lineHeight: "26px", fontWeight: 600, color: "var(--ink)", margin: "0 0 2px 0" }}>
-            Start a round
-          </h2>
-          <p style={{ fontSize: 13, color: "var(--ink-2)", margin: 0 }}>
-            Choose a focus, then start.
-          </p>
-        </div>
-
-        {/* Interview Focus RadioCards */}
-        <div>
-          <label className="wb-stat-overline" style={{ display: "block", marginBottom: 6 }}>
-            Interview focus
-          </label>
-          <RadioCardGroup
-            value={mode}
-            onChange={(val) => setMode(val as any)}
-            options={FOCUS_OPTIONS as any}
-          />
-        </div>
-
-        {/* Role & question count */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
-          <div>
-            <label className="wb-stat-overline" style={{ display: "block", marginBottom: 6 }}>
-              Role you are practicing for (optional)
-            </label>
-            <input
-              type="text"
-              value={targetRole}
-              onChange={(e) => setTargetRole(e.target.value)}
-              placeholder="Backend engineer, product designer, data analyst"
-              style={{
-                width: "100%",
-                height: 40,
-                padding: "0 14px",
-                borderRadius: "var(--radius-control)",
-                border: "1px solid var(--line)",
-                background: "var(--surface)",
-                color: "var(--ink)",
-                fontSize: 14,
-              }}
-            />
-          </div>
-
-          <div>
-            <label className="wb-stat-overline" style={{ display: "block", marginBottom: 6 }}>
-              How many questions
-            </label>
-            <SegmentedControl
-              value={questionCount}
-              onChange={(v) => setQuestionCount(Number(v))}
-              options={QUESTION_COUNTS as any}
-              ariaLabel="Question count"
-            />
-          </div>
-        </div>
-
-        {/* Camera presence and Voice answers switches */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-            gap: 16,
-            padding: "12px 16px",
-            border: "1px solid var(--line)",
-            borderRadius: "var(--radius-control)",
-            background: "var(--surface-2)",
-          }}
-        >
-          <Switch
-            checked={cameraEnabled}
-            onCheckedChange={setCameraEnabled}
-            label="Camera presence"
-          />
-          <Switch
-            checked={microphoneEnabled}
-            onCheckedChange={setMicrophoneEnabled}
-            label="Voice answers"
-          />
-        </div>
-
-        {/* Optional context collapsible */}
-        <Collapsible
-          style={{
-            border: "1px solid var(--hairline)",
-            borderRadius: "var(--radius-control)",
-            padding: "12px 16px",
-          }}
-        >
-          <CollapsibleTrigger
-            type="button"
-            style={{
-              fontSize: 14,
-              fontWeight: 500,
-              color: "var(--ink-2)",
-              cursor: "pointer",
-              userSelect: "none",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              width: "100%",
-              background: "transparent",
-              border: "none",
-              padding: 0,
-            }}
-          >
-            <span>Optional context</span>
-            <span style={{ fontSize: 12, color: "var(--ink-3)" }}>▾</span>
-          </CollapsibleTrigger>
-          <CollapsibleContent style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 16 }}>
-            <div>
-              <label className="wb-stat-overline" style={{ display: "block", marginBottom: 6 }}>
-                Difficulty
-              </label>
-              <Select value={difficulty} onChange={(event) => setDifficulty(event.target.value)}>
-                <option value="easy">Easy</option>
-                <option value="balanced">Balanced</option>
-                <option value="challenging">Challenging</option>
-              </Select>
-            </div>
-
-            <div>
-              <label className="wb-stat-overline" style={{ display: "block", marginBottom: 6 }}>
-                Saved resume (optional)
-              </label>
-              {resumesLoading ? (
-                <p style={{ fontSize: 13, color: "var(--ink-3)", margin: 0 }}>
-                  Checking saved resumes
-                </p>
-              ) : resumesWithVersion.length ? (
-                <Select
-                  value={resumeVersionId}
-                  onChange={(event) => setResumeVersionId(event.target.value)}
-                >
-                  <option value="">None — general practice</option>
-                  {resumesWithVersion.map((row) => (
-                    <option key={row.latest_version!.id} value={row.latest_version!.id}>
-                      {row.title}
-                      {row.is_active ? " (active)" : ""}
-                    </option>
-                  ))}
-                </Select>
-              ) : (
-                <p style={{ fontSize: 13, color: "var(--ink-3)", margin: 0 }}>
-                  No saved resume yet. You can still start. Add one later if you want questions grounded in your work.
-                </p>
-              )}
-            </div>
-
-            <div>
-              <label className="wb-stat-overline" style={{ display: "block", marginBottom: 6 }}>
-                Job description (optional)
-              </label>
-              <Textarea
-                value={jobDescriptionText}
-                onChange={(event: { target: { value: string } }) => setJobDescriptionText(event.target.value)}
-                placeholder="Paste a job description if you want questions tied to that posting."
-                style={{
-                  width: "100%",
-                  minHeight: 96,
-                  padding: "10px 14px",
-                  borderRadius: "var(--radius-control)",
-                  border: "1px solid var(--line)",
-                  background: "var(--surface)",
-                  color: "var(--ink)",
-                  fontSize: 14,
-                }}
-              />
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
-
-        {error ? (
-          <p style={{ fontSize: 14, color: "var(--danger)", margin: 0 }}>
-            {error}
-          </p>
-        ) : null}
-
-        <div>
-          <Button variant="primary" type="submit" style={{ width: "100%", justifyContent: "center" }}>
-            Start interview
-          </Button>
-          <p
-            style={{
-              fontSize: 13,
-              lineHeight: "20px",
-              color: "var(--ink-3)",
-              margin: "10px 0 0 0",
-              textAlign: "center",
-            }}
-          >
-            The interviewer asks, listens to your answer, then follows up when the story needs more.
-          </p>
-        </div>
-      </form>
-    </Surface>
-  );
+function normalizeSessionList(payload: Session[] | { sessions?: Session[] }): Session[] {
+  return Array.isArray(payload) ? payload : payload.sessions ?? [];
 }
 
 export function InterviewHome() {
+  const { ownerId, auth } = useInterviewOwner();
+  return <InterviewHistory key={auth} ownerId={ownerId} />;
+}
+
+function InterviewHistory({ ownerId }: { ownerId: string | null }) {
+  const draft = ownerId ? loadLiveInterview(ownerId) : null;
   const [data, setData] = useState<Session[]>([]);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -395,154 +88,201 @@ export function InterviewHome() {
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+    <div className="mi-page mi-hub">
       <PageHeader
+        overline="Mock interview"
         title="Practice *interview*"
-        description="Start a session and review past ones."
+        description="Run a fixed round against a practice bank or your confirmed documents, then review exactly what you said."
+        actions={
+          <Link className="wb-button wb-button-secondary" href="/mock-interview/preparation">
+            Prepare from a resume
+          </Link>
+        }
       />
 
-      {/* Desktop (>= 1024): grid of form (1fr) and a 320px "Recent sessions" column. Mobile: single column */}
-      <div className="wb-interview-grid">
-        {/* Main Column */}
-        <div style={{ minWidth: 0 }}>
-          <InterviewStartForm />
-        </div>
-
-        {/* Right Column: Recent sessions */}
-        <div style={{ minWidth: 0 }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              marginBottom: 16,
-            }}
-          >
-            <h2
-              style={{
-                fontSize: 16,
-                lineHeight: "24px",
-                fontWeight: 600,
-                color: "var(--ink)",
-                margin: 0,
-              }}
-            >
-              Recent sessions
-            </h2>
-            <Button
-              variant="ghost"
-              disabled={loading}
-              onClick={() => void loadSessions()}
-            >
-              {loading ? "Refreshing…" : "Refresh"}
-            </Button>
-          </div>
-
-          {error ? (
-            <p style={{ fontSize: 13, color: "var(--danger)" }}>{error}</p>
+      <div className="mi-hub-grid">
+        <div className="mi-hub-main">
+          {draft ? (
+            <section className="mi-card mi-draft-card" aria-labelledby="mi-draft-title">
+              <div className="mi-card-head">
+                <p className="mi-overline">Unfinished round</p>
+                <h2 id="mi-draft-title">A draft is open in this browser tab</h2>
+                <p>
+                  {draft.setup.question_count} questions · {modeLabel(draft.setup.mode)}
+                  {draft.setup.target_role ? " · " + draft.setup.target_role : ""}. Answers stay in this tab until you save the round.
+                </p>
+              </div>
+              <div className="mi-card-actions">
+                <Link className="wb-button wb-button-primary" href={"/mock-interview/session/" + draft.id}>
+                  Resume local draft
+                </Link>
+                <Link className="wb-button wb-button-secondary" href="/mock-interview/setup">
+                  Manage draft
+                </Link>
+              </div>
+            </section>
           ) : null}
 
-          {message ? (
-            <p style={{ fontSize: 13, color: "var(--ok)" }}>{message}</p>
-          ) : null}
-
-          {loading && data.length === 0 && !error ? (
-            <p style={{ fontSize: 13, color: "var(--ink-3)", margin: 0 }}>
-              Loading sessions from your account
-            </p>
-          ) : null}
-
-          {data.length > 0 ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {data.map((session) => (
-                <div
-                  key={session.id}
-                  style={{
-                    padding: "12px 14px",
-                    borderRadius: "var(--radius-control)",
-                    border: "1px solid var(--line)",
-                    background: "var(--surface)",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 6,
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <strong style={{ fontSize: 14, color: "var(--ink)" }}>
-                      {session.target_role || formatMode(session.mode)}
-                    </strong>
-                    <span
-                      style={{
-                        fontSize: 11,
-                        textTransform: "uppercase",
-                        letterSpacing: "0.04em",
-                        color: session.status === "completed" ? "var(--ok)" : "var(--ink-3)",
-                      }}
-                    >
-                      {session.status}
-                    </span>
-                  </div>
-                  <span style={{ fontSize: 12, color: "var(--ink-3)" }}>
-                    {formatMode(session.mode)}
-                    {session.question_count != null ? ` · ${session.question_count} questions` : ""}
-                  </span>
-                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 4 }}>
-                    <Link
-                      href={`/mock-interview/session/${session.id}`}
-                      style={{ fontSize: 13, color: "var(--ink)", textDecoration: "none", fontWeight: 500 }}
-                    >
-                      Open
-                    </Link>
-                    {session.status === "completed" ? (
-                      <Link
-                        href={`/mock-interview/report/${session.id}`}
-                        style={{ fontSize: 13, color: "var(--accent)", textDecoration: "none", fontWeight: 500 }}
-                      >
-                        Report
-                      </Link>
-                    ) : null}
-                    <button
-                      type="button"
-                      disabled={deletingId === session.id}
-                      onClick={() => void deleteSession(session)}
-                      style={{
-                        fontSize: 12,
-                        color: "var(--danger)",
-                        background: "none",
-                        border: "none",
-                        padding: 0,
-                        cursor: "pointer",
-                        marginLeft: "auto",
-                      }}
-                    >
-                      {deletingId === session.id ? "…" : "Delete"}
-                    </button>
-                  </div>
-                </div>
-              ))}
+          <section className="mi-card mi-start-card" aria-labelledby="mi-generic-title">
+            <div className="mi-card-head">
+              <p className="mi-overline">Start here</p>
+              <h2 id="mi-generic-title">Generic practice</h2>
+              <p>
+                Choose a focus and a fixed number of questions. The round runs entirely in this browser tab;
+                nothing is sent to an AI provider until you explicitly allow it.
+              </p>
             </div>
-          ) : null}
+            <dl className="mi-facts">
+              <div>
+                <dt>Questions</dt>
+                <dd>3, 5 or 8 in a fixed order</dd>
+              </div>
+              <div>
+                <dt>Answers</dt>
+                <dd>Typed, with optional browser speech input</dd>
+              </div>
+              <div>
+                <dt>Report</dt>
+                <dd>Evidence only · no performance score</dd>
+              </div>
+            </dl>
+            <div className="mi-card-actions">
+              {draft ? (
+                <>
+                  <Link className="wb-button wb-button-secondary" href="/mock-interview/setup">
+                    Manage draft
+                  </Link>
+                  <Link className="mi-link" href="/mock-interview/setup">
+                    Start a different round
+                  </Link>
+                </>
+              ) : (
+                <Link className="wb-button wb-button-primary" href="/mock-interview/setup">
+                  Set up practice
+                </Link>
+              )}
+              <Link className="mi-link" href="/mock-interview/preparation">
+                Review resume and job preparation
+              </Link>
+            </div>
+          </section>
 
-          {!loading && !error && data.length === 0 ? (
-            <p style={{ fontSize: 13, color: "var(--ink-3)", margin: 0 }}>
-              No sessions yet. Start one from the form.
-            </p>
-          ) : null}
+          <section className="mi-card" aria-labelledby="mi-prep-title">
+            <div className="mi-card-head">
+              <p className="mi-overline">Preparation</p>
+              <h2 id="mi-prep-title">Use your confirmed documents</h2>
+              <p>
+                Turn a confirmed resume and job description into preparation topics before you practise.
+                Missing requirements are reported as not found, not as a judgement of your ability.
+              </p>
+            </div>
+            <div className="mi-card-actions">
+              <Link className="wb-button wb-button-secondary" href="/mock-interview/preparation">
+                Open preparation
+              </Link>
+              <Link className="mi-link" href="/resume-analysis">
+                Review resume analysis
+              </Link>
+            </div>
+          </section>
         </div>
-      </div>
-    </div>
-  );
-}
 
-export function InterviewSetup() {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
-      <PageHeader
-        title="Choose a *focus*"
-        description="Pick a focus, then start a practice session."
-      />
-      <div style={{ maxWidth: 640 }}>
-        <InterviewStartForm />
+        <aside className="mi-hub-side">
+          <section className="mi-card" aria-labelledby="mi-history-title">
+            <div className="mi-history-head">
+              <h2 id="mi-history-title">Recent sessions</h2>
+              <Button variant="ghost" disabled={loading} onClick={() => void loadSessions()}>
+                {loading ? "Refreshing…" : "Refresh"}
+              </Button>
+            </div>
+
+            {error ? (
+              <p className="mi-notice" data-tone="danger" role="alert">
+                {error}
+              </p>
+            ) : null}
+
+            {message ? (
+              <p className="mi-notice" data-tone="success" role="status">
+                {message}
+              </p>
+            ) : null}
+
+            {loading && data.length === 0 && !error ? (
+              <div className="mi-skeleton" aria-label="Loading sessions" role="status">
+                <span style={{ width: "72%" }} />
+                <span style={{ width: "54%" }} />
+                <span style={{ width: "64%" }} />
+              </div>
+            ) : null}
+
+            {data.length > 0 ? (
+              <ol className="mi-history-list">
+                {data.map((session) => {
+                  const status = historyStatus(session);
+                  const date = formatSessionDate(session.created_at);
+                  return (
+                    <li key={session.id}>
+                      <article className="mi-history-row">
+                        <div className="mi-history-row-top">
+                          <span className="mi-history-title">{sessionTitle(session)}</span>
+                          <span className="mi-chip" data-tone={status.tone}>
+                            {status.tone === "success" ? <span className="mi-dot" aria-hidden="true" /> : null}
+                            {status.label}
+                          </span>
+                        </div>
+                        <div className="mi-history-meta">
+                          <span>{modeLabel(session.mode)}</span>
+                          {session.question_count != null ? <span>{session.question_count} questions</span> : null}
+                          {date ? <span>{date}</span> : null}
+                        </div>
+                        <div className="mi-history-actions">
+                          {session.status !== "completed" ? (
+                            <Link className="mi-link" href={"/mock-interview/session/" + session.id}>
+                              Open session
+                            </Link>
+                          ) : (
+                            <Link className="mi-link" href={`/mock-interview/report/${session.id}`}>
+                              Report
+                            </Link>
+                          )}
+                          <button
+                            type="button"
+                            className="mi-delete"
+                            aria-label={"Delete session for " + sessionTitle(session)}
+                            disabled={deletingId === session.id}
+                            onClick={() => void deleteSession(session)}
+                          >
+                            {deletingId === session.id ? "Deleting…" : "Delete"}
+                          </button>
+                        </div>
+                      </article>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : null}
+
+            {!loading && !error && data.length === 0 ? (
+              <div className="mi-history-empty">
+                <p className="mi-muted">No saved sessions yet.</p>
+                <p className="mi-fine">Your first completed round will appear here with a link to its report.</p>
+              </div>
+            ) : null}
+          </section>
+
+          <section className="mi-card" aria-labelledby="mi-honesty-title">
+            <p className="mi-overline">What you get</p>
+            <h2 id="mi-honesty-title" style={{ fontFamily: "var(--font-display)", fontSize: 22 }}>
+              Evidence, not a verdict
+            </h2>
+            <ul className="mi-summary-list">
+              <li>Your saved questions and typed answers, unchanged.</li>
+              <li>Reviewed factual checks only where a reference exists.</li>
+              <li>No overall score, readiness band, or confidence estimate.</li>
+            </ul>
+          </section>
+        </aside>
       </div>
     </div>
   );

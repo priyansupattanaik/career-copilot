@@ -28,7 +28,6 @@ from app.database.repository import (
 from app.features.auth.service import (
     CurrentUser,
     get_current_user,
-    get_current_user_optional,
 )
 from app.features.interview.agent import (
     evaluate_interview_answer,
@@ -42,9 +41,77 @@ from app.features.interview.follow_up import (
     max_question_budget,
 )
 from app.features.interview.preparation import generate_interview_preparation
+from app.features.interview.intelligence import (
+    AssessmentRequest, FollowUpRequest, PlanRequest, assess_session, capabilities, choose_follow_up,
+    create_plan, report_intelligence,
+)
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+
+
+@router.get("/interviews/capabilities")
+def interview_capabilities(
+    user: CurrentUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    return capabilities(settings)
+
+
+@router.post("/interviews/plans", status_code=201)
+async def prepare_interview_plan(
+    payload: PlanRequest,
+    user: CurrentUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    return await create_plan(client_for(settings, user), user, settings, payload)
+
+
+@router.post("/interviews/{session_id}/assessment")
+async def request_interview_assessment(
+    session_id: UUID,
+    payload: AssessmentRequest,
+    user: CurrentUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    return await assess_session(client_for(settings, user), user, settings, session_id)
+
+
+@router.post("/interviews/plans/{plan_id}/follow-up")
+def choose_interview_follow_up(
+    plan_id: UUID,
+    payload: FollowUpRequest,
+    user: CurrentUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    return choose_follow_up(client_for(settings, user), user, plan_id, payload.parent_question_id)
+
+
+@router.delete("/interviews/plans/{plan_id}", status_code=204)
+def discard_interview_plan(
+    plan_id: UUID, user: CurrentUser = Depends(get_current_user), settings: Settings = Depends(get_settings),
+):
+    """Discard an unstarted practice plan.
+
+    Ownership is checked first, so a foreign or unknown plan answers 404 exactly
+    like other owner-scoped resources. A plan that already belongs to a saved
+    session is kept: discarding it stays a no-op instead of erasing the session's
+    question record.
+    """
+    client = client_for(settings, user)
+    rows = (
+        client.table("interview_plans").select("id,session_id")
+        .eq("id", str(plan_id)).eq("user_id", str(user.id)).limit(1)
+        .execute().data
+        or []
+    )
+    if not rows:
+        raise ApiError(404, "interview_plan_not_found", "That practice plan is no longer available.")
+    if rows[0].get("session_id"):
+        return
+    client.table("interview_plans").delete().eq("id", str(plan_id)).eq(
+        "user_id", str(user.id)
+    ).is_("session_id", "null").execute()
 
 @router.get("/interviews")
 def list_interviews(
@@ -56,13 +123,16 @@ def list_interviews(
     (`_latest_actions` / interview counts) so the mock-interview list stays
     aligned with "Last mock interview" on the dashboard.
     """
-    return owned_rows(
+    sessions = owned_rows(
         client_for(settings, user),
         "interview_sessions",
         user,
         "created_at",
         desc=True,
     )
+    for session in sessions:
+        session.pop("operation_fingerprint", None)
+    return sessions
 
 
 @router.post("/interview-preparation")
@@ -74,7 +144,6 @@ async def create_interview_preparation(
     """Return a non-persistent preparation plan from confirmed candidate evidence."""
     return await generate_interview_preparation(
         client_for(settings, user),
-        settings,
         user,
         resume_version_id=payload.resume_version_id,
         job_description_id=payload.job_description_id,
@@ -83,7 +152,7 @@ async def create_interview_preparation(
 
 @router.get("/interviews/tts/status")
 def interview_tts_status(
-    user: CurrentUser | None = Depends(get_current_user_optional),
+    user: CurrentUser = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ):
     """Whether a server interviewer voice is available (no secrets leaked)."""
@@ -129,7 +198,7 @@ def interview_tts_status(
 @router.post("/interviews/tts")
 def interview_tts(
     payload: InterviewTtsRequest,
-    user: CurrentUser | None = Depends(get_current_user_optional),
+    user: CurrentUser = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ):
     """
@@ -137,20 +206,23 @@ def interview_tts(
     Clients should fall back to browser TTS on 503 so the session never stalls silent.
     """
     _ = user
+    if not payload.text.strip():
+        raise ApiError(400, "tts_invalid_text", "Enter text to play.")
     if not settings.interviewer_tts_configured:
         raise ApiError(
             503,
             "tts_unavailable",
-            "Interviewer voice is not configured. Set GROQ_API_KEY or NVIDIA_API_KEY, or use browser speech.",
+            "Interviewer audio is unavailable. The question is available to read.",
         )
     from app.features.interview.tts import synthesize_speech
 
     try:
         audio, media_type, provider = synthesize_speech(settings, payload.text)
     except ValueError as exc:
-        raise ApiError(400, "tts_invalid_text", str(exc)) from exc
+        raise ApiError(400, "tts_invalid_text", "The text could not be played.") from exc
     except RuntimeError as exc:
-        raise ApiError(503, "tts_provider_error", str(exc)) from exc
+        logger.warning("interview_tts_failed reason=%s", type(exc).__name__)
+        raise ApiError(503, "tts_provider_error", "Interviewer audio is temporarily unavailable.") from exc
 
     return PlainResponse(
         content=audio,
@@ -166,7 +238,7 @@ def interview_tts(
 @router.post("/interviews/transcribe")
 async def interview_transcribe(
     audio: UploadFile = File(...),
-    user: CurrentUser | None = Depends(get_current_user_optional),
+    user: CurrentUser = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ):
     """Verbatim speech-to-text for a spoken answer (Groq Whisper). Keeps filler words."""
@@ -179,13 +251,15 @@ async def interview_transcribe(
             "stt_unavailable",
             "Speech transcription is not configured. Browser speech recognition remains available.",
         )
-    raw = await audio.read()
+    raw = await audio.read(MAX_AUDIO_BYTES + 1)
     if not raw:
         raise ApiError(400, "stt_empty_audio", "Audio is empty.")
     if len(raw) > MAX_AUDIO_BYTES:
         raise ApiError(413, "stt_audio_too_large", "Audio is too large to transcribe.")
     filename = (audio.filename or "answer.webm").strip() or "answer.webm"
-    content_type = (audio.content_type or "audio/webm").split(";")[0]
+    content_type = (audio.content_type or "").split(";")[0].lower()
+    if content_type not in {"audio/webm", "audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp4", "audio/ogg", "audio/flac", "audio/x-m4a", "video/webm", "video/mp4"}:
+        raise ApiError(415, "stt_unsupported_format", "Choose a supported audio format.")
     try:
         transcript = transcribe_audio(
             settings,
@@ -194,48 +268,36 @@ async def interview_transcribe(
             content_type=content_type,
         )
     except ValueError as exc:
-        raise ApiError(400, "stt_invalid_audio", str(exc)) from exc
+        raise ApiError(400, "stt_invalid_audio", "The audio could not be transcribed.") from exc
     except RuntimeError as exc:
-        raise ApiError(503, "stt_provider_error", str(exc)) from exc
+        logger.warning("interview_stt_failed reason=%s", type(exc).__name__)
+        raise ApiError(503, "stt_provider_error", "Speech transcription is temporarily unavailable.") from exc
     return {"transcript": transcript, "provider": "groq_whisper"}
 
 
 @router.post("/interviews/commit", status_code=201)
-async def commit_interview(
+def commit_interview(
     payload: InterviewCommit,
     user: CurrentUser = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ):
-    """Save a finished live interview (questions + answers) and build the debrief.
-
-    The live round runs on the client with no per-answer writes. This is the
-    single persistence + agent pass after the candidate completes the session.
-    """
+    """Save the completed local round and its evidence-only report."""
     client = client_for(settings, user)
     body = payload.session.model_dump(mode="json")
-    for key in ("target_role", "target_company", "topic", "difficulty", "job_description_text"):
-        value = body.get(key)
-        if isinstance(value, str):
-            cleaned = value.strip()
-            body[key] = cleaned or None
-    if body.get("job_description_text"):
-        body["job_description_text"] = str(body["job_description_text"])[:20_000]
-    result = await commit_live_interview(
+    body["target_role"] = (body.get("target_role") or "").strip() or None
+    if payload.plan_id is not None and payload.plan_id != payload.operation_id:
+        raise ApiError(422, "interview_plan_identity", "The round identity must match the prepared plan.")
+    if payload.plan_id is not None and len(payload.responses) != len(payload.questions):
+        raise ApiError(409, "interview_questions_unanswered", "Answer every planned question before completing the round.")
+    result = commit_live_interview(
         client,
-        settings,
         user,
+        operation_id=payload.operation_id,
+        plan_id=payload.plan_id,
         session_fields=body,
         questions_in=[item.model_dump(mode="json") for item in payload.questions],
         responses_in=[item.model_dump(mode="json") for item in payload.responses],
         now=utc_now(),
-    )
-    write_activity(
-        client,
-        user,
-        "interview_completed",
-        "Practice session saved",
-        "interview_session",
-        str(result["session"]["id"]),
     )
     return result
 
@@ -280,6 +342,7 @@ def get_interview(
 ):
     client = client_for(settings, user)
     session = owned_row(client, "interview_sessions", session_id, user)
+    session.pop("operation_fingerprint", None)
     questions = (
         client.table("interview_questions")
         .select("id,position,question,question_type,source_context,created_at")
@@ -307,13 +370,8 @@ def delete_interview(
     client = client_for(settings, user)
     owned_row(client, "interview_sessions", session_id, user)
 
-    # Media is no longer stored, so no storage cleanup is needed.
-    # Cascade delete children first — delete children first (same pattern as learning paths).
     sid = str(session_id)
     uid = str(user.id)
-    client.table("interview_reports").delete().eq("session_id", sid).eq("user_id", uid).execute()
-    client.table("interview_responses").delete().eq("session_id", sid).eq("user_id", uid).execute()
-    client.table("interview_questions").delete().eq("session_id", sid).eq("user_id", uid).execute()
     client.table("interview_sessions").delete().eq("id", sid).eq("user_id", uid).execute()
     write_activity(
         client,
@@ -338,6 +396,8 @@ async def start_interview(
     """
     client = client_for(settings, user)
     session = owned_row(client, "interview_sessions", session_id, user)
+    if session.get("status") == "completed":
+        raise ApiError(409, "interview_already_completed", "This interview is already complete.")
     result = (
         client.table("interview_sessions")
         .update({"status": "in_progress", "started_at": utc_now()})
@@ -476,6 +536,8 @@ async def add_response(
     """Store an answer, return live interviewer reply, and optionally insert a follow-up."""
     client = client_for(settings, user)
     session = owned_row(client, "interview_sessions", session_id, user)
+    if session.get("status") == "completed":
+        raise ApiError(409, "interview_already_completed", "This interview is already complete.")
     question_rows = (
         client.table("interview_questions")
         .select("id,question,question_type,position,source_context")
@@ -492,7 +554,6 @@ async def add_response(
     question = question_rows[0]
     answer_text = (payload.transcript or payload.typed_response or "").strip()
     client_speech = payload.speech_metrics if isinstance(payload.speech_metrics, dict) else None
-    client_gaze = payload.gaze_metrics if isinstance(payload.gaze_metrics, dict) else None
     existing_questions = (
         client.table("interview_questions")
         .select("id,position,question,question_type,source_context")
@@ -538,7 +599,6 @@ async def add_response(
         target_role=session.get("target_role"),
         mode=session.get("mode"),
         duration_seconds=payload.duration_seconds,
-        gaze_metrics=client_gaze,
         recent_turns=recent_turns,
         already_followed_up=already_followed_up,
         follow_ups_used=follow_ups_used,
@@ -562,7 +622,6 @@ async def add_response(
         "transcript": payload.transcript,
         "duration_seconds": payload.duration_seconds,
         "speech_metrics": client_speech,
-        "gaze_metrics": evaluation.get("gaze_metrics") or client_gaze,
         "session_id": str(session_id),
         "user_id": str(user.id),
         "created_at": utc_now(),
@@ -776,6 +835,8 @@ async def complete_interview(
     """Mark session complete and persist a detailed debrief report."""
     client = client_for(settings, user)
     session = owned_row(client, "interview_sessions", session_id, user)
+    if session.get("status") == "completed":
+        return await get_interview_report(session_id, user, settings)
     questions = (
         client.table("interview_questions")
         .select("id")
@@ -830,6 +891,7 @@ async def get_interview_report(
 ):
     client = client_for(settings, user)
     session = owned_row(client, "interview_sessions", session_id, user)
+    session.pop("operation_fingerprint", None)
     rows = (
         client.table("interview_reports")
         .select("*")
@@ -839,16 +901,33 @@ async def get_interview_report(
         .data
         or []
     )
-    current = rows[0] if rows else None
-    if not rows or current.get("report_version") != INTERVIEW_REPORT_VERSION:
-        if session.get("status") != "completed":
-            raise ApiError(
-                404,
-                "report_not_found",
-                "No report for this session yet. Finish the session to create one.",
-            )
-        rows = [await _create_interview_report(client, settings, user, session_id, session)]
+    if not rows:
+        raise ApiError(404, "report_not_found", "No saved report is available for this session.")
     # Prefer newest by created_at when multiple exist.
     rows = sort_rows_by_recency(rows, desc=True, preferred="created_at")
-    return {"session": session, "report": rows[0]}
+    report = rows[0]
+    questions = owned_rows_for_session(client, "interview_questions", session_id, user)
+    responses = owned_rows_for_session(client, "interview_responses", session_id, user)
+    question_ids = {str(question["id"]) for question in questions}
+    body = report.get("report") or {}
+    reviewed_ids = {str(review.get("question_id")) for review in body.get("question_reviews") or []}
+    unlinked = []
+    for response in responses:
+        text = response.get("typed_response") or response.get("transcript")
+        if text and str(response.get("question_id")) not in question_ids:
+            unlinked.append({"id": response["id"], "text": text})
+    return {
+        "session": session,
+        "report": report,
+        "intelligence": report_intelligence(client, user, session),
+        "missing_question_count": len(question_ids - reviewed_ids),
+        "unlinked_answers": unlinked,
+    }
+
+
+def owned_rows_for_session(client, table: str, session_id: UUID, user: CurrentUser) -> list[dict]:
+    return (
+        client.table(table).select("*").eq("session_id", str(session_id))
+        .eq("user_id", str(user.id)).execute().data or []
+    )
 

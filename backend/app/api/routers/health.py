@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 
 from app.agents.registry import agents_status
 from app.core.config import Settings, get_settings
-from app.database.client import database_probe
+from app.database.client import clear_probe_cache, database_probe
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -58,9 +58,23 @@ def health(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
 
 @router.get("/health/ready", response_model=None)
 def health_ready(settings: Settings = Depends(get_settings)) -> dict[str, Any] | JSONResponse:
-    """Readiness probe that fails closed when required dependencies are degraded."""
-    payload = health(settings)
-    if payload.get("status") != "ok":
+    """Database readiness, separate from liveness, with no infrastructure detail.
+
+    The response carries a state name only. It never includes a host, a key, a
+    provider name or a driver error, so it is safe for a public probe.
+    """
+    if not settings.database_configured:
+        payload = {"status": "not_ready", "live": True, "database": "not_configured"}
+        return JSONResponse(status_code=503, content=payload)
+    clear_probe_cache()
+    probe = database_probe(settings, timeout_seconds=3.0)
+    reachable = probe.get("database_status") in {"reachable", "ok"}
+    payload = {
+        "status": "ready" if reachable else "not_ready",
+        "live": True,
+        "database": "ready" if reachable else "unavailable",
+    }
+    if not reachable:
         return JSONResponse(status_code=503, content=payload)
     return payload
 

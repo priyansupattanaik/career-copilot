@@ -72,11 +72,17 @@ export function DirtyActionBar({
               Discard
             </button>
             <button
-              type="button"
+              type="submit"
+              form="profile-identity-form"
               disabled={saving}
-              onClick={() => void onSave()}
+              onClick={(event) => {
+                if (!document.getElementById("profile-identity-form")) {
+                  event.preventDefault();
+                  void onSave();
+                }
+              }}
               className="button button-primary"
-              style={{ minHeight: 36, height: 36, padding: "0 16px", fontSize: 13 }}
+              style={{ minHeight: 44, padding: "0 16px", fontSize: 13 }}
             >
               {saving ? "Saving…" : "Save changes"}
             </button>

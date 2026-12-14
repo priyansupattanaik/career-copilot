@@ -1,177 +1,127 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
+import hashlib
+import json
 import logging
+import re
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
-from app.core.config import Settings
 from app.core.errors import ApiError
-from app.features.interview.agent.evaluator import (
-    INTERVIEW_REPORT_VERSION,
-    _deterministic_session_report,
-    evaluate_answer_offline,
-    generate_interview_session_report,
-)
 
 logger = logging.getLogger(__name__)
+EVIDENCE_REPORT_VERSION = "interview-evidence-v1"
 
 
-def _clean_text(value: Any, limit: int) -> str | None:
-    if value is None:
-        return None
-    text = str(value).strip()
-    return text[:limit] if text else None
+def _text(value: str | None) -> str | None:
+    return value if value and value.strip() else None
 
 
-async def commit_live_interview(
+def commit_live_interview(
     client,
-    settings: Settings,
     user: Any,
     *,
+    operation_id: UUID | None,
     session_fields: dict[str, Any],
     questions_in: list[dict[str, Any]],
     responses_in: list[dict[str, Any]],
     now: str,
+    plan_id: UUID | None = None,
 ) -> dict[str, Any]:
-    """Persist a finished live interview in one shot: session, questions, answers, report.
+    """Validate the whole practice round before calling the atomic database function."""
+    questions = sorted(questions_in, key=lambda item: item["position"])
+    if [row["position"] for row in questions] != list(range(1, len(questions) + 1)):
+        raise ApiError(422, "invalid_interview_questions", "Question positions must be consecutive and unique.")
+    stable_identity = operation_id is not None
+    if stable_identity and len(questions) != session_fields["question_count"]:
+        raise ApiError(422, "invalid_interview_questions", "The submitted questions do not match the planned count.")
 
-    The live round never writes to the database. Agents run here, after the
-    candidate is done, so the conversation is not blocked on LLM or database.
-    """
-    if not questions_in:
-        raise ApiError(422, "empty_interview_session", "The session has no questions to save.")
+    by_key = {}
+    for row in questions:
+        key = row.get("question_key") if stable_identity else str(row["position"])
+        if not key or key in by_key or not row["question"].strip():
+            raise ApiError(422, "invalid_interview_questions", "Each question needs distinct identity and text.")
+        by_key[key] = {
+            "question_key": key,
+            "position": row["position"],
+            "question": row["question"],
+            "question_type": row.get("question_type"),
+        }
 
-    uid = str(user.id)
-    session_id = str(uuid4())
-    planned = max(1, min(int(session_fields.get("question_count") or len(questions_in)), 20))
-    session_row = {
-        **session_fields,
-        "id": session_id,
-        "user_id": uid,
-        "created_at": now,
-        "started_at": now,
-        "completed_at": now,
-        "status": "completed",
-        "question_count": planned,
-    }
-    saved_session = client.table("interview_sessions").insert(session_row).execute().data[0]
+    answers = {}
+    for row in responses_in:
+        key = row.get("question_key") if stable_identity else str(row["position"])
+        question = by_key.get(key)
+        if not question or row["position"] != question["position"] or key in answers:
+            raise ApiError(422, "invalid_interview_answers", "Each answer must match a distinct question.")
+        typed, transcript = _text(row.get("typed_response")), _text(row.get("transcript"))
+        if not (typed or transcript):
+            raise ApiError(422, "empty_interview_answer", "Enter an answer before saving.")
+        answers[key] = {"typed_response": typed, "transcript": transcript}
 
-    question_rows: list[dict[str, Any]] = []
-    position_to_id: dict[int, str] = {}
-    for index, item in enumerate(sorted(questions_in, key=lambda row: int(row.get("position") or 0)), start=1):
-        qid = str(uuid4())
-        position = int(item.get("position") or index)
-        source = item.get("source_context") if isinstance(item.get("source_context"), dict) else {}
-        question_rows.append(
-            {
-                "id": qid,
-                "user_id": uid,
-                "session_id": session_id,
-                "position": position,
-                "question": str(item.get("question") or "").strip()[:800],
-                "question_type": str(item.get("question_type") or session_fields.get("mode") or "mixed")[:80],
-                "source_context": {
-                    **source,
-                    "provider": source.get("provider") or "live_bank",
-                },
-                "created_at": now,
-            }
-        )
-        position_to_id[position] = qid
-    if question_rows:
-        client.table("interview_questions").insert(question_rows).execute()
-
-    response_rows: list[dict[str, Any]] = []
-    turns: list[dict[str, Any]] = []
-    for item in responses_in:
-        position = int(item.get("position") or 0)
-        question_id = position_to_id.get(position)
-        if not question_id:
-            continue
-        question = next((row for row in question_rows if row["id"] == question_id), None)
-        if not question:
-            continue
-        answer_text = (item.get("transcript") or item.get("typed_response") or "").strip()
-        duration = item.get("duration_seconds")
-        gaze = item.get("gaze_metrics") if isinstance(item.get("gaze_metrics"), dict) else None
-        evaluation = evaluate_answer_offline(
-            answer_text,
-            str(question.get("question") or ""),
-            duration_seconds=duration,
-            gaze_metrics=gaze,
-        )
-        response_rows.append(
-            {
-                "id": str(uuid4()),
-                "question_id": question_id,
-                "typed_response": _clean_text(item.get("typed_response"), 20_000),
-                "transcript": _clean_text(item.get("transcript"), 50_000),
-                "duration_seconds": duration,
-                "speech_metrics": item.get("speech_metrics") if isinstance(item.get("speech_metrics"), dict) else None,
-                "gaze_metrics": evaluation.get("gaze_metrics") or gaze,
-                "session_id": session_id,
-                "user_id": uid,
-                "created_at": now,
-                "evaluation": evaluation,
-                "score": evaluation.get("score"),
-                "verdict": evaluation.get("verdict"),
-                "filler_analysis": evaluation.get("filler_analysis") or {},
-                "speaking_delivery": evaluation.get("speaking_delivery") or {},
-            }
-        )
-        turns.append(
-            {
-                "question_id": question_id,
-                "position": position,
-                "question": question.get("question"),
-                "question_type": question.get("question_type"),
-                "answer": answer_text,
-                "evaluation": evaluation,
-                "gaze_metrics": evaluation.get("gaze_metrics"),
-            }
-        )
-    if response_rows:
-        client.table("interview_responses").insert(response_rows).execute()
-
-    if not turns:
+    if not answers:
         raise ApiError(422, "empty_interview_session", "Complete at least one answered question before saving.")
 
-    report_body: dict[str, Any]
+    # Generic practice does not use resume/JD context, timings, device settings or appearance.
+    session = {
+        "mode": session_fields["mode"],
+        "target_role": session_fields.get("target_role"),
+        "question_count": len(questions),
+    }
+    question_rows = []
+    response_rows = []
+    reviews = []
+    for key, question in by_key.items():
+        question_id = str(uuid4())
+        question_rows.append({**question, "id": question_id})
+        response = answers.get(key)
+        answer = None
+        if response:
+            response_rows.append({**response, "id": str(uuid4()), "question_id": question_id})
+            answer = response["typed_response"] or response["transcript"]
+        reviews.append({
+            **question,
+            "question_id": question_id,
+            "answer": answer,
+            "word_count": len(re.findall(r"[^\W_]+(?:[’'][^\W_]+)*", answer)) if answer else None,
+            "answer_status": "answered" if answer else "not_answered",
+        })
+
+    request_content = {"session": session, "questions": list(by_key.values()), "answers": answers}
+    fingerprint = hashlib.sha256(
+        json.dumps(request_content, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+    report = {
+        "report_version": EVIDENCE_REPORT_VERSION,
+        "generation_status": "evidence_only",
+        "assessment_status": "unavailable",
+        "planned_count": len(questions),
+        "answered_count": len(answers),
+        "question_reviews": reviews,
+    }
+
     try:
-        report_body = await generate_interview_session_report(
-            settings,
-            turns=turns,
-            target_role=session_fields.get("target_role"),
-            mode=session_fields.get("mode"),
-        )
-    except Exception as exc:
-        logger.warning("interview_commit_report_llm_failed reason=%s", type(exc).__name__)
-        report_body = _deterministic_session_report(
-            turns, target_role=session_fields.get("target_role")
-        )
-        report_body["generation_status"] = "evidence_only_ai_unavailable"
-        report_body["report_version"] = INTERVIEW_REPORT_VERSION
-
-    report_row = {
-        "user_id": uid,
-        "session_id": session_id,
-        "created_at": now,
-        "status": "ready",
-        "overall_score": report_body.get("overall_score"),
-        "communication_score": report_body.get("communication_score"),
-        "structure_score": report_body.get("structure_score"),
-        "content_score": report_body.get("content_score"),
-        "summary": report_body.get("overall_summary"),
-        "report": report_body,
-        "provider": report_body.get("provider"),
-        "model": report_body.get("model"),
-        "report_version": report_body.get("report_version") or INTERVIEW_REPORT_VERSION,
-    }
-    saved_report = client.table("interview_reports").insert(report_row).execute().data[0]
-    return {
-        "session": saved_session,
-        "report": saved_report,
-        "questions": question_rows,
-        "message": "Session saved. Review your report.",
-    }
-
+        result = client.rpc("commit_interview_plan" if plan_id else "commit_interview_evidence", {
+            "p_owner": str(user.id),
+            "p_operation": str(operation_id or uuid4()),
+            "p_fingerprint": fingerprint,
+            "p_time": now,
+            "p_session": session,
+            "p_questions": question_rows,
+            "p_answers": response_rows,
+            "p_report": report,
+        })
+    except ApiError as exc:
+        if exc.code == "operation_retired" or "operation_retired" in str(exc.message).lower():
+            raise ApiError(
+                409,
+                "operation_retired",
+                "This operation was deleted and cannot be replayed.",
+            ) from exc
+        logger.warning("interview_commit_failed status=%s", exc.status_code)
+        raise ApiError(503, "interview_save_unavailable", "Could not save the session. Your local draft can be retried.") from exc
+    if result.get("plan_missing"):
+        raise ApiError(404, "interview_plan_missing", "This plan is no longer available.")
+    if result.get("conflict"):
+        raise ApiError(409, "interview_operation_conflict", "This round was already saved with different answers.")
+    return {**result, "message": "Session saved. Review your answers."}

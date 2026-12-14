@@ -3,6 +3,7 @@ import {
   useRef,
   useEffect,
   useCallback,
+  useId,
   type MouseEvent,
   type ReactNode,
 } from "react";
@@ -55,6 +56,7 @@ interface LiquidNavLinkProps {
   reduceMotion?: boolean | null;
   onMouseEnter?: () => void;
   onFocus?: () => void;
+  plain?: boolean;
 }
 
 function LiquidNavLink({
@@ -66,6 +68,7 @@ function LiquidNavLink({
   reduceMotion,
   onMouseEnter,
   onFocus,
+  plain = false,
 }: LiquidNavLinkProps) {
   const [hovered, setHovered] = useState(false);
 
@@ -87,7 +90,7 @@ function LiquidNavLink({
     setHovered(false);
   };
 
-  const innerContent = (
+  const innerContent = plain ? children : (
     <>
       {/* Liquid rising background */}
       <span
@@ -126,7 +129,7 @@ function LiquidNavLink({
   );
 
   const sharedClasses = cn(
-    "nav5-liquid-link nav5-link group relative inline-flex items-center justify-center rounded-full px-3.5 py-1.5 text-sm font-medium text-[var(--text-muted)] transition-all duration-200 hover:text-[var(--text)] active:scale-[0.985] select-none",
+    plain ? "lp-nav-link" : "nav5-liquid-link nav5-link group relative inline-flex items-center justify-center rounded-full px-3.5 py-1.5 text-sm font-medium text-[var(--text-muted)] transition-all duration-200 hover:text-[var(--text)] active:scale-[0.985] select-none",
     className,
   );
 
@@ -161,7 +164,9 @@ function LiquidNavLink({
   );
 }
 
-export function Navigation5({ className }: { className?: string }) {
+const landingEase = [0.22, 1, 0.36, 1] as const;
+
+export function Navigation5({ className, landing = false }: { className?: string; landing?: boolean }) {
   const { pathname } = useLocation();
   const reduceMotion = useReducedMotion();
   const atHome = pathname === "/";
@@ -175,6 +180,24 @@ export function Navigation5({ className }: { className?: string }) {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const solutionsRef = useRef<HTMLDivElement>(null);
+  const solutionsButton = useRef<HTMLButtonElement>(null);
+  const solutionsId = useId();
+  const mobileId = useId();
+  const mobileSolutionsId = useId();
+
+  useEffect(() => {
+    const desktop = matchMedia(landing ? "(min-width: 1024px)" : "(min-width: 1280px)");
+    const closeInactiveDisclosure = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        setMobileOpen(false);
+        setMobileSolutionsOpen(false);
+      } else {
+        setSolutionsOpen(false);
+      }
+    };
+    desktop.addEventListener("change", closeInactiveDisclosure);
+    return () => desktop.removeEventListener("change", closeInactiveDisclosure);
+  }, [landing]);
 
   const { scrollY } = useScroll();
   useMotionValueEvent(scrollY, "change", (latest) => {
@@ -186,14 +209,17 @@ export function Navigation5({ className }: { className?: string }) {
   });
 
   useEffect(() => {
-    document.body.style.overflow = mobileOpen ? "hidden" : "";
+    if (!mobileOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = previous;
     };
   }, [mobileOpen]);
 
   const closeMobileMenu = useCallback(() => {
     setMobileOpen(false);
+    setMobileSolutionsOpen(false);
     window.setTimeout(() => menuButtonRef.current?.focus(), 0);
   }, []);
 
@@ -201,6 +227,7 @@ export function Navigation5({ className }: { className?: string }) {
     (event: MouseEvent<HTMLAnchorElement>) => {
       const sectionId = event.currentTarget.hash.replace(/^#/, "");
       setMobileOpen(false);
+      setMobileSolutionsOpen(false);
       setSolutionsOpen(false);
       window.setTimeout(() => {
         const target = sectionId ? document.getElementById(sectionId) : null;
@@ -213,7 +240,7 @@ export function Navigation5({ className }: { className?: string }) {
   // Close desktop dropdown on outside click or escape
   useEffect(() => {
     if (!solutionsOpen) return;
-    const handleClickOutside = (e: globalThis.MouseEvent) => {
+    const handleClickOutside = (e: PointerEvent) => {
       if (
         solutionsRef.current &&
         !solutionsRef.current.contains(e.target as Node)
@@ -222,12 +249,15 @@ export function Navigation5({ className }: { className?: string }) {
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSolutionsOpen(false);
+      if (e.key === "Escape") {
+        setSolutionsOpen(false);
+        solutionsButton.current?.focus();
+      }
     };
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside);
     document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("pointerdown", handleClickOutside);
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [solutionsOpen]);
@@ -278,11 +308,12 @@ export function Navigation5({ className }: { className?: string }) {
   return (
     <motion.header
       className={cn(
-        "home-nav nav5-wrapper sticky top-0 z-50 w-full pointer-events-none",
+        landing ? "lp-header sticky top-0 z-50 w-full" : "home-nav nav5-wrapper sticky top-0 z-50 w-full pointer-events-none",
         className,
       )}
-      initial={reduceMotion ? { opacity: 0 } : { y: -12, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
+      data-scrolled={scrolled}
+      initial={landing ? false : reduceMotion ? { opacity: 0 } : { y: -12, opacity: 0 }}
+      animate={landing ? undefined : { y: 0, opacity: 1 }}
       transition={
         reduceMotion
           ? premiumTransition.micro
@@ -292,37 +323,40 @@ export function Navigation5({ className }: { className?: string }) {
       <nav
         className="w-full"
         aria-label="Primary"
+        inert={mobileOpen}
       >
         <div className="mx-auto flex w-full items-center justify-center px-0">
           {/* Full-width bar morphing into floating pill */}
           <div
-            className={cn(
+            className={landing ? "lp-frame lp-nav-bar" : cn(
               "nav5-pill nav5-morph-bar mx-auto flex items-center justify-between gap-2 sm:gap-4 pointer-events-auto",
               scrolled
                 ? "nav5-bar-scrolled nav5-pill-scrolled max-w-5xl sm:max-w-6xl h-14 sm:h-15 rounded-full px-3.5 sm:px-5 border shadow-xl translate-y-2.5 sm:translate-y-3"
                 : "nav5-bar-full w-full max-w-full h-18 sm:h-20 rounded-none px-6 sm:px-10 lg:px-14 border-b shadow-sm translate-y-0",
             )}
-            style={{
+            style={landing ? undefined : {
               borderRadius: scrolled ? 9999 : 0,
             }}
           >
             {/* Logo Section - Preserved untouched & static */}
             <Link
               href="/"
-              className="nav5-brand flex items-center gap-2.5 pr-3 pl-1 select-none"
+              className={landing ? "lp-nav-brand" : "nav5-brand flex items-center gap-2.5 pr-3 pl-1 select-none"}
               aria-label="Career Copilot home"
             >
-              <BrandMark />
-              <span className="text-base font-bold tracking-tight text-[var(--text)] sm:text-lg">
+              <BrandMark currentThemeOnly={landing} />
+              <span className={landing ? undefined : "text-base font-bold tracking-tight text-[var(--text)] sm:text-lg"}>
                 Career Copilot
               </span>
             </Link>
 
             {/* Desktop Navigation Links with Liquid Fill */}
-            <div className="hidden xl:flex xl:items-center xl:gap-1">
+            <div className={landing ? "lp-nav-links" : "hidden xl:flex xl:items-center xl:gap-1"}>
               <LiquidNavLink
                 href={sectionHref("practice")}
                 isAnchor={true}
+                plain={landing}
+                onClick={closeAndFollowAnchor}
                 reduceMotion={reduceMotion}
               >
                 Practice
@@ -331,6 +365,8 @@ export function Navigation5({ className }: { className?: string }) {
               <LiquidNavLink
                 href={sectionHref("system")}
                 isAnchor={true}
+                plain={landing}
+                onClick={closeAndFollowAnchor}
                 reduceMotion={reduceMotion}
               >
                 How it works
@@ -340,16 +376,16 @@ export function Navigation5({ className }: { className?: string }) {
               <div
                 ref={solutionsRef}
                 className="relative"
-                onMouseEnter={() => setSolutionsOpen(true)}
-                onMouseLeave={() => setSolutionsOpen(false)}
               >
                 <button
+                  ref={solutionsButton}
                   type="button"
                   className={cn(
-                    "nav5-liquid-link nav5-link group relative inline-flex items-center justify-center rounded-full px-3.5 py-1.5 text-sm font-medium text-[var(--text-muted)] transition-all duration-200 hover:text-[var(--text)] active:scale-[0.985] select-none",
-                    solutionsOpen && "text-[var(--text)]",
+                    landing ? "lp-nav-link lp-nav-platform" : "nav5-liquid-link nav5-link group relative inline-flex items-center justify-center rounded-full px-3.5 py-1.5 text-sm font-medium text-[var(--text-muted)] transition-all duration-200 hover:text-[var(--text)] active:scale-[0.985] select-none",
+                    !landing && solutionsOpen && "text-[var(--text)]",
                   )}
                   aria-expanded={solutionsOpen}
+                  aria-controls={solutionsId}
                   onClick={() => setSolutionsOpen((v) => !v)}
                   onMouseEnter={() => setSolutionsBtnHovered(true)}
                   onMouseLeave={() => setSolutionsBtnHovered(false)}
@@ -357,7 +393,7 @@ export function Navigation5({ className }: { className?: string }) {
                   onBlur={() => setSolutionsBtnHovered(false)}
                 >
                   {/* Liquid background surge */}
-                  <span
+                  {!landing && <span
                     className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-full"
                     aria-hidden="true"
                   >
@@ -386,7 +422,7 @@ export function Navigation5({ className }: { className?: string }) {
                       }
                       transition={premiumTransition.quick}
                     />
-                  </span>
+                  </span>}
 
                   <span className="relative z-10 flex items-center gap-1">
                     <span>Platform</span>
@@ -406,14 +442,18 @@ export function Navigation5({ className }: { className?: string }) {
                   {solutionsOpen && (
                     <motion.div
                       className="nav5-dropdown absolute top-full left-1/2 pt-3 w-[720px] max-w-[calc(100vw-48px)]"
-                      role="menu"
+                      id={solutionsId}
                       aria-label="Product"
-                      variants={megaMenuVariants}
+                      variants={landing ? {
+                        initial: { opacity: 0, y: 4, x: "-50%" },
+                        animate: { opacity: 1, y: 0, x: "-50%", transition: { duration: reduceMotion ? 0 : 0.16, ease: landingEase } },
+                        exit: { opacity: 0, y: 4, x: "-50%", transition: { duration: reduceMotion ? 0 : 0.12, ease: landingEase } },
+                      } : megaMenuVariants}
                       initial={reduceMotion ? false : "initial"}
                       animate="animate"
                       exit="exit"
                     >
-                      <div className="nav5-menu overflow-hidden rounded-3xl border p-6">
+                      <div className={landing ? "lp-dropdown-panel" : "nav5-menu overflow-hidden rounded-3xl border p-6"}>
                         <div className="grid grid-cols-3 gap-6 divide-x divide-[var(--divider)]">
                           <div className="flex flex-col gap-3 pr-4">
                             <div className="mb-1 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--surface-muted)] text-[var(--primary-strong)]">
@@ -514,12 +554,14 @@ export function Navigation5({ className }: { className?: string }) {
 
               <LiquidNavLink
                 href="/community"
+                plain={landing}
                 reduceMotion={reduceMotion}
               >
                 Community
               </LiquidNavLink>
               <LiquidNavLink
                 href="/teams"
+                plain={landing}
                 reduceMotion={reduceMotion}
               >
                 Team
@@ -527,11 +569,12 @@ export function Navigation5({ className }: { className?: string }) {
             </div>
 
             {/* Action / Auth Section */}
-            <div className="flex items-center gap-2">
-              <div className="hidden sm:flex sm:items-center sm:gap-2">
+            <div className={landing ? "lp-nav-actions" : "flex items-center gap-2"}>
+              <div className={landing ? "lp-nav-account" : "hidden sm:flex sm:items-center sm:gap-2"}>
                 <ThemeToggle compact />
                 <LiquidNavLink
                   href="/sign-in"
+                  plain={landing}
                   reduceMotion={reduceMotion}
                   onMouseEnter={() => prefetchRoute("/sign-in")}
                   onFocus={() => prefetchRoute("/sign-in")}
@@ -541,27 +584,28 @@ export function Navigation5({ className }: { className?: string }) {
               </div>
 
               <span
-                className="hidden sm:inline-flex"
+                className={landing ? "lp-nav-signup" : "hidden sm:inline-flex"}
                 onMouseEnter={() => prefetchRoute("/sign-up")}
                 onFocus={() => prefetchRoute("/sign-up")}
               >
                 <Link
                   href="/sign-up"
-                  className="button button-primary inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold shadow-sm transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98]"
+                  className={landing ? "lp-button lp-primary lp-primary-nav" : "button button-primary inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-sm font-semibold shadow-sm transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98]"}
                 >
                   <span>Get started</span>
-                  <CopilotIcon name="go" size={15} />
+                  <CopilotIcon name="go" size={landing ? 16 : 15} />
                 </Link>
               </span>
 
               {/* Mobile Menu Trigger Button */}
-              <div className="xl:hidden">
+              <div className={landing ? "lp-nav-trigger" : "xl:hidden"}>
                 <button
                   ref={menuButtonRef}
                   type="button"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[var(--text)] hover:bg-[color-mix(in_srgb,var(--surface-muted)_65%,transparent)] transition-colors active:scale-[0.985]"
+                  className={landing ? "lp-icon-button" : "teams-nav-menu inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text)] hover:bg-[color-mix(in_srgb,var(--surface-muted)_65%,transparent)] transition-colors active:scale-[0.985]"}
                   aria-label="Open navigation"
                   aria-expanded={mobileOpen}
+                  aria-controls={mobileId}
                   onClick={() => setMobileOpen(true)}
                 >
                   <CopilotIcon name="menu" size={20} />
@@ -577,49 +621,50 @@ export function Navigation5({ className }: { className?: string }) {
         {mobileOpen && (
           <div
             ref={dialogRef}
-            className="fixed inset-0 z-50 flex flex-col justify-end"
+            id={mobileId}
+            className="pointer-events-auto fixed inset-0 z-50 flex flex-col justify-end"
             role="dialog"
             aria-modal="true"
             aria-label="Mobile navigation"
           >
             {/* Backdrop Scrim */}
             <motion.div
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+              className={landing ? "lp-sheet-backdrop" : "fixed inset-0 bg-black/60 backdrop-blur-sm"}
               onClick={closeMobileMenu}
               aria-hidden="true"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
+              transition={{ duration: landing && reduceMotion ? 0 : 0.2 }}
             />
 
             {/* Bottom Sheet Drawer */}
             <motion.div
-              className="nav5-bottom-sheet relative z-10 flex max-h-[85vh] w-full flex-col rounded-t-[28px] border-t border-[var(--border)] p-6 shadow-2xl overflow-hidden"
+              className={landing ? "lp-bottom-sheet" : "nav5-bottom-sheet relative z-10 flex max-h-[85vh] w-full flex-col rounded-t-[28px] border-t border-[var(--border)] p-6 shadow-2xl overflow-hidden"}
               initial={reduceMotion ? { opacity: 0 } : { y: "100%" }}
               animate={reduceMotion ? { opacity: 1 } : { y: 0 }}
-              exit={reduceMotion ? { opacity: 0 } : { y: "100%" }}
+              exit={landing ? { ...(reduceMotion ? { opacity: 0 } : { y: "100%" }), transition: { duration: reduceMotion ? 0 : 0.16, ease: landingEase } } : reduceMotion ? { opacity: 0 } : { y: "100%" }}
               transition={
-                reduceMotion ? premiumTransition.micro : premiumTransition.standard
+                landing ? { duration: reduceMotion ? 0 : 0.22, ease: landingEase } : reduceMotion ? premiumTransition.micro : premiumTransition.standard
               }
             >
               {/* Drag Handle Indicator */}
-              <div
+              {!landing && <div
                 className="mx-auto -mt-2 mb-4 h-1.5 w-12 rounded-full bg-[var(--text-muted)]/30 select-none"
                 aria-hidden="true"
-              />
+              />}
 
               {/* Header */}
               <div className="flex items-center justify-between pb-3.5 border-b border-[var(--divider)]">
                 <div className="flex items-center gap-2">
-                  <BrandMark />
+                  <BrandMark currentThemeOnly={landing} />
                   <span className="text-base font-bold text-[var(--text)]">
                     Career Copilot
                   </span>
                 </div>
                 <button
                   type="button"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--text)] transition-colors"
+                  className={landing ? "lp-icon-button" : "teams-nav-close inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-full text-[var(--text-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--text)] transition-colors"}
                   aria-label="Close menu"
                   onClick={closeMobileMenu}
                 >
@@ -628,7 +673,7 @@ export function Navigation5({ className }: { className?: string }) {
               </div>
 
               {/* Navigation Links */}
-              <div className="flex flex-1 flex-col gap-1.5 overflow-y-auto py-4">
+              <div className={landing ? "lp-sheet-links" : "flex flex-1 flex-col gap-1.5 overflow-y-auto py-4"}>
                 <a
                   href={sectionHref("practice")}
                   className="rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-muted)] transition-colors"
@@ -652,6 +697,7 @@ export function Navigation5({ className }: { className?: string }) {
                     className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-muted)] transition-colors"
                     onClick={() => setMobileSolutionsOpen((v) => !v)}
                     aria-expanded={mobileSolutionsOpen}
+                    aria-controls={mobileSolutionsId}
                   >
                     <span>Product</span>
                     <CopilotIcon
@@ -664,7 +710,7 @@ export function Navigation5({ className }: { className?: string }) {
                     />
                   </button>
                   {mobileSolutionsOpen && (
-                    <div className="mt-1 ml-3 flex flex-col gap-1 border-l-2 border-[var(--divider)] pl-3">
+                    <div id={mobileSolutionsId} className="mt-1 ml-3 flex flex-col gap-1 border-l-2 border-[var(--divider)] pl-3">
                       <Link
                         href="/resume-analysis?tab=upload"
                         className="rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--primary-strong)]"
@@ -734,7 +780,7 @@ export function Navigation5({ className }: { className?: string }) {
               <div className="pt-3 border-t border-[var(--divider)]">
                 <Link
                   href="/sign-up"
-                  className="button button-primary flex w-full items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold shadow-sm"
+                  className={landing ? "lp-button lp-primary lp-sheet-signup" : "button button-primary flex w-full items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold shadow-sm"}
                   onClick={closeMobileMenu}
                 >
                   <span>Get started</span>

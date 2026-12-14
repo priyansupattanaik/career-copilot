@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabasePublishableKey, supabaseUrl } from "@/shared/config";
 
 export class SupabaseWebConfigError extends Error {
@@ -17,17 +17,20 @@ export function getSupabaseWebConfigStatus() {
   return { configured: missing.length === 0, missing };
 }
 
-let client: SupabaseClient | null = null;
+let client: Promise<SupabaseClient> | null = null;
 
-export function supabaseAuthClient(): SupabaseClient {
+export async function supabaseAuthClient(): Promise<SupabaseClient> {
   const status = getSupabaseWebConfigStatus();
   if (!status.configured) throw new SupabaseWebConfigError(status.missing);
-  client ??= createClient(supabaseUrl!, supabasePublishableKey!, {
+  client ??= import("@supabase/supabase-js").then(({ createClient }) => createClient(supabaseUrl!, supabasePublishableKey!, {
     auth: {
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
     },
+  })).catch(error => {
+    client = null;
+    throw error;
   });
   return client;
 }

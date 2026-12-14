@@ -19,6 +19,12 @@ interface IdentityStripProps {
   completedCount?: number;
   totalCount?: number;
   missingItems: ProfileMissingItem[];
+  /** Actual publication state derived from the enforced privacy record. */
+  publication?: {
+    published: boolean;
+    label: string;
+    detail: string;
+  };
   onUploadAvatar?: (file: File) => Promise<void>;
   onRemoveAvatar?: () => Promise<void>;
   avatarBusy?: boolean;
@@ -44,6 +50,7 @@ export function IdentityStrip({
   completedCount = 0,
   totalCount = 8,
   missingItems,
+  publication,
   onUploadAvatar,
   onRemoveAvatar,
   avatarBusy = false,
@@ -283,7 +290,7 @@ export function IdentityStrip({
               flexWrap: "nowrap",
             }}
           >
-            <h1
+            <h2
               id="identity-strip-heading"
               tabIndex={-1}
               style={{
@@ -301,7 +308,7 @@ export function IdentityStrip({
               }}
             >
               {cleanName}
-            </h1>
+            </h2>
             {cleanUsername && (
               <span
                 style={{
@@ -350,6 +357,18 @@ export function IdentityStrip({
             >
               {metaLine}
             </p>
+          ) : null}
+
+          {publication ? (
+            <a
+              href="/settings/privacy"
+              className={`settings-publication-badge${publication.published ? " is-public" : ""}`}
+              title={publication.detail}
+            >
+              {publication.published ? "Published" : "Not published"}
+              <span aria-hidden="true">·</span>
+              {publication.label}
+            </a>
           ) : null}
         </div>
 
@@ -528,7 +547,16 @@ export function IdentityStrip({
 
           {/* Action buttons: View public profile (secondary, 40px), Copy link (ghost, 40px) */}
           <div className="identity-strip-actions">
-            {cleanUsername ? (
+            {publication && !publication.published ? (
+              <a
+                href="/settings/privacy"
+                className="wb-button wb-button-secondary"
+                style={{ height: 40 }}
+              >
+                <CopilotIcon name="evidence" size={16} />
+                <span>Publication settings</span>
+              </a>
+            ) : cleanUsername ? (
               <>
                 <Link
                   href={publicUrl || `/${cleanUsername}`}

@@ -3,11 +3,52 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from app.agents.payload import _scalar, allowlisted
 from app.agents.providers.reliable import generate_structured_with_failover
 from app.api.schemas import JobFitBatch
 from app.core.config import Settings
 
 _PROMPT_PATH = Path(__file__).resolve().parents[1] / "agents" / "prompts" / "job_fit_v1.txt"
+
+# Purpose-specific allowlists. Job fit needs a role summary and the skills the
+# candidate confirmed. Contact details, credentials, internal identifiers and
+# any unknown field are never sent.
+PROFILE_FIELDS = (
+    "headline", "summary", "current_title", "target_role", "years_experience",
+    "location", "work_mode", "languages", "education", "certifications",
+    "experience", "projects",
+)
+PREFERENCE_FIELDS = (
+    "target_roles", "target_role", "locations", "work_modes", "employment_types",
+    "salary_min", "salary_currency", "salary_period", "relocation",
+)
+SKILL_FIELD = ("name", "skill", "label")
+
+
+def _public_profile(profile: Any) -> dict[str, Any]:
+    """Allowlisted profile view for the job-fit provider call."""
+    return allowlisted(profile, PROFILE_FIELDS)
+
+
+def _preferences(preferences: Any) -> dict[str, Any]:
+    return allowlisted(preferences, PREFERENCE_FIELDS, limit=240)
+
+
+def _skills(skills: Any) -> list[str]:
+    result: list[str] = []
+    for item in list(skills or [])[:40]:
+        if isinstance(item, str):
+            value = item.strip()[:80]
+        elif isinstance(item, dict):
+            value = next(
+                (str(item[key]).strip()[:80] for key in SKILL_FIELD if isinstance(item.get(key), str) and str(item[key]).strip()),
+                "",
+            )
+        else:
+            value = ""
+        if value and value not in result:
+            result.append(value)
+    return result
 
 
 async def rank_jobs_with_agent(
@@ -31,10 +72,10 @@ async def rank_jobs_with_agent(
         if str(job.get("id") or "").strip()
     ]
     compact_candidate = {
-        "profile": candidate.get("profile") or {},
-        "preferences": candidate.get("preferences") or {},
-        "skills": list(candidate.get("skills") or [])[:40],
-        "confirmed_evidence": str(candidate.get("confirmed_evidence") or "")[:4_000],
+        "profile": _public_profile(candidate.get("profile")),
+        "preferences": _preferences(candidate.get("preferences")),
+        "skills": _skills(candidate.get("skills")),
+        "confirmed_evidence": _scalar(str(candidate.get("confirmed_evidence") or "")) or "",
     }
     result, provider = await generate_structured_with_failover(
         settings,

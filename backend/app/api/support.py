@@ -3,7 +3,7 @@ import logging
 import uuid
 from datetime import UTC, datetime
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
 from fastapi import UploadFile
 
@@ -47,7 +47,10 @@ def ensure_preference_row(client, table: str, user_id: str) -> dict[str, Any]:
     )
     if rows:
         return rows[0]
-    created = client.table(table).upsert({"user_id": user_id}).execute().data or []
+    defaults: dict[str, Any] = {"user_id": user_id}
+    if table == "notification_preferences":
+        defaults.update(dict(NEW_ACCOUNT_NOTIFICATION_DEFAULTS))
+    created = client.table(table).upsert(defaults).execute().data or []
     if not created:
         raise ApiError(500, "preferences_unavailable", "Candidate preferences could not be loaded.")
     return created[0]
@@ -55,6 +58,209 @@ def ensure_preference_row(client, table: str, user_id: str) -> dict[str, Any]:
 
 def _normalize_token(value: str) -> str:
     return " ".join(value.strip().lower().split())
+
+
+# Destination aliases accepted on project create/patch. Only ``url`` is persisted.
+_PROJECT_URL_GROUPS: tuple[tuple[str, ...], ...] = (
+    ("url",),
+    ("live_url", "liveUrl", "live", "demo_url"),
+    ("github_url", "githubUrl", "github"),
+)
+
+
+def _collapse_project_destination(data: dict[str, Any]) -> None:
+    """Resolve at most one project destination onto ``url``.
+
+    ``candidate_projects`` stores a single ``url``. An explicitly supplied ``url``
+    wins. Otherwise the first present live alias wins (``live_url``, ``liveUrl``,
+    ``live``, ``demo_url``), then the first present GitHub alias (``github_url``,
+    ``githubUrl``, ``github``). Remaining aliases are removed and are not written.
+
+    A blank or null winning field clears ``url``. When no destination field is
+    present, ``url`` is left unset so a patch does not clear a stored destination.
+    Every non-blank supplied destination is validated, including aliases that lose
+    precedence, so an unsafe value is never silently ignored.
+    """
+    alias_keys = [key for group in _PROJECT_URL_GROUPS for key in group]
+    for key in alias_keys:
+        if key not in data or data.get(key) is None:
+            continue
+        text = str(data.get(key) or "").strip()
+        if text:
+            validate_safe_http_url(text, code="invalid_project_url")
+    winner: str | None = None
+    for group in _PROJECT_URL_GROUPS:
+        for key in group:
+            if key in data:
+                winner = key
+                break
+        if winner is not None:
+            break
+    raw = None if winner is None else data.get(winner)
+    for key in alias_keys:
+        if key != "url":
+            data.pop(key, None)
+    if winner is None:
+        data.pop("url", None)
+        return
+    text = "" if raw is None else str(raw).strip()
+    data["url"] = validate_safe_http_url(text, code="invalid_project_url") if text else None
+
+
+_UNSAFE_URL_SCHEMES = ("javascript:", "data:", "file:", "vbscript:")
+
+
+def _url_has_forbidden_chars(value: str) -> bool:
+    return any(ord(ch) < 32 or ord(ch) == 127 or ch.isspace() for ch in value)
+
+
+def validate_safe_http_url(raw_url: str, *, code: str = "invalid_link_url", max_len: int = 500) -> str:
+    """Validate an external profile/project URL: http/https only, no credentials, no obscured schemes."""
+    cleaned = str(raw_url or "").strip()
+    if not cleaned or len(cleaned) > max_len:
+        raise ApiError(400, code, f"URL must be between 1 and {max_len} characters.")
+    if _url_has_forbidden_chars(cleaned):
+        raise ApiError(400, code, "URL contains invalid whitespace or control characters.")
+    decoded = unquote(cleaned)
+    if _url_has_forbidden_chars(decoded):
+        raise ApiError(400, code, "URL contains invalid whitespace or control characters.")
+    compact = "".join(decoded.split()).lower()
+    if compact.startswith(_UNSAFE_URL_SCHEMES):
+        raise ApiError(400, code, "URL must use http:// or https:// with a valid host.")
+    parsed = urlparse(cleaned)
+    decoded_parsed = urlparse(decoded)
+    scheme = (parsed.scheme or "").lower()
+    decoded_scheme = (decoded_parsed.scheme or "").lower()
+    if scheme not in {"http", "https"} or decoded_scheme not in {"http", "https"} or not parsed.netloc:
+        raise ApiError(400, code, "URL must use http:// or https:// with a valid host.")
+    if (
+        parsed.username is not None
+        or parsed.password is not None
+        or decoded_parsed.username is not None
+        or decoded_parsed.password is not None
+        or "@" in parsed.netloc
+        or "@" in decoded_parsed.netloc
+    ):
+        raise ApiError(400, code, "URLs with embedded credentials are not allowed.")
+    return cleaned
+
+
+NEW_ACCOUNT_NOTIFICATION_DEFAULTS: dict[str, Any] = {
+    "email_alerts": False,
+    "job_recommendations": False,
+    "interview_reminders": False,
+    "job_alerts": False,
+    "learning_reminders": False,
+    "product_updates": False,
+    "email_frequency": "never",
+}
+
+
+def notification_preferences_for_new_account(user_id: str) -> dict[str, Any]:
+    """Opt-out record for a new account. Does not describe a live delivery service."""
+    return {"user_id": user_id, **NEW_ACCOUNT_NOTIFICATION_DEFAULTS}
+
+
+def profile_patch_values(payload) -> dict[str, Any]:
+    """Fields the client actually sent. Blank text clears. Username is never cleared here."""
+    values = payload.model_dump(exclude_unset=True)
+    if "username" in values:
+        raw_username = values.pop("username")
+        if raw_username is not None and str(raw_username).strip():
+            values["username"] = str(raw_username).strip()
+    for key, value in list(values.items()):
+        if isinstance(value, str):
+            values[key] = value.strip() or None
+    return values
+
+
+NOTIFICATION_WRITABLE_FIELDS = frozenset({
+    "email_alerts",
+    "job_recommendations",
+    "interview_reminders",
+    "job_alerts",
+    "learning_reminders",
+    "product_updates",
+    "email_frequency",
+})
+
+
+def notification_patch_values(payload) -> dict[str, Any]:
+    """Only fields present on the request. Omitted and null fields must not reset stored preferences."""
+    incoming = payload.model_dump(exclude_unset=True)
+    return {
+        key: value
+        for key, value in incoming.items()
+        if key in NOTIFICATION_WRITABLE_FIELDS and value is not None
+    }
+
+
+def preference_patch_values(payload) -> dict[str, Any]:
+    """Career-preference write values.
+
+    ``salary_max`` is a legacy ceiling that the public editor does not expose, so
+    an unrelated save must not wipe it. It is only written when the caller named
+    it explicitly (an explicit null clears it).
+    """
+    values = payload.model_dump(exclude={"salary_max"})
+    if "salary_max" in payload.model_fields_set:
+        values["salary_max"] = payload.salary_max
+    return values
+
+
+PRIVACY_WRITABLE_FIELDS = frozenset({
+    "camera_permission",
+    "microphone_permission",
+    "recording_retention_days",
+    "resume_processing_consent",
+    "job_recommendation_consent",
+    "public_profile",
+    "profile_visibility",
+    "analytics_sharing",
+})
+
+
+def privacy_patch_values(payload, existing: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Privacy write values that preserve stored preferences the caller omitted.
+
+    Publication is fail-closed: a public request becomes published only when the
+    resulting state is ``profile_visibility == "public"`` and ``public_profile`` was
+    not explicitly denied. Any other visibility forces ``public_profile = False``.
+    Saving an unrelated control never changes publication state.
+    """
+    stored = existing or {}
+    incoming = payload.model_dump(exclude_unset=True)
+    patch = {
+        key: value
+        for key, value in incoming.items()
+        if key in PRIVACY_WRITABLE_FIELDS and not (key == "public_profile" and value is None)
+    }
+    touches_publication = "profile_visibility" in patch or "public_profile" in patch
+    if touches_publication:
+        visibility = patch.get("profile_visibility", stored.get("profile_visibility") or "private")
+        if visibility == "public":
+            denied = patch.get("public_profile") is False
+            patch["public_profile"] = not denied
+            if denied:
+                patch["profile_visibility"] = "private"
+        else:
+            patch["public_profile"] = False
+    return patch
+
+
+def stored_value_matches(saved: Any, expected: Any) -> bool:
+    if saved == expected:
+        return True
+    if expected is None:
+        return saved in (None, "")
+    if isinstance(expected, bool) or isinstance(saved, bool):
+        return False
+    try:
+        if isinstance(expected, (int, float)) and saved is not None and not isinstance(saved, bool):
+            return float(saved) == float(expected)
+    except (TypeError, ValueError):
+        return False
+    return False
 
 
 def _prepare_candidate_payload(
@@ -104,36 +310,10 @@ def _prepare_candidate_payload(
                 if len(title) > 200:
                     raise ApiError(400, "invalid_project", "Project title must be 200 characters or fewer.")
                 data["title"] = title
-        # Normalize optional URL aliases (github / live -> github_url / live_url)
-        url_aliases = {
-            "github": "github_url",
-            "github_url": "github_url",
-            "githubUrl": "github_url",
-            "live": "live_url",
-            "live_url": "live_url",
-            "liveUrl": "live_url",
-            "url": "live_url",
-            "demo_url": "live_url",
-        }
-        for alias, canonical in list(url_aliases.items()):
-            if alias in data and alias != canonical:
-                if canonical not in data or not str(data.get(canonical) or "").strip():
-                    data[canonical] = data.pop(alias)
-                else:
-                    data.pop(alias, None)
-        for key in ("github_url", "live_url"):
-            if key in data:
-                raw = str(data.get(key) or "").strip()
-                if not raw:
-                    data[key] = None
-                else:
-                    if len(raw) > 500:
-                        raise ApiError(400, "invalid_project_url", f"{key} must be 500 characters or fewer.")
-                    parsed = urlparse(raw)
-                    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
-                        raise ApiError(400, "invalid_project_url", f"{key} must be a valid http(s) URL.")
-                    # Normalize: ensure no trailing spaces
-                    data[key] = raw
+        # One persisted destination: candidate_projects.url.
+        # Precedence: explicit url, then live aliases, then GitHub aliases.
+        # Aliases are compatibility input only and are not stored as extra columns.
+        _collapse_project_destination(data)
         # Description / role optional but trimmed and length-limited
         for key, max_len in (("description", 4000), ("role", 160)):
             if key in data and data[key] is not None:
@@ -144,6 +324,12 @@ def _prepare_candidate_payload(
                     if len(val) > max_len:
                         raise ApiError(400, "invalid_project", f"{key} must be {max_len} characters or fewer.")
                     data[key] = val
+    elif resource == "certifications":
+        if "credential_url" in data:
+            raw = str(data.get("credential_url") or "").strip()
+            data["credential_url"] = (
+                validate_safe_http_url(raw, code="invalid_credential_url") if raw else None
+            )
     elif resource == "links":
         if require_core or "link_type" in data or "url" in data:
             link_type = str(data.get("link_type") or "").strip()
@@ -154,9 +340,11 @@ def _prepare_candidate_payload(
             ):
                 raise ApiError(400, "invalid_link", "A valid link type and URL are required.")
             if link_type:
+                if link_type not in {"linkedin", "github", "portfolio", "website", "other"}:
+                    raise ApiError(400, "invalid_link", "Invalid link type.")
                 data["link_type"] = link_type
-            if url:
-                data["url"] = url
+            if "url" in data:
+                data["url"] = validate_safe_http_url(url, code="invalid_link_url")
     if resource in {"experiences", "education", "projects", "languages", "links"}:
         data.setdefault("display_order", 0)
     return data
@@ -218,7 +406,16 @@ async def _upload_resume_version(
             "extraction_warnings": list(structured.get("warnings") or []),
             "created_at": utc_now(),
         }
-        return client.table("resume_versions").insert(record).execute().data[0]
+        if getattr(settings, "ats_confirmed_sources_enabled", False):
+            record["extraction_baseline"] = {
+                "sections": structured.get("sections", {}),
+                "schema_version": structured.get("schema_version"),
+            }
+        saved = client.table("resume_versions").insert(record).execute().data[0]
+        if "extraction_baseline" in record and saved.get("extraction_baseline") != record["extraction_baseline"]:
+            client.table("resume_versions").delete().eq("id", version_id).eq("user_id", str(user.id)).execute()
+            raise ApiError(503, "ats_revision_schema_required", "The confirmed-source database schema is required.")
+        return saved
     except ApiError:
         try:
             client.storage.from_(settings.document_bucket).remove([path])

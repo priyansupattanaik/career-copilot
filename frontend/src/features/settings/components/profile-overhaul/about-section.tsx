@@ -38,6 +38,7 @@ interface AboutSectionProps {
   onAddLink: (link: CandidateLink) => Promise<void>;
   onUpdateLink?: (idOrIdx: string | number, link: CandidateLink) => Promise<void>;
   onDeleteLink: (linkIdOrIdx: string | number) => Promise<void>;
+  onIdentitySubmit?: () => void;
 }
 
 export function AboutSection({
@@ -64,6 +65,7 @@ export function AboutSection({
   onAddLink,
   onUpdateLink,
   onDeleteLink,
+  onIdentitySubmit,
 }: AboutSectionProps) {
   // Username availability state
   const [availability, setAvailability] = useState<{
@@ -177,8 +179,8 @@ export function AboutSection({
         });
       }
       setShowLinkDialog(false);
-    } catch (err: any) {
-      setLinkError(err?.message || "Failed to save link.");
+    } catch (err) {
+      setLinkError((err as Error)?.message || "Failed to save link.");
     }
   }
 
@@ -196,14 +198,14 @@ export function AboutSection({
 
   const inputStyle: React.CSSProperties = {
     width: "100%",
-    height: 40,
+    height: 44,
     padding: "0 12px",
     borderRadius: "var(--radius-md, 8px)",
     border: "1px solid var(--border-control)",
     backgroundColor: "var(--surface-2)",
     color: "var(--ink)",
     fontFamily: "var(--font-sans)",
-    fontSize: 14,
+    fontSize: 16,
     outline: "none",
   };
 
@@ -247,9 +249,16 @@ export function AboutSection({
         </p>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <form
+        id="profile-identity-form"
+        style={{ display: "flex", flexDirection: "column", gap: 16 }}
+        onSubmit={(event) => {
+          event.preventDefault();
+          onIdentitySubmit?.();
+        }}
+      >
         {/* Row 1: Full name* | Username */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px 24px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: "16px 24px" }}>
           <div>
             <label htmlFor="profile-full-name" style={labelStyle}>
               Full name <span style={{ color: "var(--accent)" }}>*</span>
@@ -318,7 +327,7 @@ export function AboutSection({
           <input
             id="profile-headline"
             type="text"
-            maxLength={120}
+            maxLength={240}
             value={headline || ""}
             onChange={(e) => onHeadlineChange(e.target.value)}
             placeholder="e.g. Staff Backend Engineer | Distributed Systems & High-Throughput APIs"
@@ -327,7 +336,7 @@ export function AboutSection({
         </div>
 
         {/* Row 3: Location* | Current role* */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px 24px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: "16px 24px" }}>
           <div>
             <label htmlFor="profile-location" style={labelStyle}>
               Location <span style={{ color: "var(--accent)" }}>*</span>
@@ -374,7 +383,7 @@ export function AboutSection({
         </div>
 
         {/* Row 4: Years of experience* | Career level */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px 24px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: "16px 24px" }}>
           <div>
             <label htmlFor="profile-years-exp" style={labelStyle}>
               Years of experience <span style={{ color: "var(--accent)" }}>*</span>
@@ -383,7 +392,7 @@ export function AboutSection({
               id="profile-years-exp"
               type="number"
               min="0"
-              max="60"
+              max="80"
               step="1"
               required
               aria-required="true"
@@ -420,7 +429,7 @@ export function AboutSection({
         </div>
 
         {/* Row 5: Career goal */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px 24px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: "16px 24px" }}>
           <div>
             <label htmlFor="profile-career-goal" style={labelStyle}>
               Career goal
@@ -567,7 +576,7 @@ export function AboutSection({
             </div>
           )}
         </div>
-      </div>
+      </form>
 
       {/* Add / Edit Link Dialog */}
       {showLinkDialog && (

@@ -13,7 +13,7 @@ from app.api.schemas import (
 def test_notification_settings_defaults():
     notifs = NotificationSettings()
     assert notifs.job_alerts is False
-    assert notifs.learning_reminders is True
+    assert notifs.learning_reminders is False
     assert notifs.interview_reminders is True
     assert notifs.product_updates is False
     assert notifs.email_frequency == "weekly"

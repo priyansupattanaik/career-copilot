@@ -7,6 +7,7 @@ from typing import Any
 import httpx
 
 from app.core.errors import ApiError
+from app.features.job_listing import application_url, requirements, salary, timestamp
 
 logger = logging.getLogger(__name__)
 
@@ -80,13 +81,23 @@ class FreehireClient:
         for item in raw_results:
             if not isinstance(item, dict):
                 continue
-            slug = str(item.get("public_slug") or item.get("id") or "").strip()
-            title = str(item.get("title") or "").strip()
-            company = str(item.get("company") or "").strip()
-            if not slug or not title or not company:
+            raw_id = item.get("public_slug") or item.get("id")
+            slug = str(raw_id).strip() if isinstance(raw_id, (int, str)) and not isinstance(raw_id, bool) else ""
+            title = item["title"].strip() if isinstance(item.get("title"), str) else ""
+            company = item["company"].strip() if isinstance(item.get("company"), str) else ""
+            if not slug or len(slug) > 200 or not title or not company:
                 continue
             description = _clean_text(item.get("description"))[:20_000]
             enrichment = item.get("enrichment") if isinstance(item.get("enrichment"), dict) else {}
+            external = application_url(item.get("url"))
+            public_slug = item.get("public_slug")
+            permalink = (
+                f"https://freehire.me/jobs/{public_slug}"
+                if isinstance(public_slug, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,199}", public_slug)
+                else None
+            )
+            mode = str(item.get("work_mode") or "").strip().casefold()
+            employment = str(item.get("employment_type") or "").strip().casefold()
             job = {
                 "source": "freehire",
                 "external_id": slug,
@@ -94,20 +105,14 @@ class FreehireClient:
                 "company": company[:200],
                 "location": str(item.get("location") or "").strip()[:200] or None,
                 "description": description,
-                "application_url": item.get("url") or f"https://freehire.me/jobs/{slug}",
-                "salary_min": enrichment.get("salary_min"),
-                "salary_max": enrichment.get("salary_max"),
-                "published_at": item.get("posted_at") or item.get("date"),
-                "latitude": None,
-                "longitude": None,
-                "is_active": True,
-                "requirements": [str(skill).strip() for skill in (item.get("skills") or []) if str(skill).strip()],
-                "work_mode": item.get("work_mode"),
+                "application_url": external or permalink,
+                "destination_kind": "source_reported" if external else "provider_listing" if permalink else None,
+                **salary(enrichment),
+                "published_at": timestamp(item.get("posted_at")) or timestamp(item.get("date")),
+                "requirements": requirements(item.get("skills")),
+                "work_mode": {"on-site": "onsite", "onsite": "onsite", "hybrid": "hybrid", "remote": "remote"}.get(mode),
+                "employment_type": employment if employment in {"full-time", "part-time", "contract", "internship", "temporary"} else None,
             }
-            if not job["requirements"] and description:
-                from app.features.career_matching import _extract_requirement_phrases
-
-                job["requirements"] = _extract_requirement_phrases(description)
             jobs.append(job)
         return jobs
 
@@ -116,4 +121,5 @@ def _clean_text(value: Any) -> str:
     text = str(value or "")
     text = re.sub(r"<\s*br\s*/?>", "\n", text, flags=re.I)
     text = re.sub(r"</(p|li|ul|ol|div|h\d)>", "\n", text, flags=re.I)
-    return re.sub(r"[ \t]+", " ", re.sub(r"<[^>]+>", " ", text)).strip()
+    text = re.sub(r"</?(?:p|br|ul|ol|li|div|span|a|strong|em|b|i|h[1-6])\b[^>]*>", " ", text, flags=re.I)
+    return re.sub(r"[ \t]+", " ", text).strip()

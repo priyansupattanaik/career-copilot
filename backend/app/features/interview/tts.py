@@ -172,7 +172,7 @@ def _synthesize_groq_chunk(
         logger.warning("Groq Orpheus TTS timeout after %ss", timeout)
         raise RuntimeError("Groq Orpheus timed out") from exc
     except httpx.HTTPError as exc:
-        logger.warning("Groq Orpheus TTS network error: %s", exc)
+        logger.warning("Groq Orpheus TTS network error: %s", type(exc).__name__)
         raise RuntimeError("Groq Orpheus network error") from exc
 
     if response.status_code in {401, 403}:
@@ -181,7 +181,7 @@ def _synthesize_groq_chunk(
         raise RuntimeError("Groq Orpheus is rate limited")
     if response.status_code >= 400:
         detail = (response.text or "")[:360]
-        logger.warning("Groq Orpheus TTS failed status=%s body=%s", response.status_code, detail)
+        logger.warning("Groq Orpheus TTS failed status=%s", response.status_code)
         if "terms acceptance" in detail.lower() or "model_terms_required" in detail.lower():
             raise RuntimeError("Groq Orpheus terms are not accepted")
         raise RuntimeError(f"Groq Orpheus failed ({response.status_code})")
@@ -228,7 +228,7 @@ def _synthesize_nvidia(settings: Settings, text: str) -> tuple[bytes, str]:
         logger.warning("NVIDIA Magpie TTS timeout after %ss", timeout)
         raise RuntimeError("NVIDIA Magpie timed out") from exc
     except httpx.HTTPError as exc:
-        logger.warning("NVIDIA Magpie TTS network error: %s", exc)
+        logger.warning("NVIDIA Magpie TTS network error: %s", type(exc).__name__)
         raise RuntimeError("NVIDIA Magpie network error") from exc
 
     if response.status_code in {401, 403}:
@@ -237,7 +237,7 @@ def _synthesize_nvidia(settings: Settings, text: str) -> tuple[bytes, str]:
         raise RuntimeError("NVIDIA Magpie is rate limited")
     if response.status_code >= 400:
         detail = (response.text or "")[:240]
-        logger.warning("NVIDIA Magpie TTS failed status=%s body=%s", response.status_code, detail)
+        logger.warning("NVIDIA Magpie TTS failed status=%s", response.status_code)
         raise RuntimeError(f"NVIDIA Magpie failed ({response.status_code})")
 
     audio = response.content or b""
@@ -302,7 +302,7 @@ def synthesize_speech(
     if not cleaned:
         raise ValueError("TTS text is required")
     if len(cleaned) > MAX_TTS_CHARS:
-        cleaned = cleaned[:MAX_TTS_CHARS].rstrip() + "…"
+        cleaned = cleaned[:MAX_TTS_CHARS].rstrip() + "â€¦"
 
     if not interviewer_tts_configured(settings):
         raise RuntimeError("Interviewer voice is not configured")
@@ -326,7 +326,7 @@ def synthesize_speech(
             raise
         except Exception as exc:
             message = str(exc) or type(exc).__name__
-            logger.warning("Interviewer TTS provider %s failed: %s", provider, message)
+            logger.warning("Interviewer TTS provider failed: %s", provider)
             errors.append(f"{provider}: {message}")
 
     raise RuntimeError("All interviewer voices failed. " + "; ".join(errors))

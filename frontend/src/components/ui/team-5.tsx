@@ -1,9 +1,6 @@
 import type { ReactNode } from "react";
 import { CopilotIcon, type CopilotIconName } from "@/components/ui/copilot-icons";
 
-import { cn } from "@/shared/utils";
-import { Badge } from "@/shared/ui/primitives";
-
 export type Team5SocialPlatform =
   | "linkedin"
   | "github"
@@ -46,7 +43,7 @@ const socialIconMap: Record<Team5SocialPlatform, CopilotIconName> = {
   website: "website",
 };
 
-/** Team members for Career Copilot. */
+/** Team members for Career Copilot. Order is the public roster order. */
 const defaultMembers: Team5Member[] = [
   {
     id: "daji-adelkar",
@@ -132,19 +129,17 @@ function MemberSocialLinks({
   if (!socials.length) return null;
 
   return (
-    <div className="team5-socials flex items-center gap-2">
+    <div className="teams-links">
       {socials.map((social) => {
         const iconName = socialIconMap[social.platform];
         if (!iconName) return null;
-
         const label = social.label ?? `${member.name} on ${social.platform}`;
-
         const content = (
-          <span className="team5-social flex size-8 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white hover:text-zinc-950">
-            <CopilotIcon name={iconName} size={14} />
-          </span>
+          <>
+            <CopilotIcon name={iconName} size={18} />
+            <span className="teams-link-text">LinkedIn</span>
+          </>
         );
-
         if (renderLink) {
           return (
             <span key={`${social.platform}-${social.url}`}>
@@ -152,10 +147,10 @@ function MemberSocialLinks({
             </span>
           );
         }
-
         return (
           <a
             key={`${social.platform}-${social.url}`}
+            className="teams-link"
             href={social.url}
             aria-label={label}
             target="_blank"
@@ -169,7 +164,7 @@ function MemberSocialLinks({
   );
 }
 
-function MemberStrip({
+function MemberCard({
   member,
   renderLink,
 }: {
@@ -177,34 +172,20 @@ function MemberStrip({
   renderLink?: Team5Props["renderLink"];
 }) {
   return (
-    <article
-      className={cn(
-        "team5-member group relative min-w-0 flex-[1] overflow-hidden rounded-lg",
-        "cursor-pointer shadow-sm transition-[flex,box-shadow] duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]",
-        "hover:flex-[3] hover:shadow-xl focus-within:flex-[3] focus-within:shadow-xl",
-      )}
-      tabIndex={0}
-    >
-      <img
-        src={member.image}
-        alt={`Portrait of ${member.name}`}
-        className="team5-photo absolute inset-0 h-full w-full object-cover grayscale transition-[filter] duration-500 ease-[cubic-bezier(0.4,0,0.2,1)] group-hover:grayscale-0 group-focus-within:grayscale-0"
-        loading="lazy"
-      />
-
-      <div className="team5-shade absolute inset-0 opacity-100 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100" />
-
-      <div className="team5-meta absolute inset-x-0 bottom-0 flex translate-y-0 flex-col gap-3 p-5 opacity-100 transition-all delay-100 duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 sm:p-6">
-        {member.role ? (
-          <Badge variant="secondary" className="w-fit text-xs">
-            {member.role}
-          </Badge>
-        ) : null}
-
-        <h3 className="text-xl font-semibold tracking-tight whitespace-nowrap text-white sm:text-2xl">
-          {member.name}
-        </h3>
-
+    <article className="teams-card">
+      <div className="teams-photo-frame">
+        <img
+          src={member.image}
+          alt={`Portrait of ${member.name}`}
+          className="teams-photo"
+          width={819}
+          height={1024}
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <div className="teams-card-body">
+        <h2 className="teams-name">{member.name}</h2>
         <MemberSocialLinks member={member} renderLink={renderLink} />
       </div>
     </article>
@@ -213,44 +194,23 @@ function MemberStrip({
 
 export default function Team5({
   badge,
-  heading = "The team",
-  description = "Five minds. One mission. We ship products that matter.",
+  heading = "Meet the team.",
+  description = "The people behind Career Copilot.",
   members = defaultMembers,
   className,
   renderLink,
 }: Team5Props) {
   return (
-    <section
-      className={cn("team5 bg-background w-full py-16 sm:py-24", className)}
-    >
-      <div className="team5-inner mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="team5-copy mb-10 flex flex-col items-center text-center sm:mb-14">
-          {badge ? <p className="home-kicker">{badge}</p> : null}
-          {heading ? (
-            <h2
-              id="team-title"
-              className="text-foreground text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl"
-            >
-              {heading}
-            </h2>
-          ) : null}
-
-          {description ? (
-            <p className="text-muted-foreground mt-4 max-w-xl text-base sm:text-lg">
-              {description}
-            </p>
-          ) : null}
-        </div>
-
-        <div className="team5-row flex h-72 gap-1.5 sm:h-80 sm:gap-2 md:h-96">
-          {members.map((member) => (
-            <MemberStrip
-              key={member.id}
-              member={member}
-              renderLink={renderLink}
-            />
-          ))}
-        </div>
+    <section className={className ? `teams-roster ${className}` : "teams-roster"}>
+      <div className="teams-intro">
+        {badge ? <p className="teams-kicker">{badge}</p> : null}
+        {heading ? <h1 className="teams-heading">{heading}</h1> : null}
+        {description ? <p className="teams-lede">{description}</p> : null}
+      </div>
+      <div className="teams-grid">
+        {members.map((member) => (
+          <MemberCard key={member.id} member={member} renderLink={renderLink} />
+        ))}
       </div>
     </section>
   );

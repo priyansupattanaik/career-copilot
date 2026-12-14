@@ -6,6 +6,7 @@ export interface ErrorBoundaryProps {
   fallback?: ReactNode;
   onError?: (error: Error, errorInfo: ErrorInfo) => void;
   onReset?: () => void;
+  workspace?: boolean;
 }
 
 interface ErrorBoundaryState {
@@ -49,11 +50,12 @@ export class ErrorBoundary extends Component<
 
       return (
         <SystemErrorPanel
+          as={this.props.workspace ? "section" : "main"}
           code="500"
           eyebrow="Application Error"
           title="Something unexpected happened"
           description={
-            this.state.error?.message &&
+            !this.props.workspace && this.state.error?.message &&
             !this.state.error.message.includes("Object")
               ? this.state.error.message
               : "We encountered an unexpected issue while rendering this section. Your stored data is unaffected."

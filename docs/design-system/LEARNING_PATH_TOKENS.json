@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "feature": "Learning Path",
+  "identity": "The Growth Studio",
+  "parentIdentity": "Editorial Intelligence",
+  "workspaceIdentity": "The Career Workspace",
+  "status": "VISUAL_DESIGN_APPROVED_AND_FROZEN",
+  "scopeSelector": ".lp-page",
+  "layout": {
+    "maxWidth": "1200px",
+    "desktopStudioColumns": "minmax(280px, 340px) minmax(0, 1fr)",
+    "desktopSplitRatio": "29% / 71%",
+    "mobileDrawerBreakpoint": "900px",
+    "mobileInputBreakpoint": "640px",
+    "sectionGap": "28px"
+  },
+  "typography": {
+    "displayFont": "var(--font-serif)",
+    "bodyFont": "var(--font-sans)",
+    "monoFont": "var(--font-mono)",
+    "pathTitleSize": "clamp(1.75rem, 2.8vw, 2.35rem)",
+    "topicTitleSize": "clamp(1.375rem, 2vw, 1.75rem)",
+    "mobileInputFontSize": "16px",
+    "tabularNums": true
+  },
+  "surfaces": {
+    "continueCardBackground": "linear-gradient(135deg, var(--accent-soft) 0%, var(--surface) 65%)",
+    "cardBackground": "var(--surface)",
+    "cardBorder": "1px solid var(--border)",
+    "cardRadius": "14px",
+    "sheetPanelRadius": "18px 18px 0 0",
+    "sheetBackdrop": "rgba(18, 22, 27, 0.56)"
+  },
+  "interaction": {
+    "minTouchTargetMobile": "44px",
+    "reducedMotion": "prefers-reduced-motion: reduce"
+  },
+  "truthfulness": {
+    "v3ProgressLabel": "v3 required topics",
+    "v2ProgressLabel": "Recorded activity progress",
+    "resourceBadges": [
+      "Curated reference",
+      "Provider video",
+      "Suggested search"
+    ],
+    "estimatedDurationFormat": "~{minutes} min estimate"
+  }
+}

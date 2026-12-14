@@ -1,6 +1,7 @@
 ﻿
 
 import { chromium } from "@playwright/test";
+import { runLandingRegressions } from "./landing-regression.mjs";
 
 const defaultPort = process.env.FRONTEND_PORT || process.env.PORT || "3000";
 const baseUrl = process.argv[2] || process.env.PLAYWRIGHT_BASE_URL || `http://localhost:${defaultPort}`;
@@ -9,7 +10,7 @@ const viewports = [
   { name: "iPhone SE", width: 320, height: 568 },
   { name: "iPhone 12", width: 390, height: 844 },
   { name: "iPad", width: 768, height: 1024 },
-  { name: "Laptop", width: 1280, height: 800 },
+  { name: "Laptop", width: 1280, height: 720 },
   { name: "Desktop", width: 1920, height: 1080 },
 ];
 
@@ -60,7 +61,6 @@ async function main() {
 
   await page.evaluate(() => {
     localStorage.setItem("career-copilot-theme", "light");
-    document.documentElement.setAttribute("data-theme", "light");
   });
   await page.reload({ waitUntil: "networkidle" });
   const themeState = await page.evaluate(() => {
@@ -143,23 +143,11 @@ async function main() {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
     const h1 = await page.locator("h1").first().isVisible();
-    const overflowX = await page.evaluate(() => {
-      return document.documentElement.scrollWidth > document.documentElement.clientWidth + 2;
-    });
-    if (h1 && !overflowX) {
+    const overflowX = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    if (h1 && overflowX === 0) {
       pass(`viewport-${vp.name}`, `${vp.width}x${vp.height}`);
-    } else if (h1) {
-
-      const overflowPx = await page.evaluate(
-        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
-      );
-      if (overflowPx < 40) {
-        pass(`viewport-${vp.name}`, `${vp.width}x${vp.height} overflow=${overflowPx}px (ticker)`);
-      } else {
-        fail(`viewport-${vp.name}`, `overflowX=${overflowPx}px`);
-      }
     } else {
-      fail(`viewport-${vp.name}`, "h1 not visible");
+      fail(`viewport-${vp.name}`, `h1=${h1} overflowX=${overflowX}px`);
     }
   }
 
@@ -170,7 +158,7 @@ async function main() {
       document.documentElement.style.zoom = String(z);
     }, zoom);
     const ok = await page.locator("h1").first().isVisible();
-    const cta = await page.getByRole("link", { name: /Get started/i }).first().isVisible();
+    const cta = await page.locator("main .lp-primary").first().isVisible();
     if (ok && cta) {
       pass(`zoom-${Math.round(zoom * 100)}`, "hero + CTA visible");
     } else {
@@ -200,7 +188,7 @@ async function main() {
       h1Count: document.querySelectorAll("h1").length,
     };
   });
-  if (a11ySmoke.hasMain && a11ySmoke.h1Count >= 1) {
+  if (a11ySmoke.hasMain && a11ySmoke.h1Count === 1 && a11ySmoke.dialogCount === 0) {
     pass("a11y-smoke", JSON.stringify(a11ySmoke));
   } else {
     fail("a11y-smoke", JSON.stringify(a11ySmoke));
@@ -230,6 +218,8 @@ async function main() {
     fail("console-clean", serious.slice(0, 5).join(" | "));
   }
 
+  await context.close();
+  await runLandingRegressions(browser, baseUrl, pass, fail);
   await browser.close();
 
   const failed = results.filter((r) => r.status === "FAIL");

@@ -1,13 +1,14 @@
-﻿import {
+import {
   ACCESS_TOKEN_STORAGE_KEY,
   resolveApiBase,
   isDemoCookiePresent,
 } from "@/shared/config";
 import { supabaseAuthClient, SupabaseWebConfigError } from "@/features/auth/supabase";
 import { authCallbackUrl } from "@/features/auth/public-origin";
+import type { AuthFailure } from "@/features/auth/api/messages";
 import { APP_AUTH_TIMEOUT_MS, isTimeoutError, withTimeout } from "@/features/auth/api/timeout";
 
-type AuthError = { message: string; status?: number } | null;
+type AuthError = (AuthFailure & { message: string }) | null;
 type AuthUser = {
   id: string;
   email: string;
@@ -42,13 +43,24 @@ function clearAccountClientState() {
   document.cookie = `career_copilot_session=; Max-Age=0; Path=/; SameSite=Lax`;
 }
 
+function authFailure(error: unknown): NonNullable<AuthError> {
+  const failure = error as AuthFailure | undefined;
+  return {
+    message: failure?.message ?? "Authentication request failed.",
+    status: failure?.status,
+    code: failure?.code ?? (isTimeoutError(error) ? "timeout" : error instanceof SupabaseWebConfigError ? "configuration" : undefined),
+  };
+}
+
 async function request(path: string, body?: unknown) {
   const accessToken = token();
   const endpoint = `${resolveApiBase()}${path}`;
+  const deadline = AbortSignal.timeout(APP_AUTH_TIMEOUT_MS);
   let response: Response;
   try {
     response = await fetch(endpoint, {
       method: "POST",
+      signal: deadline,
       credentials: "include",
       headers: {
         "Content-Type": "application/json",
@@ -57,18 +69,14 @@ async function request(path: string, body?: unknown) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    const origin = typeof window === "undefined" ? "" : window.location.origin;
-    throw new Error(
-      `Authentication server is unavailable at ${endpoint}. If this is the deployed site, set Render FRONTEND_ORIGINS to ${origin || "your Vercel origin"} and redeploy the API.`,
-    );
+    throw Object.assign(new Error("Authentication request could not connect."), { code: deadline.aborted ? "timeout" : "network" });
   }
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = payload?.error?.message || payload?.detail || `Authentication request failed (${response.status}).`;
-    const code = payload?.error?.code ? ` [${payload.error.code}]` : "";
-    const error = new Error(`${message}${code}`) as Error & { status?: number };
-    error.status = response.status;
-    throw error;
+    throw Object.assign(new Error(typeof message === "string" ? message : "Authentication request failed."), {
+      status: response.status, code: payload?.error?.code,
+    });
   }
   if (
     path !== "/auth/resend" &&
@@ -97,7 +105,7 @@ export function createClient() {
     } catch (error) {
       return {
         data: { session: null, user: null },
-        error: { message: (error as Error).message, status: (error as { status?: number }).status },
+        error: authFailure(error),
         emailConfirmed: false,
       };
     }
@@ -107,76 +115,33 @@ export function createClient() {
     auth: {
       async signInWithPassword({ identifier, email, password }: { identifier?: string; email?: string; password: string }) {
         const trimmed = (identifier ?? email ?? "").trim();
-        const isEmail = trimmed.includes("@");
-        let lastMessage = "The email or password is incorrect.";
-
-        // The application endpoint is the canonical identifier login path.
         try {
-          const payload = await withTimeout(
-            request("/auth/sign-in", { identifier: trimmed, password }),
-            "App sign-in",
-            APP_AUTH_TIMEOUT_MS,
-          );
+          const payload = await request("/auth/sign-in", { identifier: trimmed, password });
           saveToken(payload.access_token);
-          return {
-            data: { session: { access_token: payload.access_token }, user: payload.user },
-            error: null as AuthError,
-          };
+          return { data: { session: { access_token: payload.access_token }, user: payload.user }, error: null as AuthError };
         } catch (error) {
-          if (!isTimeoutError(error) && error instanceof Error && error.message) lastMessage = error.message;
-          const status = (error as Error & { status?: number }).status;
-          if (status === 403 || lastMessage.toLowerCase().includes("not verified")) {
-            return {
-              data: { session: null, user: null },
-              error: { message: lastMessage, status },
-            };
+          const failure = authFailure(error);
+          // Keep the alternate Supabase email path for canonical credential rejections.
+          if (failure.status !== 401 || !trimmed.includes("@")) {
+            return { data: { session: null, user: null }, error: failure };
           }
-        }
-
-        if (isEmail) {
           try {
             const result = await withTimeout(
-              supabaseAuthClient().auth.signInWithPassword({ email: trimmed, password }),
-              "Supabase sign-in",
-              APP_AUTH_TIMEOUT_MS,
+              supabaseAuthClient().then(client => client.auth.signInWithPassword({ email: trimmed, password })),
+              "Supabase sign-in", APP_AUTH_TIMEOUT_MS,
             );
             if (!result.error && result.data.session?.access_token) {
-              return await withTimeout(
-                signInWithSupabaseAccessToken(result.data.session.access_token),
-                "Supabase session exchange",
-                APP_AUTH_TIMEOUT_MS,
-              );
+              return await signInWithSupabaseAccessToken(result.data.session.access_token);
             }
-            if (result.error?.message) lastMessage = result.error.message;
-          } catch (error) {
-            if (!(error instanceof SupabaseWebConfigError) && !isTimeoutError(error)) {
-              lastMessage = (error as Error).message || lastMessage;
+            if (result.error) {
+              return { data: { session: null, user: null }, error: authFailure(result.error) };
+            }
+          } catch (providerError) {
+            if (!(providerError instanceof SupabaseWebConfigError)) {
+              return { data: { session: null, user: null }, error: authFailure(providerError) };
             }
           }
-        }
-
-        try {
-          const payload = await withTimeout(
-            request("/auth/sign-in", { identifier: trimmed, password }),
-            "App sign-in",
-            APP_AUTH_TIMEOUT_MS,
-          );
-          saveToken(payload.access_token);
-          return {
-            data: { session: { access_token: payload.access_token }, user: payload.user },
-            error: null as AuthError,
-          };
-        } catch (error) {
-          if (isTimeoutError(error)) {
-            return {
-              data: { session: null, user: null },
-              error: { message: "Authentication server is taking too long. Please check your connection and try again." },
-            };
-          }
-          return {
-            data: { session: null, user: null },
-            error: { message: error instanceof Error && error.message ? error.message : lastMessage },
-          };
+          return { data: { session: null, user: null }, error: failure };
         }
       },
       async signUp({
@@ -207,7 +172,7 @@ export function createClient() {
 
         try {
           const result = await withTimeout(
-            supabaseAuthClient().auth.signUp({
+            supabaseAuthClient().then(client => client.auth.signUp({
               email: trimmed,
               password,
               options: {
@@ -218,7 +183,7 @@ export function createClient() {
                 },
                 emailRedirectTo: confirmationRedirect,
               },
-            }),
+            })),
             "Supabase sign-up",
             APP_AUTH_TIMEOUT_MS,
           );
@@ -228,7 +193,7 @@ export function createClient() {
             if (!already) {
               return {
                 data: { session: null, user: null },
-                error: { message, status: result.error.status },
+                error: authFailure(result.error),
                 emailConfirmationSent: false,
               };
             }
@@ -257,24 +222,24 @@ export function createClient() {
           } catch (error) {
             const status = (error as Error & { status?: number }).status;
             const message = error instanceof Error ? error.message : "Sign-up failed.";
-            if (message.includes("[username_taken]") || /username is already taken/i.test(message)) {
+            if (authFailure(error).code === "username_taken" || /username is already taken/i.test(message)) {
               return {
                 data: { session: null, user: null },
-                error: { message: "That username is already taken.", status: 409 },
+                error: { message: "That username is already taken.", code: "username_taken", status: 409 },
                 emailConfirmationSent: false,
               };
             }
             if (status !== 409) {
               return {
                 data: { session: null, user: null },
-                error: { message, status },
+                error: authFailure(error),
                 emailConfirmationSent: false,
               };
             }
           }
           if (result.data.session?.access_token) {
             try {
-              await supabaseAuthClient().auth.signOut();
+              await (await supabaseAuthClient()).auth.signOut();
             } catch {
               // Confirmation is still required before sign-in.
             }
@@ -283,10 +248,7 @@ export function createClient() {
         } catch (error) {
           return {
             data: { session: null, user: null },
-            error: {
-              message: error instanceof Error ? error.message : "Sign-up failed.",
-              status: (error as Error & { status?: number }).status,
-            },
+            error: authFailure(error),
             emailConfirmationSent: false,
           };
         }
@@ -300,34 +262,36 @@ export function createClient() {
         options?: { emailRedirectTo?: string };
       }) {
         try {
-          const result = await supabaseAuthClient().auth.resend({
+          const result = await (await supabaseAuthClient()).auth.resend({
             type: "signup",
             email,
             options: options?.emailRedirectTo ? { emailRedirectTo: options.emailRedirectTo } : undefined,
           });
-          return result.error ? { error: { message: result.error.message } } : { error: null as AuthError };
+          return result.error ? { error: authFailure(result.error) } : { error: null as AuthError };
         } catch (error) {
-          return { error: { message: error instanceof SupabaseWebConfigError ? error.message : (error as Error).message } };
+          return { error: authFailure(error) };
         }
       },
       async signInWithOAuth({ provider, options }: { provider: string; options?: { redirectTo?: string } }) {
         if (provider !== "google") {
-          return { error: { message: "Only Google sign-in is configured for authentication." } };
+          return { data: null, error: { message: "Only Google sign-in is configured for authentication." } };
         }
         try {
           const redirectTo = options?.redirectTo
             ? new URL(options.redirectTo, window.location.origin).toString()
             : authCallbackUrl("/onboarding");
-          const { error } = await supabaseAuthClient().auth.signInWithOAuth({
+          const { data, error } = await (await supabaseAuthClient()).auth.signInWithOAuth({
             provider: "google",
             options: {
               redirectTo,
+              skipBrowserRedirect: true,
             },
           });
           if (error) throw error;
-          return { data: { session: null, user: null }, error: null as AuthError };
+          if (!data.url) return { data: null, error: { message: "Google sign-in did not return a redirect." } };
+          return { data: { url: data.url }, error: null as AuthError };
         } catch (error) {
-          return { data: { session: null, user: null }, error: { message: (error as Error).message } };
+          return { data: null, error: authFailure(error) };
         }
       },
       async getSession() {
@@ -367,7 +331,7 @@ export function createClient() {
             if (payload?.access_token) saveToken(String(payload.access_token));
             return { error: null as AuthError };
           })
-          .catch((error) => ({ error: { message: (error as Error).message } }));
+          .catch((error) => ({ error: authFailure(error) }));
       },
       async resetPasswordForEmail(email: string, options?: unknown) {
         void options;
@@ -375,67 +339,58 @@ export function createClient() {
           .then(() => ({ error: null as AuthError }))
           .catch((error) => ({ error: { message: (error as Error).message } }));
       },
-      async completeAuthRedirect() {
+      async completeAuthRedirect(url = new URL(window.location.href), confirmation = false) {
+        const empty = { data: { session: null, user: null }, emailConfirmed: false };
         try {
-          const client = supabaseAuthClient();
-          const url = new URL(window.location.href);
-          const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-          const type = (hashParams.get("type") || url.searchParams.get("type") || "").toLowerCase();
-          const next = url.searchParams.get("next") || "";
+          const hash = new URLSearchParams(url.hash.slice(1));
+          const type = (hash.get("type") || url.searchParams.get("type") || "").toLowerCase();
           const code = url.searchParams.get("code");
-          let { data } = await client.auth.getSession();
-          if (!data.session?.access_token && code) {
-            const exchanged = await client.auth.exchangeCodeForSession(code);
-            if (!exchanged.error) {
-              data = (await client.auth.getSession()).data;
-            }
+          const accessToken = hash.get("access_token");
+          const refreshToken = hash.get("refresh_token");
+          if (url.searchParams.has("error") || url.searchParams.has("error_code") || hash.has("error") || hash.has("error_code")) {
+            return { ...empty, error: { message: "The authentication request did not complete.", code: "callback_interrupted" } };
+          }
+          if (!code && !(accessToken && refreshToken)) {
+            return { ...empty, error: { message: "No valid authentication response was received.", code: "callback_missing" } };
+          }
+
+          const client = await supabaseAuthClient();
+          let { data } = await withTimeout(client.auth.getSession(), "Provider session", APP_AUTH_TIMEOUT_MS);
+          // The SDK can consume a code during initialization. An unconsumed
+          // code needs its own exchange even if another session is stored.
+          if (code && (!data.session?.access_token || new URL(window.location.href).searchParams.get("code") === code)) {
+            const exchanged = await withTimeout(client.auth.exchangeCodeForSession(code), "Provider exchange", APP_AUTH_TIMEOUT_MS);
+            if (exchanged.error) throw exchanged.error;
+            data = exchanged.data;
+          } else if (accessToken && refreshToken && data.session?.access_token !== accessToken) {
+            const applied = await withTimeout(client.auth.setSession({ access_token: accessToken, refresh_token: refreshToken }),
+              "Apply provider session", APP_AUTH_TIMEOUT_MS);
+            if (applied.error) throw applied.error;
+            data = applied.data;
           }
           if (!data.session?.access_token) {
-            const accessToken = hashParams.get("access_token") || "";
-            const refreshToken = hashParams.get("refresh_token") || "";
-            if (accessToken && refreshToken) {
-              const applied = await client.auth.setSession({
-                access_token: accessToken,
-                refresh_token: refreshToken,
-              });
-              if (!applied.error) {
-                data = (await client.auth.getSession()).data;
-              }
-            }
+            return { ...empty, error: { message: "No valid authentication response was received.", code: "callback_missing" } };
           }
-          const emailConfirm =
-            type === "signup" ||
-            type === "email" ||
-            type === "email_change" ||
-            next === "/sign-in";
-          if (emailConfirm) {
-            const accessToken = data.session?.access_token;
-            if (accessToken) {
-              await request("/auth/confirm-email", { access_token: accessToken }).catch(() => undefined);
+
+          if (confirmation || /^(signup|email|email_change)$/.test(type) || url.searchParams.get("next") === "/sign-in") {
+            try {
+              await request("/auth/confirm-email", { access_token: data.session.access_token });
+            } finally {
+              await withTimeout(client.auth.signOut(), "Verification sign-out").catch(() => undefined);
+              window.localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
             }
-            await client.auth.signOut().catch(() => undefined);
-            window.localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
-            return {
-              data: { session: null, user: null },
-              error: null as AuthError,
-              emailConfirmed: Boolean(accessToken || type === "signup" || type === "email"),
-            };
+            return { ...empty, error: null as AuthError, emailConfirmed: true };
           }
-          if (data.session?.access_token) return signInWithSupabaseAccessToken(data.session.access_token);
+          return signInWithSupabaseAccessToken(data.session.access_token);
         } catch (error) {
-          return {
-            data: { session: null, user: null },
-            error: { message: (error as Error).message },
-            emailConfirmed: false,
-          };
+          return { ...empty, error: authFailure(error) };
         }
-        return { data: { session: null, user: null }, error: null as AuthError, emailConfirmed: false };
       },
       async signOut() {
         window.localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
         clearAccountClientState();
         try {
-          await supabaseAuthClient().auth.signOut();
+          await (await supabaseAuthClient()).auth.signOut();
         } catch {
           // Supabase sign-out is best-effort if offline
         }

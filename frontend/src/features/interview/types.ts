@@ -5,7 +5,9 @@ export type Session = {
   status: string;
   created_at?: string;
   question_count?: number;
+  assessment_status?: string | null;
   target_role?: string | null;
+  target_company?: string | null;
   camera_enabled?: boolean;
   microphone_enabled?: boolean;
 };
@@ -16,6 +18,33 @@ export type Question = {
   question: string;
   question_type?: string | null;
   source_context?: { provider?: string; model?: string | null; kind?: string | null } | null;
+};
+
+export type InterviewCapabilities = {
+  personalization: boolean;
+  assessment: boolean;
+  numerical_scores: boolean;
+};
+
+export type PreparedQuestion = Omit<Question, "id"> & { question_key: string };
+
+export type InterviewAssessment = {
+  version: string;
+  status: "pending" | "available" | "partial" | "unavailable";
+  items?: Array<{
+    question_id: string;
+    answer_id: string;
+    rubric_version: string;
+    criteria: Array<{
+      criterion_id: string;
+      description: string;
+      outcome: string;
+      source: string;
+      quote: string | null;
+      explanation: string;
+      improvement: string | null;
+    }>;
+  }>;
 };
 
 export type FillerAnalysis = {
@@ -79,12 +108,16 @@ export type PracticeReadiness = {
 
 export type InterviewReportPayload = {
   id?: string;
+  report_version?: string | null;
   overall_score?: number | null;
   communication_score?: number | null;
   structure_score?: number | null;
   content_score?: number | null;
   summary?: string | null;
   report?: {
+    assessment_status?: string;
+    planned_count?: number;
+    answered_count?: number;
     overall_summary?: string;
     overall_score?: number;
     communication_score?: number;
@@ -110,8 +143,12 @@ export type InterviewReportPayload = {
     practice_readiness?: PracticeReadiness;
     score_series?: Array<{ position?: number; score?: number; label?: string }>;
     question_reviews?: Array<{
+      question_id?: string;
+      position?: number;
+      word_count?: number | null;
+      answer_status?: string;
       question?: string;
-      answer?: string;
+      answer?: string | null;
       score?: number;
       verdict?: string;
       interviewer_feedback?: string;

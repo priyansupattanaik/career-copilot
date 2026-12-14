@@ -1,421 +1,178 @@
 import { chromium } from "@playwright/test";
-import { mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const baseUrl =
-  process.argv[2] || process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:3000";
-const outDir = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "test-results",
-  "landing-diagnose",
-);
+const baseUrl = process.argv[2] || process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:3000";
+const outDir = process.argv[3] ? resolve(process.argv[3]) : fileURLToPath(new URL("../test-results/landing-diagnose/", import.meta.url));
 mkdirSync(outDir, { recursive: true });
 
 const findings = [];
 function note(level, name, detail) {
   findings.push({ level, name, detail });
-  const tag =
-    level === "error" ? "ERROR" : level === "warn" ? "WARN " : "INFO ";
-  console.log(`${tag}  ${name}${detail ? ` — ${detail}` : ""}`);
+  console.log(`${level.toUpperCase()}  ${name}${detail ? ` — ${detail}` : ""}`);
 }
 
-async function collectPageSignals(page, label) {
-  const signals = await page.evaluate(() => {
-    const parseRgb = (value) => {
-      const match = String(value).match(/rgba?\(([^)]+)\)/);
+function inspect(page) {
+  return page.evaluate(() => {
+    function rgba(value) {
+      const match = value.match(/^rgba?\(([\d.,\s]+)\)$/);
       if (!match) return null;
-      const parts = match[1].split(",").map((p) => Number.parseFloat(p.trim()));
-      return parts.length >= 3 ? parts.slice(0, 3) : null;
-    };
-    const luminance = (rgb) => {
-      const channels = rgb
-        .map((c) => c / 255)
-        .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-      return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
-    };
-    const contrast = (fg, bg) => {
-      const a = luminance(fg);
-      const b = luminance(bg);
-      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-    };
-    const backgroundFor = (el) => {
-      let current = el;
-      while (current) {
-        const value = getComputedStyle(current).backgroundColor;
-        const rgb = parseRgb(value);
-        if (rgb && value !== "rgba(0, 0, 0, 0)") return { rgb, value };
-        current = current.parentElement;
+      const [r, g, b, a = 1] = match[1].split(",").map(Number);
+      return [r, g, b, a];
+    }
+    function luminance(rgb) {
+      const linear = rgb.slice(0, 3).map(value => value / 255).map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+      return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+    }
+    function composite(front, back) {
+      const alpha = front[3] + back[3] * (1 - front[3]);
+      return [
+        ...front.slice(0, 3).map((value, index) => alpha ? (value * front[3] + back[index] * back[3] * (1 - front[3])) / alpha : 0),
+        alpha,
+      ];
+    }
+
+    function backgroundFor(element) {
+      let color = [0, 0, 0, 0];
+      for (let node = element; node && color[3] < 1; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (style.backgroundImage !== "none" || style.opacity !== "1" || style.mixBlendMode !== "normal" || style.backdropFilter !== "none") {
+          return { status: "requires pixel sampling", color: null };
+        }
+        const layer = rgba(style.backgroundColor);
+        if (!layer) return { status: "unsupported color", color: null };
+        color = composite(color, layer);
       }
-      return { rgb: [247, 247, 245], value: "fallback" };
-    };
+      return color[3] === 1 ? { status: "solid composite", color } : { status: "no opaque surface", color: null };
+    }
 
-    const selectors = [
-      ".home-page",
-      ".nav5-wrapper",
-      ".home-hero",
-      ".home-hero-copy",
-      ".home-hero-visual",
-      ".home-window",
-      ".home-camera-video",
-      ".home-float-card",
-      ".home-practice",
-      ".home-practice-card",
-      ".home-system",
-      ".home-feature",
-      ".home-profile",
-      ".home-profile-sheet",
-      ".home-final-card",
-      ".home-footer",
+    const roles = [
+      [".lp-hero h1", 3], [".lp-hero-description", 4.5], [".lp-eyebrow", 4.5],
+      [".lp-primary", 4.5], [".lp-secondary", 4.5], [".lp-demo-question", 4.5],
+      [".lp-demo-response", 4.5], [".lp-demo-toggle", 3], [".lp-demo-caption", 4.5],
+      ["#practice h2", 3], ["#practice .lp-copy > p:not(.lp-eyebrow)", 4.5],
+      ["#practice .lp-tag", 4.5], ["#practice .lp-sample-row p", 4.5], ["#system h2", 3],
+      [".lp-stages h3", 4.5], [".lp-stages li p", 4.5], [".lp-evidence q", 4.5],
+      [".lp-missing", 4.5], [".home-profile .lp-caption", 4.5],
+      [".lp-final h2", 3], [".lp-final p:not(.lp-eyebrow)", 4.5], [".lp-footer", 4.5],
+      [".lp-footer-links a", 4.5], [".lp-footer-meta", 4.5], [".lp-nav-links a", 4.5],
     ];
-
-    const boxes = selectors.flatMap((selector) =>
-      Array.from(document.querySelectorAll(selector)).map((el, index) => {
-        const rect = el.getBoundingClientRect();
-        const style = getComputedStyle(el);
-        return {
-          selector: index ? `${selector}[${index}]` : selector,
-          width: Math.round(rect.width),
-          height: Math.round(rect.height),
-          top: Math.round(rect.top),
-          left: Math.round(rect.left),
-          overflowX: Math.round(
-            rect.right - document.documentElement.clientWidth,
-          ),
-          display: style.display,
-          visibility: style.visibility,
-          opacity: style.opacity,
-          zIndex: style.zIndex,
-          position: style.position,
-          overflow: style.overflow,
-          animationName: style.animationName,
-          animationPlayState: style.animationPlayState,
-          animationDuration: style.animationDuration,
-          transform: style.transform,
-          pointerEvents: style.pointerEvents,
-          clip: style.clip,
-          clipPath: style.clipPath,
-        };
-      }),
-    );
-
-    const contrastChecks = [
-      ".home-hero-lede",
-      ".home-hero h1",
-      ".home-kicker",
-      ".home-practice-copy > p:not(.home-kicker)",
-      ".home-practice-copy h2",
-      ".home-system-copy h2",
-      ".home-feature h3",
-      ".home-feature > p:last-child",
-      ".home-profile .home-sheet-main p",
-      ".home-footer",
-      ".nav5-pill a",
-    ].map((selector) => {
-      const el = document.querySelector(selector);
-      if (!el) return { selector, missing: true, ratio: 0 };
-      const fg = parseRgb(getComputedStyle(el).color);
-      const bg = backgroundFor(el);
-      return {
-        selector,
-        missing: false,
-        color: getComputedStyle(el).color,
-        background: bg.value,
-        ratio: fg ? Number(contrast(fg, bg.rgb).toFixed(2)) : 0,
-      };
+    const contrast = roles.flatMap(([selector, minimum]) => {
+      const elements = Array.from(document.querySelectorAll(selector)).filter(e => e.getClientRects().length && getComputedStyle(e).visibility === "visible");
+      if (!elements.length) return [{ selector, status: "not rendered at viewport", minimum }];
+      return elements.map(element => {
+        const style = getComputedStyle(element);
+        const foreground = getComputedStyle(element).color;
+        const background = backgroundFor(element);
+        const color = rgba(foreground);
+        const foregroundLuma = color && background.color ? luminance(composite(color, background.color)) : null;
+        const backgroundLuma = background.color ? luminance(background.color) : null;
+        const ratio = foregroundLuma !== null && backgroundLuma !== null ? (Math.max(foregroundLuma, backgroundLuma) + 0.05) / (Math.min(foregroundLuma, backgroundLuma) + 0.05) : null;
+        const border = rgba(style.borderTopColor);
+        const borderLuma = border && background.color ? luminance(composite(border, background.color)) : null;
+        const boundaryRatio = selector === ".lp-demo-toggle" && borderLuma !== null && backgroundLuma !== null ? (Math.max(borderLuma, backgroundLuma) + 0.05) / (Math.min(borderLuma, backgroundLuma) + 0.05) : null;
+        return { selector, minimum, foreground, background: background.color, status: background.status, ratio, boundaryRatio };
+      });
     });
 
-    const video = document.querySelector(".home-camera-video");
-    const videoState = video
-      ? {
-          src: video.getAttribute("src"),
-          readyState: video.readyState,
-          networkState: video.networkState,
-          paused: video.paused,
-          muted: video.muted,
-          error: video.error ? video.error.code : null,
-          videoWidth: video.videoWidth,
-          currentTime: video.currentTime,
-        }
-      : null;
-
-    const featurePad = Array.from(
-      document.querySelectorAll(".home-feature"),
-    ).map((el, i) => ({
-      i,
-      paddingTop: getComputedStyle(el).paddingTop,
-      padding: getComputedStyle(el).padding,
+    const selectors = [".lp-header", ".lp-hero", ".lp-demo", ".lp-demo video", "#practice", "#system", ".lp-stages li", ".home-profile", ".lp-final", ".lp-footer"];
+    const boxes = selectors.flatMap(selector => [...document.querySelectorAll(selector)].map(element => {
+      const r = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      return { selector, width: r.width, height: r.height, x: r.x, y: r.y, opacity: style.opacity, padding: style.padding, fontFamily: style.fontFamily, fontSize: style.fontSize, radius: style.borderRadius, animationName: style.animationName };
     }));
-
-    const reveal = Array.from(document.querySelectorAll(".home-reveal")).map(
-      (el) => ({
-        className: el.className,
-        revealed: el.classList.contains("home-revealed"),
-        top: Math.round(el.getBoundingClientRect().top),
-        opacity: getComputedStyle(el).opacity,
-      }),
-    );
-
-    const images = Array.from(document.images).map((img) => ({
-      src: img.currentSrc || img.src,
-      complete: img.complete,
-      naturalWidth: img.naturalWidth,
-      naturalHeight: img.naturalHeight,
-    }));
-
+    const video = document.querySelector(".lp-demo video");
+    const h1 = document.querySelector("h1");
     return {
-      theme: document.documentElement.getAttribute("data-theme"),
-      motion: document.querySelector(".home-page")?.getAttribute("data-motion"),
-      overflowX:
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-      scrollHeight: document.documentElement.scrollHeight,
-      viewport: { w: window.innerWidth, h: window.innerHeight },
+      theme: document.documentElement.dataset.theme,
+      viewport: [innerWidth, innerHeight],
+      width: document.documentElement.scrollWidth,
+      anchorTop: document.querySelector("#practice").getBoundingClientRect().top,
+      h1: h1.textContent.trim().replace(/\s+/g, " "),
+      headingFonts: [h1, ...h1.querySelectorAll("span")].map(element => getComputedStyle(element).fontFamily),
+      video: video && { width: video.videoWidth, height: video.videoHeight, paused: video.paused, error: video.error?.code, currentTime: video.currentTime, fit: getComputedStyle(video).objectFit },
+      brokenImages: Array.from(document.images).filter(img => img.complete && !img.naturalWidth).map(img => new URL(img.src).pathname),
+      contrast,
       boxes,
-      contrastChecks,
-      videoState,
-
-      featurePad,
-      reveal,
-      images,
-      h1: document
-        .querySelector("h1")
-        ?.textContent?.replace(/\s+/g, " ")
-        .trim(),
-      reduced: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     };
   });
-  return { label, ...signals };
 }
 
 async function main() {
   const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({
-    viewport: { width: 1440, height: 900 },
-    colorScheme: "light",
-  });
-  const page = await context.newPage();
-  const consoleErrors = [];
-  const pageErrors = [];
-  const failed = [];
-  page.on("console", (msg) => {
-    if (msg.type() === "error") consoleErrors.push(msg.text());
-  });
-  page.on("pageerror", (err) => pageErrors.push(String(err)));
-  page.on("requestfailed", (req) =>
-    failed.push(`${req.method()} ${req.url()} ${req.failure()?.errorText}`),
-  );
-
-  const response = await page.goto(baseUrl, {
-    waitUntil: "networkidle",
-    timeout: 60000,
-  });
-  note(
-    response?.ok() ? "info" : "error",
-    "page-load",
-    `status=${response?.status()}`,
-  );
-  await page.waitForTimeout(900);
-  await page.screenshot({
-    path: join(outDir, "desktop-hero.png"),
-    fullPage: false,
-  });
-
-  const hero = await collectPageSignals(page, "hero");
-  await page.screenshot({
-    path: join(outDir, "desktop-full.png"),
-    fullPage: true,
-  });
-
-  if (consoleErrors.length)
-    note("error", "console-errors", consoleErrors.slice(0, 8).join(" | "));
-  else note("info", "console-errors", "none");
-  if (pageErrors.length)
-    note("error", "page-errors", pageErrors.slice(0, 8).join(" | "));
-  else note("info", "page-errors", "none");
-  const criticalFails = failed.filter(
-    (r) => !/favicon|fonts\.googleapis|gstatic|hot-update/i.test(r),
-  );
-  if (criticalFails.length)
-    note("error", "network-failed", criticalFails.slice(0, 8).join(" | "));
-  else note("info", "network-failed", "none");
-
-  if (!hero.h1 || !/Check your resume/i.test(hero.h1))
-    note("error", "missing-h1", JSON.stringify(hero.h1));
-  if (hero.overflowX > 8)
-    note("error", "overflow-x-hero", `${hero.overflowX}px`);
-  if (hero.motion !== "running")
-    note("error", "motion-not-running", String(hero.motion));
-
-  const windowBox = hero.boxes.find((b) => b.selector === ".home-window");
-  if (!windowBox || windowBox.width < 200)
-    note("error", "hero-window-missing", JSON.stringify(windowBox));
-  if (
-    windowBox &&
-    (!windowBox.animationName || windowBox.animationName === "none")
-  ) {
-    note("error", "hero-window-static", JSON.stringify(windowBox));
-  } else {
-    note("info", "hero-window-animation", windowBox?.animationName);
-  }
-
-  const videoBox = hero.boxes.find((b) => b.selector === ".home-camera-video");
-  if (!videoBox || videoBox.height < 40)
-    note("error", "video-box", JSON.stringify(videoBox));
-  if (hero.videoState?.error)
-    note("error", "video-error", JSON.stringify(hero.videoState));
-  else if (hero.videoState && hero.videoState.videoWidth === 0)
-    note("error", "video-not-decoded", JSON.stringify(hero.videoState));
-  else if (hero.videoState?.paused)
-    note("warn", "video-paused", JSON.stringify(hero.videoState));
-  else note("info", "video", JSON.stringify(hero.videoState));
-
-  for (const check of hero.contrastChecks) {
-    if (check.missing) note("error", "contrast-missing", check.selector);
-    else if (check.ratio < 4.5)
-      note(
-        "error",
-        "contrast-fail",
-        `${check.selector} ratio=${check.ratio} color=${check.color} bg=${check.background}`,
-      );
-  }
-
-  const zero = hero.boxes.filter((b) => b.width === 0 || b.height === 0);
-  if (zero.length)
-    note(
-      "warn",
-      "zero-size",
-      zero.map((b) => `${b.selector} ${b.width}x${b.height}`).join("; "),
-    );
-
-  for (const pad of hero.featurePad) {
-    if (pad.paddingTop === "0px" && pad.i > 0)
-      note("warn", "feature-padding-zero", JSON.stringify(pad));
-  }
-
-  const navTopBefore = await page.evaluate(
-    () =>
-      document.querySelector(".nav5-wrapper")?.getBoundingClientRect().top ??
-      null,
-  );
-  await page.evaluate(() =>
-    window.scrollTo({ top: 1400, behavior: "instant" }),
-  );
-  await page.waitForTimeout(500);
-  const navTopAfter = await page.evaluate(
-    () =>
-      document.querySelector(".nav5-wrapper")?.getBoundingClientRect().top ??
-      null,
-  );
-  await page.screenshot({ path: join(outDir, "desktop-practice.png") });
-  if (navTopAfter !== null && Math.abs(navTopAfter) > 40) {
-    note(
-      "error",
-      "sticky-nav-broke",
-      `before=${navTopBefore} after=${navTopAfter}`,
-    );
-  } else {
-    note("info", "sticky-nav", `before=${navTopBefore} after=${navTopAfter}`);
-  }
-
-  const mid = await collectPageSignals(page, "scrolled");
-  const unrevealedVisible = mid.reveal.filter(
-    (r) => !r.revealed && r.top < 700,
-  );
-  if (unrevealedVisible.length)
-    note("error", "reveal-stuck", JSON.stringify(unrevealedVisible));
-  else
-    note(
-      "info",
-      "reveal",
-      JSON.stringify(
-        mid.reveal.map((r) => ({
-          revealed: r.revealed,
-          top: r.top,
-          opacity: r.opacity,
-        })),
-      ),
-    );
-
-  await page.evaluate(() =>
-    document
-      .querySelector("#system")
-      ?.scrollIntoView({ behavior: "instant", block: "start" }),
-  );
-  await page.waitForTimeout(700);
-  await page.screenshot({ path: join(outDir, "desktop-system.png") });
-  const system = await collectPageSignals(page, "system");
-  const featureBoxes = system.boxes.filter((b) =>
-    b.selector.startsWith(".home-feature"),
-  );
-  if (featureBoxes.length !== 3)
-    note("error", "feature-count", String(featureBoxes.length));
-  const stillHidden = system.reveal.filter((r) => !r.revealed && r.top < 800);
-  if (stillHidden.length)
-    note("error", "system-reveal-stuck", JSON.stringify(stillHidden));
-
-  await page.evaluate(() =>
-    document
-      .querySelector(".home-final")
-      ?.scrollIntoView({ behavior: "instant", block: "start" }),
-  );
-  await page.waitForTimeout(400);
-  await page.screenshot({ path: join(outDir, "desktop-final.png") });
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(baseUrl, { waitUntil: "networkidle" });
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: join(outDir, "mobile-hero.png") });
-  const mobile = await collectPageSignals(page, "mobile");
-  if (mobile.overflowX > 8)
-    note("error", "overflow-x-mobile", `${mobile.overflowX}px`);
-  const menu = page.getByRole("button", { name: /Open navigation/i });
-  if (!(await menu.isVisible())) note("error", "mobile-menu-missing");
-  else {
-    await menu.click();
-    const dialog = page.getByRole("dialog");
-    if (!(await dialog.isVisible())) note("error", "mobile-dialog-missing");
-    else {
-      await page.screenshot({ path: join(outDir, "mobile-menu.png") });
-      await page.keyboard.press("Escape");
+  const output = [];
+  try {
+    for (const colorScheme of ["light", "dark"]) {
+      for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+        const context = await browser.newContext({ colorScheme, viewport });
+        const page = await context.newPage();
+        const surface = colorScheme + "-" + viewport.width;
+        page.on("pageerror", error => note("error", "page-error", error.name));
+        page.on("console", message => {
+          if (message.type() !== "error") return;
+          const origin = message.location().url;
+          if (origin.endsWith("/health/live")) note("warn", "optional-backend-health", surface);
+          else note("error", "console-error", message.text().slice(0, 250));
+        });
+        page.on("requestfailed", request => {
+          if (!/favicon|fonts\.googleapis|fonts\.gstatic|hot-update|health\/live/i.test(request.url()) &&
+              request.failure()?.errorText !== "net::ERR_ABORTED") {
+            note("error", "request-failed", new URL(request.url()).pathname);
+          }
+        });
+        const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+        await page.locator(".lp-hero h1").waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForFunction(() => document.querySelector(".lp-demo video")?.readyState >= 2, undefined, { timeout: 10000 }).catch(() => {});
+        await page.waitForTimeout(500);
+        const view = await inspect(page);
+        output.push(view);
+        if (!response?.ok()) note("error", "page-load", String(response?.status()));
+        if (view.width !== viewport.width) note("error", "horizontal-overflow", surface);
+        if (!/Know your fit\. Show up ready\./.test(view.h1) || !view.headingFonts.every(font => font === view.headingFonts[0] && font.includes("Instrument Serif"))) note("error", "heading-family-or-copy", surface);
+        if (view.boxes.some(box => box.width === 0 || box.height === 0 || (box.opacity !== "1" && box.y < viewport.height))) note("error", "hidden-or-missing-content", surface);
+        if (view.boxes.filter(box => box.selector === ".lp-stages li").length !== 3) note("error", "workflow-stage-count", surface);
+        if (view.brokenImages.length) note("error", "broken-image", view.brokenImages.join(", "));
+        if (!view.video || view.video.paused || !view.video.width || view.video.error || view.video.fit !== "contain") note("error", "video", JSON.stringify(view.video));
+        for (const sample of view.contrast) {
+          if (sample.ratio === null && sample.status !== "not rendered at viewport") note("warn", "contrast-needs-pixels", sample.selector + " " + surface);
+          if ((sample.ratio != null && sample.ratio < sample.minimum) || (sample.boundaryRatio != null && sample.boundaryRatio < 3)) note("error", "contrast", JSON.stringify(sample));
+        }
+        await page.screenshot({ path: join(outDir, surface + "-hero.png") });
+        for (const [section, selector] of [["practice", "#practice"], ["system", "#system"], ["profile", ".lp-profile"], ["final", ".lp-final"], ["footer", ".lp-footer"]]) {
+          await page.locator(selector).evaluate(element => element.scrollIntoView({ block: "start", behavior: "instant" }));
+          await page.waitForTimeout(300);
+          const stickyTop = await page.locator(".lp-header").evaluate(el => el.getBoundingClientRect().top);
+          if (Math.abs(stickyTop) > 1) note("error", "sticky-header", surface + " " + section);
+          await page.screenshot({ path: join(outDir, surface + "-" + section + ".png") });
+        }
+        await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+        await page.screenshot({ path: join(outDir, surface + "-full.png"), fullPage: true });
+        if (viewport.width < 1024) {
+          await page.getByRole("button", { name: "Open navigation" }).click();
+          const dialog = page.getByRole("dialog", { name: "Mobile navigation" });
+          await dialog.waitFor();
+          await page.waitForTimeout(260);
+          await page.screenshot({ path: join(outDir, surface + "-menu.png") });
+          await page.keyboard.press("Escape");
+          await dialog.waitFor({ state: "detached" });
+        }
+        note("info", "viewport", surface + " " + JSON.stringify({ video: view.video, measuredContrast: view.contrast.filter(item => item.ratio != null).length }));
+        await context.close();
+      }
     }
+  } finally {
+    await browser.close();
+    writeFileSync(join(outDir, "landing-signals.json"), JSON.stringify({ findings, output }, null, 2));
   }
-
-  await page.addInitScript(() =>
-    localStorage.setItem("career-copilot-theme", "dark"),
-  );
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(baseUrl, { waitUntil: "networkidle" });
-  await page.waitForTimeout(700);
-  await page.screenshot({ path: join(outDir, "desktop-dark.png") });
-  const dark = await collectPageSignals(page, "dark");
-  for (const check of dark.contrastChecks) {
-    if (!check.missing && check.ratio < 4.5)
-      note(
-        "error",
-        "dark-contrast-fail",
-        `${check.selector} ratio=${check.ratio}`,
-      );
-  }
-
-  const brokenImages = [...hero.images, ...dark.images].filter(
-    (img) => img.complete && img.naturalWidth === 0,
-  );
-  if (brokenImages.length)
-    note("error", "broken-images", brokenImages.map((i) => i.src).join(" | "));
-
-  console.log("\n=== DIAGNOSE SUMMARY ===");
-  const errors = findings.filter((f) => f.level === "error");
-  const warns = findings.filter((f) => f.level === "warn");
-  console.log(`errors=${errors.length} warns=${warns.length} out=${outDir}`);
-  for (const f of errors) console.log(`  ERROR ${f.name}: ${f.detail}`);
-  for (const f of warns) console.log(`  WARN  ${f.name}: ${f.detail}`);
-  await browser.close();
+  const errors = findings.filter(f => f.level === "error");
+  const warns = findings.filter(f => f.level === "warn");
+  console.log(`\n=== DIAGNOSE SUMMARY ===\nerrors=${errors.length} warns=${warns.length} out=${outDir}`);
   if (errors.length) process.exitCode = 1;
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
 });

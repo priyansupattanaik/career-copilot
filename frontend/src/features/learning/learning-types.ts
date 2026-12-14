@@ -4,14 +4,17 @@ export type Resource = {
   id: string;
   title: string;
   resource_type?: string | null;
+  resource_classification?: string | null;
   provider?: string | null;
   url?: string | null;
   reason_recommended?: string | null;
   watch_status?: WatchStatus | null;
+  is_completed?: boolean | null;
   position_seconds?: number | null;
   duration_seconds?: number | null;
   watched_seconds?: number | null;
   watch_percent?: number | null;
+  watch_coverage?: number | null;
   watched_ranges?: number[][] | null;
   opened_at?: string | null;
   completed_at?: string | null;
@@ -24,7 +27,23 @@ export type Resource = {
     video_id_policy?: string;
     source?: string;
     requirement?: string;
+    progress_generation?: number;
   } | null;
+};
+
+export type PracticeTask = {
+  task_id: string;
+  title: string;
+  instructions: string;
+  completion_criteria: string;
+  reference_hint?: string;
+};
+
+export type SelfCheck = {
+  question_id: string;
+  prompt: string;
+  reference_answer: string;
+  explanation?: string;
 };
 
 export type LearningItem = {
@@ -36,11 +55,79 @@ export type LearningItem = {
   difficulty?: string | null;
   watch_percent?: number | null;
   position?: number | null;
+  topic_key?: string | null;
+  prerequisite_keys?: string[] | null;
+  is_required?: boolean | null;
+  is_skipped?: boolean | null;
+  familiarity_reported?: boolean | null;
+  practice_task?: PracticeTask | null;
+  practice_completed?: boolean | null;
+  self_check?: SelfCheck | null;
+  self_check_completed?: boolean | null;
   metadata?: {
     requirement?: string;
     source?: string;
   } | null;
   learning_resources?: Resource[];
+};
+
+export type LearningCatalog = {
+  taxonomy_version: string;
+  curriculum_version: string;
+  resource_catalog_version: string;
+  skills: Array<{
+    skill_id: string;
+    canonical_name: string;
+    domain: string;
+    description: string;
+    foundations: string[];
+  }>;
+  role_templates: Array<{
+    template_id: string;
+    title: string;
+    domain: string;
+    target_outcome: string;
+    supported_levels: string[];
+    skill_ids: string[];
+  }>;
+};
+
+export type ProposedTopic = {
+  position: number;
+  topic_key: string;
+  title: string;
+  canonical_name: string;
+  domain: string;
+  objective: string;
+  difficulty: string;
+  estimated_minutes: number;
+  prerequisite_keys: string[];
+  practice_task?: PracticeTask | null;
+  self_check?: SelfCheck | null;
+  resources: Array<{
+    title: string;
+    resource_type: string;
+    resource_classification?: string;
+    provider?: string;
+    url: string;
+  }>;
+};
+
+export type LearningPlanProposal = {
+  supported: boolean;
+  mode: string;
+  no_suggestions?: boolean;
+  message?: string;
+  title: string;
+  goal_summary: string;
+  starting_level: string;
+  curriculum_version: string;
+  proposal_fingerprint?: string;
+  omitted_foundations?: Array<{ skill_id: string; reason: string }>;
+  excluded_constraints?: string[];
+  unsupported_terms?: string[];
+  source_limitations?: string[];
+  topics: ProposedTopic[];
 };
 
 export type WatchSummary = {
@@ -64,6 +151,7 @@ export type SourceSnapshot = {
   missing_count?: number | null;
   partial_count?: number | null;
   completed_at?: string | null;
+  curriculum_version?: string | null;
 };
 
 export type Path = {
@@ -75,6 +163,7 @@ export type Path = {
   item_count?: number;
   items?: LearningItem[];
   algorithm_version?: string;
+  creation_mode?: string | null;
   source_type?: string | null;
   source_id?: string | null;
   source_snapshot?: SourceSnapshot | null;

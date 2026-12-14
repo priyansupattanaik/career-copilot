@@ -1,26 +1,24 @@
 
 import { Link } from "@/shared/ui/router-link";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 
 
 
 
-import { motion, AnimatePresence, useReducedMotion } from "motion/react";
-import {
-  FLUID_SPRING_TRANSITION,
-  pageTransitionVariants,
-} from "@/components/ui/motion-system";
+import { motion, useReducedMotion } from "motion/react";
+import { FLUID_SPRING_TRANSITION } from "@/components/ui/motion-system";
 import "../resume.css";
 
-import { apiRequest } from "@/shared/api/client";
+import { ApiError, apiRequest } from "@/shared/api/client";
+import { evidenceOrigin, evidenceStatus, formatReportDate as formatDate, reportMetrics, scoreValue, type EvidenceRow, type SourceIntegrity } from "../report-metrics";
 import { deleteAtsAnalysis, deleteResume as deleteResumeRequest } from "../api";
 import { jdLabel, resumeLabel } from "@/features/resume/analysis-labels";
 import { isValidCareerFile } from "@/shared/utils";
 import { BookLoader } from "@/shared/ui/book-loader";
-import { Button, Input, Select, Textarea } from "@/shared/ui/primitives";
-import { PageHeader, EmptyState, InlineNotice, Surface } from "@/shared/ui/workbench";
+import { Button, Input, Textarea } from "@/shared/ui/primitives";
+import { PageHeader, EmptyState, InlineNotice } from "@/shared/ui/workbench";
 
 type StructuredContent = {
   schema_version?: string;
@@ -29,8 +27,30 @@ type StructuredContent = {
   warnings?: string[];
   corrections?: Record<string, unknown>;
   extraction_method?: string;
+  extraction?: {
+    backend?: string;
+    policy?: string;
+    reading_order?: boolean;
+    blocks?: number;
+    blocks_with_coordinates?: number;
+    pages?: number;
+    pages_with_text?: number;
+    partially_scanned?: boolean;
+    warnings?: string[];
+    review?: {
+      state?: string;
+      warnings?: string[];
+      unclassified_lines?: number;
+      total_lines?: number;
+    };
+  };
 };
-type ResumeVersion = {
+type ConfirmationState = {
+  scoring_policy?: string;
+  review_input_hash?: string;
+  confirmed_source_revision_id?: string | null;
+};
+type ResumeVersion = ConfirmationState & {
   id: string;
   resume_id: string;
   version_number: number;
@@ -41,7 +61,7 @@ type ResumeVersion = {
   created_at: string;
 };
 type Resume = { id: string; title: string; is_active: boolean; created_at: string; versions?: ResumeVersion[] };
-type JobDescription = {
+type JobDescription = ConfirmationState & {
   id: string;
   title: string;
   company?: string | null;
@@ -54,14 +74,17 @@ type JobDescription = {
   created_at?: string;
   confidence?: string | null;
 };
-function uniqueTerms(values: string[]): string[] {
-  return Array.from(new Set(values.map((value) => value.trim()).filter(Boolean)));
+function uniqueTerms(values: unknown): string[] {
+  if (!Array.isArray(values)) return [];
+  return [...new Set(values.flatMap(value => typeof value === "string" && value.trim() ? [value.trim()] : []))];
 }
 type Analysis = {
   id: string;
   status: string;
   overall_score: number | null;
+  source_integrity?: SourceIntegrity;
   score_breakdown?: {
+    algorithm_version?: string;
     matched_terms?: string[];
     partial_terms?: string[];
     missing_terms?: string[];
@@ -129,15 +152,6 @@ type ParsedInput = {
   plain_text?: string;
   structured_content?: StructuredContent;
 };
-type AtsEvidence = {
-  id: string;
-  requirement_text: string;
-  requirement_type?: string | null;
-  resume_evidence_text?: string | null;
-  resume_section?: string | null;
-  match_status: "strong_match" | "partial_match" | "not_found" | "unverified" | "not_applicable";
-  explanation?: string | null;
-};
 
 type HubTab = "ats" | "resumes" | "upload";
 
@@ -176,36 +190,6 @@ type ResumePreview = {
   prefer_rendered_pdf?: boolean;
 };
 
-function formatDate(value?: string | null) {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString();
-}
-
-function scoreBand(score: number | null): "high" | "mid" | "low" | "none" {
-  if (score == null) return "none";
-  const value = Number(score);
-  if (!Number.isFinite(value)) return "none";
-  if (value >= 80) return "high";
-  if (value >= 55) return "mid";
-  return "low";
-}
-
-function scoreTileLabel(band: ReturnType<typeof scoreBand>) {
-  if (band === "high") return "strong";
-  if (band === "mid") return "partial";
-  if (band === "low") return "gaps";
-  return "no score";
-}
-
-function coverageVerdict(score: number | null) {
-  if (score == null) return "No score was recorded for this run.";
-  const value = Math.round(Number(score));
-  if (value >= 80) return "Most of the job's words appear in this resume.";
-  if (value >= 55) return "Some of the job's words appear in this resume. Others are missing.";
-  return "Many of the job's words are missing from this resume.";
-}
 
 function statusStamp(status: string): { tone: "done" | "wait" | "failed"; label: string } {
   if (status === "completed") return { tone: "done", label: "Completed" };
@@ -304,74 +288,66 @@ function ParsedInputPanel({ title, input }: { title: string; input?: ParsedInput
   );
 }
 
+const hubTabs = [
+  { key: "ats", label: "Runs" },
+  { key: "resumes", label: "Library" },
+  { key: "upload", label: "New upload" },
+] as const;
+
 export function AnalysisHistory() {
-  const shouldReduceMotion = useReducedMotion();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
-  const initialTab: HubTab =
-    tabParam === "upload" ? "upload" : tabParam === "resumes" ? "resumes" : "ats";
-  const [tab, setTab] = useState<HubTab>(initialTab);
+  const tab = tabParam === "upload" || tabParam === "resumes" ? tabParam : "ats";
+  const tabId = useId();
+  const tabRefs = useRef<Partial<Record<HubTab, HTMLButtonElement>>>({});
+  const [focused, setFocused] = useState<{ selected: HubTab; key: HubTab } | null>(null);
+  const tabStop = focused?.selected === tab ? focused.key : tab;
 
   function selectTab(next: HubTab) {
-    setTab(next);
+    if (next === tab) return;
     const params = new URLSearchParams(searchParams);
     if (next === "ats") params.delete("tab");
     else params.set("tab", next);
     setSearchParams(params);
   }
 
-  useEffect(() => {
-    const next =
-      searchParams.get("tab") === "upload"
-        ? "upload"
-        : searchParams.get("tab") === "resumes"
-          ? "resumes"
-          : "ats";
-    setTab(next);
-  }, [searchParams]);
-
-  const segments: { key: HubTab; label: string; icon: React.ReactNode }[] = [
-    { key: "ats", label: "Runs", icon: <CopilotIcon name="history" size={16} /> },
-    { key: "resumes", label: "Library", icon: <CopilotIcon name="library" size={16} /> },
-    { key: "upload", label: "New upload", icon: <CopilotIcon name="upload" size={16} /> },
-  ];
+  function moveFocus(event: ReactKeyboardEvent<HTMLButtonElement>, index: number) {
+    const last = hubTabs.length - 1;
+    const next = event.key === "Home" ? 0 : event.key === "End" ? last
+      : event.key === "ArrowLeft" ? (index + last) % hubTabs.length
+        : event.key === "ArrowRight" ? (index + 1) % hubTabs.length : null;
+    if (next === null) return;
+    event.preventDefault();
+    tabRefs.current[hubTabs[next].key]?.focus();
+  }
 
   return (
     <div className="ra-page">
       <PageHeader
-        title="Resume *analysis*"
-        description="Confirm what was extracted, then audit keyword coverage against each job. Scores use only lines your confirmed resume actually contains."
+        title="Resume analysis"
+        description="Compare your resume with the requirements of a role and review the evidence behind your result."
+        actions={tab === "ats" ? <Link className="wb-button wb-button-primary" href="/resume-analysis?tab=upload">New upload</Link> : undefined}
       />
-
-      <div role="tablist" className="wb-tabs" aria-label="Resume analysis sections">
-        {segments.map((segment) => {
-          const isSelected = tab === segment.key;
-          return (
-            <button
-              key={segment.key}
-              type="button"
-              role="tab"
-              aria-selected={isSelected}
-              className={`wb-tab-item ${isSelected ? "is-active" : ""}`}
-              onClick={() => selectTab(segment.key)}
-            >
-              <span>{segment.label}</span>
-            </button>
-          );
-        })}
+      <div role="tablist" className="wb-tabs ra-hub-tabs" aria-label="Resume analysis sections"
+        onBlur={event => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null);
+        }}>
+        {hubTabs.map(({ key, label }, index) => (
+          <button key={key} ref={node => { if (node) tabRefs.current[key] = node; else delete tabRefs.current[key]; }}
+            id={`${tabId}-tab-${key}`} type="button" role="tab" aria-selected={tab === key}
+            aria-controls={`${tabId}-panel-${key}`} tabIndex={tabStop === key ? 0 : -1}
+            className={`wb-tab-item ${tab === key ? "is-active" : ""}`}
+            onFocus={() => setFocused({ selected: tab, key })}
+            onKeyDown={event => moveFocus(event, index)}
+            onClick={() => selectTab(key)}>{label}</button>
+        ))}
       </div>
-
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={tab}
-          variants={pageTransitionVariants}
-          initial={shouldReduceMotion ? false : "initial"}
-          animate="animate"
-          exit={shouldReduceMotion ? undefined : "exit"}
-        >
-          {tab === "ats" ? <AtsHistoryList /> : tab === "resumes" ? <ResumeLibrary /> : <NewAnalysis embedded />}
-        </motion.div>
-      </AnimatePresence>
+      {hubTabs.map(({ key }) => (
+        <div key={key} id={`${tabId}-panel-${key}`} role="tabpanel" aria-labelledby={`${tabId}-tab-${key}`}
+          hidden={tab !== key} tabIndex={tab === key ? 0 : undefined}>
+          {tab === key && (key === "ats" ? <AtsHistoryList /> : key === "resumes" ? <ResumeLibrary /> : <NewAnalysis embedded />)}
+        </div>
+      ))}
     </div>
   );
 }
@@ -392,10 +368,13 @@ function ResumeLibrary() {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewLoadingId, setPreviewLoadingId] = useState<string | null>(null);
+  const previewDialog = useRef<HTMLDialogElement>(null);
+  const previewTrigger = useRef<HTMLButtonElement>(null);
 
   async function loadResumes() {
     const rows = await apiRequest<ResumeListItem[]>("/resumes");
-    setResumes(Array.isArray(rows) ? rows : []);
+    if (!Array.isArray(rows)) throw new Error("The resume library returned incomplete information.");
+    setResumes(rows);
   }
 
   useEffect(() => {
@@ -416,21 +395,18 @@ function ResumeLibrary() {
   }, []);
 
   useEffect(() => {
-    if (!preview) return;
+    const dialog = previewDialog.current;
+    if (!preview || !pdfUrl || !dialog) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setPreview(null);
-        setPdfUrl(null);
-      }
-    }
-    window.addEventListener("keydown", onKey);
+    dialog.showModal();
+    dialog.querySelector("button")?.focus();
     return () => {
+      dialog.close();
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKey);
+      previewTrigger.current?.focus();
     };
-  }, [preview]);
+  }, [preview, pdfUrl]);
 
   async function resolvePdfPreviewUrl(data: ResumePreview): Promise<string> {
     // Prefer rendered PDF when structured content changed from the original upload.
@@ -556,19 +532,18 @@ function ResumeLibrary() {
                   <CopilotIcon name="resume" size={22} />
                 </span>
                 <div className="ra-doc-main">
-                  <p className="ra-run-pair">
-                    <span className="ra-src">{resume.title}</span>
-                  </p>
+                  <h3 className="ra-run-title">{resume.title || resume.latest_version?.original_filename || "Resume unavailable"}</h3>
                   <p className="ra-doc-meta">
-                    {resume.latest_version?.original_filename || "File stored"}
+                    {resume.latest_version?.original_filename || "Filename unavailable"}
                     {resume.latest_version?.version_number != null
                       ? ` · v${resume.latest_version.version_number}`
                       : ""}
                     {" · "}
-                    {formatDate(resume.created_at)}
-                    {resume.latest_version?.extraction_status
-                      ? ` · ${resume.latest_version.extraction_status}`
-                      : ""}
+                    {formatDate(resume.latest_version?.created_at || resume.created_at)}
+                    {" · "}
+                    {resume.latest_version?.extraction_status === "confirmed" ? "Confirmed"
+                      : resume.latest_version?.extraction_status === "review_required" ? "Review required"
+                        : resume.latest_version?.extraction_status?.replaceAll("_", " ") || "Source status unavailable"}
                   </p>
                 </div>
                 <div className="ra-doc-side">
@@ -577,8 +552,8 @@ function ResumeLibrary() {
                   </span>
                   <Button
                     variant="secondary"
-                    disabled={previewLoading}
-                    onClick={() => openPreview(resume.id)}
+                    disabled={previewLoading || !resume.latest_version?.id}
+                    onClick={event => { previewTrigger.current = event.currentTarget; void openPreview(resume.id); }}
                   >
                     <CopilotIcon name="show" size={15} />
                     {previewLoading && previewLoadingId === resume.id ? "Loading…" : "Preview"}
@@ -599,18 +574,15 @@ function ResumeLibrary() {
       ) : null}
 
       {preview && pdfUrl ? (
-        <div
-          className="modal-backdrop cc-dialog-backdrop"
-          role="presentation"
-          onClick={closePreview}
-        >
-          <div
-            className="modal-panel modal-panel-wide cc-dialog-panel"
-            role="dialog"
-            aria-modal="true"
-            aria-label={`PDF preview: ${preview.resume.title}`}
-            onClick={(event: any) => event.stopPropagation()}
-          >
+        <dialog ref={previewDialog}
+          className="modal-panel modal-panel-wide cc-dialog-panel ra-preview"
+          aria-label={`PDF preview: ${preview.resume.title}`}
+          onCancel={event => { event.preventDefault(); closePreview(); }}
+          onClick={event => {
+            if (event.target !== event.currentTarget) return;
+            const box = event.currentTarget.getBoundingClientRect();
+            if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) closePreview();
+          }}>
             <div className="modal-header">
               <div>
                 <p className="ra-docpanel-kicker">Resume PDF</p>
@@ -630,8 +602,7 @@ function ResumeLibrary() {
               title={`Resume PDF — ${preview.resume.title}`}
               src={pdfUrl}
             />
-          </div>
-        </div>
+        </dialog>
       ) : null}
     </section>
   );
@@ -647,8 +618,8 @@ function AtsHistoryList() {
 
   async function loadAnalyses() {
     const rows = await apiRequest<Analysis[]>("/ats-analyses");
-    // Defensive: API should return an array; never crash the hub on a bad payload.
-    setAnalyses(Array.isArray(rows) ? rows : []);
+    if (!Array.isArray(rows)) throw new Error("The run history returned incomplete information.");
+    setAnalyses(rows);
   }
 
   useEffect(() => {
@@ -762,30 +733,10 @@ function AtsHistoryList() {
         </div>
       ) : null}
       {!analyses.length && !error ? (
-        <Surface style={{ padding: 32, textAlign: "center" }}>
-          <EmptyState
-            headline="No resume checks yet"
-            description="Upload a resume and a job description to see which job words appear in the resume."
-            cta={
-              <Link className="wb-button wb-button-primary" href="/resume-analysis?tab=upload">
-                Start one now
-              </Link>
-            }
-          />
-          <p
-            style={{
-              fontSize: 13,
-              lineHeight: "20px",
-              color: "var(--ink-2)",
-              marginTop: 16,
-              maxWidth: 480,
-              marginLeft: "auto",
-              marginRight: "auto",
-            }}
-          >
-            Scores use only lines your confirmed resume actually contains.
-          </p>
-        </Surface>
+        <div className="ra-result-panel ra-empty">
+          <h2>No resume checks yet</h2>
+          <p className="ra-sub">Choose a resume and a job description to start your first analysis.</p>
+        </div>
       ) : null}
       {!analyses.length && error ? (
         <InlineNotice
@@ -810,27 +761,17 @@ function AtsHistoryList() {
       {analyses.length ? (
         <div className="ra-ledger">
           {analyses.map((analysis) => {
-            const band = scoreBand(analysis.overall_score);
+            const score = scoreValue(analysis.overall_score);
             const stamp = statusStamp(analysis.status);
             return (
               <article className="ra-run" key={analysis.id}>
-                <span
-                  className="ra-scoretile"
-                  data-band={band}
-                  aria-hidden="true"
-                >
-                  {analysis.overall_score == null ? "—" : `${Math.round(Number(analysis.overall_score))}%`}
-                  <small>{scoreTileLabel(band)}</small>
-                </span>
+                <div className="ra-scoretile">
+                  <strong>{score === null ? "Unavailable" : `${score} / 100`}</strong>
+                  <small>Analysis score</small>
+                </div>
                 <div className="ra-run-main">
-                  <p className="ra-run-pair">
-                    <span className="ra-src">{resumeLabel(analysis)}</span>
-                    <span className="ra-src-arrow" aria-hidden="true">
-                      →
-                    </span>
-                    <span className="ra-src">{jdLabel(analysis)}</span>
-                  </p>
-                  <p className="ra-run-time">{formatDate(analysis.created_at)}</p>
+                  <h3 className="ra-run-title">{jdLabel(analysis)}</h3>
+                  <p className="ra-run-time">{resumeLabel(analysis)} · {formatDate(analysis.created_at)}</p>
                 </div>
                 <div className="ra-run-side">
                   <span className="ra-stamp" data-tone={stamp.tone}>
@@ -874,6 +815,10 @@ function AtsHistoryList() {
 
 type UploadStep = "upload" | "review";
 
+function hasUsableFile(file: File | null): file is File {
+  return file !== null && file.size > 0 && isValidCareerFile(file);
+}
+
 function SectionEntries({
   section,
   lines,
@@ -891,12 +836,12 @@ function SectionEntries({
   return (
     <div className="ra-entries">
       {lines.map((entry, index) => (
-        <div key={`${index}-${entry.slice(0, 24)}`} className="ra-entry">
+        <div key={index} className="ra-entry">
           {editable ? (
             <Textarea
               aria-label={`Edit ${section.replaceAll("_", " ")} entry ${index + 1}`}
               value={entry}
-              onChange={(event: any) => onEdit?.(index, event.target.value)}
+              onChange={event => onEdit?.(index, event.target.value)}
               rows={Math.min(6, Math.max(2, entry.split("\n").length))}
             />
           ) : (
@@ -911,17 +856,23 @@ function SectionEntries({
 function ExtractionPanel({
   title,
   status,
+  note,
   sections,
   fallbackText,
+  authoritativeText,
   editable = false,
   onEdit,
+  onAdd,
 }: {
   title: string;
   status: string;
+  note?: string;
   sections: Record<string, string[]>;
   fallbackText?: string;
+  authoritativeText?: string;
   editable?: boolean;
   onEdit?: (section: string, index: number, value: string) => void;
+  onAdd?: (section: string) => void;
 }) {
   const entries = Object.entries(sections || {});
   const contentCount = entries.reduce((total, [, lines]) => total + lines.length, 0);
@@ -939,7 +890,7 @@ function ExtractionPanel({
           </div>
         </div>
         <span className="ra-stamp" data-tone={status === "confirmed" ? "done" : "wait"}>
-          {status}
+          {status === "confirmed" ? "Confirmed" : status === "review_required" ? "Review required" : status.replaceAll("_", " ") || "Status unavailable"}
         </span>
       </div>
       <p className="ra-docpanel-meta">
@@ -951,8 +902,15 @@ function ExtractionPanel({
             <span aria-hidden="true">·</span>
             <span>Editable</span>
           </>
-        ) : null}
+        ) : <><span aria-hidden="true">·</span><span>Read-only</span></>}
       </p>
+      {note && <p className="ra-docpanel-note">{note}</p>}
+      {authoritativeText && (
+        <section className="ra-block" aria-label="Job description used for scoring">
+          <div className="ra-block-head"><h3>Job description used for scoring</h3></div>
+          <pre tabIndex={0} className="ra-block-empty ra-block-fallback">{authoritativeText}</pre>
+        </section>
+      )}
       {entries.length ? (
         <div className="ra-blocks">
           {entries.map(([section, lines]) => (
@@ -967,17 +925,19 @@ function ExtractionPanel({
                 editable={editable}
                 onEdit={(index, value) => onEdit?.(section, index, value)}
               />
+              {onAdd && <div className="ra-entries"><Button variant="quiet" onClick={() => onAdd(section)}>Add {section.replaceAll("_", " ")} entry</Button></div>}
             </section>
           ))}
         </div>
-      ) : fallbackText ? (
+      ) : fallbackText && !authoritativeText ? (
         <pre className="ra-block-empty ra-block-fallback">
           {fallbackText.slice(0, 2500)}
           {fallbackText.length > 2500 ? "…" : ""}
         </pre>
-      ) : (
+      ) : !authoritativeText ? (
         <p className="ra-block-empty">No extracted content available yet.</p>
-      )}
+      ) : null}
+      {onAdd && !Object.hasOwn(sections, "skills") && <Button variant="quiet" onClick={() => onAdd("skills")}>Add a skills entry</Button>}
     </article>
   );
 }
@@ -1002,6 +962,18 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [libraryUnavailable, setLibraryUnavailable] = useState(false);
+  const pending = useRef(false);
+  const resumeCheckpoint = useRef<{ resume: Resume; version: ResumeVersion } | null>(null);
+  const jobCheckpoint = useRef<JobDescription | null>(null);
+
+  function changeSource(source: "resume" | "jd") {
+    if (source === "resume") resumeCheckpoint.current = null;
+    else jobCheckpoint.current = null;
+    setReviewed(false);
+    setError("");
+    setMessage("");
+  }
   useEffect(() => {
     let active = true;
     setLoadingResumes(true);
@@ -1021,7 +993,7 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
       })
       .catch(() => {
         if (!active) return;
-        // Keep upload mode if the library cannot be loaded.
+        setLibraryUnavailable(true);
         setStoredResumes([]);
       })
       .finally(() => {
@@ -1033,11 +1005,11 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
   }, []);
 
   const jdReady =
-    jdMode === "text" ? jd.trim().length >= 20 : Boolean(jdFile && isValidCareerFile(jdFile));
+    jdMode === "text" ? jd.trim().length >= 20 : hasUsableFile(jdFile);
   const resumeReady =
     resumeSource === "stored"
       ? Boolean(selectedResumeId)
-      : Boolean(file && isValidCareerFile(file));
+      : hasUsableFile(file);
   const canProceed = resumeReady && jdReady;
 
   async function saveJobDescription(): Promise<JobDescription> {
@@ -1055,98 +1027,72 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
     });
   }
 
-  /** On Proceed: reuse stored resume or upload new + JD, then open extraction review. */
-  async function proceed() {
-    if (resumeSource === "stored" && !selectedResumeId) {
-      setError("Choose a saved resume, or switch to upload a new file.");
-      return;
+  async function prepareResume(): Promise<{ resume: Resume; version: ResumeVersion }> {
+    if (resumeSource === "stored") {
+      const detail = await apiRequest<Resume>(`/resumes/${selectedResumeId}`);
+      const version = detail.versions?.[0];
+      if (!version?.id) throw new Error("This resume has no stored version. Choose another resume or upload a file.");
+      return { resume: detail, version };
     }
-    if (resumeSource === "upload" && (!file || !isValidCareerFile(file))) {
-      setError("Choose a PDF or DOCX resume no larger than 10 MB.");
-      return;
-    }
-    if (jdMode === "text" && jd.trim().length < 20) {
-      setError("Paste a job description of at least 20 characters.");
-      return;
-    }
-    if (jdMode === "file" && (!jdFile || !isValidCareerFile(jdFile))) {
-      setError("Choose a PDF or DOCX job description no larger than 10 MB.");
-      return;
-    }
+    const payload = new FormData();
+    payload.set("file", file as File);
+    const result = await apiRequest<{ resume: Resume; version?: ResumeVersion }>("/resumes", {
+      method: "POST", body: payload,
+    });
+    if (!result.resume?.id || !result.version?.id) throw new Error("The upload did not return a version to review.");
+    return { resume: result.resume, version: result.version };
+  }
 
+  function documentError(reason: unknown) {
+    if (reason instanceof ApiError && reason.code === "document_has_no_text") {
+      return "We couldn't extract enough text. Try a text-based PDF or a DOCX. Text inside images cannot be read.";
+    }
+    return reason instanceof Error ? reason.message : "Try again.";
+  }
+
+  async function proceed() {
+    if (pending.current || !canProceed || loadingResumes) return;
+    pending.current = true;
     setBusy(true);
     setError("");
-    setMessage(
-      resumeSource === "stored"
-        ? "Using your saved resume and saving job description…"
-        : "Saving resume and job description…",
-    );
+    let stage = "resume";
     try {
-      let resolvedResume: Resume;
-      let resolvedVersion: ResumeVersion | null = null;
-
-      if (resumeSource === "stored") {
-        const detail = await apiRequest<Resume & { versions?: ResumeVersion[] }>(
-          `/resumes/${selectedResumeId}`,
-        );
-        const version = (detail.versions || [])[0] || null;
-        if (!version?.id) {
-          throw new Error("The selected resume has no stored version. Upload a new file instead.");
-        }
-        resolvedResume = {
-          id: detail.id,
-          title: detail.title,
-          is_active: detail.is_active,
-          created_at: detail.created_at,
-        };
-        resolvedVersion = version;
-      } else {
-        const resumeBody = new FormData();
-        resumeBody.set("file", file as File);
-        const resumeResult = await apiRequest<{
-          resume: Resume;
-          version?: ResumeVersion;
-           accepted?: boolean;
-        }>("/resumes", {
-          method: "POST",
-          body: resumeBody,
-        });
-        resolvedResume = resumeResult.resume;
-        if (resumeResult.version) {
-          resolvedVersion = resumeResult.version;
-        } else {
-          throw new Error("Resume upload returned no processing result.");
-        }
+      if (!resumeCheckpoint.current) {
+        setMessage(resumeSource === "stored" ? "Opening your saved resume…" : "Preparing your resume…");
+        resumeCheckpoint.current = await prepareResume();
       }
-
-      const jobResult = await saveJobDescription();
-      setResume(resolvedResume);
-      setJob(jobResult);
+      stage = "job description";
+      setMessage("Preparing the job description…");
+      if (!jobCheckpoint.current) {
+        const prepared = await saveJobDescription();
+        if (!prepared?.id) throw new Error("The saved job description did not return an identifier.");
+        jobCheckpoint.current = prepared;
+      }
+      setResume(resumeCheckpoint.current.resume);
+      setResumeVersion(resumeCheckpoint.current.version);
+      setEditedResumeSections(resumeCheckpoint.current.version.structured_content?.sections ?? {});
+      setJob(jobCheckpoint.current);
       setReviewed(false);
-
-      if (resolvedVersion) {
-        setResumeVersion(resolvedVersion);
-        setEditedResumeSections(resolvedVersion.structured_content?.sections || {});
-        setMessage(
-          resumeSource === "stored"
-            ? `Using saved resume “${resolvedResume.title}” with JD${jobResult.role_title ? ` (${jobResult.role_title})` : ""}. Review extractions below.`
-            : `Saved “${resolvedResume.title}” and JD${jobResult.role_title ? ` (${jobResult.role_title})` : ""}. Review extractions below.`,
-        );
-        setStep("review");
-      }
+      setMessage("");
+      setStep("review");
     } catch (reason) {
-      setError((reason as Error).message);
+      const retained = stage === "job description" && resumeCheckpoint.current
+        ? " Your resume is ready and will be reused when you retry." : "";
+      setError(`Couldn't prepare the ${stage}. ${documentError(reason)}${retained}`);
       setMessage("");
     } finally {
+      pending.current = false;
       setBusy(false);
     }
   }
 
   async function runAnalysis() {
-    if (!resume || !resumeVersion || !job || !reviewed) return;
+    if (pending.current || !resume || !resumeVersion || !job || !reviewed) return;
+    pending.current = true;
     setBusy(true);
     setError("");
-    setMessage("Saving the extracted text and comparing words…");
+    setMessage("Saving reviewed sources…");
+    let source: "resume" | "jd" | null = "resume";
     try {
       let confirmedVersion = resumeVersion;
       if (JSON.stringify(editedResumeSections) !== JSON.stringify(resumeVersion.structured_content?.sections || {})) {
@@ -1156,41 +1102,80 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
             structured_content: {
               ...resumeVersion.structured_content,
               sections: editedResumeSections,
-              corrections: { ...(resumeVersion.structured_content.corrections || {}), candidate_review: true },
+              corrections: { ...resumeVersion.structured_content?.corrections, candidate_review: true },
             },
           }),
         });
         setResumeVersion(confirmedVersion);
+        resumeCheckpoint.current = { resume, version: confirmedVersion };
       }
-      if (confirmedVersion.extraction_status !== "confirmed") {
+      if (confirmedVersion.extraction_status !== "confirmed" || (confirmedVersion.scoring_policy && !confirmedVersion.confirmed_source_revision_id)) {
         confirmedVersion = await apiRequest<ResumeVersion>(`/resume-versions/${confirmedVersion.id}/confirm`, {
           method: "POST",
+          body: confirmedVersion.review_input_hash ? JSON.stringify({ review_input_hash: confirmedVersion.review_input_hash }) : undefined,
         });
         setResumeVersion(confirmedVersion);
+        resumeCheckpoint.current = { resume, version: confirmedVersion };
       }
       if (!resume.is_active) {
         const activeResume = await apiRequest<Resume>(`/resumes/${resume.id}/activate`, { method: "POST" });
         setResume(activeResume);
+        resumeCheckpoint.current = { resume: activeResume, version: confirmedVersion };
       }
+      source = "jd";
       let confirmedJob = job;
-      if (confirmedJob.extraction_status !== "confirmed") {
+      if (confirmedJob.extraction_status !== "confirmed" || (confirmedJob.scoring_policy && !confirmedJob.confirmed_source_revision_id)) {
         confirmedJob = await apiRequest<JobDescription>(`/job-descriptions/${confirmedJob.id}/confirm`, {
           method: "POST",
+          body: confirmedJob.review_input_hash ? JSON.stringify({ review_input_hash: confirmedJob.review_input_hash }) : undefined,
         });
         setJob(confirmedJob);
+        jobCheckpoint.current = confirmedJob;
       }
+      source = null;
+      setMessage("Comparing your resume with the job requirements…");
       const analysis = await apiRequest<Analysis>("/ats-analyses", {
         method: "POST",
         body: JSON.stringify({
           resume_version_id: confirmedVersion.id,
           job_description_id: confirmedJob.id,
+          ...(confirmedVersion.scoring_policy ? { resume_source_revision_id: confirmedVersion.confirmed_source_revision_id } : {}),
+          ...(confirmedJob.scoring_policy ? { job_source_revision_id: confirmedJob.confirmed_source_revision_id } : {}),
         }),
       });
       navigate(`/resume-analysis/report/${analysis.id}`);
     } catch (reason) {
-      setError((reason as Error).message);
+      if (reason instanceof ApiError && reason.code === "ats_source_reconfirmation_required") {
+        setReviewed(false);
+        try {
+          const [latestVersion, latestJob] = await Promise.all([
+            apiRequest<ResumeVersion>(`/resume-versions/${resumeVersion.id}`),
+            apiRequest<JobDescription>(`/job-descriptions/${job.id}`),
+          ]);
+          setResumeVersion(latestVersion);
+          setEditedResumeSections(latestVersion.structured_content?.sections ?? {});
+          resumeCheckpoint.current = { resume, version: latestVersion };
+          setJob(latestJob);
+          jobCheckpoint.current = latestJob;
+          setError("A source changed. The latest sources are shown below. Review them before comparing again.");
+        } catch {
+          setError("A source changed and could not be reopened. Use Change sources to choose the documents again.");
+        }
+      } else if (source && reason instanceof ApiError && reason.status === 404) {
+        changeSource(source);
+        if (source === "resume" && resumeSource === "stored") {
+          setStoredResumes(rows => rows.filter(row => row.id !== selectedResumeId));
+          setSelectedResumeId("");
+          setResumeSource("upload");
+        }
+        setStep("upload");
+        setError(`The ${source === "resume" ? "resume" : "job description"} is no longer available. Choose a source and review it again.`);
+      } else {
+        setError(documentError(reason));
+      }
       setMessage("");
     } finally {
+      pending.current = false;
       setBusy(false);
     }
   }
@@ -1199,9 +1184,9 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
   const jobSections = job?.structured_content?.sections || {};
 
   const steps = [
-    { index: 1, label: "Source files" },
-    { index: 2, label: "Review extractions" },
-    { index: 3, label: "Report" },
+    { index: 1, label: "Select sources" },
+    { index: 2, label: "Review content" },
+    { index: 3, label: "Analysis report" },
   ];
   const currentStepIndex = step === "upload" ? 1 : 2;
 
@@ -1249,21 +1234,7 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
       {error ? <ErrorBanner>{error}</ErrorBanner> : null}
       {busy ? (
         <div className="ra-loading">
-          <BookLoader
-            title={
-              step === "review"
-                ? "Comparing words"
-                : message.toLowerCase().includes("analyz")
-                  ? "Reading your resume"
-                  : "Preparing your documents"
-            }
-            message={
-              message ||
-              (step === "review"
-                ? "Comparing words and saving the report…"
-                : "Reading the file you uploaded.")
-            }
-          />
+          <BookLoader title={message || "Preparing your documents…"} />
         </div>
       ) : message ? (
         <StatusNote>{message}</StatusNote>
@@ -1283,13 +1254,14 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                 </span>
                 <div>
                   <h2>Resume</h2>
-                  <p>Reuse one saved from profile completion, or bring a new PDF/DOCX (max 10 MB).</p>
+                  <p>Choose a saved resume or upload a text-based PDF or DOCX up to 10 MiB.</p>
                 </div>
               </div>
               {loadingResumes ? (
                 <p className="ra-hint">Loading saved resumes…</p>
               ) : (
                 <>
+                  {libraryUnavailable && <p className="ra-hint" role="status">Saved resumes could not be loaded. You can still upload a file.</p>}
                   <div className="ra-mode" role="group" aria-label="Resume source">
                     <button
                       type="button"
@@ -1297,7 +1269,11 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                       style={{ position: "relative" }}
                       aria-pressed={resumeSource === "stored"}
                       disabled={!storedResumes.some((row) => row.latest_version?.id)}
-                      onClick={() => setResumeSource("stored")}
+                      onClick={() => {
+                        if (resumeSource === "stored") return;
+                        changeSource("resume");
+                        setResumeSource("stored");
+                      }}
                     >
                       {resumeSource === "stored" && (
                         <motion.span
@@ -1322,7 +1298,11 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                       className="ra-mode-btn"
                       style={{ position: "relative" }}
                       aria-pressed={resumeSource === "upload"}
-                      onClick={() => setResumeSource("upload")}
+                      onClick={() => {
+                        if (resumeSource === "upload") return;
+                        changeSource("resume");
+                        setResumeSource("upload");
+                      }}
                     >
                       {resumeSource === "upload" && (
                         <motion.span
@@ -1348,10 +1328,12 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                       storedResumes.some((row) => row.latest_version?.id) ? (
                         <label className="field-label">
                           Choose saved resume
-                          <Select
+                          <span className="ra-saved-control">
+                            <select className="field"
                             value={selectedResumeId}
-                            onChange={(event) => setSelectedResumeId(event.target.value)}
+                            onChange={event => { changeSource("resume"); setSelectedResumeId(event.target.value); }}
                           >
+                            <option value="" disabled>Choose a resume</option>
                             {storedResumes
                               .filter((row) => row.latest_version?.id)
                               .map((row) => (
@@ -1366,7 +1348,8 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                                     : ""}
                                 </option>
                               ))}
-                          </Select>
+                            </select>
+                          </span>
                         </label>
                       ) : (
                         <p className="ra-hint">
@@ -1386,10 +1369,11 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                             type="file"
                             aria-label="Choose resume file"
                             accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                            onChange={(event: any) => setFile(event.target.files?.[0] || null)}
+                            onChange={event => { changeSource("resume"); setFile(event.target.files?.[0] ?? null); }}
                           />
                         </span>
-                        {file ? <p className="ra-hint">Selected: {file.name}</p> : null}
+                        {file && <p className="ra-hint">Selected: {file.name} · {Math.ceil(file.size / 1024)} KB</p>}
+                        {file && !hasUsableFile(file) && <ErrorBanner>Choose a nonempty PDF or DOCX no larger than 10 MiB.</ErrorBanner>}
                       </>
                     )}
                   </div>
@@ -1417,7 +1401,7 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                   className="ra-mode-btn"
                   style={{ position: "relative" }}
                   aria-pressed={jdMode === "text"}
-                  onClick={() => setJdMode("text")}
+                  onClick={() => { if (jdMode !== "text") { changeSource("jd"); setJdMode("text"); } }}
                 >
                   {jdMode === "text" && (
                     <motion.span
@@ -1442,7 +1426,7 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                   className="ra-mode-btn"
                   style={{ position: "relative" }}
                   aria-pressed={jdMode === "file"}
-                  onClick={() => setJdMode("file")}
+                  onClick={() => { if (jdMode !== "file") { changeSource("jd"); setJdMode("file"); } }}
                 >
                   {jdMode === "file" && (
                     <motion.span
@@ -1469,7 +1453,7 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                     Job description text
                     <Textarea
                       value={jd}
-                      onChange={(event: any) => setJd(event.target.value)}
+                      onChange={event => { changeSource("jd"); setJd(event.target.value); }}
                       placeholder="Paste the job description…"
                     />
                   </label>
@@ -1486,10 +1470,11 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                         type="file"
                         aria-label="Choose job description file"
                         accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                        onChange={(event: any) => setJdFile(event.target.files?.[0] || null)}
+                        onChange={event => { changeSource("jd"); setJdFile(event.target.files?.[0] ?? null); }}
                       />
                     </span>
-                    {jdFile ? <p className="ra-hint">Selected: {jdFile.name}</p> : null}
+                    {jdFile && <p className="ra-hint">Selected: {jdFile.name} · {Math.ceil(jdFile.size / 1024)} KB</p>}
+                    {jdFile && !hasUsableFile(jdFile) && <ErrorBanner>Choose a nonempty PDF or DOCX no larger than 10 MiB.</ErrorBanner>}
                   </>
                 )}
               </div>
@@ -1512,7 +1497,7 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                 ? resumeSource === "stored"
                   ? "Proceed will use your saved resume, save the job description, then show both extractions for confirmation."
                   : "Proceed will save both documents, extract their contents, then show them for confirmation."
-                : "Add both sources to continue. Scoring waits until you confirm the extracted text."}
+                : "Add both sources to continue. Pasted job descriptions need at least 20 characters."}
             </p>
             <Button disabled={!canProceed || busy || loadingResumes} onClick={proceed}>
               Proceed to review
@@ -1522,14 +1507,35 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
       )}
 
       {step === "review" && resumeVersion && job && !busy && (
-        <section className="ra-review" aria-label="Review extracted content">
+        <section
+          className="ra-review"
+          aria-label="Review extracted content"
+          data-scoring-mode={resumeVersion.scoring_policy ? "confirmed" : "legacy"}
+          data-extraction-state={resumeVersion.structured_content?.extraction?.review?.state ?? "unspecified"}
+        >
           <div className="ra-section-head">
             <div>
               <h2 className="ra-section-title">Check the extracted content</h2>
               <p className="ra-sub" style={{ marginTop: 6 }}>
-                Your score will use only the confirmed text shown here. Fix anything the parser got
-                wrong directly in the resume panel.
+                {resumeVersion.scoring_policy
+                  ? "Only the confirmed entries are used for scoring. Add or correct information from your experience, or clear an entry to omit it."
+                  : "Original extraction and reviewed sections may both contribute. Text removed from the review can still count if it remains in the original extraction."}
               </p>
+              {((resumeVersion.structured_content?.extraction?.review?.state &&
+                resumeVersion.structured_content.extraction.review.state !== "reviewed_structure_available") ||
+                resumeVersion.structured_content?.extraction?.partially_scanned ||
+                (resumeVersion.structured_content?.warnings?.length ?? 0) > 0 ||
+                (resumeVersion.structured_content?.extraction?.warnings?.length ?? 0) > 0) && (
+                  <p className="ra-docpanel-note" role="status">
+                    {resumeVersion.structured_content?.extraction?.warnings?.[0] ??
+                      resumeVersion.structured_content?.warnings?.[0] ??
+                      resumeVersion.structured_content?.extraction?.review?.warnings?.[0] ??
+                      "Section ownership is not established for this document. Check the groups before confirming."}
+                    {resumeVersion.structured_content?.extraction?.backend
+                      ? ` Extracted with ${resumeVersion.structured_content.extraction.backend}.`
+                      : ""}
+                  </p>
+                )}
             </div>
             <Button
               variant="secondary"
@@ -1539,25 +1545,8 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
               }}
             >
               <CopilotIcon name="refresh" size={15} />
-              Change files
+              Change sources
             </Button>
-          </div>
-
-          <div className="ra-chips">
-            <span className="ra-chip">
-              <CopilotIcon name="scan" size={18} />
-              <span>
-                <strong>Only your resume</strong>
-                <small>Nothing is added that is not in the file.</small>
-              </span>
-            </span>
-            <span className="ra-chip">
-              <CopilotIcon name="check" size={18} />
-              <span>
-                <strong>Two inputs ready</strong>
-                <small>Resume and job description are saved.</small>
-              </span>
-            </span>
           </div>
 
           <div className="ra-docs">
@@ -1566,20 +1555,27 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
               status={resumeVersion.extraction_status}
               sections={resumeSections}
               editable
-              onEdit={(section, index, value) =>
+              onAdd={resumeVersion.scoring_policy ? section => {
+                setReviewed(false);
+                setEditedResumeSections(current => ({ ...current, [section]: [...(current[section] ?? []), ""] }));
+              } : undefined}
+              onEdit={(section, index, value) => {
+                setReviewed(false);
                 setEditedResumeSections((current) => ({
                   ...current,
                   [section]: (current[section] || []).map((entry, entryIndex) =>
                     entryIndex === index ? value : entry,
                   ),
-                }))
-              }
+                }));
+              }}
             />
             <ExtractionPanel
+              note="Requirements come from the job-description text shown below. Use Change sources to replace the file or correct pasted text."
               title={`Job description · ${job.role_title || job.title}${job.company ? ` · ${job.company}` : ""}`}
               status={job.extraction_status}
               sections={jobSections}
               fallbackText={job.raw_text}
+              authoritativeText={job.raw_text}
             />
           </div>
 
@@ -1588,11 +1584,11 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
               <input
                 type="checkbox"
                 checked={reviewed}
-                onChange={(event: any) => setReviewed(event.target.checked)}
+                onChange={event => setReviewed(event.target.checked)}
               />
               <span>
                 <strong>I reviewed both documents</strong>
-                <small>I confirm this text can be used to compare words with the job.</small>
+                <small>I’m ready to compare these sources.</small>
               </span>
             </label>
             <Button disabled={busy || !reviewed} onClick={runAnalysis}>
@@ -1626,329 +1622,216 @@ export function ExtractionReview() {
 }
 
 export function AtsReport() {
-  const params = useParams<{ reportId: string }>();
-  const [analysis, setAnalysis] = useState<Analysis | null>(null);
-  const [evidence, setEvidence] = useState<AtsEvidence[]>([]);
-  const [error, setError] = useState("");
+  const { reportId } = useParams<{ reportId: string }>();
+  return <ReportReader key={reportId} reportId={reportId ?? ""} />;
+}
+
+type ReportState =
+  | { kind: "loading" }
+  | { kind: "error"; message: string }
+  | { kind: "ready"; analysis: Analysis; evidence: EvidenceRow[] | null };
+
+function ReportReader({ reportId }: { reportId: string }) {
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<ReportState>({ kind: "loading" });
+  const retry = () => {
+    setState({ kind: "loading" });
+    setAttempt(value => value + 1);
+  };
 
   useEffect(() => {
-    Promise.all([
-      apiRequest<Analysis>(`/ats-analyses/${params.reportId}`),
-      apiRequest<AtsEvidence[]>(`/ats-analyses/${params.reportId}/evidence`),
-    ])
-      .then(([record, rows]) => {
-        setAnalysis(record);
-        setEvidence(rows);
-      })
-      .catch((reason: Error) => setError(reason.message));
-  }, [params.reportId]);
+    const request = new AbortController();
+    const url = `/ats-analyses/${encodeURIComponent(reportId)}`;
+    const options = { signal: request.signal };
+    void Promise.allSettled([
+      apiRequest<Analysis>(url, options),
+      apiRequest<EvidenceRow[]>(`${url}/evidence`, options),
+    ]).then(([detail, rows]) => {
+      if (request.signal.aborted) return;
+      if (detail.status === "rejected") {
+        const missing = detail.reason instanceof ApiError && detail.reason.status === 404;
+        setState({ kind: "error", message: missing ? "We couldn't find this analysis report." : "We couldn't load this analysis report. Try again." });
+        return;
+      }
+      if (detail.value?.id !== reportId) {
+        setState({ kind: "error", message: "This report returned incomplete or mismatched information." });
+        return;
+      }
+      const evidence = rows.status === "fulfilled" && Array.isArray(rows.value) &&
+        rows.value.every(row => typeof row?.id === "string" &&
+          typeof row.requirement_text === "string" && (!row.analysis_id || row.analysis_id === reportId))
+        ? rows.value : null;
+      setState({ kind: "ready", analysis: detail.value, evidence });
+    });
+    return () => request.abort();
+  }, [reportId, attempt]);
 
-  if (error) {
+  if (state.kind === "loading") {
     return (
-      <div className="ra-page">
-      <PageHeader
-        title="Report *unavailable*"
-        description="This analysis report could not be loaded."
-        actions={
-          <Link className="wb-button wb-button-secondary" href="/resume-analysis">
-            Overview
-          </Link>
-        }
-      />
-      <InlineNotice tone="error" message={error} />
+      <div className="ra-page" aria-busy="true" data-workspace-loading>
+        <PageHeader title="Analysis report" />
+        <p className="ra-sub" role="status">Opening your report…</p>
+        <div className="ra-report-skeleton" aria-hidden="true"><span /><span /></div>
       </div>
     );
   }
-  if (!analysis) {
+  if (state.kind === "error") {
     return (
       <div className="ra-page">
-        <div className="ra-loading">
-          <BookLoader
-            title="Opening your report"
-            message="Loading the score and word matches…"
-          />
-        </div>
+        <PageHeader title="Report unavailable" actions={<Link className="wb-button wb-button-secondary" href="/resume-analysis">Overview</Link>} />
+        <ErrorBanner>{state.message}</ErrorBanner>
+        <div><Button onClick={retry}>Try again</Button></div>
       </div>
     );
   }
 
-  const missing = evidence.filter((item) => item.match_status === "not_found");
-  const partial = evidence.filter((item) => item.match_status === "partial_match");
-  const missingTerms = uniqueTerms(
-    analysis.summary?.missing_terms?.length
-      ? analysis.summary.missing_terms
-      : analysis.score_breakdown?.missing_terms?.length
-        ? analysis.score_breakdown.missing_terms
-        : missing.map((item) => item.requirement_text).filter(Boolean)
-  );
-  const total = analysis.summary?.total ?? evidence.length;
-  const matchedCount = analysis.summary?.matched ?? Math.max(0, total - missingTerms.length);
-  const overallInference = analysis.summary?.overall_inference || "";
+  const { analysis } = state;
+  const evidence = state.evidence ?? [];
+  const metrics = reportMetrics(analysis, evidence, state.evidence !== null);
+  const domain = analysis.score_breakdown?.domain_gate ?? analysis.summary?.domain_gate;
+  const decision = domain?.decision;
+  const overallInference = typeof analysis.summary?.overall_inference === "string" ? analysis.summary.overall_inference : "";
   const focusAreas = uniqueTerms(analysis.summary?.focus_areas || []);
   const priorityActions = uniqueTerms(analysis.summary?.priority_actions || []);
   const sectionGuidance = uniqueTerms(analysis.summary?.section_guidance || []);
   const doNotClaim = uniqueTerms(analysis.summary?.do_not_claim || []);
-  const criticalMissing = uniqueTerms(analysis.summary?.critical_missing || missingTerms);
-  const preferredMissing = uniqueTerms(analysis.summary?.preferred_missing || []);
-  const partialTerms = uniqueTerms(analysis.summary?.partial_terms || analysis.score_breakdown?.partial_terms || partial.map((item) => item.requirement_text));
-  const domainGate = analysis.summary?.domain_gate || analysis.score_breakdown?.domain_gate;
-  const overallReportStatus = analysis.summary?.report_status || (
-    analysis.summary?.inference_provider === "deterministic"
-      ? "unavailable"
-      : overallInference
-        ? "generated"
-        : "unavailable"
-  );
-  const evidenceCounts = {
-    found: evidence.filter((item) => item.match_status === "strong_match").length,
-    partial: evidence.filter((item) => item.match_status === "partial_match").length,
-    missing: evidence.filter((item) => item.match_status === "not_found").length,
-  };
-  const evidenceTotal = evidenceCounts.found + evidenceCounts.partial + evidenceCounts.missing;
-  const distWidths = {
-    found: evidenceTotal ? (evidenceCounts.found / evidenceTotal) * 100 : 0,
-    partial: evidenceTotal ? (evidenceCounts.partial / evidenceTotal) * 100 : 0,
-    missing: evidenceTotal ? (evidenceCounts.missing / evidenceTotal) * 100 : 0,
-  };
-
-  const evidenceGroups: {
-    key: string;
-    title: string;
-    statuses: AtsEvidence["match_status"][];
-  }[] = [
-    { key: "found", title: "Found — exact line quoted", statuses: ["strong_match"] },
-    { key: "partial", title: "Partial match", statuses: ["partial_match"] },
-    { key: "missing", title: "Missing from resume", statuses: ["not_found"] },
-    { key: "other", title: "Check these yourself", statuses: ["unverified", "not_applicable"] },
-  ];
+  const overallReportStatus = analysis.summary?.report_status ??
+    (overallInference && analysis.summary?.inference_provider !== "deterministic" ? "generated" : "unavailable");
+  const roleTitle = typeof analysis.job_description?.role_title === "string" ? analysis.job_description.role_title.trim() : "";
+  const gapGroups = [
+    { label: "Required terms not found", terms: analysis.summary?.critical_missing, type: "required", status: "not_found" },
+    { label: "Preferred terms not found", terms: analysis.summary?.preferred_missing, type: "preferred", status: "not_found" },
+    { label: "Partial matches", terms: analysis.summary?.partial_terms, type: null, status: "partial_match" },
+  ].map(group => ({
+    label: group.label,
+    terms: uniqueTerms(metrics.complete
+      ? evidence.filter(row => row.match_status === group.status && (!group.type || row.requirement_type === group.type)).map(row => row.requirement_text)
+      : group.terms ?? evidence.filter(row => row.match_status === group.status && (!group.type || row.requirement_type === group.type)).map(row => row.requirement_text)),
+  }));
+  const hasGaps = gapGroups.some(group => group.terms.length > 0);
 
   return (
-    <div className="ra-page">
-      <section className="ra-hero" aria-label="Word coverage result">
-        <div
-          className="ra-gauge"
-          style={{ "--pct": String(Math.max(0, Math.min(100, Math.round(Number(analysis.overall_score) || 0)))) } as React.CSSProperties}
-          role="img"
-          aria-label={
-            analysis.overall_score == null
-              ? "No coverage score recorded"
-              : `Job word coverage ${Math.round(Number(analysis.overall_score))}%`
-          }
-        >
-          <span className="ra-gauge-inner">
-            <span className="ra-gauge-num">
-              {analysis.overall_score == null ? "—" : Math.round(Number(analysis.overall_score))}
-              {analysis.overall_score != null ? "%" : ""}
-            </span>
-            <span className="ra-gauge-cap">coverage</span>
-          </span>
-        </div>
-        <div className="ra-hero-copy">
-          <p className="ra-hero-kicker">Report · {formatDate(analysis.created_at)}</p>
-          <h1 className="ra-verdict">{coverageVerdict(analysis.overall_score)}</h1>
-          <p className="ra-hero-note">
-            Each hit quotes an exact line from your confirmed resume; missing terms quote nothing
-            because nothing supported them.
-          </p>
-          <span className="ra-notechip">
-            <CopilotIcon name="scan" size={13} />
-            {analysis.summary?.disclaimer || "Keyword coverage is not a hiring prediction."}
-          </span>
-          <div className="ra-hero-actions">
-            <Link className="button button-primary" href="/resume-analysis?tab=upload">
-              New analysis
-            </Link>
-            <Link className="button button-secondary" href="/resume-analysis">
-              Past checks
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {domainGate?.decision === "REJECT" ? (
-        <ErrorBanner>
-          <strong>Not eligible for this role. </strong>
-          {domainGate.reason || "The resume and job description look like different kinds of work."}
-        </ErrorBanner>
-      ) : domainGate?.decision === "UNVERIFIED" ? (
-        <p role="status" className="ra-warn">
-          <CopilotIcon name="alert" size={17} />
-          <span>
-            <strong>Domain match not verified. </strong>
-            {domainGate.reason || "The field check did not run. This score does not confirm the resume matches the job's field."}
-          </span>
-        </p>
-      ) : null}
-
-      <div className="ra-strip">
-        <div className="ra-meta">
-          <div className="ra-meta-row">
-            <span className="ra-meta-key">Resume used</span>
-            <p className="ra-meta-val">{resumeLabel(analysis)}</p>
-          </div>
-          <div className="ra-meta-row">
-            <span className="ra-meta-key">Job description used</span>
-            <p className="ra-meta-val">{jdLabel(analysis)}</p>
-          </div>
-          <div className="ra-meta-row">
-            <span className="ra-meta-key">Analyzed</span>
-            <p className="ra-meta-val">{formatDate(analysis.created_at)}</p>
-          </div>
-        </div>
-        <div className="ra-dist-panel">
-          <p className="ra-summary-line">
-            <strong>{missingTerms.length}</strong> missing of <strong>{total || "—"}</strong> scored terms
-            {matchedCount != null ? ` · ${matchedCount} matched` : ""}
-          </p>
-          <div className="ra-dist" aria-hidden="true">
-            <span className="ra-dist-found" style={{ width: `${distWidths.found}%` }} />
-            <span className="ra-dist-partial" style={{ width: `${distWidths.partial}%` }} />
-            <span className="ra-dist-missing" style={{ width: `${distWidths.missing}%` }} />
-          </div>
-          <ul className="ra-dist-legend">
-            <li className="is-found">
-              <i aria-hidden="true" />
-              Found <b>{evidenceCounts.found}</b>
-            </li>
-            <li className="is-partial">
-              <i aria-hidden="true" />
-              Partial <b>{evidenceCounts.partial}</b>
-            </li>
-            <li className="is-missing">
-              <i aria-hidden="true" />
-              Missing <b>{evidenceCounts.missing}</b>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <section className="ra-section" aria-label="Word matches">
-        <div className="ra-section-head">
-          <h2 className="ra-section-title">Word matches</h2>
-          <p className="ra-summary-line">
-            {evidence.length
-              ? `${evidenceCounts.found} found · ${evidenceCounts.partial} partial · ${evidenceCounts.missing} missing`
-              : "No match rows stored"}
-          </p>
-        </div>
-        {evidence.length === 0 ? (
-          <p className="ra-gap-none">No word matches were stored for this check.</p>
-        ) : (
-          evidenceGroups
-            .map((group) => ({
-              group,
-              rows: evidence.filter((item) => group.statuses.includes(item.match_status)),
-            }))
-            .filter(({ rows }) => rows.length > 0)
-            .map(({ group, rows }) => (
-              <div className="ra-evgroup" key={group.key}>
-                <p className="ra-evhead">
-                  {group.title} <b>{rows.length}</b>
-                </p>
-                <div className="ra-evrows">
-                  {rows.map((row) => {
-                    const found = row.match_status === "strong_match" || row.match_status === "partial_match";
-                    return (
-                      <article className="ra-evrow" key={row.id} data-status={row.match_status}>
-                        <p className="ra-evterm">{row.requirement_text}</p>
-                        {found && row.resume_evidence_text ? (
-                          <p className="ra-quote">
-                            In your resume: <b>“{row.resume_evidence_text}”</b>
-                          </p>
-                        ) : (
-                          <p className="ra-quote">
-                            {row.match_status === "not_found"
-                              ? "Not found in your confirmed resume."
-                              : "No verified quote — check this requirement yourself."}
-                          </p>
-                        )}
-                      </article>
-                    );
-                  })}
-                </div>
+    <div className="ra-page ra-report" data-report-id={analysis.id}>
+      <PageHeader title="Analysis report"
+        description={[roleTitle, formatDate(analysis.created_at)].filter(Boolean).join(" · ")}
+        actions={<Link className="wb-button wb-button-primary" href="/resume-analysis?tab=upload">New analysis</Link>} />
+      <div className="ra-report-summary">
+        <section className="ra-result-panel" aria-label="Score summary">
+          {metrics.coverage === null ? (
+            <div><h2>Requirement coverage</h2><p>Unavailable for this report.</p></div>
+          ) : (
+            <div className="ra-coverage">
+              <div className="ra-coverage-ring" style={{ "--ra-score": `${metrics.coverage}%` } as React.CSSProperties} aria-hidden="true">
+                <span>{metrics.coverage}%</span>
               </div>
-            ))
-        )}
+              <div><h2>Requirement coverage<span className="ra-sr"> {metrics.coverage}%</span></h2>
+                <p>Weighted credit for the job requirements in this analysis.</p></div>
+            </div>
+          )}
+          <p className="ra-final-score"><span>Stored analysis score</span><strong>{metrics.stored === null ? "Unavailable" : `${metrics.stored} / 100`}</strong></p>
+          <p className="ra-sub">This comparison is not a hiring prediction.</p>
+        </section>
+        <section className="ra-result-panel" aria-labelledby="report-sources">
+          <h2 id="report-sources">Referenced sources</h2>
+          <dl className="ra-source-list">
+            <div><dt>Resume</dt><dd>{resumeLabel(analysis)}</dd></div>
+            <div><dt>Job description</dt><dd>{jdLabel(analysis)}</dd></div>
+          </dl>
+          {analysis.source_integrity ? (
+            <dl className="ra-source-list">
+              <SourceFact label="Confirmed resume" id={analysis.source_integrity.resume_revision_id} available={analysis.source_integrity.resume_available !== false} />
+              <SourceFact label="Confirmed job description" id={analysis.source_integrity.job_description_revision_id} available={analysis.source_integrity.job_description_available !== false} />
+              <div><dt>Scoring</dt><dd>{scoringName(analysis.source_integrity.algorithm)}<span className="ra-source-ref">{analysis.source_integrity.algorithm}</span></dd></div>
+            </dl>
+          ) : <p className="ra-sub">This report has no confirmed-source record. Source details may have changed since the analysis.</p>}
+        </section>
+      </div>
+      {decision && ["REJECT", "ALLOW", "UNVERIFIED"].includes(decision) && (
+        <section className="ra-result-panel ra-domain" data-decision={decision}>
+          <h2>Domain assessment</h2>
+          <p>
+            {decision === "REJECT" ? "The domain check rejected the match and the current policy stored a final score of zero."
+              : decision === "UNVERIFIED" ? "Domain alignment was not verified."
+                : "The domain check allowed the comparison to proceed."}
+          </p>
+          {typeof domain?.reason === "string" && domain.reason && <p className="ra-sub">{domain.reason}</p>}
+        </section>
+      )}
+      <section className="ra-result-panel" aria-labelledby="report-breakdown">
+        <h2 id="report-breakdown">Coverage by requirement type</h2>
+        <div className="ra-breakdown">
+          <CoverageBucket label="Required" value={metrics.required} count={metrics.requiredCount} />
+          <CoverageBucket label="Preferred" value={metrics.preferred} count={metrics.preferredCount} />
+        </div>
+        {metrics.knownAlgorithm && <p className="ra-sub">Required terms weigh twice as much as preferred terms. Strong matches earn full credit and partial matches earn half.</p>}
       </section>
-
-      <section className="ra-section" aria-label="Requirement gaps">
-        <div className="ra-section-head">
-          <h2 className="ra-section-title">Requirement gaps</h2>
-        </div>
-        <div className="ra-gaps">
-          <div className="ra-gapcol">
-            <h3>
-              Critical / required <span>{criticalMissing.length}</span>
-            </h3>
-            {criticalMissing.length ? (
-              <ul className="ra-gapterms">
-                {criticalMissing.map((term) => (
-                  <li key={`critical-${term}`} className="ra-gapterm" data-kind="critical">
-                    {term}
+      <section className="ra-report-evidence" id="requirement-evidence" aria-labelledby="report-evidence-title">
+        <h2 id="report-evidence-title">Requirement evidence</h2>
+        <p className="ra-sub">{analysis.source_integrity
+          ? "Quotes are linked to entries in the confirmed source. Provenance is shown where it is available."
+          : "Matched text may come from the extraction or reviewed resume sections. This legacy report does not retain evidence origin."}</p>
+        {state.evidence === null ? (
+          <div className="ra-evidence-unavailable"><ErrorBanner>We couldn't load the evidence for this report.</ErrorBanner><Button variant="secondary" onClick={retry}>Retry evidence</Button></div>
+        ) : evidence.length ? (
+          <>
+            <p className="ra-count-caption">{metrics.complete ? "Requirement counts" : "Available evidence counts"}</p>
+            <ul className="ra-evidence-counts">
+              <li><strong>{metrics.counts.strong}</strong> Strong</li>
+              <li><strong>{metrics.counts.partial}</strong> Partial</li>
+              <li><strong>{metrics.counts.missing}</strong> Not found</li>
+              {metrics.counts.other > 0 && <li><strong>{metrics.counts.other}</strong> Other</li>}
+            </ul>
+            <ul className="ra-evidence-rows">
+              {evidence.map((row, index) => {
+                const contribution = metrics.contributions[index];
+                const alias = row.resume_source_reference?.matched_alias;
+                return (
+                  <li className="ra-evidence-row" key={row.id}>
+                    <div>
+                      <h3>{row.requirement_text}</h3>
+                      <p className="ra-evidence-type">{row.requirement_type === "required" ? "Required" : row.requirement_type === "preferred" ? "Preferred" : "Type unavailable"}</p>
+                    </div>
+                    <div className="ra-evidence-quote">
+                      {row.resume_evidence_text && (row.match_status === "strong_match" || row.match_status === "partial_match")
+                        ? <><p className="ra-evidence-type">{evidenceOrigin(row, analysis.source_integrity)}</p><p className="ra-evidence-text">“{row.resume_evidence_text}”</p></>
+                        : <p>{row.match_status === "not_found" ? "No matching evidence was identified." : row.match_status === "unavailable" ? "Original source was deleted; evidence text is no longer available." : "No matched text is available."}</p>}
+                      {(row.resume_section || alias) && <p className="ra-evidence-type">{[row.resume_section?.replaceAll("_", " "), alias && `Alias: ${alias}`].filter(Boolean).join(" · ")}</p>}
+                    </div>
+                    <div className="ra-evidence-outcome">
+                      <span className="ra-match-status" data-status={row.match_status}>{evidenceStatus(row.match_status)}</span>
+                      {contribution !== null && <span className="ra-evidence-contribution">{contribution} percentage points</span>}
+                    </div>
                   </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="ra-gap-none">Nothing required is missing.</p>
-            )}
-          </div>
-          <div className="ra-gapcol">
-            <h3>
-              Preferred <span>{preferredMissing.length}</span>
-            </h3>
-            {preferredMissing.length ? (
-              <ul className="ra-gapterms">
-                {preferredMissing.map((term) => (
-                  <li key={`preferred-${term}`} className="ra-gapterm" data-kind="preferred">
-                    {term}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="ra-gap-none">No preferred terms are missing.</p>
-            )}
-          </div>
-          <div className="ra-gapcol">
-            <h3>
-              Partial match <span>{partialTerms.length}</span>
-            </h3>
-            {partialTerms.length ? (
-              <ul className="ra-gapterms">
-                {partialTerms.map((term) => (
-                  <li key={`partial-${term}`} className="ra-gapterm" data-kind="partial">
-                    {term}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="ra-gap-none">No partial matches.</p>
-            )}
-          </div>
-        </div>
-        <div className="ra-hero-actions">
-          <Link className="button button-primary" href="/resume-analysis?tab=upload">
-            Upload revised resume
-          </Link>
-          <Link className="button button-secondary" href="/resume-analysis?tab=ats">
-            Back to past checks
-          </Link>
-        </div>
+                );
+              })}
+            </ul>
+          </>
+        ) : <p>{metrics.complete ? "No scored requirements were recorded." : "No evidence rows are available for this report."}</p>}
       </section>
-
-      <section className="ra-section" aria-label="Improvement report">
+      <section className="ra-result-panel" aria-labelledby="report-gaps">
+        <h2 id="report-gaps">Gaps to review</h2>
+        {hasGaps ? (
+          <><p className="ra-sub">Review the available requirements before making changes to your resume.</p>
+          <dl className="ra-gap-summary">{gapGroups.filter(group => group.terms.length > 0).map(group =>
+            <div key={group.label}><dt>{group.label}</dt><dd>{group.terms.join(", ")}</dd></div>)}</dl>
+          <a href="#requirement-evidence">Review requirement evidence</a></>
+        ) : <p>{metrics.complete ? "No gaps were recorded in the scored requirements." : "Gap information is unavailable."}</p>}
+      </section>
+      <section className="ra-section" aria-label="Generated guidance">
         <div className="ra-section-head">
-          <h2 className="ra-section-title">Written notes</h2>
+          <h2 className="ra-section-title">Generated guidance</h2>
           <span className="ra-stamp" data-tone={overallReportStatus === "generated" ? "done" : "stored"}>
             {overallReportStatus === "generated"
               ? `Generated${analysis.summary?.inference_provider ? ` · ${analysis.summary.inference_provider}` : ""}`
               : "Unavailable"}
           </span>
         </div>
+        {overallReportStatus === "generated" && <p className="ra-sub">Optional model-generated guidance. Check suggested edits against your experience and the evidence above.</p>}
         {overallReportStatus === "generated" && overallInference ? (
           <div className="ra-letter">{overallInference}</div>
         ) : (
           <p className="ra-gap-none">
-            No written notes were returned. The score and word matches above are unchanged.
+            Generated guidance is unavailable for this analysis.
           </p>
         )}
         {overallReportStatus === "generated" && (focusAreas.length > 0 || priorityActions.length > 0 || sectionGuidance.length > 0 || doNotClaim.length > 0) ? (
@@ -1957,7 +1840,7 @@ export function AtsReport() {
             <div className="ra-guidance-grid">
               {focusAreas.length > 0 ? (
                 <div className="ra-guidance-col">
-                  <h4>Focus areas (from missing keywords)</h4>
+                  <h3>Focus areas (from missing keywords)</h3>
                   <ul>
                     {focusAreas.map((area) => (
                       <li key={area}>{area}</li>
@@ -1967,7 +1850,7 @@ export function AtsReport() {
               ) : null}
               {priorityActions.length > 0 ? (
                 <div className="ra-guidance-col">
-                  <h4>Priority actions</h4>
+                  <h3>Priority actions</h3>
                   <ul>
                     {priorityActions.map((item) => (
                       <li key={item}>{item}</li>
@@ -1977,7 +1860,7 @@ export function AtsReport() {
               ) : null}
               {sectionGuidance.length > 0 ? (
                 <div className="ra-guidance-col">
-                  <h4>Section guidance</h4>
+                  <h3>Section guidance</h3>
                   <ul>
                     {sectionGuidance.map((item) => (
                       <li key={item}>{item}</li>
@@ -1987,7 +1870,7 @@ export function AtsReport() {
               ) : null}
               {doNotClaim.length > 0 ? (
                 <div className="ra-guidance-col">
-                  <h4>Do not claim</h4>
+                  <h3>Do not claim</h3>
                   <ul>
                     {doNotClaim.map((item) => (
                       <li key={item}>{item}</li>
@@ -1999,19 +1882,50 @@ export function AtsReport() {
           </details>
         ) : null}
       </section>
-
-      {analysis.parsed_inputs ? (
-        <section className="ra-section" aria-label="Parsed sources">
-          <div className="ra-section-head">
-            <h2 className="ra-section-title">Parsed sources</h2>
-            <p className="ra-summary-line">Exactly what the parser stored for this run</p>
-          </div>
+      {analysis.parsed_inputs && (
+        <details className="ra-result-panel ra-source-details">
+          <summary>Referenced source details</summary>
+          <p className="ra-sub">{analysis.source_integrity
+            ? "These details show the available confirmed content bound to this analysis."
+            : "These details reflect the referenced records as available now. They may differ from the content scored at analysis time."}</p>
           <div className="ra-docs">
-            <ParsedInputPanel title="Parsed resume" input={analysis.parsed_inputs?.resume} />
-            <ParsedInputPanel title="Parsed job description" input={analysis.parsed_inputs?.job_description} />
+            <ParsedInputPanel title="Parsed resume" input={analysis.parsed_inputs.resume} />
+            <ParsedInputPanel title="Parsed job description" input={analysis.parsed_inputs.job_description} />
           </div>
-        </section>
-      ) : null}
+        </details>
+      )}
+      <div><Link className="wb-button wb-button-secondary" href="/resume-analysis">Back to runs</Link></div>
+    </div>
+  );
+}
+
+function scoringName(algorithm: string | undefined) {
+  if (algorithm === "evidence-keyword-coverage-v8-contextual"
+    || algorithm === "evidence-keyword-coverage-v7-confirmed") return "Confirmed evidence coverage";
+  if (algorithm === "evidence-keyword-coverage-v6-nemotron") return "Legacy evidence coverage";
+  return "Recorded scoring version";
+}
+
+function SourceFact({ label, id, available }: { label: string; id?: string; available: boolean }) {
+  const short = id && id.length > 12 ? `${id.slice(0, 8)}…` : id;
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>
+        {available ? "Saved with this report" : "Unavailable"}
+        {available && short && <span className="ra-source-ref" title={id}>{short}</span>}
+        {id && <span className="ra-sr">{id}</span>}
+      </dd>
+    </div>
+  );
+}
+
+function CoverageBucket({ label, value, count }: { label: string; value: number | null; count: number | null }) {
+  const display = count === 0 ? `No ${label.toLowerCase()} terms` : value === null ? "Unavailable" : `${value}%`;
+  return (
+    <div className="ra-coverage-bucket">
+      <p><strong>{label}</strong><span>{display}</span></p>
+      {count !== 0 && value !== null && <div aria-hidden="true" className="ra-coverage-track"><span style={{ width: `${value}%` }} /></div>}
     </div>
   );
 }

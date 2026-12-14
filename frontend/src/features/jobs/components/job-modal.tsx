@@ -1,173 +1,303 @@
+import { Dialog } from "radix-ui";
+import { useEffect, useRef, useState } from "react";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
-import { useEffect } from "react";
-import { motion, useReducedMotion } from "motion/react";
-import {
-  modalBackdropVariants,
-  modalPanelVariants,
-} from "@/components/ui/motion-system";
+import { Link } from "@/shared/ui/router-link";
+import { apiRequest } from "@/shared/api/client";
+import { getJob } from "../api";
+import { currentJobsSession } from "../use-jobs-session";
 import type { Job, Recommendation, SavedJobStatus } from "../model/job-types";
-import { statusLabel, statusTone } from "../model/job-types";
-import { Button } from "@/shared/ui/primitives";
+import { applicationDestination, evidenceLabel, formatDisplayDate, recommendationStrengthInfo, salaryStatus } from "../model/job-types";
 
+export type JobAction = "toggle-save" | "applied" | "rejected" | "dismissed";
 
-export function JobModal({
-  job,
-  recommendation,
-  status,
-  onToggleSave,
-  onMarkApplied,
-  onMarkRejected,
-  onClose,
-  onDismiss,
-}: {
+export function JobFacts({ job, recommendation, status, busy, error, onAction }: {
   job: Job;
-  recommendation: Recommendation | undefined;
-  status?: SavedJobStatus | string | null;
-  onToggleSave: () => void;
-  onMarkApplied: () => void;
-  onMarkRejected: () => void;
-  onClose: () => void;
-  onDismiss: () => void;
+  recommendation?: Recommendation;
+  status?: SavedJobStatus;
+  busy?: boolean;
+  error?: string;
+  onAction?: (action: JobAction) => void;
 }) {
-  const reduceMotion = useReducedMotion();
-  const publishedDate = job.published_at ? new Date(job.published_at).toLocaleDateString() : null;
-  const salaryText =
-    job.salary_min && job.salary_max
-      ? `$${job.salary_min.toLocaleString()} - $${job.salary_max.toLocaleString()}`
-      : job.salary_min
-        ? `$${job.salary_min.toLocaleString()}`
-        : job.salary_max
-          ? `Up to $${job.salary_max.toLocaleString()}`
-          : null;
-
-  const normalized = (status || "").toLowerCase();
-  const isSaved = Boolean(status) && normalized !== "dismissed";
-  const isApplied = normalized === "applied" || normalized === "interviewing" || normalized === "offer";
-  const isRejected = normalized === "rejected";
-
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "auto";
-    };
-  }, []);
-
-  function handleApplyClick() {
-    // Track the application when the candidate opens the external apply link.
-    if (!isApplied) onMarkApplied();
-  }
+  const eligibility = recommendation?.eligibility ?? job.eligibility_evidence;
+  const evidence = evidenceLabel(recommendation);
+  const strength = recommendationStrengthInfo(recommendation);
+  const salary = salaryStatus(job);
+  const published = formatDisplayDate(job.published_at);
+  const retrieved = formatDisplayDate(job.retrieved_at);
+  const observed = formatDisplayDate(job.last_observed_at);
+  const expires = formatDisplayDate(job.expires_at);
 
   return (
-    <motion.div
-      className="modal-backdrop"
-      onClick={onClose}
-      style={{ zIndex: 100 }}
-      variants={modalBackdropVariants}
-      initial={reduceMotion ? false : "initial"}
-      animate="animate"
-      exit="exit"
-    >
-      <motion.div
-        className="modal-panel modal-panel-wide"
-        onClick={(e: React.MouseEvent) => e.stopPropagation()}
-        variants={modalPanelVariants}
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          height: "min(92vh, 850px)",
-          maxHeight: "92vh",
-          padding: 0,
-          overflow: "hidden",
-        }}
-      >
-        <div className="modal-hero">
-          <div className="cluster" style={{ justifyContent: "space-between" }}>
-            <div>
-              <h2 style={{ margin: 0 }}>{job.title}</h2>
-              <p className="muted" style={{ margin: "8px 0 0" }}>
-                <CopilotIcon name="company" size={14} /> {job.company}
-                {job.location ? (
-                  <>
-                    {" · "}
-                    <CopilotIcon name="pin" size={14} /> {job.location}
-                  </>
-                ) : null}
+    <div className="jobs-facts">
+      <div className="jobs-detail-summary">
+        <div className="jobs-detail-meta-row">
+          {[job.location, job.work_mode, job.employment_type].filter(Boolean).length ? (
+            <p className="jobs-detail-meta">{[job.location, job.work_mode, job.employment_type].filter(Boolean).join(" · ")}</p>
+          ) : null}
+          <p className="jobs-detail-salary jobs-tabular">{salary.label}</p>
+        </div>
+        {error ? <p role="alert" className="jobs-feedback-error">{error}</p> : null}
+        {onAction ? <JobActions job={job} status={status} busy={Boolean(busy)} onAction={onAction} /> : null}
+      </div>
+
+      <div className="jobs-detail-cards">
+        <section className="jobs-detail-panel" aria-label="Eligibility">
+          <h2 className="jobs-section-title">Eligibility</h2>
+          {recommendation?.eligibility?.status === "no_stated_conflict" ? (
+            <p className="jobs-chip jobs-chip-ok">No conflict among the stated criteria compared.</p>
+          ) : null}
+          {recommendation?.eligibility?.status === "insufficient_information" ? (
+            <p className="jobs-chip jobs-chip-neutral">Eligibility information is incomplete.</p>
+          ) : null}
+          {recommendation?.eligibility?.status === "not_applicable" ? (
+            <p className="jobs-chip jobs-chip-neutral">The source reports no applicable criteria.</p>
+          ) : null}
+          {recommendation?.eligibility?.status === "explicit_conflict" ? (
+            <p className="jobs-chip jobs-chip-danger">
+              Stated eligibility conflict.{" "}
+              {recommendation.eligibility.conflicts?.map(reason => ({
+                mandatory_experience: "The stated minimum exceeds the experience you entered for this role.",
+                sponsorship: "The listing excludes sponsorship in the destination you entered.",
+                mandatory_location: "The stated location differs from your required location.",
+              }[reason])).filter(Boolean).join(" ")}
+            </p>
+          ) : null}
+          <ul className="jobs-fact-list">
+            {eligibility?.mandatory_min_years != null ? (
+              <li className="jobs-tabular">Requires at least {eligibility.mandatory_min_years} years of relevant experience.</li>
+            ) : null}
+            <li>
+              {eligibility?.sponsorship === "available"
+                ? "Source states sponsorship is available."
+                : eligibility?.sponsorship === "unavailable"
+                ? "Source states sponsorship is unavailable."
+                : eligibility?.sponsorship === "ambiguous"
+                ? "Source sponsorship wording is ambiguous."
+                : "Sponsorship not stated."}
+            </li>
+            {eligibility?.destination_country ? <li>Stated destination: {eligibility.destination_country}</li> : null}
+            {eligibility?.mandatory_location ? <li>Required location: {eligibility.mandatory_location}</li> : null}
+            {eligibility?.work_authorization ? <li>{eligibility.work_authorization}</li> : null}
+            {eligibility?.source_text ? <li>{eligibility.source_text}</li> : null}
+          </ul>
+        </section>
+
+        {evidence || strength ? (
+          <section className="jobs-detail-panel" aria-label="Resume evidence">
+            <h2 className="jobs-section-title">Resume evidence</h2>
+            {strength ? (
+              <p className={`jobs-chip ${strength.tone === "ok" ? "jobs-chip-ok" : strength.tone === "warn" ? "jobs-chip-warn" : "jobs-chip-neutral"}`}>
+                {strength.label}: {strength.explanation}
               </p>
+            ) : null}
+            {evidence ? <p>{evidence}. Resume wording is evidence of a mention. Eligibility is evaluated separately.</p> : null}
+            {recommendation?.match_breakdown?.requirement_evidence?.length ? (
+              <details className="jobs-evidence">
+                <summary>Review resume evidence</summary>
+                <ul className="jobs-evidence-list">
+                  {recommendation.match_breakdown.requirement_evidence.map(row => (
+                    <li key={row.term}>
+                      <span>{row.term}</span>
+                      <span className={`jobs-chip ${row.outcome === "supported" ? "jobs-chip-ok" : row.outcome === "negated" ? "jobs-chip-danger" : "jobs-chip-neutral"}`}>
+                        {{
+                          supported: "Supported mention",
+                          negated: "Negated mention",
+                          planned: "Planned learning",
+                          ambiguous: "Ambiguous wording",
+                          not_found: "Not found",
+                        }[row.outcome]}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+          </section>
+        ) : null}
+      </div>
+
+      <JobPreparation key={job.id} job={job} />
+
+      {job.requirements?.length ? (
+        <section className="jobs-detail-section">
+          <h2 className="jobs-section-title">Requirements</h2>
+          <ul className="jobs-req-list">
+            {[...new Set(job.requirements)].map(requirement => <li key={requirement} className="jobs-chip jobs-chip-neutral">{requirement}</li>)}
+          </ul>
+        </section>
+      ) : null}
+
+      <section className="jobs-detail-section">
+        <h2 className="jobs-section-title">Description</h2>
+        <p className="jobs-description">{job.description || "No description supplied."}</p>
+      </section>
+
+      <footer className="jobs-provenance">
+        {[
+          job.source ? `Source: ${job.source}` : "Source not stated",
+          published ? `Posted ${published}` : "Posting date not stated",
+          retrieved ? `First retrieved ${retrieved}` : null,
+          observed ? `Last observed ${observed}` : null,
+          expires ? `Source expiration ${expires}` : null,
+          job.availability === "catalog_unavailable"
+            ? "Saved snapshot · catalog listing unavailable"
+            : job.availability === "source_reports_unavailable"
+            ? "Source reports unavailable"
+            : job.availability === "source_reports_active"
+            ? "Source reports active"
+            : "Current availability unknown",
+        ].filter(Boolean).join(" · ")}
+      </footer>
+    </div>
+  );
+}
+
+export function JobPreparation({ job }: { job: Job }) {
+  const [open, setOpen] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [capabilities, setCapabilities] = useState<{ personalization: boolean }>();
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const session = currentJobsSession();
+    const controller = new AbortController();
+    void apiRequest<{ personalization: boolean }>("/interviews/capabilities", { signal: controller.signal }).then(value => {
+      if (!controller.signal.aborted && session === currentJobsSession()) setCapabilities(value);
+    }).catch(() => { /* Manual preparation remains available. */ });
+    return () => { controller.abort(); pending.current?.abort(); };
+  }, [open]);
+
+  async function copy() {
+    if (pending.current) return;
+    const session = currentJobsSession();
+    const controller = new AbortController();
+    pending.current = controller;
+    setNotice("");
+    try {
+      const fresh = await getJob(job.id, controller.signal);
+      if (controller.signal.aborted || session !== currentJobsSession()) return;
+      if (
+        fresh.id !== job.id ||
+        fresh.description !== job.description ||
+        fresh.source !== job.source ||
+        fresh.last_observed_at !== job.last_observed_at ||
+        fresh.availability === "catalog_unavailable" ||
+        fresh.availability === "source_reports_unavailable"
+      ) {
+        setNotice("The listing changed or became unavailable. Reopen its details before copying.");
+        return;
+      }
+      await navigator.clipboard.writeText(fresh.description || "");
+      if (!controller.signal.aborted && session === currentJobsSession()) setNotice("Description copied. Paste and review it in Resume Analysis.");
+    } catch {
+      if (!controller.signal.aborted && session === currentJobsSession()) setNotice("Copy unavailable. Select and copy the description from this page.");
+    } finally {
+      pending.current = null;
+    }
+  }
+
+  const canCopy = Boolean(job.description) && job.availability !== "catalog_unavailable" && job.availability !== "source_reports_unavailable";
+  return (
+    <details className="jobs-preferences jobs-prep-card" onToggle={event => setOpen(event.currentTarget.open)}>
+      <summary>Prepare for this listing</summary>
+      {canCopy ? <p>Copy the source description and enter it for review in Resume Analysis.</p> : <p>There is no current description to copy.</p>}
+      <div className="jobs-actions">
+        {canCopy ? <button type="button" className="wb-button wb-button-secondary" onClick={() => void copy()}>Copy job description</button> : null}
+        <Link className="wb-button wb-button-ghost" href="/resume-analysis/new">Open Resume Analysis</Link>
+        <Link className="wb-button wb-button-ghost" href="/mock-interview/setup">Open generic interview practice</Link>
+      </div>
+      <p className="jobs-pref-note">
+        {capabilities?.personalization === false
+          ? "Personalized practice is unavailable. Generic practice uses the practice question bank."
+          : "Generic practice opens setup independently of this listing."}
+      </p>
+      {notice ? <p role="status" className="jobs-feedback-ok">{notice}</p> : null}
+    </details>
+  );
+}
+
+export function JobActions({ job, status, busy, onAction }: {
+  job: Job;
+  status?: SavedJobStatus;
+  busy: boolean;
+  onAction: (action: JobAction) => void;
+}) {
+  const destination = applicationDestination(job);
+  const tracked = status && status !== "saved" && status !== "dismissed";
+  const editable = job.availability !== "catalog_unavailable";
+  const canRecord = editable && !["applied", "interviewing", "offer"].includes(status ?? "");
+  return (
+    <div className="jobs-actions">
+      {destination ? (
+        <a className="wb-button wb-button-primary" href={destination.href} target="_blank" rel="noopener noreferrer">
+          {job.destination_kind === "provider_listing" ? "Open provider listing" : "Open application site"} · {destination.hostname}
+        </a>
+      ) : <span className="jobs-chip jobs-chip-neutral">Application destination unavailable.</span>}
+      {!tracked && (editable || status === "saved") ? (
+        <button type="button" className="wb-button wb-button-secondary" disabled={busy} onClick={() => onAction("toggle-save")}>
+          {status === "saved" ? "Unsave" : "Save"}
+        </button>
+      ) : null}
+      {canRecord ? (
+        <button type="button" className="wb-button wb-button-ghost" disabled={busy} onClick={() => onAction("applied")}>Mark applied</button>
+      ) : null}
+      {editable && status !== "rejected" ? (
+        <button type="button" className="wb-button wb-button-ghost" disabled={busy} onClick={() => onAction("rejected")}>Mark rejected</button>
+      ) : null}
+      {editable ? (
+        <button type="button" className="wb-button wb-button-ghost" disabled={busy} onClick={() => onAction("dismissed")}>Dismiss listing</button>
+      ) : null}
+      {tracked ? <p className="jobs-status jobs-chip jobs-chip-accent">Recorded status: {status}</p> : null}
+      {busy ? <p role="status">Updating saved jobs…</p> : null}
+    </div>
+  );
+}
+
+export function JobModal({ job, recommendation, status, busy, error, onAction, onClose, trigger }: {
+  job: Job; recommendation?: Recommendation; status?: SavedJobStatus; busy: boolean; error: string;
+  onAction: (action: JobAction) => void; onClose: () => void; trigger: HTMLButtonElement | null;
+}) {
+  return (
+    <Dialog.Root open onOpenChange={open => { if (!open) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="jobs-dialog-overlay" />
+        <Dialog.Content
+          data-workspace-overlay=""
+          className="jobs-dialog"
+          aria-describedby={undefined}
+          onCloseAutoFocus={event => {
+            event.preventDefault();
+            if (trigger?.isConnected) trigger.focus();
+            else {
+              const heading = document.querySelector<HTMLElement>(".jobs-radar-page h1");
+              if (heading) {
+                heading.tabIndex = -1;
+                heading.focus();
+              }
+            }
+          }}
+        >
+          <header className="jobs-dialog-header">
+            <div>
+              <Dialog.Title>{job.title}</Dialog.Title>
+              <p>{job.company}</p>
             </div>
-            <button type="button" className="button button-secondary" onClick={onClose} aria-label="Close">
-              <CopilotIcon name="close" size={16} />
-            </button>
+            <Dialog.Close className="wb-button wb-button-ghost jobs-dialog-close" aria-label="Close details">
+              <CopilotIcon name="close" size={18} />
+            </Dialog.Close>
+          </header>
+          <div className="jobs-dialog-body">
+            <JobFacts
+              job={job}
+              recommendation={recommendation}
+              status={status}
+              busy={busy}
+              error={error}
+              onAction={onAction}
+            />
           </div>
-        </div>
-        <div style={{ padding: 24, overflow: "auto", flex: 1 }}>
-          <div className="cluster" style={{ marginBottom: 16 }}>
-            {recommendation ? (
-              <span className="badge badge-success">
-                <CopilotIcon name="check" size={14} /> {Math.round(recommendation.match_score)}% match
-              </span>
-            ) : null}
-            {isSaved ? (
-              <span className="status-chip" data-tone={statusTone(status)}>
-                {statusLabel(status)}
-              </span>
-            ) : null}
-            {job.work_mode ? (
-              <span className="badge badge-info">
-                <CopilotIcon name="work" size={14} /> {job.work_mode}
-              </span>
-            ) : null}
-            {salaryText ? <span className="badge badge-info">{salaryText}</span> : null}
-            {publishedDate ? <span className="badge badge-info">Posted {publishedDate}</span> : null}
-          </div>
-          <p>{job.description || "No description supplied."}</p>
-          {recommendation?.match_breakdown?.missing_requirements?.length ? (
-            <div style={{ marginTop: 16 }}>
-              <h3>Gaps vs your resume</h3>
-              <ul>
-                {recommendation.match_breakdown.missing_requirements.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-        </div>
-        <div className="cluster" style={{ padding: 16, borderTop: "1px solid var(--border)", flexWrap: "wrap" }}>
-          <Button onClick={onToggleSave} variant="secondary">
-            <CopilotIcon name="save" size={16} /> {isSaved && !isApplied && !isRejected ? "Unsave" : "Save"}
-          </Button>
-          <Button
-            variant={isApplied ? "secondary" : "primary"}
-            onClick={onMarkApplied}
-            disabled={isApplied}
-            aria-label={isApplied ? "Already marked applied" : "Mark as applied"}
-          >
-            <CopilotIcon name="apply" size={16} /> {isApplied ? "Applied" : "Mark applied"}
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={onMarkRejected}
-            disabled={isRejected}
-            aria-label={isRejected ? "Already marked rejected" : "Mark as rejected"}
-          >
-            <CopilotIcon name="reject" size={16} /> {isRejected ? "Rejected" : "Mark rejected"}
-          </Button>
-          <Button variant="ghost" onClick={onDismiss}>
-            Dismiss
-          </Button>
-          {job.application_url ? (
-            <a
-              className="button button-primary"
-              href={job.application_url}
-              target="_blank"
-              rel="noreferrer"
-              onClick={handleApplyClick}
-            >
-              Apply
-              <CopilotIcon name="external" size={14} />
-            </a>
-          ) : null}
-        </div>
-      </motion.div>
-    </motion.div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

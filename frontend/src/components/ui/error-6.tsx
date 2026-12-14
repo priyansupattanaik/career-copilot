@@ -5,6 +5,7 @@ import { Card } from "@/shared/ui/primitives";
 import { cn } from "@/shared/utils";
 
 export interface ErrorHeroProps {
+  as?: "main" | "section";
   code?: string;
   eyebrow?: string;
   title?: string;
@@ -156,6 +157,7 @@ function ErrorCode({ code }: { code: string }) {
  * Modern, hero-style error panel with interactive background grid and visual consistency.
  */
 export function SystemErrorPanel({
+  as: Container = "main",
   code = "404",
   eyebrow = code === "404" ? "Page Not Found" : "System Notice",
   title = "This destination isn’t accessible.",
@@ -182,12 +184,11 @@ export function SystemErrorPanel({
     });
 
   return (
-    <main
+    <Container
       className={cn(
         "error-6-screen relative flex min-h-[calc(100vh-140px)] w-full items-center justify-center p-4 sm:p-6 lg:p-10",
         className,
       )}
-      role="main"
       aria-label={`${code} ${title}`}
     >
       <Card
@@ -222,7 +223,7 @@ export function SystemErrorPanel({
           </div>
         </div>
       </Card>
-    </main>
+    </Container>
   );
 }
 

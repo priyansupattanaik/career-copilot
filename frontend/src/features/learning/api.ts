@@ -18,3 +18,21 @@ export function generateLearningPath<T>(sourceAnalysisId: string) {
 export function deleteLearningPath(pathId: string) {
   return apiRequest<void>(`/learning-paths/${pathId}`, { method: "DELETE" });
 }
+
+export function getLearningCatalog<T>() {
+  return apiRequest<T>("/learning-paths/catalog");
+}
+
+export function previewLearningPlan<T>(payload: Record<string, unknown>) {
+  return apiRequest<T>("/learning-paths/preview", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function commitLearningPlan<T>(payload: Record<string, unknown>) {
+  return apiRequest<T>("/learning-paths/commit", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}

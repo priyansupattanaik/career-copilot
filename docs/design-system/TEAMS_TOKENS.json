@@ -1,0 +1,61 @@
+{
+  "feature": "teams",
+  "identity": "The People Behind Career Copilot",
+  "status": "VISUAL DESIGN APPROVED AND FROZEN — PHASE 2",
+  "phase": 2,
+  "frozen": true,
+  "productionReady": false,
+  "parent": "Editorial Intelligence",
+  "route": "/teams",
+  "humanLabel": "Team",
+  "reservedUsername": "teams",
+  "canvas": {
+    "light": {
+      "canvas": "#f6f4ef",
+      "surface": "#fffcf8",
+      "text": "#1a3144",
+      "secondaryText": "#3d5160",
+      "line": "#d9d3c7",
+      "control": "#183c50",
+      "controlText": "#ffffff"
+    },
+    "dark": {
+      "canvas": "#121614",
+      "surface": "#1c2322",
+      "text": "#f3f1ea",
+      "secondaryText": "#c5cdc8",
+      "line": "#3a4543",
+      "control": "#d6e6e9",
+      "controlText": "#142a35"
+    }
+  },
+  "typography": {
+    "display": "Instrument Serif",
+    "interface": "Geist",
+    "heading": "clamp(2.375rem, 4.6vw, 4.25rem)",
+    "measuredHeadingDesktopPx": 66.24,
+    "measuredHeadingMobilePx": 38,
+    "name": "clamp(1.125rem, 1.3vw, 1.375rem)",
+    "measuredNamePx": 18.72,
+    "supportingPx": 16
+  },
+  "layout": {
+    "desktopMinPx": 1100,
+    "desktopColumns": 5,
+    "gapPx": 18,
+    "radiusPx": 12,
+    "portraitRatio": "4 / 5",
+    "tabletColumns": "3 + 2",
+    "mobileColumns": 2,
+    "narrowMaxPx": 399,
+    "narrowColumns": 1,
+    "controlMinPx": 44
+  },
+  "members": [
+    "Daji Adelkar",
+    "Ronak K.",
+    "Pratik Bamhane",
+    "Mohammad Faizan Khan",
+    "Priyansu Pattanaik"
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "identity": "The Interview Room",
+  "navigationLabel": "Mock Interview",
+  "status": "APPROVED AND FROZEN",
+  "scope": "Mock Interview Phase 5 presentation and interaction contract. Resolves through approved Career Workspace tokens; does not define a second runtime palette.",
+  "productionAuthorized": false,
+  "featureFlagsDefault": {
+    "INTERVIEW_PERSONALIZATION_ENABLED": false,
+    "INTERVIEW_ASSESSMENT_ENABLED": false,
+    "ATS_CONFIRMED_SOURCES_ENABLED": false,
+    "numerical_scores": false
+  },
+  "rail": {
+    "maxWidth": "1200px",
+    "wideRail": false,
+    "globalCssChanged": false
+  },
+  "routes": [
+    "/mock-interview",
+    "/mock-interview/preparation",
+    "/mock-interview/setup",
+    "/mock-interview/session/:sessionId",
+    "/mock-interview/report/:sessionId"
+  ],
+  "typography": {
+    "display": "var(--font-display)",
+    "interface": "var(--font-sans)",
+    "mono": "var(--font-mono)",
+    "cardHeading": "26px / 1.15, -0.015em",
+    "questionHeading": "clamp(28px, 2.8vw, 34px) / 1.18 desktop, clamp(24px, 6.5vw, 28px) / 1.2 mobile, max-width 48ch, Instrument Serif",
+    "body": "14px / 1.6",
+    "overline": "11px / 1.4, 0.14em tracking, uppercase mono"
+  },
+  "layout": {
+    "pageGap": "24px",
+    "cardPadding": "24px",
+    "cardRadius": "12px",
+    "controlMinHeight": "44px",
+    "sessionColumns": "68-72% main / 28-32% secondary on desktop, stacked on narrow viewports"
+  },
+  "semanticTokensUsed": [
+    "--ink",
+    "--ink-2",
+    "--ink-3",
+    "--surface-1",
+    "--surface-2",
+    "--hairline",
+    "--accent",
+    "--accent-soft",
+    "--ok",
+    "--ok-soft",
+    "--warn",
+    "--warn-soft",
+    "--danger",
+    "--danger-soft"
+  ],
+  "source": [
+    "frontend/src/features/interview/interview-phase-four.css",
+    "frontend/src/features/interview/presentation.ts",
+    "frontend/src/features/interview/components/interview-hub.tsx",
+    "frontend/src/features/interview/components/interview-preparation.tsx",
+    "frontend/src/features/interview/components/interview-setup-view.tsx",
+    "frontend/src/features/interview/components/interview-device-check.tsx",
+    "frontend/src/features/interview/components/interview-session.tsx",
+    "frontend/src/features/interview/components/interview-report.tsx"
+  ]
+}

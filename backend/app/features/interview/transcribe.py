@@ -70,16 +70,15 @@ def transcribe_audio(
         logger.warning("Groq Whisper timeout after %ss", timeout)
         raise RuntimeError("Speech transcription timed out") from exc
     except httpx.HTTPError as exc:
-        logger.warning("Groq Whisper network error: %s", exc)
+        logger.warning("Groq Whisper network error: %s", type(exc).__name__)
         raise RuntimeError("Speech transcription network error") from exc
 
     if response.status_code in {401, 403}:
-        raise RuntimeError("Speech transcription authentication failed — check GROQ_API_KEY")
+        raise RuntimeError("Speech transcription authentication failed â€” check GROQ_API_KEY")
     if response.status_code == 429:
         raise RuntimeError("Speech transcription is rate limited. Try again in a moment.")
     if response.status_code >= 400:
-        detail = (response.text or "")[:240]
-        logger.warning("Groq Whisper failed status=%s body=%s", response.status_code, detail)
+        logger.warning("Groq Whisper failed status=%s", response.status_code)
         raise RuntimeError(f"Speech transcription failed ({response.status_code})")
 
     try:

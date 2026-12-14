@@ -1,632 +1,572 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Link } from "@/shared/ui/router-link";
 import { ACCESS_TOKEN_STORAGE_KEY, resolveApiBase } from "@/shared/config";
 import { demoApiRequest, isDemoSession } from "@/features/auth/demo-session";
 import { isAbortError } from "@/shared/api/client";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
-import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { copyTextToClipboard } from "@/shared/utils/clipboard";
-import { isProfileOwner } from "@/features/profile/model/public-profile-username";
+import { isProfileOwner, normalizePublicProfileUsername } from "@/features/profile/model/public-profile-username";
 import { publicProfileUrl } from "@/features/auth/public-origin";
-import { motion, useReducedMotion } from "motion/react";
 import {
-  staggerContainerVariants,
-  staggerItemVariants,
-  FLUID_SPRING_TRANSITION,
-  FAST_SPRING_TRANSITION,
-} from "@/components/ui/motion-system";
+  knownDate,
+  linkPresentation,
+  projectLinkName,
+  readableHost,
+  safeAvatarUrl,
+  safeHttpUrl,
+  textItems,
+  yearsLabel,
+  type LinkKind,
+} from "@/features/profile/model/public-profile-presentation";
+import "../public-profile.css";
+
+const GENERIC_TITLE = "Career Copilot";
+const GENERIC_DESCRIPTION =
+  "Career Copilot — private resume analysis, mock interviews, and job matching in one workspace.";
+const UNAVAILABLE_COPY = "This profile is unavailable.";
+const FAILURE_COPY = "We couldn't load this profile. Please try again.";
+
+type Status = "loading" | "ready" | "unavailable" | "failure";
 
 type PublicProfilePayload = {
   profile: Record<string, unknown>;
   sections: {
-    links?: Array<{ id?: string; url?: string; link_type?: string; label?: string; display_order?: number }>;
-    projects?: Array<{ id?: string; title?: string; role?: string; description?: string; github_url?: string; github?: string; live_url?: string; live?: string; url?: string }>;
-    skills?: Array<{ id?: string; name?: string }>;
-    experiences?: Array<{ id?: string; role_title?: string; company_name?: string; location?: string; start_date?: string; end_date?: string; is_current?: boolean; summary?: string }>;
-    education?: Array<{ id?: string; institution?: string; degree?: string; field_of_study?: string }>;
-    certifications?: Array<{ id?: string; name?: string; issuer?: string }>;
-    languages?: Array<{ id?: string; language?: string; proficiency?: string }>;
+    links?: Array<{ url?: string; label?: string }>;
+    projects?: Array<Record<string, unknown>>;
+    skills?: Array<Record<string, unknown>>;
+    experiences?: Array<Record<string, unknown>>;
+    education?: Array<Record<string, unknown>>;
+    certifications?: Array<Record<string, unknown>>;
+    languages?: Array<Record<string, unknown>>;
   };
 };
 
-function isValidHttpUrl(value: unknown): boolean {
-  if (typeof value !== "string" || !value.trim()) return false;
-  try {
-    const u = new URL(value.trim());
-    return u.protocol === "http:" || u.protocol === "https:";
-  } catch {
-    return false;
-  }
+type ViewState = {
+  username: string;
+  status: Status;
+  data: PublicProfilePayload | null;
+};
+
+function initialsFor(name: string): string {
+  const letters = name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => Array.from(part)[0]?.toUpperCase() || "");
+  return letters.join("") || "?";
 }
 
-function ExternalIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M14 5h5v5M10 14 19 5M19 11v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h8" />
-    </svg>
-  );
+function paragraphs(value: unknown): string[] {
+  return String(value ?? "")
+    .replace(/\r\n/g, "\n")
+    .split(/\n{2,}/)
+    .map((part) => part.trim())
+    .filter(Boolean);
 }
 
-function LinkTypeIcon({ type, size = 14 }: { type: string; size?: number }) {
-  const t = String(type).toLowerCase();
-  if (t === "github") {
+function LinkGlyph({ kind }: { kind: LinkKind }) {
+  if (kind === "github") {
     return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M12 2.4a9.6 9.6 0 0 0-3.03 18.72c.48.09.66-.2.66-.45v-1.62c-2.68.59-3.25-1.13-3.25-1.13-.44-1.12-1.08-1.42-1.08-1.42-.88-.6.07-.59.07-.59 1 .07 1.52 1.03 1.52 1.03.87 1.5 2.29 1.07 2.84.82.09-.63.34-1.07.61-1.31-2.14-.25-4.39-1.07-4.39-4.78 0-1.05.38-1.92 1-2.59-.1-.25-.43-1.24.1-2.58 0 0 .81-.26 2.65.99A9.2 9.2 0 0 1 12 7.1a9.2 9.2 0 0 1 2.42.33c1.84-1.25 2.65-.99 2.65-.99.54 1.34.2 2.33.1 2.58.62.67 1 1.54 1 2.59 0 3.72-2.25 4.52-4.4 4.77.35.3.66.9.66 1.81v2.69c0 .25.18.55.66.45A9.6 9.6 0 0 0 12 2.4Z" />
       </svg>
     );
   }
-  if (t === "linkedin") {
+  if (kind === "linkedin") {
     return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
         <path d="M5.8 8.2h3.1v9.4H5.8zM7.35 6.6a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6Z" />
         <path d="M11.2 8.2h3v1.3h.04c.42-.8 1.45-1.64 2.99-1.64 3.2 0 3.79 2.1 3.79 4.83v4.91h-3.1v-4.36c0-1.04-.02-2.38-1.45-2.38-1.45 0-1.67 1.14-1.67 2.31v4.43h-3.1V8.2Z" />
       </svg>
     );
   }
-  if (t === "portfolio" || t === "website") {
-    return (
-      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M3 12h18M12 3a14 14 0 0 1 4 9 14 14 0 0 1-4 9 14 14 0 0 1-4-9 14 14 0 0 1 4-9Z" />
-      </svg>
-    );
-  }
-  return <ExternalIcon size={size} />;
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3a14 14 0 0 1 4 9 14 14 0 0 1-4 9 14 14 0 0 1-4-9 14 14 0 0 1 4-9Z" />
+    </svg>
+  );
 }
 
-function getInitialSession(): { isLoggedIn: boolean; initialHandle: string | null } {
-  if (typeof window === "undefined") return { isLoggedIn: false, initialHandle: null };
-  if (isDemoSession()) return { isLoggedIn: true, initialHandle: "demo" };
-  const hasToken = Boolean(window.localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY));
-  if (!hasToken) return { isLoggedIn: false, initialHandle: null };
-  try {
-    const raw = window.sessionStorage.getItem("career_copilot_bootstrap_cache");
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      const handle = parsed?.profile?.username || parsed?.workspace?.profile?.username;
-      if (handle) return { isLoggedIn: true, initialHandle: String(handle) };
-    }
-  } catch {
-    // storage errors ignored
-  }
-  return { isLoggedIn: true, initialHandle: null };
+function ExternalLink({ href, name }: { href: string; name: string }) {
+  return (
+    <a className="pp-link" href={href} target="_blank" rel="noopener noreferrer">
+      <span>{name}</span>
+      <small>{readableHost(href)}</small>
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
+
+function PageChrome({
+  isLoggedIn,
+  onShare,
+  copied,
+}: {
+  isLoggedIn: boolean;
+  onShare?: () => void;
+  copied?: boolean;
+}) {
+  return (
+    <header className="pp-nav" aria-label="Page navigation">
+      <Link href={isLoggedIn ? "/dashboard" : "/"} className="pp-brand">
+        <BrandMark compact />
+        <span>Career Copilot</span>
+      </Link>
+      <div className="pp-nav-actions">
+        <ThemeToggle compact />
+        {onShare ? (
+          <button type="button" className="pp-button" onClick={onShare} aria-label={copied ? "Profile link copied" : "Share profile"}>
+            {copied ? "Link copied" : "Share profile"}
+          </button>
+        ) : null}
+        {isLoggedIn ? (
+          <Link className="pp-text-link" href="/dashboard">
+            Dashboard
+          </Link>
+        ) : (
+          <Link className="pp-text-link" href="/sign-in">
+            Sign in
+          </Link>
+        )}
+      </div>
+    </header>
+  );
 }
 
 export function PublicProfile({ username }: { username: string }) {
-  const shouldReduceMotion = useReducedMotion();
-  const [data, setData] = useState<PublicProfilePayload | null>(null);
-  const [error, setError] = useState("");
+  const requested = normalizePublicProfileUsername(username);
+  const [view, setView] = useState<ViewState>({ username: "", status: "loading", data: null });
+  const [attempt, setAttempt] = useState(0);
   const [copied, setCopied] = useState(false);
-  const [initialSession] = useState(getInitialSession);
-  const isLoggedIn = initialSession.isLoggedIn;
-  const [sessionUsername, setSessionUsername] = useState<string | null>(initialSession.initialHandle);
+  const [sessionUsername, setSessionUsername] = useState<string | null>(null);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const generation = useRef(0);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const restoreFocus = useRef(false);
+  const active = view.username === requested ? view : { username: requested, status: "loading" as const, data: null };
 
   useEffect(() => {
-    if (isLoggedIn && sessionUsername === null) {
-      let active = true;
-      const token = window.localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
-      if (token) {
-        fetch(`${resolveApiBase()}/profile`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-          .then((res) => (res.ok ? res.json() : null))
-          .then((res) => {
-            if (active && res?.profile?.username) {
-              setSessionUsername(res.profile.username);
-            }
-          })
-          .catch(() => undefined);
-      }
-      return () => {
-        active = false;
-      };
-    }
-  }, [isLoggedIn, sessionUsername]);
-
-  const isOwner = useMemo(() => {
-    return isProfileOwner(sessionUsername, username);
-  }, [sessionUsername, username]);
-
-  function handleShare() {
-    if (typeof window === "undefined") return;
-    const url = publicProfileUrl(username);
-    void copyTextToClipboard(url).then((success) => {
-      if (success) {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2200);
-      }
-    });
-  }
-
-  const displayLinks = useMemo(() => {
-    const links = data?.sections.links ?? [];
-    const priority: Record<string, number> = { linkedin: 0, github: 1, portfolio: 2, website: 3, other: 4 };
-    return [...links]
-      .filter((row) => isValidHttpUrl(row.url))
-      .sort((a, b) => {
-        const pa = priority[String(a.link_type || "other").toLowerCase()] ?? 4;
-        const pb = priority[String(b.link_type || "other").toLowerCase()] ?? 4;
-        if (pa !== pb) return pa - pb;
-        return (a.display_order as number || 0) - (b.display_order as number || 0);
-      });
-  }, [data]);
+    const demo = isDemoSession();
+    const hasToken = Boolean(window.localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY));
+    setIsLoggedIn(demo || hasToken);
+    if (!hasToken || demo) return;
+    let ignore = false;
+    const token = window.localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
+    if (!token) return;
+    fetch(`${resolveApiBase()}/profile`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload) => {
+        if (!ignore && payload?.profile?.username) setSessionUsername(String(payload.profile.username));
+      })
+      .catch(() => undefined);
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
-    setError("");
-    setData(null);
-    const path = `/public/profiles/${encodeURIComponent(username)}`;
+    const requestId = ++generation.current;
+    const path = `/public/profiles/${encodeURIComponent(requested)}`;
     const load = isDemoSession()
-      ? demoApiRequest<PublicProfilePayload>(path, { signal: controller.signal })
-      : fetch(`${resolveApiBase()}${path}`, { signal: controller.signal }).then(async (response) => {
-          if (!response.ok) throw new Error(response.status === 404 ? "Profile not found." : "Could not load this profile.");
+      ? demoApiRequest<PublicProfilePayload>(path)
+      : fetch(`${resolveApiBase()}${path}`, { cache: "no-store" }).then(async (response) => {
+          if (response.status === 404) throw Object.assign(new Error("unavailable"), { status: 404 });
+          if (!response.ok) throw Object.assign(new Error("failure"), { status: response.status });
           return response.json() as Promise<PublicProfilePayload>;
         });
     load
       .then((payload) => {
-        if (active && !controller.signal.aborted) setData(payload);
+        if (requestId !== generation.current) return;
+        const returned = normalizePublicProfileUsername(String(payload?.profile?.username || ""));
+        if (!returned || returned !== requested) {
+          setView({ username: requested, status: "unavailable", data: null });
+          return;
+        }
+        setView({ username: requested, status: "ready", data: payload });
       })
-      .catch((reason: Error) => {
-        if (!active || isAbortError(reason) || controller.signal.aborted) return;
-        setError(reason.message || "Could not load this profile.");
+      .catch((reason: unknown) => {
+        if (requestId !== generation.current || isAbortError(reason)) return;
+        const status = typeof reason === "object" && reason && "status" in reason ? Number((reason as { status?: number }).status) : 0;
+        setView({
+          username: requested,
+          status: status === 404 ? "unavailable" : "failure",
+          data: null,
+        });
       });
     return () => {
-      active = false;
-      controller.abort();
+      // A response that already succeeded must not paint after the username changes.
+      generation.current += 1;
     };
-  }, [username]);
+  }, [requested, attempt]);
 
-  if (error) {
-    return (
-      <main className="public-profile-page">
-        <div className="public-profile-container">
-          <header className="public-profile-navbar" aria-label="Page navigation">
-            <Link href={isLoggedIn ? "/dashboard" : "/"} className="public-profile-navbar-brand">
-              <BrandMark compact />
-              <span>Career Copilot</span>
-            </Link>
-            <div className="public-profile-navbar-actions">
-              <ThemeToggle compact />
-              {isLoggedIn ? (
-                <Link className="button button-secondary public-profile-nav-secondary" href="/dashboard">
-                  Dashboard
-                </Link>
-              ) : (
-                <Link className="button button-primary public-profile-nav-cta" href="/sign-in">
-                  Sign in
-                </Link>
-              )}
-            </div>
-          </header>
-          <section className="public-profile-error-card" role="alert">
-            <div className="public-profile-error-icon" aria-hidden="true">
-              <CopilotIcon name="alert" size={28} />
-            </div>
-            <h1>Profile not found</h1>
-            <p>
-              The profile <strong>@{username}</strong> could not be found or is set to private.
-            </p>
-            <div className="public-profile-error-actions">
-              <Link className="button button-primary" href="/community">
-                Explore community
-              </Link>
-              {isLoggedIn ? (
-                <Link className="button button-secondary" href="/dashboard">
-                  Go to dashboard
-                </Link>
-              ) : null}
-              <Link className="button button-secondary" href="/">
-                Return home
-              </Link>
-            </div>
-          </section>
-        </div>
-      </main>
-    );
+  useEffect(() => {
+    if (!restoreFocus.current) return;
+    if (active.status === "loading") return;
+    restoreFocus.current = false;
+    headingRef.current?.focus();
+  }, [active.status, active.username]);
+
+  useEffect(() => {
+    const description = document.querySelector('meta[name="description"]');
+    const previousTitle = document.title;
+    const previousDescription = description?.getAttribute("content") ?? GENERIC_DESCRIPTION;
+    const profile = active.status === "ready" ? active.data?.profile : null;
+    const name = String(profile?.full_name || profile?.username || "").trim();
+    if (profile && name) {
+      document.title = `${name} · Career Copilot`;
+      const bio = String(profile.bio || "").replace(/\s+/g, " ").trim();
+      description?.setAttribute("content", bio ? bio.slice(0, 180) : `${name} on Career Copilot.`);
+    } else {
+      document.title = GENERIC_TITLE;
+      description?.setAttribute("content", GENERIC_DESCRIPTION);
+    }
+    return () => {
+      document.title = previousTitle || GENERIC_TITLE;
+      description?.setAttribute("content", previousDescription);
+    };
+  }, [active.status, active.data, active.username]);
+
+  const isOwner = useMemo(() => isProfileOwner(sessionUsername, requested), [sessionUsername, requested]);
+
+  function share() {
+    const url = publicProfileUrl(requested);
+    void copyTextToClipboard(url).then((success) => {
+      if (!success) return;
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2200);
+    });
   }
 
-  if (!data) {
-    return (
-      <main className="public-profile-page">
-        <div className="public-profile-container">
-          <header className="public-profile-navbar" aria-label="Page navigation">
-            <Link href={isLoggedIn ? "/dashboard" : "/"} className="public-profile-navbar-brand">
-              <BrandMark compact />
-              <span>Career Copilot</span>
-            </Link>
-            <div className="public-profile-navbar-actions">
-              <ThemeToggle compact />
-              {isLoggedIn ? (
-                <Link className="button button-secondary public-profile-nav-secondary" href="/dashboard">
-                  Dashboard
-                </Link>
-              ) : (
-                <Link className="button button-primary public-profile-nav-cta" href="/sign-in">
-                  Sign in
-                </Link>
-              )}
-            </div>
-          </header>
-          <div className="public-profile-skeleton-card" role="status" aria-live="polite">
-            <div className="public-profile-skeleton-row">
-              <div className="public-profile-skeleton-avatar" />
-              <div className="public-profile-skeleton-lines">
-                <div className="public-profile-skeleton-line" style={{ width: "45%", height: 28 }} />
-                <div className="public-profile-skeleton-line" style={{ width: "70%", height: 16 }} />
-                <div className="public-profile-skeleton-line" style={{ width: "30%", height: 14 }} />
-              </div>
-            </div>
-            <p className="sr-only">Loading profile…</p>
-          </div>
-        </div>
-      </main>
-    );
+  function retry() {
+    restoreFocus.current = true;
+    setView({ username: requested, status: "loading", data: null });
+    setAttempt((value) => value + 1);
   }
 
-  const profile = data.profile;
-  const avatarUrl = typeof profile.avatar_url === "string" ? (profile.avatar_url as string) : null;
-  const initials = String(profile.full_name || profile.username || "?")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() || "")
-    .join("") || "?";
-
-  const projects = data.sections.projects || [];
-  const skills = data.sections.skills || [];
-  const experiences = data.sections.experiences || [];
-  const education = data.sections.education || [];
-  const certifications = data.sections.certifications || [];
-  const languages = data.sections.languages || [];
-
-  const hasHeaderFacts = Boolean(profile.current_role || profile.location || profile.years_experience != null || profile.career_level);
-  const handle = String(profile.username || username);
+  const profile = active.data?.profile;
+  const sections = active.data?.sections;
+  const showShare = active.status === "ready";
 
   return (
-    <main className="public-profile-page">
-      <div className="public-profile-container">
-        <header className="public-profile-navbar" aria-label="Page navigation">
-          <Link href={isLoggedIn ? "/dashboard" : "/"} className="public-profile-navbar-brand">
-            <BrandMark compact />
-            <span>Career Copilot</span>
-          </Link>
-          <div className="public-profile-navbar-actions">
-            <ThemeToggle compact />
-            <button
-              type="button"
-              className="public-profile-share-btn"
-              onClick={handleShare}
-              aria-label="Copy profile link"
-              title="Copy profile link"
-            >
-              <CopilotIcon name={copied ? "check" : "link"} size={14} />
-              <span>{copied ? "Link copied!" : "Share profile"}</span>
-            </button>
-            {isOwner ? (
-              <>
-                <Link className="button button-primary public-profile-nav-cta" href="/settings/profile">
-                  <CopilotIcon name="edit" size={14} />
-                  <span>Edit profile</span>
-                </Link>
-                <Link className="button button-secondary public-profile-nav-secondary" href="/dashboard">
-                  Dashboard
-                </Link>
-              </>
-            ) : isLoggedIn ? (
-              <>
-                <Link className="button button-secondary public-profile-nav-secondary" href="/settings/profile">
-                  My profile
-                </Link>
-                <Link className="button button-primary public-profile-nav-cta" href="/dashboard">
-                  Dashboard
-                </Link>
-              </>
-            ) : (
-              <>
-                <Link className="button button-secondary public-profile-nav-secondary" href="/jobs">
-                  Explore jobs
-                </Link>
-                <Link className="button button-primary public-profile-nav-cta" href="/sign-up">
-                  Build your own
-                </Link>
-              </>
-            )}
-          </div>
-        </header>
+    <div className="pp-page">
+      <a className="pp-skip" href="#profile-content">
+        Skip to profile
+      </a>
+      <div className="pp-rail">
+        <PageChrome isLoggedIn={isLoggedIn} onShare={showShare ? share : undefined} copied={copied} />
+        <main id="profile-content" aria-busy={active.status === "loading" ? true : undefined}>
+          {active.status === "loading" ? (
+            <section className="pp-status" role="status" aria-live="polite">
+              <h1 ref={headingRef} tabIndex={-1}>
+                Loading profile
+              </h1>
+              <div className="pp-loading-line" style={{ width: "46%" }} />
+              <div className="pp-loading-line" style={{ width: "72%" }} />
+            </section>
+          ) : null}
 
-        <motion.div
-          className="public-profile-body"
-          variants={staggerContainerVariants}
-          initial={shouldReduceMotion ? false : "hidden"}
-          animate="visible"
-        >
-          <motion.header
-            className="public-profile-hero"
-            variants={staggerItemVariants}
-            transition={FLUID_SPRING_TRANSITION}
-          >
-            <div className="public-profile-hero-main">
-              <div className="public-profile-avatar" aria-hidden={avatarUrl ? undefined : true}>
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt={`${String(profile.full_name || profile.username || "Profile")} avatar`}
-                    width={112}
-                    height={112}
-                    loading="eager"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    onError={(e) => {
-                      const target = e.currentTarget as HTMLImageElement;
-                      target.style.display = "none";
-                      const fallback = target.nextElementSibling as HTMLElement | null;
-                      if (fallback) fallback.style.display = "grid";
-                    }}
-                  />
-                ) : null}
-                <span
-                  className="public-profile-avatar-fallback"
-                  style={avatarUrl ? { display: "none" } : undefined}
-                  aria-label={avatarUrl ? undefined : `${String(profile.full_name || profile.username || "Profile")} initials`}
-                >
-                  {initials}
-                </span>
-              </div>
-              <div className="public-profile-hero-copy">
-                <h1>{String(profile.full_name || profile.username || "Career profile")}</h1>
-                {profile.headline ? <p className="public-profile-headline">{String(profile.headline)}</p> : null}
-                <p className="public-profile-handle">/{handle}</p>
-                {hasHeaderFacts ? (
-                  <div className="public-profile-facts">
-                    {[profile.current_role, profile.location, profile.career_level, profile.years_experience != null ? `${profile.years_experience} years` : null]
-                      .filter(Boolean)
-                      .map((fact) => (
-                        <span key={String(fact)}>{String(fact)}</span>
-                      ))}
-                  </div>
-                ) : null}
-              </div>
-            </div>
-            <div className="public-profile-hero-actions">
+          {active.status === "unavailable" ? (
+            <section className="pp-status" role="status">
+              <h1 ref={headingRef} tabIndex={-1}>
+                {UNAVAILABLE_COPY}
+              </h1>
               {isOwner ? (
-                <Link className="public-profile-cta" href="/settings/profile">
-                  <CopilotIcon name="edit" size={14} />
-                  <span>Edit profile</span>
-                </Link>
-              ) : isLoggedIn ? (
-                <Link className="public-profile-cta" href="/community">
-                  <CopilotIcon name="community" size={14} />
-                  <span>Explore community</span>
-                </Link>
+                <>
+                  <p>Publication settings control whether this page is available. This page does not preview private profile details.</p>
+                  <Link className="pp-button" href="/settings/privacy">
+                    Publication settings
+                  </Link>
+                </>
               ) : (
-                <Link className="public-profile-cta" href="/sign-up">
-                  Build your own
-                </Link>
+                <p>The page has no public professional record to show.</p>
               )}
-            </div>
-          </motion.header>
-
-
-        {profile.bio ? (
-          <motion.section
-            className="public-profile-card public-profile-bio-card"
-            variants={staggerItemVariants}
-          >
-            <h2>About</h2>
-            <p className="public-profile-bio">{String(profile.bio)}</p>
-          </motion.section>
-        ) : null}
-
-        {displayLinks.length > 0 ? (
-          <motion.section
-            className="public-profile-card"
-            variants={staggerItemVariants}
-          >
-            <div className="public-profile-card-head">
-              <h2>Connect</h2>
-              <span className="public-profile-card-count">{displayLinks.length}</span>
-            </div>
-            <div className="public-profile-links">
-              {displayLinks.map((row) => {
-                const url = String(row.url || "");
-                const type = String(row.link_type || "other");
-                const label = String(row.label || (type.charAt(0).toUpperCase() + type.slice(1)));
-                return (
-                  <motion.a
-                    key={String(row.id || url)}
-                    className="public-profile-link"
-                    href={url}
-                    target="_blank"
-                    rel="noreferrer"
-                    whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-                    transition={FAST_SPRING_TRANSITION}
-                  >
-                    <span className="public-profile-link-icon">
-                      <LinkTypeIcon type={type} size={16} />
-                    </span>
-                    <span className="public-profile-link-text">
-                      <span className="public-profile-link-label">{label}</span>
-                      <span className="public-profile-link-url">{url.replace(/^https?:\/\/(www\.)?/, "")}</span>
-                    </span>
-                    <ExternalIcon size={14} />
-                  </motion.a>
-                );
-              })}
-            </div>
-          </motion.section>
-        ) : null}
-
-        {projects.length > 0 ? (
-          <motion.section
-            className="public-profile-card"
-            variants={staggerItemVariants}
-          >
-            <div className="public-profile-card-head">
-              <h2>Projects</h2>
-              <span className="public-profile-card-count">{projects.length}</span>
-            </div>
-            <div className="public-profile-projects">
-              {projects.map((row) => {
-                const title = String(row.title || "Untitled project");
-                const role = String(row.role || "").trim();
-                const desc = String(row.description || "").trim();
-                const github = String(row.github_url || row.github || "").trim();
-                const live = String(row.live_url || row.live || row.url || "").trim();
-                const hasGithub = isValidHttpUrl(github);
-                const hasLive = isValidHttpUrl(live);
-                return (
-                  <motion.article
-                    key={String(row.id || title)}
-                    className="public-profile-project"
-                    whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-                    transition={FLUID_SPRING_TRANSITION}
-                  >
-                    <div className="public-profile-project-head">
-                      <h3>{title}</h3>
-                      {role ? <span className="public-profile-project-role">{role}</span> : null}
-                    </div>
-                    {desc ? <p className="public-profile-project-desc">{desc}</p> : null}
-                    {(hasGithub || hasLive) ? (
-                      <div className="public-profile-project-links">
-                        {hasGithub ? (
-                          <a className="public-profile-project-link is-github" href={github} target="_blank" rel="noreferrer">
-                            <LinkTypeIcon type="github" size={14} /> GitHub <ExternalIcon size={12} />
-                          </a>
-                        ) : null}
-                        {hasLive ? (
-                          <a className="public-profile-project-link is-live" href={live} target="_blank" rel="noreferrer">
-                            <LinkTypeIcon type="portfolio" size={14} /> Live demo <ExternalIcon size={12} />
-                          </a>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </motion.article>
-                );
-              })}
-            </div>
-          </motion.section>
-        ) : null}
-
-        <div className="public-profile-grid">
-          {skills.length > 0 ? (
-            <motion.section
-              className="public-profile-card"
-              variants={staggerItemVariants}
-            >
-              <div className="public-profile-card-head">
-                <h2>Skills</h2>
-                <span className="public-profile-card-count">{skills.length}</span>
-              </div>
-              <div className="public-profile-tags">
-                {skills.map((row) => (
-                  <span key={String(row.id || row.name)}>{String(row.name)}</span>
-                ))}
-              </div>
-            </motion.section>
+            </section>
           ) : null}
 
-          {experiences.length > 0 ? (
-            <motion.section
-              className="public-profile-card"
-              variants={staggerItemVariants}
-            >
-              <div className="public-profile-card-head">
-                <h2>Experience</h2>
-                <span className="public-profile-card-count">{experiences.length}</span>
-              </div>
-              <div className="public-profile-records">
-                {experiences.map((row, index) => (
-                  <article key={String(row.id || index)}>
-                    <strong>{String(row.role_title || "Experience")}</strong>
-                    <span className="public-profile-record-meta">{[row.company_name, row.location].filter(Boolean).join(" · ")}</span>
-                    {(row.start_date || row.end_date || row.is_current) ? (
-                      <span className="public-profile-record-dates">
-                        {String(row.start_date || "").slice(0, 10) || "—"} –{" "}
-                        {row.is_current ? "Present" : String(row.end_date || "").slice(0, 10) || "—"}
-                      </span>
-                    ) : null}
-                    {row.summary ? <span>{String(row.summary)}</span> : null}
-                  </article>
-                ))}
-              </div>
-            </motion.section>
+          {active.status === "failure" ? (
+            <section className="pp-status" role="alert">
+              <h1 ref={headingRef} tabIndex={-1}>
+                {FAILURE_COPY}
+              </h1>
+              <button type="button" className="pp-button" onClick={retry}>
+                Retry
+              </button>
+            </section>
           ) : null}
 
-          {education.length > 0 ? (
-            <motion.section
-              className="public-profile-card"
-              variants={staggerItemVariants}
-            >
-              <div className="public-profile-card-head">
-                <h2>Education</h2>
-                <span className="public-profile-card-count">{education.length}</span>
-              </div>
-              <div className="public-profile-records">
-                {education.map((row, index) => (
-                  <article key={String(row.id || index)}>
-                    <strong>{String(row.institution || "Education")}</strong>
-                    <span>{[row.degree, row.field_of_study].filter(Boolean).join(" · ")}</span>
-                  </article>
-                ))}
-              </div>
-            </motion.section>
+          {active.status === "ready" && profile ? (
+            <Portfolio
+              profile={profile}
+              sections={sections || {}}
+              isOwner={isOwner}
+              headingRef={headingRef}
+            />
           ) : null}
+        </main>
+        <p className="sr-only" aria-live="polite">
+          {copied ? "Profile link copied." : ""}
+        </p>
+      </div>
+    </div>
+  );
+}
 
-          {certifications.length > 0 ? (
-            <motion.section
-              className="public-profile-card"
-              variants={staggerItemVariants}
-            >
-              <div className="public-profile-card-head">
-                <h2>Certifications</h2>
-                <span className="public-profile-card-count">{certifications.length}</span>
-              </div>
-              <div className="public-profile-records">
-                {certifications.map((row, index) => (
-                  <article key={String(row.id || index)}>
-                    <strong>{String(row.name || "Certification")}</strong>
-                    <span>{String(row.issuer || "")}</span>
-                  </article>
-                ))}
-              </div>
-            </motion.section>
+function Portfolio({
+  profile,
+  sections,
+  isOwner,
+  headingRef,
+}: {
+  profile: Record<string, unknown>;
+  sections: NonNullable<PublicProfilePayload["sections"]>;
+  isOwner: boolean;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+}) {
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const name = String(profile.full_name || profile.username || "Career profile");
+  const handle = String(profile.username || "");
+  const occupation = String(profile.current_role || "").trim();
+  const target = String(profile.target_role || "").trim();
+  const location = String(profile.location || "").trim();
+  const years = yearsLabel(profile.years_experience);
+  const avatar = avatarFailed ? null : safeAvatarUrl(profile.avatar_url);
+  const about = paragraphs(profile.bio);
+  const links = (sections.links || [])
+    .map((row) => {
+      const href = safeHttpUrl(row.url);
+      if (!href) return null;
+      const presentation = linkPresentation(row.label);
+      return { href, ...presentation };
+    })
+    .filter((row): row is { href: string; kind: LinkKind; name: string } => Boolean(row));
+  const experiences = sections.experiences || [];
+  const projects = sections.projects || [];
+  const education = sections.education || [];
+  const certifications = sections.certifications || [];
+  const skills = sections.skills || [];
+  const languages = sections.languages || [];
+  const hasSide = skills.length > 0 || languages.length > 0;
+
+  return (
+    <>
+      <header className="pp-identity">
+        <div className="pp-avatar" aria-hidden={avatar ? undefined : true}>
+          {avatar ? (
+            <img
+              src={avatar}
+              alt=""
+              width={104}
+              height={104}
+              onError={() => setAvatarFailed(true)}
+            />
+          ) : (
+            <span aria-label={`${name} initials`}>{initialsFor(name)}</span>
+          )}
+        </div>
+        <div>
+          <h1 className="pp-name" ref={headingRef} tabIndex={-1}>
+            {name}
+          </h1>
+          {handle ? <p className="pp-handle">@{handle}</p> : null}
+          {occupation ? (
+            <p className="pp-occupation">
+              <span className="pp-kicker">Current occupation</span>
+              {occupation}
+            </p>
           ) : null}
-
-          {languages.length > 0 ? (
-            <motion.section
-              className="public-profile-card"
-              variants={staggerItemVariants}
-            >
-              <div className="public-profile-card-head">
-                <h2>Languages</h2>
-                <span className="public-profile-card-count">{languages.length}</span>
-              </div>
-              <div className="public-profile-tags">
-                {languages.map((row, index) => (
-                  <span key={String(row.id || index)}>
-                    {String(row.language || "")}
-                    {row.proficiency ? ` · ${String(row.proficiency)}` : ""}
+          {target ? (
+            <p className="pp-target">
+              <span>Target role. </span>
+              {target}
+            </p>
+          ) : null}
+          {location || years ? (
+            <p className="pp-meta">
+              {location ? <span>{location}</span> : null}
+              {years ? <span>{years}</span> : null}
+            </p>
+          ) : null}
+          {links.length > 0 ? (
+            <div className="pp-links">
+              {links.map((row) => (
+                <a key={row.href} className="pp-link" href={row.href} target="_blank" rel="noopener noreferrer">
+                  <LinkGlyph kind={row.kind} />
+                  <span>
+                    {row.name}
+                    <span className="sr-only"> (opens in a new tab)</span>
                   </span>
-                ))}
-              </div>
-            </motion.section>
+                </a>
+              ))}
+            </div>
+          ) : null}
+          {isOwner ? (
+            <div className="pp-edit">
+              <Link className="pp-button pp-button-quiet" href="/settings/profile">
+                Edit profile
+              </Link>
+            </div>
           ) : null}
         </div>
+      </header>
 
-        {skills.length === 0 && experiences.length === 0 && education.length === 0 && projects.length === 0 && certifications.length === 0 && languages.length === 0 ? (
-          <motion.section
-            className="public-profile-card public-profile-empty-card"
-            variants={staggerItemVariants}
-          >
-            <p className="muted">This profile hasn’t added public sections yet.</p>
-          </motion.section>
+      <div className={hasSide ? "pp-columns has-side" : "pp-columns"}>
+        <div className="pp-primary">
+          {about.length > 0 ? (
+            <section className="pp-section" aria-labelledby="profile-about">
+              <h2 id="profile-about">About</h2>
+              {about.map((paragraph) => (
+                <p className="pp-body" key={paragraph}>
+                  {paragraph}
+                </p>
+              ))}
+            </section>
+          ) : null}
+          {experiences.length > 0 ? (
+            <section className="pp-section" aria-labelledby="profile-experience">
+              <h2 id="profile-experience">Experience</h2>
+              {experiences.map((row, index) => {
+                const role = String(row.role || "Experience");
+                const company = String(row.company || "").trim();
+                const start = knownDate(row.start_date);
+                const end = knownDate(row.end_date);
+                const current = row.is_current === true;
+                const dates = [start, current ? "Present" : end].filter(Boolean).join(" – ");
+                const highlights = textItems(row.highlights);
+                return (
+                  <article className="pp-record" key={`${role}-${index}`}>
+                    <h3>
+                      {role}
+                      {current ? <span className="pp-current">Current</span> : null}
+                    </h3>
+                    {company ? <p>{company}</p> : null}
+                    {dates ? <p>{dates}</p> : null}
+                    {paragraphs(row.description).map((paragraph) => (
+                      <p className="pp-body" key={paragraph}>
+                        {paragraph}
+                      </p>
+                    ))}
+                    {highlights.length > 0 ? (
+                      <ul className="pp-highlights">
+                        {highlights.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </article>
+                );
+              })}
+            </section>
+          ) : null}
+          {projects.length > 0 ? (
+            <section className="pp-section" aria-labelledby="profile-projects">
+              <h2 id="profile-projects">Projects</h2>
+              {projects.map((row, index) => {
+                const title = String(row.name || "Project");
+                const href = safeHttpUrl(row.url);
+                const technologies = textItems(row.technologies);
+                return (
+                  <article className="pp-record" key={`${title}-${index}`}>
+                    <h3>{title}</h3>
+                    {String(row.role || "").trim() ? <p>{String(row.role)}</p> : null}
+                    {paragraphs(row.description).map((paragraph) => (
+                      <p className="pp-body" key={paragraph}>
+                        {paragraph}
+                      </p>
+                    ))}
+                    {technologies.length > 0 ? (
+                      <div className="pp-chips">
+                        {technologies.map((item) => (
+                          <span className="pp-chip" key={item}>
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                    {href ? <ExternalLink href={href} name={projectLinkName(href)} /> : null}
+                  </article>
+                );
+              })}
+            </section>
+          ) : null}
+          {education.length > 0 ? (
+            <section className="pp-section" aria-labelledby="profile-education">
+              <h2 id="profile-education">Education</h2>
+              {education.map((row, index) => {
+                const start = knownDate(row.start_date);
+                const end = knownDate(row.end_date);
+                const dates = [start, end].filter(Boolean).join(" – ");
+                const detail = [row.degree, row.field_of_study].map((item) => String(item || "").trim()).filter(Boolean).join(", ");
+                return (
+                  <article className="pp-record" key={`${String(row.institution)}-${index}`}>
+                    <h3>{String(row.institution || "Education")}</h3>
+                    {detail ? <p>{detail}</p> : null}
+                    {dates ? <p>{dates}</p> : null}
+                  </article>
+                );
+              })}
+            </section>
+          ) : null}
+          {certifications.length > 0 ? (
+            <section className="pp-section" aria-labelledby="profile-certifications">
+              <h2 id="profile-certifications">Certifications</h2>
+              {certifications.map((row, index) => {
+                const issued = knownDate(row.issue_date);
+                const expires = knownDate(row.expiry_date);
+                const href = safeHttpUrl(row.credential_url);
+                return (
+                  <article className="pp-record" key={`${String(row.name)}-${index}`}>
+                    <h3>{String(row.name || "Certification")}</h3>
+                    {String(row.issuer || "").trim() ? <p>{String(row.issuer)}</p> : null}
+                    {issued ? <p>Issued {issued}</p> : null}
+                    {expires ? <p>Expires {expires}</p> : null}
+                    {href ? <ExternalLink href={href} name="Credential link" /> : null}
+                  </article>
+                );
+              })}
+            </section>
+          ) : null}
+        </div>
+        {hasSide ? (
+          <aside className="pp-secondary">
+            {skills.length > 0 ? (
+              <section className="pp-section" aria-labelledby="profile-skills">
+                <h2 id="profile-skills">Skills</h2>
+                <div className="pp-chips">
+                  {skills.map((row, index) => {
+                    const skill = String(row.name || "").trim();
+                    if (!skill) return null;
+                    const category = String(row.category || "").trim();
+                    const level = String(row.level || "").trim();
+                    return (
+                      <span className="pp-chip" key={`${skill}-${index}`}>
+                        {skill}
+                        {category ? <span>{category}</span> : null}
+                        {level ? <span>Stated level {level}</span> : null}
+                      </span>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null}
+            {languages.length > 0 ? (
+              <section className="pp-section" aria-labelledby="profile-languages">
+                <h2 id="profile-languages">Languages</h2>
+                <div className="pp-chips">
+                  {languages.map((row, index) => (
+                    <span className="pp-chip" key={`${String(row.language)}-${index}`}>
+                      {String(row.language || "")}
+                      {String(row.proficiency || "").trim() ? <span>{String(row.proficiency)}</span> : null}
+                    </span>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+          </aside>
         ) : null}
-      </motion.div>
       </div>
-    </main>
+    </>
   );
 }

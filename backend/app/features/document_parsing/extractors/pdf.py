@@ -5,31 +5,49 @@ import logging
 from typing import Any
 
 from app.core.errors import ApiError
+from app.features.document_parsing.extractors.selection import (
+    Backend,
+    plain_order,
+    resolve_policy,
+    reviewed_order,
+)
 from app.features.document_parsing.source_blocks import SourceBlock
 
 logger = logging.getLogger(__name__)
 
 
-def parse_pdf_to_blocks(content: bytes) -> list[SourceBlock]:
-    """Extract SourceBlocks using the first available backend that succeeds.
+_RUNNERS = {
+    "pymupdf": lambda content: _try_fitz(content),
+    "pdfplumber": lambda content: _try_pdfplumber(content),
+    "pypdf": lambda content: _parse_pdf_pypdf(content),
+}
 
-    Optional backends (PyMuPDF / pdfplumber) are tried when installed. On
-    parse failure they fall through to the next backend. pypdf is the
-    declared, always-available final backend. Encrypted-PDF errors do not fall
-    through.
+
+def parse_pdf_to_blocks(content: bytes, *, policy: str | None = None) -> list[SourceBlock]:
+    """Extract SourceBlocks using the first backend that succeeds under the policy."""
+    blocks, _backend = parse_pdf_with_backend(content, policy=policy)
+    return blocks
+
+
+def parse_pdf_with_backend(content: bytes, *, policy: str | None = None) -> tuple[list[SourceBlock], str]:
+    """Extract SourceBlocks and report which backend actually produced them.
+
+    The backend order comes from the explicit extractor policy, not from which
+    optional package happens to be importable. Encrypted-PDF errors do not fall
+    through to the next backend.
     """
     errors: list[str] = []
     empty_result = False
+    attempted: list[str] = []
 
-    for name, runner in (
-        ("pymupdf", _try_fitz),
-        ("pdfplumber", _try_pdfplumber),
-        ("pypdf", _parse_pdf_pypdf),
-    ):
+    for name in plain_order(resolve_policy(policy)):
+        runner = _RUNNERS[name]
+        attempted.append(name)
         try:
             blocks = runner(content)
             if blocks:
-                return blocks
+                logger.info("pdf_backend_used backend=%s attempted=%s", name, ",".join(attempted))
+                return blocks, name
             empty_result = True
             errors.append(f"{name}: no text blocks returned")
             logger.warning("pdf_backend_empty backend=%s", name)
@@ -46,8 +64,113 @@ def parse_pdf_to_blocks(content: bytes) -> list[SourceBlock]:
 
     detail = "; ".join(errors) if errors else "no PDF backend available"
     if empty_result:
-        return []
+        return [], attempted[-1] if attempted else "pypdf"
     raise ApiError(400, "pdf_parse_failed", f"Failed to parse PDF document: {detail[:500]}")
+
+
+def parse_pdf_reviewed(content: bytes, *, policy: str | None = None) -> tuple[list[SourceBlock], str]:
+    """Extract blocks for candidate review, reporting the backend used.
+
+    The reviewed path needs line-level reading order. pypdf supplies it from its
+    text visitor; pdfplumber supplies real word coordinates, which the coordinate
+    reconstruction uses when the policy asks for it.
+    """
+    order = reviewed_order(resolve_policy(policy))
+    errors: list[str] = []
+    for name in order:
+        try:
+            if name == "pdfplumber":
+                blocks = _parse_pdf_pdfplumber_columnar(content)
+            else:
+                blocks = _parse_pdf_pypdf(content, reading_order=True)
+        except ApiError as exc:
+            if exc.code == "encrypted_pdf":
+                raise
+            errors.append(f"{name}: {exc.message}")
+            continue
+        if blocks:
+            logger.info("pdf_reviewed_backend_used backend=%s", name)
+            return blocks, name
+        errors.append(f"{name}: no text blocks returned")
+    if errors and not any("no text blocks" in error for error in errors):
+        raise ApiError(400, "pdf_parse_failed", f"Failed to parse PDF document: {'; '.join(errors)[:500]}")
+    return [], order[-1]
+
+
+def _column_threshold(words: list[dict[str, Any]], page_width: float) -> float | None:
+    """Return an x split only when the page genuinely has two dense columns.
+
+    The split is the largest horizontal gap between word starts where both sides
+    hold at least a third of the words and the gap is wider than 15% of the page.
+    A single-column page returns ``None``, so nothing is reordered on a guess.
+    """
+    if len(words) < 12 or page_width <= 0:
+        return None
+    starts = sorted(float(word["x0"]) for word in words)
+    best_gap = 0.0
+    best_at: float | None = None
+    total = len(starts)
+    for index in range(1, total):
+        left = index
+        right = total - index
+        if left < max(3, total // 3) or right < max(3, total // 3):
+            continue
+        gap = starts[index] - starts[index - 1]
+        if gap > best_gap and gap >= page_width * 0.15:
+            best_gap = gap
+            best_at = (starts[index] + starts[index - 1]) / 2
+    return best_at
+
+
+def _parse_pdf_pdfplumber_columnar(content: bytes) -> list[SourceBlock]:
+    """Coordinate-based reviewed extraction: real columns, real line boxes.
+
+    Words are partitioned at a detected column gap, then grouped into lines by
+    vertical proximity inside each partition. Text is never dropped: a page with
+    no confident column split keeps its natural line order.
+    """
+    import pdfplumber  # type: ignore[import-untyped]
+
+    blocks: list[SourceBlock] = []
+    try:
+        with pdfplumber.open(io.BytesIO(content)) as pdf:
+            for page_idx, page in enumerate(pdf.pages, start=1):
+                words = page.extract_words(keep_blank_chars=False, use_text_flow=True) or []
+                if not words:
+                    continue
+                width = float(page.width or 0)
+                threshold = _column_threshold(words, width)
+                partitions: list[list[dict[str, Any]]] = (
+                    [[w for w in words if float(w["x0"]) < threshold], [w for w in words if float(w["x0"]) >= threshold]]
+                    if threshold is not None
+                    else [words]
+                )
+                order = 0
+                current_heading: str | None = None
+                for partition in partitions:
+                    for line_text, bbox, is_heading in _group_words_into_lines(partition):
+                        order += 1
+                        if is_heading:
+                            current_heading = line_text
+                        blocks.append(
+                            SourceBlock.create(
+                                page=page_idx,
+                                order=order,
+                                text=line_text,
+                                block_type="heading" if is_heading else "paragraph",
+                                heading_context=current_heading,
+                                bounding_box=bbox,
+                            )
+                        )
+    except ApiError:
+        raise
+    except Exception as exc:
+        exc_str = (str(exc) + " " + repr(exc)).lower()
+        if "encrypted" in exc_str or "password" in exc_str:
+            raise ApiError(400, "encrypted_pdf", "Password-protected PDFs are not supported.") from exc
+        logger.error("pdfplumber columnar parsing failed: %s", exc)
+        raise ApiError(400, "pdf_parse_failed", "Failed to parse PDF document with this extractor.") from exc
+    return blocks
 
 
 def _try_fitz(content: bytes) -> list[SourceBlock]:
@@ -228,7 +351,38 @@ def _group_words_into_lines(
     return result
 
 
-def _parse_pdf_pypdf(content: bytes) -> list[SourceBlock]:
+def _review_pdf_lines(page: Any) -> list[str]:
+    """Separate clear repeated left/right starts; preserve stream order otherwise."""
+    positions: list[tuple[float, float, str]] = []
+
+    def visit(text: str, cm: list[float], tm: list[float], _font: Any, _size: float) -> None:
+        lines = [line.strip() for line in text.splitlines() if line.strip()]
+        if len(lines) != 1 or abs(cm[1]) > 0.01 or abs(cm[2]) > 0.01:
+            return
+        x = tm[4] * cm[0] + cm[4]
+        y = tm[5] * cm[3] + cm[5]
+        positions.append((x, y, lines[0]))
+
+    original = (page.extract_text(visitor_text=visit) or "").splitlines()
+    fallback = [line.strip() for line in original if line.strip()]
+    # If the visitor doesn't account for the whole stream, don't discard any text.
+    if " ".join(" ".join(text.split()) for _, _, text in positions) != " ".join(
+        " ".join(line.split()) for line in fallback
+    ) or len(positions) < 2:
+        return fallback
+    starts = sorted({round(x) for x, _, _ in positions})
+    if len(starts) == 1 and len({round(y) for _, y, _ in positions}) == len(positions):
+        return [text for _, _, text in sorted(positions, key=lambda item: -item[1])]
+    if len(starts) != 2 or starts[1] - starts[0] < float(page.mediabox.width) * 0.21:
+        return fallback
+    left, right = ([item for item in positions if round(item[0]) == x] for x in starts)
+    aligned = {round(y) for _, y, _ in left} & {round(y) for _, y, _ in right}
+    if len(aligned) < 3:
+        return fallback
+    return [text for column in (left, right) for _, _, text in sorted(column, key=lambda item: -item[1])]
+
+
+def _parse_pdf_pypdf(content: bytes, *, reading_order: bool = False) -> list[SourceBlock]:
     from pypdf import PdfReader
 
     try:
@@ -239,8 +393,9 @@ def _parse_pdf_pypdf(content: bytes) -> list[SourceBlock]:
         blocks: list[SourceBlock] = []
 
         for page_idx, page in enumerate(reader.pages, start=1):
-            text = page.extract_text() or ""
-            lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+            lines = _review_pdf_lines(page) if reading_order else [
+                ln.strip() for ln in (page.extract_text() or "").splitlines() if ln.strip()
+            ]
 
             current_heading: str | None = None
             for order, line in enumerate(lines, start=1):

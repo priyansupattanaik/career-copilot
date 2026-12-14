@@ -1,127 +1,118 @@
-import { useLocation, useNavigate } from "react-router-dom";
-import { Link } from "@/shared/ui/router-link";
-import {
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
-import { CopilotIcon, type CopilotIconName } from "@/components/ui/copilot-icons";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { matchPath, useLocation, useNavigate } from "react-router-dom";
 import { BrandMark } from "@/components/ui/brand-mark";
-import { routes } from "@/shared/routes";
+import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { createClient } from "@/features/auth/api/client";
 import { isDemoSession } from "@/features/auth/demo-session";
-import { DEMO_COOKIE_NAME } from "@/shared/config";
-import { prefetchRoute, prefetchWorkspace } from "@/shared/route-prefetch";
-import { useWorkspaceBootstrap } from "@/features/workspace/bootstrap-context";
 import { publicProfileUrl } from "@/features/auth/public-origin";
 import { normalizePublicProfileUsername } from "@/features/profile/model/public-profile-username";
-import { motion, useReducedMotion } from "motion/react";
+import { useWorkspaceBootstrap } from "@/features/workspace/bootstrap-context";
+import { DEMO_COOKIE_NAME } from "@/shared/config";
+import { prefetchRoute, prefetchWorkspace } from "@/shared/route-prefetch";
+import { routes } from "@/shared/routes";
+import { Link } from "@/shared/ui/router-link";
 import {
   DropdownMenu,
-  DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuPortal,
   DropdownMenuSeparator,
+  DropdownMenuTrigger,
   Sheet,
-  SheetContent,
   SheetClose,
+  SheetContent,
+  SheetTrigger,
   ToastProvider,
-  TooltipProvider,
   Tooltip,
-  TooltipTrigger,
   TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
 } from "@/shared/ui/workbench";
 
-/** Primary navigation for sidebar (desktop & tablet rail) */
-const navigation = [
-  {
-    href: routes.dashboard,
-    label: "Dashboard",
-    icon: "dashboard" as CopilotIconName,
-  },
-  {
-    href: routes.resume,
-    label: "Resume Analysis",
-    icon: "resume" as CopilotIconName,
-  },
-  {
-    href: routes.interview,
-    label: "Mock Interview",
-    icon: "interview" as CopilotIconName,
-  },
-  {
-    href: routes.learning,
-    label: "Learning Path",
-    icon: "learning" as CopilotIconName,
-  },
-  {
-    href: routes.jobs,
-    label: "Recommended Jobs",
-    icon: "jobs" as CopilotIconName,
-  },
-  {
-    href: routes.community,
-    label: "Community",
-    icon: "community" as CopilotIconName,
-  },
-];
+const destinations = {
+  dashboard: { href: routes.dashboard, label: "Dashboard", icon: "dashboard" },
+  resume: { href: routes.resume, label: "Resume Analysis", icon: "resume" },
+  interview: { href: routes.interview, label: "Mock Interview", icon: "interview" },
+  learning: { href: routes.learning, label: "Learning Path", icon: "learning" },
+  jobs: { href: routes.jobs, label: "Recommended Jobs", icon: "jobs" },
+  community: { href: routes.community, label: "Community", icon: "community" },
+  settings: { href: routes.settings, match: "/settings", label: "Settings", icon: "settings" },
+} as const;
 
-/** Mobile bottom tab slots (5 slots: Dashboard, Resume, Interview, Jobs, More) */
-const mobilePrimaryTabs = [
-  {
-    href: routes.dashboard,
-    label: "Dashboard",
-    icon: "dashboard" as CopilotIconName,
-  },
-  {
-    href: routes.resume,
-    label: "Resume",
-    icon: "resume" as CopilotIconName,
-  },
-  {
-    href: routes.interview,
-    label: "Interview",
-    icon: "interview" as CopilotIconName,
-  },
-  {
-    href: routes.jobs,
-    label: "Jobs",
-    icon: "jobs" as CopilotIconName,
-  },
+const { dashboard, resume, interview, learning, jobs, community, settings } = destinations;
+const primary = [dashboard, resume, interview, learning, jobs, community];
+const mobile = [
+  { destination: dashboard, shortLabel: "Dashboard" },
+  { destination: resume, shortLabel: "Resume" },
+  { destination: interview, shortLabel: "Interview" },
+  { destination: jobs, shortLabel: "Jobs" },
 ];
+const more = [learning, community, settings];
+const detailRoutes = [
+  ["/jobs/saved", "Saved jobs"],
+  ["/jobs/:jobId", "Job details"],
+  ["/learning/:pathId", "Learning details"],
+  ["/mock-interview/preparation", "Preparation"],
+  ["/mock-interview/setup", "Setup"],
+  ["/mock-interview/report/:sessionId", "Report"],
+  ["/mock-interview/session/:sessionId", "Session"],
+  ["/resume-analysis/new", "New analysis"],
+  ["/resume-analysis/report/:reportId", "Report"],
+  ["/settings/profile", "Profile"],
+  ["/settings/account", "Account"],
+  ["/settings/preferences", "Preferences"],
+  ["/settings/privacy", "Privacy"],
+] as const;
 
-export function WorkspaceLogo({ compact = false }: { compact?: boolean }) {
+function currentLocation(pathname: string, item: (typeof destinations)[keyof typeof destinations]) {
+  if (pathname === item.href) return "page";
+  const match = "match" in item ? item.match : item.href;
+  if (pathname === match || pathname.startsWith(`${match}/`)) return "location";
+}
+
+function WorkspaceLogo({ onNavigate }: { onNavigate: (event: MouseEvent<HTMLAnchorElement>, href: string) => void }) {
   return (
     <Link
       href={routes.dashboard}
       className="workbench-logo-link"
       onMouseEnter={() => prefetchRoute(routes.dashboard)}
       onFocus={() => prefetchRoute(routes.dashboard)}
+      onClick={(event) => onNavigate(event, routes.dashboard)}
       aria-label="Career Copilot dashboard"
     >
-      <span className="workbench-logo-mark">
-        <BrandMark compact />
-      </span>
-      {!compact && <span className="workbench-logo-text">Career Copilot</span>}
+      <span className="workbench-logo-mark"><BrandMark compact /></span>
+      <span className="workbench-logo-text">Career Copilot</span>
     </Link>
   );
 }
 
-export function WorkspaceShell({ children }: { children: ReactNode }) {
+export function WorkspaceShell({ children, rail = "standard" }: { children: ReactNode; rail?: "standard" | "wide" }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const reduceMotion = useReducedMotion();
   const { data: bootstrap } = useWorkspaceBootstrap();
+  const main = useRef<HTMLElement>(null);
+  const moreContent = useRef<HTMLDivElement>(null);
+  const moreTrigger = useRef<HTMLButtonElement>(null);
+  const accountTrigger = useRef<HTMLButtonElement>(null);
+  const overlayOrigin = useRef<string | null>(null);
+  const resumeRouteFocus = useRef<(() => void) | null>(null);
+  const nextFocus = useRef<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(() => window.scrollY > 8);
+  const [moreForPath, setMoreForPath] = useState<string | null>(null);
+  if (moreForPath && moreForPath !== pathname) setMoreForPath(null);
+  const moreOpen = moreForPath === pathname;
+  const fullName = bootstrap?.profile?.full_name?.trim() || "Your account";
+  const initials = fullName.split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase();
+  const avatarUrl = bootstrap?.profile?.avatar_url;
+  const username = normalizePublicProfileUsername(bootstrap?.profile?.username || "");
+  const publicProfileHref = username ? publicProfileUrl(username) : routes.settings;
+  const category = [...primary, settings].find((item) => currentLocation(pathname, item));
+  const detail = detailRoutes.find(([pattern]) => matchPath(pattern, pathname))?.[1];
+  const currentTitle = detail ?? category?.label ?? "Workspace";
 
   useEffect(() => {
     prefetchWorkspace();
-  }, []);
-
-  // Topbar hairline appears after 8px scroll
-  useEffect(() => {
     function onScroll() {
       setIsScrolled(window.scrollY > 8);
     }
@@ -129,35 +120,64 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Close more sheet on route change
   useEffect(() => {
-    setMoreSheetOpen(false);
+    document.title = `${currentTitle} · Career Copilot`;
+  }, [currentTitle]);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const desktop = window.matchMedia("(min-width: 768px) and (min-height: 480px)");
+    function closeAtDesktop() {
+      if (desktop.matches) setMoreForPath(null);
+    }
+    desktop.addEventListener("change", closeAtDesktop);
+    return () => desktop.removeEventListener("change", closeAtDesktop);
+  }, [moreOpen]);
+
+  useEffect(() => {
+    const target = main.current;
+    if (!target || !nextFocus.current) return;
+    if (nextFocus.current !== pathname) {
+      nextFocus.current = null;
+      return;
+    }
+    let frame = 0;
+    function focusWhenReady() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (nextFocus.current !== pathname || overlayOrigin.current !== null || !target || target.querySelector("[data-workspace-loading]")) return;
+        nextFocus.current = null;
+        if (!target.contains(document.activeElement)) target.focus({ preventScroll: true });
+      });
+    }
+    resumeRouteFocus.current = focusWhenReady;
+    const observer = new MutationObserver(focusWhenReady);
+    observer.observe(target, { childList: true, subtree: true });
+    focusWhenReady();
+    return () => {
+      resumeRouteFocus.current = null;
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [pathname]);
 
-  const fullName = bootstrap?.profile?.full_name || "Your account";
-  const firstName = fullName.split(" ")[0] || "You";
-  const initials = fullName
-    .split(" ")
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-  const avatarUrl = bootstrap?.profile?.avatar_url || null;
-  const username = bootstrap?.profile?.username;
-  const cleanUsername = normalizePublicProfileUsername(username || "");
-  const publicProfileHref = cleanUsername ? publicProfileUrl(cleanUsername) : "/settings/profile";
+  function markNavigation(event: MouseEvent<HTMLAnchorElement>, href: string) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (href.startsWith("/") && !href.startsWith("//") && href !== pathname) nextFocus.current = href;
+    setMoreForPath(null);
+  }
 
-  const currentNav = navigation.find(
-    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
-  );
-  const currentNavLabel =
-    currentNav?.label ||
-    (pathname.startsWith("/settings") ? "Settings" : "Workspace");
-
-  // Document title per route
-  useEffect(() => {
-    document.title = `${currentNavLabel} · Career Copilot`;
-  }, [currentNavLabel]);
+  function restoreOverlayFocus(event: Event, trigger: HTMLButtonElement | null) {
+    event.preventDefault();
+    const origin = overlayOrigin.current;
+    overlayOrigin.current = null;
+    if (origin !== window.location.pathname) {
+      resumeRouteFocus.current?.();
+      return;
+    }
+    if (trigger?.getClientRects().length) trigger.focus({ preventScroll: true });
+    else main.current?.focus({ preventScroll: true });
+  }
 
   async function logout() {
     if (loggingOut) return;
@@ -171,259 +191,181 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     }
   }
 
-  // Page entrance motion: 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 0->1, y 8->0
-  const pageVariants = reduceMotion
-    ? { initial: { opacity: 0 }, animate: { opacity: 1, transition: { duration: 0.15 } } }
-    : {
-        initial: { opacity: 0, y: 8 },
-        animate: {
-          opacity: 1,
-          y: 0,
-          transition: {
-            duration: 0.24,
-            ease: [0.16, 1, 0.3, 1] as const,
-          },
-        },
-      };
-
-  const isMoreActive =
-    pathname.startsWith("/learning") ||
-    pathname.startsWith("/community") ||
-    pathname.startsWith("/settings");
+  const avatar = (
+    <span className="workbench-avatar-art" aria-hidden="true">
+      {avatarUrl ? <img src={avatarUrl} alt="" /> : initials}
+    </span>
+  );
 
   return (
-    <ToastProvider>
-      <TooltipProvider delayDuration={200}>
-        <div className="workspace workbench-shell">
-          {/* Skip-to-content accessible landmark */}
-          <a href="#main" className="wb-skip-link">
+    <TooltipProvider delayDuration={200}>
+      <div className="workspace workbench-shell" data-workspace-rail={rail}>
+        <ToastProvider>
+          <a href="#main" className="wb-skip-link" onClick={(event) => {
+            if (!main.current) return;
+            event.preventDefault();
+            main.current.focus();
+            main.current.scrollIntoView({ block: "start" });
+          }}>
             Skip to content
           </a>
-
-          {/* Desktop & Tablet Sidebar (>= 1024px: 232px; 768-1023px: 72px icon rail) */}
-          <aside
-            className="workbench-sidebar"
-            aria-label="Workspace navigation"
-          >
-            <div className="workbench-sidebar-header">
-              <WorkspaceLogo />
-            </div>
-
+          <aside className="workbench-sidebar" aria-label="Workspace navigation">
+            <div className="workbench-sidebar-header"><WorkspaceLogo onNavigate={markNavigation} /></div>
             <nav className="workbench-sidebar-nav" aria-label="Primary">
-              {navigation.map((item) => {
-                const active =
-                  pathname === item.href || pathname.startsWith(`${item.href}/`);
-                return (
-                  <Tooltip key={item.href}>
-                    <TooltipTrigger asChild>
-                      <Link
-                        href={item.href}
-                        onMouseEnter={() => prefetchRoute(item.href)}
-                        onFocus={() => prefetchRoute(item.href)}
-                        className={`workbench-nav-item ${active ? "is-active" : ""}`}
-                        aria-current={active ? "page" : undefined}
-                      >
-                        <span className="workbench-nav-icon" aria-hidden="true">
-                          <CopilotIcon name={item.icon} size={18} />
-                        </span>
-                        <span className="workbench-nav-label">{item.label}</span>
-                      </Link>
-                    </TooltipTrigger>
-                    <TooltipContent side="right">
-                      {item.label}
-                    </TooltipContent>
-                  </Tooltip>
-                );
-              })}
+              <span className="workbench-nav-group" aria-hidden="true">Workspace</span>
+              {primary.map((item) => (
+                <Tooltip key={item.href}>
+                  <TooltipTrigger asChild>
+                    <Link
+                      href={item.href}
+                      aria-label={item.label}
+                      aria-current={currentLocation(pathname, item)}
+                      className="workbench-nav-item"
+                      onClick={(event) => markNavigation(event, item.href)}
+                      onMouseEnter={() => prefetchRoute(item.href)}
+                      onFocus={() => prefetchRoute(item.href)}
+                    >
+                      <span className="workbench-nav-icon"><CopilotIcon name={item.icon} size={18} /></span>
+                      <span className="workbench-nav-label">{item.label}</span>
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">{item.label}</TooltipContent>
+                </Tooltip>
+              ))}
             </nav>
           </aside>
-
-          {/* Main Content Area */}
           <div className="workbench-main">
-            {/* Top bar: 56px, sticky, transparent */}
-            <header className={`workbench-topbar ${isScrolled ? "is-scrolled" : ""}`}>
+            <header className={`workbench-topbar${isScrolled ? " is-scrolled" : ""}`}>
               <div className="workbench-topbar-inner">
-                {/* Desktop & Tablet: Breadcrumb Workspace / Page */}
-                <div className="workbench-breadcrumb" aria-label="Breadcrumb">
-                  {/* On mobile (< 768px) and phone landscape, logo shows on left */}
-                  <span className="mobile-only">
-                    <WorkspaceLogo compact={false} />
-                  </span>
-                  <span className="desktop-tablet-only">
-                    <Link href={routes.dashboard}>Workspace</Link>
-                    <span className="workbench-breadcrumb-separator">/</span>
-                    <span style={{ color: "var(--ink)", fontWeight: 500 }}>
-                      {currentNavLabel}
-                    </span>
-                  </span>
-                </div>
-
-                {/* Right: Demo status badge + Account Avatar Menu */}
+                <div className="workbench-mobile-brand"><WorkspaceLogo onNavigate={markNavigation} /></div>
+                <nav className="workbench-breadcrumb" aria-label="Breadcrumb">
+                  <ol>
+                    <li><Link href={routes.dashboard} onClick={(event) => markNavigation(event, routes.dashboard)}>Workspace</Link></li>
+                    {detail && category ? (
+                      <li><Link href={category === settings ? "/settings" : category.href} onClick={(event) => markNavigation(event, category.href)}>{category.label}</Link></li>
+                    ) : null}
+                    <li aria-current="page" title={currentTitle}>{currentTitle}</li>
+                  </ol>
+                </nav>
                 <div className="workbench-topbar-actions">
-                  {isDemoSession() ? (
-                    <span
-                      style={{
-                        height: 24,
-                        display: "inline-flex",
-                        alignItems: "center",
-                        fontSize: 12,
-                        color: "var(--ink-2)",
-                        border: "1px solid var(--hairline)",
-                        padding: "0 8px",
-                        borderRadius: "var(--radius-full, 9999px)",
-                      }}
-                    >
-                      Demo workspace
-                    </span>
-                  ) : null}
-
-                  {/* Account Avatar button opening existing account menu */}
-                  <DropdownMenu>
+                  {isDemoSession() ? <span className="workbench-demo-badge">Demo workspace</span> : null}
+                  <DropdownMenu onOpenChange={(open) => { if (open) overlayOrigin.current = pathname; }}>
                     <DropdownMenuTrigger asChild>
-                      <button
-                        type="button"
-                        className="workbench-avatar-btn"
-                        aria-label={`Account menu for ${firstName}`}
-                      >
-                        {avatarUrl ? (
-                          <img src={avatarUrl} alt="" />
-                        ) : (
-                          initials
-                        )}
+                      <button ref={accountTrigger} type="button" className="workbench-avatar-btn" aria-label={`Account menu for ${fullName}`}>
+                        {avatar}
                       </button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" side="bottom">
-                      <DropdownMenuItem asChild>
-                        <Link href={publicProfileHref}>
-                          <CopilotIcon name="account" size={16} />
-                          <span>View profile</span>
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link href="/settings/profile">
-                          <CopilotIcon name="edit" size={16} />
-                          <span>Profile settings</span>
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link href="/settings/account">
-                          <CopilotIcon name="settings" size={16} />
-                          <span>Settings</span>
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        isDanger
-                        onClick={() => void logout()}
-                        disabled={loggingOut}
+                    <DropdownMenuPortal>
+                      <DropdownMenuContent
+                        align="end" side="bottom" collisionPadding={12} data-workspace-overlay=""
+                        className="workbench-account-menu"
+                        onCloseAutoFocus={(event) => restoreOverlayFocus(event, accountTrigger.current)}
                       >
-                        <CopilotIcon name="logout" size={16} />
-                        <span>{loggingOut ? "Signing out…" : "Log out"}</span>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
+                        <div className="workbench-account-identity">
+                          {avatar}
+                          <div><strong>{fullName}</strong>{username ? <small>@{username}</small> : null}</div>
+                        </div>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem asChild>
+                          <Link href={publicProfileHref} onClick={(event) => markNavigation(event, publicProfileHref)}>
+                            <CopilotIcon name="account" size={16} /> View profile
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link href={routes.settings} onClick={(event) => markNavigation(event, routes.settings)}>
+                            <CopilotIcon name="edit" size={16} /> Profile settings
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link href="/settings/account" onClick={(event) => markNavigation(event, "/settings/account")}>
+                            <CopilotIcon name="settings" size={16} /> Settings
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem isDanger onSelect={() => void logout()} disabled={loggingOut}>
+                          <CopilotIcon name="logout" size={16} /> {loggingOut ? "Signing out…" : "Log out"}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenuPortal>
                   </DropdownMenu>
                 </div>
               </div>
             </header>
-
-            {/* Main content landmark */}
-            <main id="main" className="workbench-content">
-              <motion.div
-                key={pathname}
-                variants={pageVariants}
-                initial="initial"
-                animate="animate"
-              >
-                {children}
-              </motion.div>
+            <main id="main" ref={main} tabIndex={-1} aria-label={currentTitle} className="workbench-content">
+              <div key={pathname} className="workbench-route-content">{children}</div>
             </main>
           </div>
-
-          {/* Mobile Bottom Tab Bar (< 768px): 5 slots */}
-          <nav className="workbench-bottom-bar" aria-label="Mobile Primary">
-            {mobilePrimaryTabs.map((item) => {
-              const active =
-                pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
+          <Sheet open={moreOpen} onOpenChange={(open) => {
+            if (open) overlayOrigin.current = pathname;
+            setMoreForPath(open ? pathname : null);
+          }}>
+            <nav className="workbench-bottom-bar" aria-label="Mobile Primary">
+              {mobile.map(({ destination, shortLabel }) => (
                 <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`workbench-tab-slot ${active ? "is-active" : ""}`}
-                  aria-current={active ? "page" : undefined}
+                  key={destination.href}
+                  href={destination.href}
+                  aria-label={destination.label}
+                  aria-current={currentLocation(pathname, destination)}
+                  onClick={(event) => markNavigation(event, destination.href)}
+                  className="workbench-tab-slot"
                 >
-                  <CopilotIcon name={item.icon} size={18} />
-                  <span className="workbench-tab-label">{item.label}</span>
+                  <CopilotIcon name={destination.icon} size={20} />
+                  <span className="workbench-tab-label">{shortLabel}</span>
                 </Link>
-              );
-            })}
-
-            {/* 5th slot: More button */}
-            <button
-              type="button"
-              className={`workbench-tab-slot ${isMoreActive ? "is-active" : ""}`}
-              onClick={() => setMoreSheetOpen(true)}
-              aria-label="More navigation options"
-            >
-              <CopilotIcon name="menu" size={18} />
-              <span className="workbench-tab-label">More</span>
-            </button>
-          </nav>
-
-          {/* Mobile "More" Bottom Sheet (< 768px) */}
-          <Sheet open={moreSheetOpen} onOpenChange={setMoreSheetOpen}>
-            <SheetContent title="More workspace pages" showHandle>
-              <nav style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <SheetClose asChild>
-                  <Link
-                    href={routes.learning}
-                    className={`workbench-nav-item ${pathname.startsWith(routes.learning) ? "is-active" : ""}`}
-                  >
-                    <span className="workbench-nav-icon" aria-hidden="true">
-                      <CopilotIcon name="learning" size={18} />
-                    </span>
-                    <span className="workbench-nav-label">Learning Path</span>
-                  </Link>
-                </SheetClose>
-                <SheetClose asChild>
-                  <Link
-                    href={routes.community}
-                    className={`workbench-nav-item ${pathname.startsWith(routes.community) ? "is-active" : ""}`}
-                  >
-                    <span className="workbench-nav-icon" aria-hidden="true">
-                      <CopilotIcon name="community" size={18} />
-                    </span>
-                    <span className="workbench-nav-label">Community</span>
-                  </Link>
-                </SheetClose>
-                <SheetClose asChild>
-                  <Link
-                    href="/settings/profile"
-                    className={`workbench-nav-item ${pathname.startsWith("/settings") ? "is-active" : ""}`}
-                  >
-                    <span className="workbench-nav-icon" aria-hidden="true">
-                      <CopilotIcon name="settings" size={18} />
-                    </span>
-                    <span className="workbench-nav-label">Settings</span>
-                  </Link>
-                </SheetClose>
-              </nav>
-
-              <div style={{ paddingTop: 12, borderTop: "1px solid var(--hairline)" }}>
+              ))}
+              <SheetTrigger asChild>
                 <button
+                  ref={moreTrigger}
                   type="button"
-                  className="wb-button wb-button-destructive"
-                  onClick={() => void logout()}
-                  disabled={loggingOut}
-                  style={{ width: "100%", justifyContent: "center" }}
+                  className={`workbench-tab-slot${more.some((item) => currentLocation(pathname, item)) ? " is-active" : ""}`}
+                  aria-label="More navigation options"
                 >
-                  <CopilotIcon name="logout" size={16} />
-                  <span>{loggingOut ? "Signing out…" : "Log out"}</span>
+                  <CopilotIcon name="menu" size={20} />
+                  <span className="workbench-tab-label">More</span>
+                </button>
+              </SheetTrigger>
+            </nav>
+            <SheetContent
+              ref={moreContent}
+              title="More workspace pages"
+              className="workbench-more-sheet"
+              aria-describedby={undefined}
+              onOpenAutoFocus={(event) => {
+                const nav = moreContent.current?.querySelector("nav");
+                const firstAction = nav?.querySelector<HTMLElement>("[aria-current]") ?? nav?.querySelector<HTMLElement>("a");
+                if (firstAction) {
+                  event.preventDefault();
+                  firstAction.focus();
+                }
+              }}
+              onCloseAutoFocus={(event) => restoreOverlayFocus(event, moreTrigger.current)}
+            >
+              <SheetClose className="workbench-sheet-close" aria-label="Close more navigation">
+                <CopilotIcon name="close" size={18} />
+              </SheetClose>
+              <nav aria-label="More destinations" className="workbench-more-nav">
+                {more.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="workbench-nav-item"
+                    aria-current={currentLocation(pathname, item)}
+                    onClick={(event) => markNavigation(event, item.href)}
+                  >
+                    <span className="workbench-nav-icon"><CopilotIcon name={item.icon} size={18} /></span>
+                    <span className="workbench-nav-label">{item.label}</span>
+                  </Link>
+                ))}
+              </nav>
+              <div className="workbench-more-footer">
+                <button type="button" className="wb-button wb-button-destructive" onClick={() => void logout()} disabled={loggingOut}>
+                  <CopilotIcon name="logout" size={16} /> {loggingOut ? "Signing out…" : "Log out"}
                 </button>
               </div>
             </SheetContent>
           </Sheet>
-        </div>
-      </TooltipProvider>
-    </ToastProvider>
+        </ToastProvider>
+      </div>
+    </TooltipProvider>
   );
 }

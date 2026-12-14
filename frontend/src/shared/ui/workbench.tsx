@@ -829,9 +829,10 @@ export const SheetContent = forwardRef<
   RadixDialog.DialogContentProps & { title?: string; showHandle?: boolean }
 >(({ className, children, title, showHandle = true, ...props }, ref) => (
   <RadixDialog.Portal>
-    <SheetOverlay />
+    <SheetOverlay data-workspace-overlay="" />
     <RadixDialog.Content
       ref={ref}
+      data-workspace-overlay=""
       className={cn("wb-sheet-content", className)}
       {...props}
     >

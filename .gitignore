@@ -4,8 +4,8 @@ frontend/node_modules/
 backend/.venv/
 .venv/
 
-# Deployment templates and provider-specific deployment files stay local.
-deployment/
+# Track deployment templates & release configuration (excluding local *.private / .env)
+!deployment/
 
 # Build / framework caches
 dist/
@@ -83,6 +83,18 @@ backend/.data/
 # Presentation assets (not code)
 Career-Copilot-Project-Presentation/
 *.pptx
+
+# Audit, evidence, and root test-output artifacts (never commit)
+audit-output/
+landing-screenshots/
+final-*.exit
+AUDIT_REPORT.md
+*.private
+*.dump
+*.bak
+local-pg-data/
+!*.env.example
+!deployment/*.env.example
 
 # Codex smoke-test logs
 .codex-*

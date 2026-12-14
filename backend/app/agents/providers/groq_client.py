@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 from pydantic import ValidationError
 
+from app.agents.payload import sanitize
 from app.agents.providers.common import (
     extract_message_content,
     parse_json_object,
@@ -96,6 +97,7 @@ class GroqClient:
         system_prompt = (PROMPTS_DIR / "improve_resume_v1.txt").read_text(encoding="utf-8")
         schema = ProviderSuggestionResult.model_json_schema()
         route = provider_route(self.settings, "groq")
+        safe_context = sanitize(context)
         payload = {
             "model": route["model"],
             "temperature": min(self.settings.groq_temperature, 0.4),
@@ -106,7 +108,7 @@ class GroqClient:
                 {
                     "role": "user",
                     "content": json.dumps(
-                        {"context": context, "output_schema": schema}, separators=(",", ":")
+                        {"context": safe_context, "output_schema": schema}, separators=(",", ":")
                     ),
                 },
             ],
@@ -180,6 +182,7 @@ class GroqClient:
                 },
             }
         route = provider_route(self.settings, "groq")
+        safe_payload = sanitize(user_payload)
         payload = {
             "model": model or route["model"],
             "temperature": self.settings.groq_temperature if temperature is None else temperature,
@@ -190,7 +193,7 @@ class GroqClient:
                 {
                     "role": "user",
                     "content": json.dumps(
-                        {"input": user_payload, "output_schema": schema},
+                        {"input": safe_payload, "output_schema": schema},
                         separators=(",", ":"),
                     ),
                 },

@@ -18,6 +18,7 @@ from app.api.support import (
     _prepare_candidate_payload,
     ensure_preference_row,
     ensure_profile_row,
+    preference_patch_values,
 )
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
@@ -65,13 +66,28 @@ def update_profile(
 ):
     client = client_for(settings, user)
     ensure_profile_row(client, user)
-    values = payload.model_dump(exclude_none=True)
+    from app.api.support import profile_patch_values, stored_value_matches
+
+    values = profile_patch_values(payload)
     if "username" in values:
         try:
             values["username"] = change_username(client, str(user.id), values["username"])
         except ValueError as exc:
             raise ApiError(400, "invalid_username", str(exc)) from None
-    client.table("profiles").update(values).eq("id", str(user.id)).execute()
+    if values:
+        updated = (
+            client.table("profiles").update(values).eq("id", str(user.id)).execute().data or []
+        )
+        if not updated:
+            raise ApiError(500, "profile_save_failed", "Profile changes could not be saved.")
+        saved = updated[0]
+        for key, value in values.items():
+            if not stored_value_matches(saved.get(key), value):
+                raise ApiError(
+                    500,
+                    "profile_field_not_persisted",
+                    f"Profile field {key} was not stored.",
+                )
     profile = recalculate_completion(client, user)
     write_activity(client, user, "profile_updated", "Profile updated", "profile", str(user.id))
     return attach_avatar_url(profile, client, settings)
@@ -91,7 +107,12 @@ async def upload_profile_avatar(
     client = client_for(settings, user)
     raw = await file.read()
     mime = validate_avatar_upload(
-        file.filename, file.content_type, raw, settings.avatar_max_bytes
+        file.filename,
+        file.content_type,
+        raw,
+        settings.avatar_max_bytes,
+        max_dimension=settings.avatar_max_dimension,
+        max_pixels=settings.avatar_max_pixels,
     )
     ext = avatar_extension_for_mime(mime)
     new_path = f"{user.id}/avatars/{uuid.uuid4()}{ext}"
@@ -184,12 +205,21 @@ def delete_profile_avatar(
         or []
     )
     path = (rows[0].get("avatar_path") if rows else None) or None
-    client.table("profiles").update({"avatar_path": None}).eq("id", str(user.id)).execute()
     if path:
         try:
             client.storage.from_(settings.avatar_bucket).remove([path])
-        except Exception:
-            pass
+        except Exception as exc:
+            raise ApiError(
+                500,
+                "avatar_delete_failed",
+                "The profile picture could not be removed.",
+            ) from exc
+    cleared = (
+        client.table("profiles").update({"avatar_path": None}).eq("id", str(user.id)).execute().data
+    )
+    if not cleared:
+        raise ApiError(500, "avatar_delete_failed", "The profile picture could not be removed.")
+    recalculate_completion(client, user)
     write_activity(
         client, user, "avatar_removed", "Profile picture removed", "profile", str(user.id)
     )
@@ -202,10 +232,9 @@ def update_preferences(
     settings: Settings = Depends(get_settings),
 ):
     client = client_for(settings, user)
+    patch = preference_patch_values(payload)
     result = client.table("candidate_preferences").upsert(
-        # Clear the legacy field while keeping the public preference contract
-        # limited to a minimum salary.
-        {"user_id": str(user.id), "salary_max": None, **payload.model_dump()}
+        {"user_id": str(user.id), **patch}
     ).execute().data or []
     if not result:
         raise ApiError(500, "preferences_save_failed", "Candidate preferences could not be saved.")

@@ -1,192 +1,289 @@
-
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-
-
-
-
 import { getProfile, patchProfile } from "@/features/profile/api";
-import { createClient } from "@/features/auth/api/client";
-import { Button, Card, Input, PageHeader, Textarea } from "@/shared/ui/primitives";
-import { motion, useReducedMotion } from "motion/react";
-import { pageTransitionVariants } from "@/components/ui/motion-system";
+import { notifyProfileUpdated } from "@/features/profile/model/profile-completion";
+import { ACCESS_TOKEN_STORAGE_KEY } from "@/shared/config";
 
-type OnboardingForm = {
-  full_name: string;
-  headline: string;
-  phone: string;
-  location: string;
-  current_role: string;
-  bio: string;
+import {
+  EMPTY_ORIGIN,
+  originDraftFromProfile,
+  originIsDirty,
+  originProfileFromResponse,
+  planOriginSave,
+  type OriginDraft,
+  type OriginField,
+} from "../model/draft";
+import "../onboarding.css";
+
+const FIELD_LABEL: Record<OriginField, string> = {
+  full_name: "Full name",
+  headline: "Professional headline",
+  phone: "Phone",
+  location: "Location",
+  current_role: "Current role",
+  bio: "Bio",
 };
 
-const EMPTY: OnboardingForm = {
-  full_name: "",
-  headline: "",
-  phone: "",
-  location: "",
-  current_role: "",
-  bio: "",
-};
+const SHORT_FIELDS: OriginField[] = ["full_name", "headline", "phone", "location", "current_role"];
 
-function pickNameFromAuthMeta(meta: Record<string, unknown> | undefined | null): string {
-  if (!meta) return "";
-  for (const key of ["full_name", "name", "fullName"] as const) {
-    const value = meta[key];
-    if (typeof value === "string" && value.trim()) return value.trim();
+function sessionToken(): string {
+  if (typeof window === "undefined") return "";
+  return window.localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY) || "";
+}
+
+function clearWorkspaceBootstrapCache(): void {
+  try {
+    window.sessionStorage.removeItem("career_copilot_bootstrap_cache");
+  } catch {
+    /* ignore */
   }
-  return "";
 }
 
 export function Onboarding() {
-  const shouldReduceMotion = useReducedMotion();
   const navigate = useNavigate();
-  const [form, setForm] = useState<OnboardingForm>(EMPTY);
-  const [error, setError] = useState("");
+  const loadGeneration = useRef(0);
+  const saveGeneration = useRef(0);
+  const savingRef = useRef(false);
+  const [baseline, setBaseline] = useState<OriginDraft>(EMPTY_ORIGIN);
+  const [draft, setDraft] = useState<OriginDraft>(EMPTY_ORIGIN);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [status, setStatus] = useState("");
+  const [nameError, setNameError] = useState("");
 
   useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        // 1) Load persisted profile (also syncs empty full_name from Auth metadata on the API).
-        const payload = await getProfile<{ profile: Record<string, unknown> }>();
-        const profile = payload.profile || {};
-
-        // 2) Fallback: Auth user_metadata from the browser session (sign-up full name).
-        let authName = "";
-        try {
-          const authClient = createClient();
-          const {
-            data: { user },
-          } = (await authClient?.auth.getUser()) || { data: { user: null } };
-          authName = pickNameFromAuthMeta(
-            (user?.user_metadata || {}) as Record<string, unknown>,
-          );
-        } catch {
-          authName = "";
-        }
-
-        if (!active) return;
-        setForm({
-          full_name: String(profile.full_name || authName || "").trim(),
-          headline: String(profile.headline || "").trim(),
-          phone: String(profile.phone || "").trim(),
-          location: String(profile.location || "").trim(),
-          current_role: String(profile.current_role || "").trim(),
-          bio: String(profile.bio || "").trim(),
-        });
-      } catch (e) {
-        if (!active) return;
-        // Still try Auth metadata so the name is not blank if /profile fails briefly.
-        try {
-          const authClient = createClient();
-          const {
-            data: { user },
-          } = (await authClient?.auth.getUser()) || { data: { user: null } };
-          const authName = pickNameFromAuthMeta(
-            (user?.user_metadata || {}) as Record<string, unknown>,
-          );
-          if (authName) setForm((current) => ({ ...current, full_name: authName }));
-        } catch {
-          /* ignore */
-        }
-        setError((e as Error).message);
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
+    function invalidate() {
+      loadGeneration.current += 1;
+      saveGeneration.current += 1;
+      savingRef.current = false;
+      setLoading(false);
+      setLoaded(false);
+      setBaseline(EMPTY_ORIGIN);
+      setDraft(EMPTY_ORIGIN);
+      setSaveError("");
+      setNameError("");
+      setStatus("");
+    }
+    window.addEventListener("career-copilot:auth-expired", invalidate);
+    return () => window.removeEventListener("career-copilot:auth-expired", invalidate);
   }, []);
 
-  function updateField<K extends keyof OnboardingForm>(key: K, value: string) {
-    setForm((current) => ({ ...current, [key]: value }));
-  }
-
-  async function save() {
-    setSaving(true);
-    setError("");
+  async function loadProfile(generation: number, token: string) {
+    setLoading(true);
+    setLoaded(false);
+    setLoadError("");
+    setBaseline(EMPTY_ORIGIN);
+    setDraft(EMPTY_ORIGIN);
     try {
-      if (!form.full_name.trim()) {
-        throw new Error("Full name is required.");
-      }
-      await patchProfile({
-        full_name: form.full_name.trim(),
-        headline: form.headline.trim() || null,
-        phone: form.phone.trim() || null,
-        location: form.location.trim() || null,
-        current_role: form.current_role.trim() || null,
-        bio: form.bio.trim() || null,
-        onboarding_step: 6,
-        onboarding_completed: true,
-      });
-      navigate("/resume-analysis?tab=upload");
-
-    } catch (e) {
-      setError((e as Error).message);
+      const payload = await getProfile<{ profile?: Record<string, unknown> }>();
+      if (generation !== loadGeneration.current || sessionToken() !== token) return;
+      const next = originDraftFromProfile(payload.profile);
+      setBaseline(next);
+      setDraft(next);
+      setLoaded(true);
+    } catch (error) {
+      if (generation !== loadGeneration.current || sessionToken() !== token) return;
+      setLoadError((error as Error).message || "Your profile could not be loaded.");
+      setLoaded(false);
     } finally {
-      setSaving(false);
+      if (generation === loadGeneration.current) setLoading(false);
     }
   }
 
+  useEffect(() => {
+    const generation = ++loadGeneration.current;
+    void loadProfile(generation, sessionToken());
+  }, []);
+
+  function retryLoad() {
+    const generation = ++loadGeneration.current;
+    void loadProfile(generation, sessionToken());
+  }
+
+  function updateField(key: OriginField, value: string) {
+    setDraft((current) => ({ ...current, [key]: value }));
+    if (key === "full_name") setNameError("");
+  }
+
+  function skip() {
+    if (savingRef.current) return;
+    navigate("/dashboard");
+  }
+
+  async function save() {
+    if (savingRef.current || !loaded) return;
+    const trimmedName = draft.full_name.trim();
+    if (!trimmedName) {
+      setNameError("Full name is required.");
+      setSaveError("");
+      return;
+    }
+    const generation = ++saveGeneration.current;
+    const token = sessionToken();
+    savingRef.current = true;
+    setSaving(true);
+    setSaveError("");
+    setNameError("");
+    setStatus("Saving profile…");
+    const stillMine = () => generation === saveGeneration.current && sessionToken() === token;
+    try {
+      const latestPayload = await getProfile<{ profile?: Record<string, unknown> }>();
+      if (!stillMine()) return;
+      const latest = originDraftFromProfile(latestPayload.profile);
+      const plan = planOriginSave(baseline, draft, latest);
+      const conflictNames = plan.conflicts.map((key) => FIELD_LABEL[key]).join(", ");
+      if (Object.keys(plan.patch).length === 0) {
+        setBaseline(latest);
+        setDraft((current) => {
+          const next = { ...latest };
+          plan.conflicts.forEach((key) => {
+            next[key] = current[key];
+          });
+          return next;
+        });
+        setStatus(
+          plan.conflicts.length
+            ? `A newer saved value was kept for ${conflictNames}. Nothing else was written.`
+            : "No profile changes to save.",
+        );
+        return;
+      }
+      const saved = await patchProfile(plan.patch);
+      if (!stillMine()) return;
+      const reconciled = originProfileFromResponse(saved);
+      clearWorkspaceBootstrapCache();
+      notifyProfileUpdated();
+      if (plan.conflicts.length) {
+        setBaseline(reconciled);
+        setDraft((current) => {
+          const next = { ...reconciled };
+          plan.conflicts.forEach((key) => {
+            next[key] = current[key];
+          });
+          return next;
+        });
+        setStatus(`Profile changes were saved. A newer value was kept for ${conflictNames}.`);
+        return;
+      }
+      setBaseline(reconciled);
+      setDraft(reconciled);
+      setStatus("Profile saved.");
+      navigate("/resume-analysis?tab=upload");
+    } catch (error) {
+      if (!stillMine()) return;
+      setStatus("");
+      setSaveError((error as Error).message || "Your profile could not be saved.");
+    } finally {
+      if (generation === saveGeneration.current) {
+        savingRef.current = false;
+        setSaving(false);
+      }
+    }
+  }
+
+  const dirty = loaded && originIsDirty(baseline, draft);
+
   return (
-    <main id="main-content" className="section">
-      <div className="container">
-        <PageHeader
-          title="Build your profile"
-          description="These details are saved to your private profile. Your sign-up name is filled in automatically when available."
-        />
-        <motion.div
-          variants={pageTransitionVariants}
-          initial={shouldReduceMotion ? false : "initial"}
-          animate="animate"
-        >
-          <Card className="stack">
-            {loading ? (
-              <p style={{ margin: 0 }}>Loading your profile…</p>
-            ) : (
-              <>
-                <div className="grid-2">
-                  {(
-                    [
-                      ["full_name", "Full name"],
-                      ["headline", "Professional headline"],
-                      ["phone", "Phone"],
-                      ["location", "Location"],
-                      ["current_role", "Current role"],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <label className="field-label" key={key}>
-                      {label}
-                      <Input
-                        value={form[key]}
-                        onChange={(e: any) => updateField(key, e.target.value)}
-                        required={key === "full_name"}
-                      />
-                    </label>
-                  ))}
-                </div>
-                <label className="field-label">
-                  Bio
-                  <Textarea value={form.bio} onChange={(e: any) => updateField("bio", e.target.value)} />
+    <main id="main-content" className="origin">
+      <div className="origin-card">
+        <p className="origin-brand">Career Copilot</p>
+        <p className="origin-eyebrow">The Career Origin</p>
+        <h1 className="origin-title">Build your professional profile.</h1>
+        <p className="origin-lead">
+          Add the details you want available when you prepare applications. Only fields you change are saved.
+        </p>
+        <p className="origin-note">This form does not change who can see your profile.</p>
+        <p className="origin-note">Unsaved changes are discarded when you refresh or leave this page.</p>
+
+        <section className="origin-panel" aria-busy={loading || saving}>
+          {loading ? <p className="origin-status">Loading your profile…</p> : null}
+          {!loading && loadError ? (
+            <>
+              <p className="origin-alert" role="alert">
+                {loadError}
+              </p>
+              <div className="origin-actions">
+                <button type="button" className="origin-primary" onClick={retryLoad}>
+                  Retry
+                </button>
+              </div>
+            </>
+          ) : null}
+          {!loading && loaded ? (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void save();
+              }}
+            >
+              <div className="origin-grid">
+                {SHORT_FIELDS.map((key) => (
+                  <label className="origin-field" key={key} htmlFor={`origin-${key}`}>
+                    <span className="origin-field-meta">
+                      <span>{FIELD_LABEL[key]}</span>
+                      <span className="origin-flag">{key === "full_name" ? "Required" : "Optional"}</span>
+                    </span>
+                    <input
+                      id={`origin-${key}`}
+                      name={key}
+                      value={draft[key]}
+                      autoComplete={key === "full_name" ? "name" : key === "phone" ? "tel" : "on"}
+                      aria-invalid={key === "full_name" && nameError ? true : undefined}
+                      aria-describedby={key === "full_name" && nameError ? "origin-name-error" : undefined}
+                      onChange={(event) => updateField(key, event.target.value)}
+                    />
+                  </label>
+                ))}
+                <label className="origin-field origin-span" htmlFor="origin-bio">
+                  <span className="origin-field-meta">
+                    <span>Bio</span>
+                    <span className="origin-flag">Optional</span>
+                  </span>
+                  <textarea
+                    id="origin-bio"
+                    name="bio"
+                    value={draft.bio}
+                    onChange={(event) => updateField("bio", event.target.value)}
+                  />
                 </label>
-                {error ? (
-                  <p role="alert" className="field-error">
-                    {error}
-                  </p>
-                ) : null}
-                <Button disabled={saving} onClick={() => void save()}>
-                  {saving ? "Saving…" : "Save profile"}
-                </Button>
-              </>
-            )}
-          </Card>
-        </motion.div>
+              </div>
+              {dirty ? (
+                <p className="origin-status" role="status">
+                  You have unsaved changes.
+                </p>
+              ) : null}
+              {nameError ? (
+                <p id="origin-name-error" className="origin-alert" role="alert">
+                  {nameError}
+                </p>
+              ) : null}
+              {saveError ? (
+                <p className="origin-alert" role="alert">
+                  {saveError}
+                </p>
+              ) : null}
+              {status ? (
+                <p className="origin-status" role="status">
+                  {status}
+                </p>
+              ) : null}
+              <div className="origin-actions">
+                <button type="submit" className="origin-primary" disabled={saving}>
+                  {saving ? "Saving…" : saveError ? "Retry save" : "Save profile"}
+                </button>
+                <button type="button" className="origin-secondary-action" onClick={skip} disabled={saving}>
+                  Skip for now
+                </button>
+              </div>
+            </form>
+          ) : null}
+        </section>
       </div>
     </main>
   );
 }
+

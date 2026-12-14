@@ -293,7 +293,7 @@ export function BackgroundSection({
                 const endDateStr = exp.is_current ? "Present" : formatMonthYear(exp.end_date);
                 const dateDisplay = startDateStr
                   ? `${startDateStr} – ${endDateStr || "Present"}`
-                  : exp.is_current ? "Aug 2024 – Present" : "";
+                  : exp.is_current ? "Start date not provided – Present" : "";
 
                 return (
                   <div

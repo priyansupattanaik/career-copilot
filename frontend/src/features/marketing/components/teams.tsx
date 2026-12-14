@@ -1,17 +1,15 @@
 import { useEffect } from "react";
 import { Team5 } from "@/components/ui/team-5";
 import { Navigation5 } from "@/components/ui/navigation-5";
-import { BeamsBackground } from "@/components/ui/beams-background";
 import { RuixenGradientFooter } from "@/components/ui/ruixen-gradient-footer";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { MotionProvider, useMotion } from "../motion-context";
-import { useTheme } from "@/shared/theme";
 import { Link } from "@/shared/ui/router-link";
 import { warmUpBackend } from "@/shared/route-prefetch";
+import "../teams.css";
 
 function TeamsInner() {
   const { isMotionPaused } = useMotion();
-  const { resolvedTheme } = useTheme();
 
   useEffect(() => {
     warmUpBackend();
@@ -22,21 +20,14 @@ function TeamsInner() {
       className="home-page teams-page"
       data-motion={isMotionPaused ? "paused" : "running"}
     >
-      <BeamsBackground
-        theme={resolvedTheme}
-        paused={isMotionPaused}
-        intensity="subtle"
-        className="home-beams"
-      />
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
       <Navigation5 />
       <main id="main-content">
         <Team5
-          className="home-team-block"
-          heading="The team"
-          description="The builders behind Career Copilot."
+          heading="Meet the team."
+          description="The people behind Career Copilot."
         />
       </main>
       <RuixenGradientFooter gradientHeight="56px" className="home-footer">

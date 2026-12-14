@@ -67,11 +67,11 @@ def _deterministic_lesson_plan(allowed_gaps: list[str], role_title: str | None) 
         recommendations.append(
             {
                 "skill_gap": skill,
-                "title": f"Close the {skill} gap",
+                "title": f"Review {skill}",
                 "objective": (
-                    f"Study {skill} with free video lessons and articles"
+                    f"Your resume did not establish {skill}"
                     + (f" for {role}" if role else "")
-                    + ", then add truthful resume evidence only if you actually gain that experience."
+                    + ". Develop or refresh this topic using suggested searches, and add resume evidence only if you have real experience."
                 ),
                 "youtube_search_query": f"{skill} tutorial for beginners",
                 "article_search_query": f"{skill} tutorial guide article",

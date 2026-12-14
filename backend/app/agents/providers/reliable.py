@@ -4,6 +4,7 @@ import asyncio
 import logging
 from typing import Any
 
+from app.agents.payload import sanitize
 from app.agents.providers.groq_client import GroqClient
 from app.agents.providers.nvidia_client import NvidiaClient
 from app.agents.providers.routing import preferred_llm_providers
@@ -43,6 +44,9 @@ async def generate_structured_with_failover(
         )
 
     attempts = max(1, min(int(attempts_per_provider or 1), 3))
+    # Boundary filter for every caller: no credential-shaped key from any payload
+    # reaches a provider client, even if a caller builds its payload by hand.
+    safe_payload = sanitize(user_payload)
     failures: list[str] = []
     for provider in providers:
         client = GroqClient(settings) if provider == "groq" else NvidiaClient(settings)
@@ -50,7 +54,7 @@ async def generate_structured_with_failover(
             try:
                 kwargs: dict[str, Any] = {
                     "system_prompt": system_prompt,
-                    "user_payload": user_payload,
+                    "user_payload": safe_payload,
                     "schema_model": schema_model,
                 }
                 if temperature_overrides and provider in temperature_overrides:

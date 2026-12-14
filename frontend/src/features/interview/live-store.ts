@@ -1,48 +1,42 @@
-import type { AnswerEvaluation, GazeMetricsPayload, Question, Session, SpeakingDelivery } from "@/features/interview/types";
 import { buildLiveQuestions } from "@/features/interview/live-bank";
+import type { Question } from "@/features/interview/types";
 
 export const LIVE_SESSION_PREFIX = "local-";
+export const MAX_ANSWER_LENGTH = 20_000;
 const STORAGE_KEY = "career-copilot-live-interview";
 
 export type LiveSetup = {
-  mode: string;
+  mode: "mixed" | "behavioural" | "technical" | "hr";
   target_role: string | null;
-  difficulty: string;
   question_count: number;
-  camera_enabled: boolean;
-  microphone_enabled: boolean;
-  job_description_text: string | null;
-  resume_version_id: string | null;
-  job_description_id: string | null;
 };
 
 export type LiveResponse = {
   questionId: string;
-  position: number;
-  typed_response: string;
-  transcript: string;
-  duration_seconds: number;
-  speech_metrics: SpeakingDelivery | Record<string, unknown> | null;
-  gaze_metrics: GazeMetricsPayload | null;
-  evaluation: AnswerEvaluation;
+  text: string;
 };
 
 export type LiveInterview = {
   id: string;
+  ownerId: string;
   createdAt: string;
   setup: LiveSetup;
   questions: Question[];
   responses: LiveResponse[];
+  answerDraft: string;
+  planId?: string;
+  difficulty?: string;
+  followUp?: "pending" | "selected";
 };
 
 export function isLiveSessionId(id: string): boolean {
   return id.startsWith(LIVE_SESSION_PREFIX);
 }
 
-export function createLiveInterview(setup: LiveSetup): LiveInterview {
-  const id = `${LIVE_SESSION_PREFIX}${Math.random().toString(36).slice(2, 10)}`;
+export function createLiveInterview(ownerId: string, setup: LiveSetup): LiveInterview {
   return {
-    id,
+    id: LIVE_SESSION_PREFIX + crypto.randomUUID(),
+    ownerId,
     createdAt: new Date().toISOString(),
     setup,
     questions: buildLiveQuestions({
@@ -51,46 +45,55 @@ export function createLiveInterview(setup: LiveSetup): LiveInterview {
       targetRole: setup.target_role,
     }),
     responses: [],
+    answerDraft: "",
   };
 }
 
-export function liveToSession(live: LiveInterview): Session {
-  return {
-    id: live.id,
-    mode: live.setup.mode,
-    status: "in_progress",
-    created_at: live.createdAt,
-    question_count: live.setup.question_count,
-    target_role: live.setup.target_role,
-    camera_enabled: live.setup.camera_enabled,
-    microphone_enabled: live.setup.microphone_enabled,
-  };
-}
-
-export function loadLiveInterview(): LiveInterview | null {
+export function loadLiveInterview(ownerId: string): LiveInterview | null {
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
+    const raw = sessionStorage.getItem(STORAGE_KEY + ":" + ownerId);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as LiveInterview;
-    if (!parsed?.id || !Array.isArray(parsed.questions)) return null;
-    return parsed;
+    const draft = JSON.parse(raw) as LiveInterview;
+    if (
+      draft?.ownerId !== ownerId ||
+      !/^local-[0-9a-f-]{36}$/i.test(draft.id) ||
+      !Array.isArray(draft.questions) ||
+      !Array.isArray(draft.responses) ||
+      typeof draft.answerDraft !== "string"
+    ) return null;
+    return draft;
   } catch {
     return null;
   }
 }
 
 export function saveLiveInterview(live: LiveInterview): void {
-  sessionStorage.setItem(STORAGE_KEY, JSON.stringify(live));
+  const key = STORAGE_KEY + ":" + live.ownerId;
+  const previous = sessionStorage.getItem(key);
+  if (previous) {
+    const current = JSON.parse(previous) as LiveInterview;
+    if (current.ownerId && current.id !== live.id) {
+      throw new Error("An unfinished round already exists in this tab.");
+    }
+  }
+  sessionStorage.setItem(key, JSON.stringify(live));
 }
 
-export function clearLiveInterview(): void {
-  sessionStorage.removeItem(STORAGE_KEY);
+export function clearLiveInterview(ownerId: string, id: string): void {
+  if (loadLiveInterview(ownerId)?.id === id) sessionStorage.removeItem(STORAGE_KEY + ":" + ownerId);
 }
 
-export function writeLiveInterview(mutate: (current: LiveInterview) => LiveInterview): LiveInterview | null {
-  const current = loadLiveInterview();
-  if (!current) return null;
-  const next = mutate(current);
-  saveLiveInterview(next);
-  return next;
+export function acceptLiveAnswer(live: LiveInterview, questionId: string, answer: string): LiveInterview {
+  if (live.questions[live.responses.length]?.id !== questionId) {
+    throw new Error("This question has already been answered or is no longer current.");
+  }
+  if (!answer.trim()) throw new Error("Enter an answer before continuing.");
+  if (Array.from(answer).length > MAX_ANSWER_LENGTH) {
+    throw new Error("Keep your answer to 20,000 characters or fewer.");
+  }
+  return {
+    ...live,
+    responses: [...live.responses, { questionId, text: answer }],
+    answerDraft: "",
+  };
 }

@@ -4,10 +4,16 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from functools import lru_cache
 from dataclasses import dataclass
 from typing import Any
 
 ALGORITHM_VERSION = "evidence-keyword-coverage-v6-nemotron"
+CONFIRMED_ALGORITHM_VERSION = "evidence-keyword-coverage-v8-contextual"
+CONFIRMED_ALGORITHM_VERSIONS = (
+    "evidence-keyword-coverage-v7-confirmed",
+    CONFIRMED_ALGORITHM_VERSION,
+)
 EVIDENCE_MATCH_STATUS = {
     "strong": "strong_match",
     "partial": "partial_match",
@@ -54,7 +60,7 @@ ALIAS_GROUPS: dict[str, tuple[str, ...]] = {
     "javascript": ("javascript", "js"),
     "typescript": ("typescript", "ts"),
     "node.js": ("node.js", "nodejs", "node js"),
-    "postgresql": ("postgresql", "postgres", "postgre sql"),
+    "postgresql": ("postgresql", "postgres", "postgre sql", "psql"),
     "kubernetes": ("kubernetes", "k8s"),
     "machine learning": ("machine learning", "ml"),
     "artificial intelligence": ("artificial intelligence", "ai"),
@@ -76,8 +82,9 @@ KNOWN_TECH_TERMS = {
     "redis", "graphql", "html", "css", "tailwind", "next.js", "react", "react native",
     "angular", "vue", "spring", "git", "github", "gitlab", "linux", "terraform", "jenkins",
     "figma", "pandas", "numpy", "pytorch", "tensorflow", "spark", "hadoop", "airflow",
-    "snowflake", "databricks", "tableau", "power bi", "excel", "selenium", "playwright",
-    "ml", "deep learning", "nlp", "bert", "gpt", "computer vision", "opencv", "yolo", "mlops",
+    "snowflake", "databricks", "tableau", "power bi", "excel", "selenium", "playwright", "docker", "pytest",
+    "kafka", "prometheus", "grpc", "ansible", "nginx", "rabbitmq", "elasticsearch", "dbt",
+    "looker", "sqs", "ml", "deep learning", "nlp", "bert", "gpt", "computer vision", "opencv", "yolo", "mlops",
     "scikit-learn", "keras", "data science", "data structures", "data modeling", "model monitoring",
     "llm fine-tuning", "langchain", "langgraph", "vector database", "chroma", "faiss", "pinecone",
     "streamlit", "sqlalchemy", "openai", "aws sagemaker", "azure openai", "bedrock",
@@ -109,12 +116,13 @@ class AtsScore:
     required_score: float = 0.0
     preferred_score: float = 0.0
     section_summary: dict[str, list[str]] | None = None
+    algorithm_version: str = ALGORITHM_VERSION
     @property
     def breakdown(self) -> dict[str, object]:
         partial = self.partial_terms or []
         return {
             "method": "keyword_coverage",
-            "algorithm_version": ALGORITHM_VERSION,
+            "algorithm_version": self.algorithm_version,
             "matched_count": len(self.matched_terms),
             "partial_count": len(partial),
             "missing_count": len(self.missing_terms),
@@ -127,8 +135,9 @@ class AtsScore:
             "section_summary": self.section_summary or {},
             "keyword_coverage_score": self.overall_score,
             "truthfulness": (
-                "Score and evidence use only confirmed resume/JD text. "
-                "resume_evidence is always an exact quote from the resume source."
+                "Evidence quotes the confirmed input, which can contain candidate edits."
+                if self.algorithm_version in CONFIRMED_ALGORITHM_VERSIONS
+                else "Evidence comes from the legacy combined resume corpus."
             ),
         }
 def evidence_match_status(match_strength: str) -> str:
@@ -210,7 +219,7 @@ def _is_slash_compound_segment(segment: str) -> bool:
 def _split_slash_separated(text: str) -> list[str]:
     """Split on '/' only when segments look like a list, not a compound token."""
     value = (text or "").strip()
-    if not value or "/" not in value:
+    if not value or "/" not in value or " " in value:
         return [value] if value else []
     segments = [part.strip() for part in value.split("/")]
     if not all(segments):
@@ -443,7 +452,7 @@ def _candidate_terms(text: str, limit: int = 80) -> list[tuple[str, str]]:
         if not normalized:
             return
         canonical = _canonical(normalized)
-        if canonical in STOP_WORDS or len(canonical) < 2:
+        if canonical in STOP_WORDS or (len(canonical) < 2 and canonical not in SHORT_TECH_TERMS):
             return
         if canonical in seen:
             prior = seen[canonical]
@@ -534,6 +543,15 @@ def _candidate_terms(text: str, limit: int = 80) -> list[tuple[str, str]]:
             payload = re.sub(r"^[^:]{0,60}:\s*", "", segment).strip()
             for chunk in _split_requirement_chunks(payload):
                 cleaned = re.sub(r"^[\-*\s]+|[.!?]+$", "", chunk).strip()
+                # "Experience with Kafka" names the requirement explicitly, so
+                # an unfamiliar term is still scorable.
+                stripped_prefix = re.sub(
+                    r"(?i)^(?:experience|proficiency|knowledge|expertise|familiarity|"
+                    r"strong|solid|hands[- ]on|working)\s+(?:with|in|of|using)\s+",
+                    "", cleaned,
+                ).strip()
+                prefix_removed = stripped_prefix != cleaned
+                cleaned = stripped_prefix
                 words = _tokens(cleaned)
                 if not words or len(words) > 5:
                     continue
@@ -555,7 +573,7 @@ def _candidate_terms(text: str, limit: int = 80) -> list[tuple[str, str]]:
                     or (word.startswith(".") and len(word) > 1 and word[1:2].isalpha())
                     for word in original_words
                 )
-                if allow_freeform and technical_shape and len(words) == 1:
+                if allow_freeform and len(words) <= 2 and (technical_shape or prefix_removed):
                     add(cleaned, segment_type)
     return candidates[:limit]
 
@@ -565,57 +583,306 @@ def _aliases(term: str) -> tuple[str, ...]:
     return ALIAS_GROUPS.get(canonical, (canonical,))
 
 
+# Context guards. A mention only counts as evidence when the same clause does
+# not negate it or defer it to future study. These are classification guards, not
+# a change to the coverage formula.
+NEGATION_RE = re.compile(r"(?i)\b(?:no|not|never|without|lack(?:s|ed|ing)?|unfamiliar|cannot|can't|n't)\b")
+PLANNED_RE = re.compile(
+    r"(?i)\b(?:plan(?:ning|s)?\s+to|want(?:ing)?\s+to|hope\s+to|intend(?:ing)?\s+to|"
+    r"currently\s+learning|beginner\s+in|interested\s+in\s+(?:learning|working)|"
+    r"studying|aspiring|(?:am|is|are|currently|also)\s+learning)\b"
+)
+AMBIGUOUS_RE = re.compile(
+    r"(?i)\b(?:familiar(?:ity)?\s+with|exposure\s+to|basic\s+(?:understanding|knowledge)|"
+    r"some\s+(?:exposure|knowledge)|aware\s+of|conversant|limited\s+experience)\b"
+)
+_STUFFED_ITEM_LIMIT = 10
+# Normalisation removes commas, so clauses follow sentence and list boundaries.
+_CLAUSE_BOUNDARIES = (". ", "! ", "? ", "; ", " \u2022 ")
 _STRENGTH_RANK = {"strong": 2, "partial": 1, "missing": 0}
+
+# v8 evidence-context contract.
+# Strength follows the specificity of the candidate's claim, not the section
+# that contains it. A bare skills-list entry is self-reported evidence (partial).
+# An affirmative claim of implementation, application or professional use is
+# strong in any section.
+_COORDINATOR_RE = re.compile(
+    r"(?i)\s*(?:[,;]\s*|\s+(?:but|however|although|though|whereas|yet|instead)\s+)"
+)
+_COORDINATOR_AND_RE = re.compile(
+    r"(?i)\s*(?:[,;]\s*|\s+(?:but|however|although|though|whereas|yet|instead|and)\s+)"
+)
+NEGATION_BEFORE_RE = re.compile(
+    r"(?i)\b(?:no|not|never|without|lack(?:s|ed|ing)?|unfamiliar\s+with|"
+    r"no\s+experience|no\s+(?:working\s+)?knowledge|zero|"
+    r"did\s+not\s+use|have\s+not\s+used|has\s+not\s+used|"
+    r"haven'?t\s+used|hasn'?t\s+used|never\s+used|no\s+exposure)\b"
+)
+NEGATION_AFTER_RE = re.compile(r"(?i)\b(?:not|never|none|no)\b")
+PLANNED_BEFORE_RE = re.compile(
+    r"(?i)\b(?:plan(?:ning|s|ned)?\s+to|want(?:ing)?\s+to|hope\s+to|intend(?:ing)?\s+to|"
+    r"would\s+like\s+to|looking\s+to|currently\s+learning|studying|aspiring|"
+    r"interested\s+in\s+(?:learning|working\s+with)|eager\s+to\s+learn)\b"
+)
+PLANNED_AFTER_RE = re.compile(
+    r"(?i)\b(?:(?:is|was|are|were)\s+(?:planned|scheduled|intended)|planned\s+for|"
+    r"scheduled\s+for|next\s+year|next\s+quarter|in\s+the\s+future|"
+    r"to\s+be\s+learned|will\s+learn|starting\s+(?:next|in)|future\s+learning|"
+    r"currently\s+learning|in\s+progress|not\s+yet\s+learned)\b"
+)
+# A dash qualifier at the end of a list applies to the whole list:
+#   "AWS and JavaScript - not used", "Docker, Redis - planning to learn".
+_TRAILING_QUALIFIER_RE = re.compile(
+    r"(?i)[–—,;-]\s*(?:no\s+experience|no\s+exposure|not\s+used|never\s+used|"
+    r"not\s+familiar|plan(?:ning|s|ned)?\s+to|currently\s+learning|to\s+be\s+learned|"
+    r"in\s+progress|not\s+yet\s+learned)\b"
+)
+WITHOUT_AFTER_RE = re.compile(
+    r"(?i)\bwithout\s+(?:\w+\s+){0,2}(?:experience|exposure|background|knowledge)\b"
+)
+COURSEWORK_RE = re.compile(
+    r"(?i)\b(?:coursework|course|courses|class|classes|seminar|workshop|mooc|"
+    r"tutorial|bootcamp|certification|training|self[-\s]?taught)\b"
+)
+CLAIM_CUE_RE = re.compile(
+    r"(?i)\b(?:built|building|delivered|delivering|designed|implemented|shipped|"
+    r"developed|wrote|written|automated|migrated|maintained|operated|deployed|scaled|"
+    r"optimized|refactored|integrated|led|created|launched|used|using|ran|"
+    r"trained|published|supervised|mentored|diagnosed|rebuilt|rewrote|cut|"
+    r"added|maintain(?:s|ed)?|manag(?:e|es|ed)|run|own(?:s|ed)?|converted|hardened|"
+    r"support(?:ed|ing)?|tested|debugged|owned|architected|engineered|programmed|"
+    r"analysed|analyzed|served|serving|handled|processed|reduced|improved|"
+    r"in\s+production|for\s+production|professional\s+experience|"
+    r"years?\s+of\s+(?:\w+\s+)?experience|\d[\d,.]*\s*(?:k|m|users|requests|"
+    r"records|customers|percent|%))\b"
+)
+EXCLUDED_EVIDENCE_SECTIONS = {
+    "job_description", "job description", "requirements", "responsibilities",
+    "qualifications", "about_the_role", "about_the_job", "about_the_company",
+    "what_we_offer", "job_posting", "job-posting",
+}
+_TECH_SURFACES = tuple(KNOWN_TECH_TERMS | set(ALIAS_GROUPS))
+_ALIAS_SURFACES = {
+    term: tuple(_normalize(alias) for alias in ALIAS_GROUPS.get(term, ()))
+    for term in _TECH_SURFACES
+}
+
+
+def _match_text(text: str) -> str:
+    """Normalize a resume line for matching and keep list punctuation.
+
+    Commas carry meaning for context scoping, so they survive here. The shared
+    normaliser drops them for token work.
+    """
+    value = (text or "").casefold().replace("&", " and ")
+    value = value.replace("–", "-").replace("—", "-")
+    value = re.sub(r"[‘’]", "'", value)
+    value = re.sub(r"[^a-z0-9+#./,\s-]", " ", value)
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def _clause_span(line: str, index: int) -> tuple[int, int]:
+    """Return the sentence or list item that contains a match."""
+    start = 0
+    end = len(line)
+    for separator in _CLAUSE_BOUNDARIES:
+        before = line.rfind(separator, 0, index)
+        if before != -1:
+            start = max(start, before + len(separator))
+        after = line.find(separator, index)
+        if after != -1:
+            end = min(end, after)
+    return start, end
+
+
+def _clause_around(line: str, index: int) -> str:
+    start, end = _clause_span(line, index)
+    return line[start:end]
+
+
+def _segments_with_spans(clause: str, include_and: bool = False) -> list[tuple[int, int]]:
+    """Split a clause into coordinate segments.
+
+    A context cue in a different coordinate segment belongs to a different
+    subject, so it must not change the strength of this occurrence. The word
+    "and" separates context cues but not claim scopes: "built a Python and
+    FastAPI service" is one claim about both names.
+    """
+    spans: list[tuple[int, int]] = []
+    start = 0
+    pattern = _COORDINATOR_AND_RE if include_and else _COORDINATOR_RE
+    for match in pattern.finditer(clause):
+        if match.start() > start:
+            spans.append((start, match.start()))
+        start = match.end()
+    if start < len(clause):
+        spans.append((start, len(clause)))
+    return spans or [(0, len(clause))]
+
+
+@lru_cache(maxsize=8192)
+def _tech_term_count(text: str) -> int:
+    normalized = _normalize(text)
+    if not normalized:
+        return 0
+    count = 0
+    for term in _TECH_SURFACES:
+        for surface in (_normalize(term),) + _ALIAS_SURFACES.get(term, ()):
+            if surface and re.search(_term_boundary_pattern(surface), normalized):
+                count += 1
+                break
+    return count
+
+
+def _has_tech_term(text: str) -> bool:
+    return _tech_term_count(text) > 0
+
+
+def _segment_span_for(clause: str, rel: int, include_and: bool = False) -> tuple[int, int]:
+    return next(
+        (span for span in _segments_with_spans(clause, include_and) if span[0] <= rel < span[1]),
+        (0, len(clause)),
+    )
+
+
+def _occurrence_is_negative(clause: str, rel: int, end: int) -> bool:
+    """Decide whether this one occurrence is negated or deferred.
+
+    The decision is scoped to the coordinate segment that holds the
+    occurrence. A cue that sits in another segment, or that is separated from
+    the occurrence by a different technology name, belongs to that other
+    subject and does not affect this one.
+    """
+    segment = _segment_span_for(clause, rel, include_and=True)
+    before = clause[segment[0]:rel]
+    after = clause[end:segment[1]]
+    if _TRAILING_QUALIFIER_RE.search(clause):
+        return True
+    # "not only X but also Y" is affirmative for both items.
+    if re.search(r"(?i)\bnot\s+only\b", before) and re.search(r"(?i)\bbut\s+also\b", clause):
+        return False
+    for match in PLANNED_BEFORE_RE.finditer(before):
+        gap = before[match.end():]
+        if len(gap.split()) <= 5 and not _has_tech_term(gap):
+            return True
+    for match in NEGATION_BEFORE_RE.finditer(before):
+        gap = before[match.end():]
+        if len(gap.split()) <= 6 and not _has_tech_term(gap):
+            return True
+    for match in PLANNED_AFTER_RE.finditer(after):
+        gap = after[: match.start()]
+        if len(gap.split()) <= 3 and not _has_tech_term(gap):
+            return True
+    for match in WITHOUT_AFTER_RE.finditer(after):
+        if len(after[: match.start()].split()) <= 4:
+            return True
+    for match in NEGATION_AFTER_RE.finditer(after):
+        gap = after[: match.start()]
+        tail = after[match.end():]
+        if len(gap.split()) <= 2 and not _has_tech_term(gap) and not _has_tech_term(tail[:24]):
+            return True
+    return False
+
+
+ATTRIBUTED_RE = re.compile(
+    r"(?i)\b(?:by|with)\s+(?:the\s+)?(?:client|platform|other|another|separate|"
+    r"infrastructure|security|data)\s+team\b"
+)
+
+
+def _is_strong_claim(clause: str) -> bool:
+    """A strong claim names implementation, application or professional use."""
+    if AMBIGUOUS_RE.search(clause):
+        return False
+    # Work attributed to another team is not the candidate's own claim.
+    if ATTRIBUTED_RE.search(clause):
+        return False
+    # Coursework and training are self-reported study, not applied use.
+    if COURSEWORK_RE.search(clause):
+        return False
+    return bool(CLAIM_CUE_RE.search(clause))
+
+
+def _stuffed_line_keys(lines: list[tuple[str, str]]) -> set[str]:
+    """Find keyword-dump lines across formatting variants.
+
+    Comma counting alone misses pipes, slashes, bullets on separate lines and
+    long tool blocks, so this also measures distinct technology words and the
+    total item count of a section.
+    """
+    keys: set[str] = set()
+    per_section: dict[str, int] = {}
+    for line, section in lines:
+        normalized = _match_text(line)
+        if not normalized:
+            continue
+        per_section[section] = per_section.get(section, 0) + 1
+        tech = _tech_term_count(normalized)
+        separators = normalized.count(",") + normalized.count("|") + normalized.count("/")
+        if tech >= 6 and (separators >= 3 or tech >= 9):
+            keys.add(normalized)
+            continue
+        if separators >= 8 and tech >= 4:
+            keys.add(normalized)
+    for section, total in per_section.items():
+        if total >= 25:
+            keys.update(_match_text(line) for line, owner in lines if owner == section)
+    return keys
+
+
+def _occurrences(normalized_line: str, aliases: tuple[str, ...]) -> list[tuple[int, int, str]]:
+    found: list[tuple[int, int, str]] = []
+    for alias in aliases:
+        for match in re.finditer(_term_boundary_pattern(alias), normalized_line):
+            found.append((match.start(), match.end(), alias))
+    found.sort(key=lambda item: (item[0], -(item[1] - item[0])))
+    chosen: list[tuple[int, int, str]] = []
+    for start, end, alias in found:
+        if any(start < other_end and end > other_start for other_start, other_end, _ in chosen):
+            continue
+        chosen.append((start, end, alias))
+    return chosen
 
 
 def _find_match(
-    term: str, lines: list[tuple[str, str]]
+    term: str,
+    lines: list[tuple[str, str]],
+    stuffed: set[str] | None = None,
 ) -> tuple[str | None, str | None, str, str | None]:
-    """Return the best (strongest) match across all resume lines.
+    """Return the strongest supported match across every occurrence.
 
-    First-hit-wins systematically under-scored skills that appeared earlier in
-    experience and again in a skills section.
+    Every occurrence of the requirement is evaluated, because an early negated
+    or deferred mention must not hide a later affirmative claim. Strength comes
+    from the claim in the matching segment, not from the section heading.
     """
     normalized_aliases = tuple(_normalize(alias) for alias in _aliases(term) if _normalize(alias))
     if not normalized_aliases:
         return None, None, "missing", None
+    stuffed = stuffed or set()
     best: tuple[str | None, str | None, str, str | None] = (None, None, "missing", None)
     for line, section in lines:
-        normalized_line = _normalize(line)
+        normalized_line = _match_text(line)
         if not normalized_line:
             continue
-        matched_alias = next(
-            (
-                alias
-                for alias in normalized_aliases
-                if re.search(_term_boundary_pattern(alias), normalized_line)
-            ),
-            None,
-        )
-        if not matched_alias:
-            continue
         section_l = (section or "").casefold()
-        exact_primary = matched_alias == _normalize(term) or matched_alias == term
-        in_skills = any(
-            token in section_l
-            for token in (
-                "skill", "technolog", "tool", "stack", "competenc", "platform",
-            )
-        )
-        # Alias-only hits (js→javascript) in skills still count as strong when the
-        # alias group maps to the requirement; multi-word exact phrases also strong.
-        strength = "partial"
-        if in_skills and (exact_primary or matched_alias in {_normalize(a) for a in _aliases(term)}):
-            strength = "strong"
-        elif exact_primary and " " in matched_alias:
-            strength = "strong"
-        elif exact_primary and in_skills:
-            strength = "strong"
-        if _STRENGTH_RANK[strength] > _STRENGTH_RANK[best[2]]:
-            best = (line, section, strength, matched_alias)
-            if strength == "strong":
-                break
+        if section_l in EXCLUDED_EVIDENCE_SECTIONS:
+            continue
+        for start, end, matched_alias in _occurrences(normalized_line, normalized_aliases):
+            clause_start, clause_end = _clause_span(normalized_line, start)
+            clause = normalized_line[clause_start:clause_end]
+            if _occurrence_is_negative(clause, start - clause_start, end - clause_start):
+                continue
+            strength = "partial"
+            seg_start, seg_end = _segment_span_for(clause, start - clause_start)
+            if _is_strong_claim(clause[seg_start:seg_end]) and normalized_line not in stuffed:
+                strength = "strong"
+            if _STRENGTH_RANK[strength] > _STRENGTH_RANK[best[2]]:
+                best = (line, section, strength, matched_alias)
+        if best[2] == "strong":
+            break
     return best
+
+
 def _suggested_section(term: str) -> str:
     normalized = _normalize(term)
     if any(word in normalized for word in ("degree", "education", "bachelor", "master")):
@@ -634,11 +901,12 @@ def score_resume(
     job_description: str,
     *,
     structured_sections: dict[str, list[str]] | None = None,
+    confirmed_lines: list[tuple[str, str]] | None = None,
 ) -> AtsScore:
     requirements = _candidate_terms(job_description)
     if not requirements:
         raise ValueError("The job description does not contain enough scorable terms.")
-    lines = _resume_lines(resume_text, structured_sections)
+    lines = confirmed_lines if confirmed_lines is not None else _resume_lines(resume_text, structured_sections)
     if not lines:
         raise ValueError("The resume does not contain enough text to score.")
     weighted_total = sum(2.0 if kind == "required" else 1.0 for _, kind in requirements)
@@ -649,8 +917,9 @@ def score_resume(
     missing: list[str] = []
     evidence: list[AtsEvidenceItem] = []
     section_summary: dict[str, list[str]] = {}
+    stuffed = _stuffed_line_keys(lines)
     for term, requirement_type in requirements:
-        line, section, strength, alias = _find_match(term, lines)
+        line, section, strength, alias = _find_match(term, lines, stuffed)
         weight = 2.0 if requirement_type == "required" else 1.0
         credit = 1.0 if strength == "strong" else 0.5 if strength == "partial" else 0.0
         contribution = round(weight * credit / weighted_total * 100, 4)
@@ -695,4 +964,39 @@ def score_resume(
         required_score=round(earned_required / required_total * 100, 2) if required_total else 0.0,
         preferred_score=round(earned_preferred / preferred_total * 100, 2) if preferred_total else 0.0,
         section_summary=section_summary,
+        algorithm_version=CONFIRMED_ALGORITHM_VERSION if confirmed_lines is not None else ALGORITHM_VERSION,
     )
+
+
+def verify_confirmed_score(score: AtsScore) -> None:
+    """Check the persisted evidence reconciles before any report is published."""
+    credits = {"strong": 1.0, "partial": 0.5, "missing": 0.0}
+    weights = {"required": 2.0, "preferred": 1.0}
+    terms: set[str] = set()
+    totals = dict.fromkeys(weights, 0.0)
+    earned = dict.fromkeys(weights, 0.0)
+    for item in score.evidence:
+        if (
+            not item.requirement or item.requirement in terms or item.requirement_type not in weights
+            or item.match_strength not in credits or item.matched != bool(item.resume_evidence)
+            or item.matched != (item.match_strength != "missing")
+        ):
+            raise ValueError("The confirmed evidence is inconsistent.")
+        terms.add(item.requirement)
+        weight = weights[item.requirement_type]
+        totals[item.requirement_type] += weight
+        earned[item.requirement_type] += weight * credits[item.match_strength]
+    possible = sum(totals.values())
+    if not possible or any(
+        item.score_contribution != round(
+            weights[item.requirement_type] * credits[item.match_strength] / possible * 100, 4
+        )
+        for item in score.evidence
+    ):
+        raise ValueError("The confirmed evidence contributions do not reconcile.")
+    fractions = {kind: round(earned[kind] / total * 100, 2) if total else 0.0 for kind, total in totals.items()}
+    if (
+        score.overall_score != round(sum(item.score_contribution for item in score.evidence), 2)
+        or score.required_score != fractions["required"] or score.preferred_score != fractions["preferred"]
+    ):
+        raise ValueError("The confirmed coverage values do not reconcile.")

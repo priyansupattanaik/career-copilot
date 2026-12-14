@@ -2,21 +2,13 @@ import { usePathname } from "@/shared/router";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Link } from "@/shared/ui/router-link";
 import LoadingState from "@/components/ui/loading-state";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiRequest } from "@/shared/api/client";
 import { deleteAccount as deleteAccountRequest, saveSettingsRecord } from "../api";
 import { createClient } from "@/features/auth/api/client";
-import {
-  Button,
-  Card,
-  Input,
-  PageHeader,
-  Select,
-} from "@/shared/ui/primitives";
+import { Button, Card, Input, PageHeader, Select } from "@/shared/ui/primitives";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
-import { motion, useReducedMotion } from "motion/react";
-import { FLUID_SPRING_TRANSITION } from "@/components/ui/motion-system";
 import { cn } from "@/shared/utils";
 import { notifyProfileUpdated } from "@/features/profile/model/profile-completion";
 import {
@@ -24,8 +16,18 @@ import {
   normalizePublicProfileUsername,
 } from "@/features/profile/model/public-profile-username";
 import { SETTINGS_TABS } from "../model/settings-tabs";
+import {
+  normalizeNotificationRecord,
+  normalizePrivacyRecord,
+  publicationSummary,
+  toDevicePermission,
+  type NotificationRecord,
+  type PrivacyRecord,
+} from "../model/settings-records";
 import "../profile-v2.css";
 import { ProfileOverhaulView } from "./profile-overhaul/profile-overhaul-view";
+
+const DELETE_ACCOUNT_PHRASE = "DELETE MY ACCOUNT";
 
 function profileInitials(name: unknown): string {
   const initials = String(name || "U")
@@ -37,22 +39,28 @@ function profileInitials(name: unknown): string {
   return initials || "U";
 }
 
-function Frame({
-  children,
+/* ——————————————————————————— Shell ——————————————————————————— */
+
+function SettingsFrame({
   title,
   description,
-  className,
+  rail = "focus",
+  children,
 }: {
-  children: React.ReactNode;
   title: string;
   description: string;
-  className?: string;
+  rail?: "wide" | "focus";
+  children: React.ReactNode;
 }) {
-  const shouldReduceMotion = useReducedMotion();
   const path = usePathname();
   return (
-    <div className={cn("feature-page settings-page profile-v2", className)}>
-      <PageHeader title={title} description={description} />
+    <div
+      className={cn(
+        "feature-page settings-page profile-v2",
+        rail === "focus" && "settings-rail-focus",
+      )}
+    >
+      <PageHeader eyebrow="Personal workspace" title={title} description={description} />
       <nav className="settings-nav" aria-label="Settings sections">
         {SETTINGS_TABS.map((tab) => {
           const active = path === tab.href;
@@ -62,41 +70,9 @@ function Frame({
               className={cn("settings-nav-tab", active && "is-active")}
               href={tab.href}
               aria-current={active ? "page" : undefined}
-              style={{ position: "relative" }}
             >
-              {active && (
-                <motion.span
-                  layoutId="settings-tab-pill"
-                  transition={
-                    shouldReduceMotion
-                      ? { duration: 0 }
-                      : FLUID_SPRING_TRANSITION
-                  }
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    borderRadius: "inherit",
-                    background: "var(--ps-panel, var(--surface))",
-                    border: "1px solid var(--ps-line, var(--border))",
-                    boxShadow:
-                      "0 1px 4px rgb(15 23 42 / 08%), 0 2px 8px rgb(15 23 42 / 06%)",
-                    pointerEvents: "none",
-                    zIndex: 0,
-                  }}
-                />
-              )}
-              <span
-                style={{
-                  position: "relative",
-                  zIndex: 1,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 8,
-                }}
-              >
-                <CopilotIcon name={tab.icon} size={15} />
-                {tab.label}
-              </span>
+              <CopilotIcon name={tab.icon} size={15} />
+              <span>{tab.label}</span>
             </Link>
           );
         })}
@@ -106,27 +82,235 @@ function Frame({
   );
 }
 
+/* ——————————————————————— Stored settings records ——————————————————————— */
+
+
+type StoredHookResult<T> = {
+  saved: T | null;
+  draft: T | null;
+  setDraft: (next: T) => void;
+  status: "loading" | "ready" | "failed";
+  loadError: string;
+  retry: () => void;
+  dirty: boolean;
+  saving: boolean;
+  saveError: string;
+  savedAt: number | null;
+  discard: () => void;
+  commit: (payload: unknown) => Promise<boolean>;
+};
+
+function useStoredRecord<T>(
+  kind: "notifications" | "privacy",
+  normalize: (row: any) => T,
+): StoredHookResult<T> {
+  const [saved, setSaved] = useState<T | null>(null);
+  const [draft, setDraft] = useState<T | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const [loadError, setLoadError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
+  const generation = useRef(0);
+  const activeRef = useRef(true);
+
+  useEffect(() => {
+    activeRef.current = true;
+    return () => {
+      activeRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const current = ++generation.current;
+    setStatus("loading");
+    setLoadError("");
+    // A failed GET must never mount a form with writable defaults.
+    setSaved(null);
+    setDraft(null);
+    apiRequest<any>("/settings")
+      .then((response) => {
+        if (!activeRef.current || current !== generation.current) return;
+        const next = normalize(response?.[kind] || {});
+        setSaved(next);
+        setDraft(next);
+        setStatus("ready");
+      })
+      .catch((error: any) => {
+        if (!activeRef.current || current !== generation.current) return;
+        setLoadError(error?.message || "Could not load your saved settings.");
+        setStatus("failed");
+      });
+    return () => {
+      generation.current += 1;
+    };
+  }, [kind, normalize, reloadTick]);
+
+  const dirty = useMemo(() => {
+    if (!saved || !draft) return false;
+    return JSON.stringify(saved) !== JSON.stringify(draft);
+  }, [saved, draft]);
+
+  const commit = useCallback(
+    async (payload: unknown) => {
+      if (!draft || !saved) return false;
+      const sessionGeneration = generation.current;
+      setSaving(true);
+      setSaveError("");
+      setSavedAt(null);
+      try {
+        const response = await saveSettingsRecord(kind, payload);
+        if (!activeRef.current || sessionGeneration !== generation.current) {
+          return false;
+        }
+        const next = normalize(response || draft);
+        setSaved(next);
+        setDraft(next);
+        setSavedAt(Date.now());
+        notifyProfileUpdated();
+        return true;
+      } catch (error: any) {
+        if (!activeRef.current) return false;
+        setSaveError(error?.message || "Your changes could not be saved.");
+        return false;
+      } finally {
+        if (activeRef.current) setSaving(false);
+      }
+    },
+    [draft, saved, kind, normalize],
+  );
+
+  return {
+    saved,
+    draft,
+    setDraft: (next: T) => {
+      setDraft(next);
+      setSaveError("");
+    },
+    status,
+    loadError,
+    retry: () => setReloadTick((tick) => tick + 1),
+    dirty,
+    saving,
+    saveError,
+    savedAt,
+    discard: () => {
+      if (saved) setDraft(saved);
+      setSaveError("");
+      setSavedAt(null);
+    },
+    commit,
+  };
+}
+
+function SettingsLoadFailure({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => void;
+}) {
+  return (
+    <Card className="stack settings-card settings-state-card" role="alert">
+      <p className="settings-state-title">Your saved settings could not be loaded.</p>
+      <p className="settings-state-copy field-error">{message}</p>
+      <p className="settings-state-copy">
+        Nothing can be edited or saved until the stored values load, so you never
+        overwrite them with blank defaults.
+      </p>
+      <div className="settings-state-actions">
+        <Button type="button" onClick={onRetry}>
+          Retry
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+type SaveBarProps = {
+  saving: boolean;
+  dirty: boolean;
+  savedAt: number | null;
+  saveError: string;
+  savedMessage: string;
+  onSave: () => void;
+  onDiscard: () => void;
+  saveLabel: string;
+  savingLabel: string;
+};
+
+function SettingsSaveBar({
+  saving,
+  dirty,
+  savedAt,
+  saveError,
+  savedMessage,
+  onSave,
+  onDiscard,
+  saveLabel,
+  savingLabel,
+}: SaveBarProps) {
+  return (
+    <div className="settings-save-bar">
+      <div className="settings-save-actions">
+        <Button type="button" disabled={saving || !dirty} onClick={onSave}>
+          {saving ? savingLabel : saveLabel}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={saving || !dirty}
+          onClick={onDiscard}
+        >
+          Discard
+        </Button>
+      </div>
+      <p className="settings-save-status" role="status">
+        {saving
+          ? "Saving your changes…"
+          : saveError
+            ? ""
+            : savedAt
+              ? savedMessage
+              : dirty
+                ? "Unsaved changes"
+                : "All changes saved"}
+      </p>
+      {saveError ? (
+        <p role="alert" className="field-error settings-save-error">
+          {saveError} Your edits are still here — fix the problem and save again.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/* ——————————————————————————— Profile ——————————————————————————— */
+
 export function ProfileSettings() {
   return (
-    <Frame
-      title="Profile"
-      description="Manage your candidate profile, resume, and career preferences."
+    <SettingsFrame
+      title="Your profile"
+      description="Your professional record, résumé library and job search preferences."
+      rail="wide"
     >
       <span className="sr-only" aria-hidden="true">
         <p className="eyebrow" id="saved-resumes-title" style={{ margin: 0 }}>Saved resumes</p>
         <p className="eyebrow" id="upload-resume-title" style={{ margin: 0 }}>Upload resume</p>
       </span>
       <ProfileOverhaulView />
-    </Frame>
+    </SettingsFrame>
   );
 }
 
-const DELETE_ACCOUNT_PHRASE = "DELETE MY ACCOUNT";
+/* ——————————————————————————— Account ——————————————————————————— */
 
 function UsernameChangeCard() {
   const [current, setCurrent] = useState("");
   const [draft, setDraft] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -134,9 +318,13 @@ function UsernameChangeCard() {
     available: boolean;
     reason?: string | null;
   } | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setLoaded(false);
+    setLoadFailed(false);
+    setDraft("");
     void apiRequest<{ profile?: { username?: string | null } }>("/profile")
       .then((result) => {
         if (!active) return;
@@ -150,12 +338,13 @@ function UsernameChangeCard() {
       .catch((err) => {
         if (!active) return;
         setError((err as Error).message || "Could not load username.");
+        setLoadFailed(true);
         setLoaded(true);
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadTick]);
 
   useEffect(() => {
     const value = normalizePublicProfileUsername(draft);
@@ -196,9 +385,7 @@ function UsernameChangeCard() {
     setMessage("");
     const username = normalizePublicProfileUsername(draft);
     if (!isPublicProfileUsername(username)) {
-      setError(
-        "Username must be 3–30 lowercase letters, numbers, and underscores.",
-      );
+      setError("Username must be 3–30 lowercase letters, numbers, and underscores.");
       return;
     }
     if (username === current) {
@@ -211,13 +398,10 @@ function UsernameChangeCard() {
     }
     setSaving(true);
     try {
-      const result = await apiRequest<{ username?: string }>(
-        "/profile/username",
-        {
-          method: "PATCH",
-          body: JSON.stringify({ username }),
-        },
-      );
+      const result = await apiRequest<{ username?: string }>("/profile/username", {
+        method: "PATCH",
+        body: JSON.stringify({ username }),
+      });
       const saved = normalizePublicProfileUsername(
         String(result.username || username),
       );
@@ -225,7 +409,7 @@ function UsernameChangeCard() {
       setDraft(saved);
       notifyProfileUpdated();
       setMessage(
-        `Username updated to @${saved}. Sign-in and your public profile now use /${saved}.`,
+        `Username updated to @${saved}. Sign-in and your public link now use /${saved}.`,
       );
     } catch (err) {
       setError((err as Error).message);
@@ -234,69 +418,204 @@ function UsernameChangeCard() {
     }
   }
 
+  const unchanged = normalizePublicProfileUsername(draft) === current;
+
   return (
-    <Card className="stack settings-card">
-      <h2 style={{ margin: 0 }}>Username</h2>
-      <p className="muted" style={{ margin: 0 }}>
-        Change the handle used for sign-in and your public profile URL.
-      </p>
-      {current ? (
-        <p className="muted" style={{ margin: 0 }}>
-          Current:{" "}
-          <Link href={`/${encodeURIComponent(current)}`}>@{current}</Link>
+    <Card className="settings-card settings-form-card">
+      <div className="settings-card-head">
+        <h2>Username</h2>
+        <p>
+          The handle used for sign-in and your public profile address. A username is
+          required before your profile can be published.
         </p>
+      </div>
+      {loadFailed ? (
+        <div className="settings-inline-failure" role="alert">
+          <p className="field-error">{error || "Could not load your username."}</p>
+          <Button type="button" onClick={() => setReloadTick((tick) => tick + 1)}>
+            Retry
+          </Button>
+        </div>
       ) : (
-        <p className="muted" style={{ margin: 0 }}>
-          No username yet. Choose one to claim your public profile.
-        </p>
+        <>
+          <p className="settings-value-line">
+            Current{" "}
+            {current ? (
+              <Link href={`/${encodeURIComponent(current)}`}>@{current}</Link>
+            ) : (
+              <span className="settings-value-empty">No username yet</span>
+            )}
+          </p>
+          <label className="field-label settings-field">
+            <span>New username</span>
+            <Input
+              autoComplete="username"
+              minLength={3}
+              maxLength={30}
+              value={draft}
+              disabled={!loaded || saving}
+              onChange={(event: { target: { value: string } }) =>
+                setDraft(event.target.value)
+              }
+              placeholder="your_name"
+              aria-describedby="account-username-hint"
+            />
+            <span
+              id="account-username-hint"
+              className={
+                availability && !availability.available ? "field-error" : "field-hint"
+              }
+            >
+              {availability
+                ? availability.available
+                  ? `Available: /${normalizePublicProfileUsername(draft)}`
+                  : availability.reason || "That username is not available."
+                : "3–30 letters, numbers, and underscores."}
+            </span>
+          </label>
+          <div className="settings-inline-actions">
+            <Button
+              disabled={
+                saving ||
+                !loaded ||
+                unchanged ||
+                !normalizePublicProfileUsername(draft) ||
+                availability?.available === false
+              }
+              onClick={() => void saveUsername()}
+            >
+              {saving ? "Saving username…" : "Save username"}
+            </Button>
+          </div>
+          {message ? (
+            <p role="status" className="settings-inline-note">
+              {message}
+            </p>
+          ) : null}
+          {error ? (
+            <p role="alert" className="field-error">
+              {error}
+            </p>
+          ) : null}
+        </>
       )}
-      <label className="field-label">
-        New username
-        <Input
-          autoComplete="username"
-          minLength={3}
-          maxLength={30}
-          value={draft}
-          disabled={!loaded || saving}
-          onChange={(event: { target: { value: string } }) =>
-            setDraft(event.target.value)
-          }
-          placeholder="your_name"
-          aria-describedby="account-username-hint"
-        />
-        <span
-          id="account-username-hint"
-          className={
-            availability && !availability.available ? "field-error" : "field-hint"
-          }
-        >
-          {availability
-            ? availability.available
-              ? `Available: /${normalizePublicProfileUsername(draft)}`
-              : availability.reason || "That username is not available."
-            : "3–30 letters, numbers, and underscores."}
+    </Card>
+  );
+}
+
+type AccountIdentity = {
+  email: string;
+  provider: "email" | "google" | "unknown";
+  loaded: boolean;
+};
+
+/**
+ * The signed-in identity is read from the browser auth client when one exists,
+ * and otherwise from the authenticated session endpoint. Account deletion needs
+ * a known address, so it must not depend on the browser SDK alone.
+ */
+function useAccountIdentity(): AccountIdentity {
+  const [identity, setIdentity] = useState<AccountIdentity>({
+    email: "",
+    provider: "unknown",
+    loaded: false,
+  });
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      let email = "";
+      let provider = "unknown";
+      const authClient = createClient();
+      if (authClient) {
+        try {
+          const {
+            data: { user },
+          } = await authClient.auth.getUser();
+          email = user?.email || "";
+          provider = user?.auth_provider || "unknown";
+        } catch {
+          // Fall through to the session endpoint.
+        }
+      }
+      if (!email) {
+        try {
+          const session = await apiRequest<{
+            user?: { email?: string | null; auth_provider?: string | null };
+          }>("/auth/session", { method: "POST" });
+          email = session?.user?.email || "";
+          provider = session?.user?.auth_provider || "unknown";
+        } catch {
+          // Leave empty; the UI reports that the address is unknown.
+        }
+      }
+      if (!active) return;
+      setIdentity({
+        email,
+        provider: provider === "google" ? "google" : provider === "email" ? "email" : "unknown",
+        loaded: true,
+      });
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return identity;
+}
+
+function SessionCard({
+  identity,
+  onSignOut,
+  signingOut,
+  error,
+}: {
+  identity: AccountIdentity;
+  onSignOut: () => void;
+  signingOut: boolean;
+  error: string;
+}) {
+  const accountEmail = identity.email;
+  const authProvider = identity.provider;
+
+  const providerLabel =
+    authProvider === "google"
+      ? "Google sign-in"
+      : authProvider === "email"
+        ? "Email and password"
+        : "Signed-in session";
+
+  return (
+    <Card className="settings-card settings-form-card">
+      <div className="settings-card-head">
+        <h2>Sign-in and current session</h2>
+        <p>This is the account currently signed in on this browser.</p>
+      </div>
+      <div className="settings-session-identity">
+        <span className="settings-session-mark" aria-hidden="true">
+          {profileInitials(accountEmail.split("@")[0] || "A")}
         </span>
-      </label>
-      <div className="cluster">
-        <Button
-          disabled={
-            saving ||
-            !loaded ||
-            !normalizePublicProfileUsername(draft) ||
-            availability?.available === false
-          }
-          onClick={() => void saveUsername()}
-        >
-          {saving ? "Saving username…" : "Save username"}
+        <div>
+          <strong>{providerLabel}</strong>
+          <p className="settings-session-email">
+            {accountEmail ||
+              (identity.loaded
+                ? "The signed-in email could not be read."
+                : "Email is still loading.")}
+          </p>
+        </div>
+      </div>
+      <p className="settings-limit-note">
+        Password changes, multi-factor authentication and device-session management are
+        not available in this product yet, so they are not shown here.
+      </p>
+      <div className="settings-inline-actions">
+        <Button variant="secondary" disabled={signingOut} onClick={onSignOut}>
+          {signingOut ? "Signing out…" : "Log out"}
         </Button>
       </div>
-      {message ? (
-        <p role="status" style={{ margin: 0 }}>
-          {message}
-        </p>
-      ) : null}
       {error ? (
-        <p role="alert" className="field-error" style={{ margin: 0 }}>
+        <p role="alert" className="field-error">
           {error}
         </p>
       ) : null}
@@ -304,527 +623,354 @@ function UsernameChangeCard() {
   );
 }
 
-export function AccountSettings() {
+function DeleteAccountCard({ identity }: { identity: AccountIdentity }) {
   const navigate = useNavigate();
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
-  const [accountEmail, setAccountEmail] = useState("");
-  const [authProvider, setAuthProvider] = useState<
-    "email" | "google" | "unknown"
-  >("unknown");
+  const accountEmail = identity.email;
   const [confirmEmail, setConfirmEmail] = useState("");
   const [confirmPhrase, setConfirmPhrase] = useState("");
+  const [showPanel, setShowPanel] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [showDeletePanel, setShowDeletePanel] = useState(false);
+  const [error, setError] = useState("");
+
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const restoreTriggerFocus = useRef(false);
+  const emailMatches =
+    Boolean(accountEmail.trim()) &&
+    confirmEmail.trim().toLowerCase() === accountEmail.trim().toLowerCase();
+  const identityKnown = Boolean(accountEmail.trim());
+  const phraseMatches = confirmPhrase.trim() === DELETE_ACCOUNT_PHRASE;
 
   useEffect(() => {
-    let active = true;
-    (async () => {
-      const authClient = createClient();
-      if (!authClient) return;
-      const {
-        data: { user },
-      } = await authClient.auth.getUser();
-      if (active && user?.email) {
-        setAccountEmail(user.email);
-        setAuthProvider(user.auth_provider || "unknown");
-      }
-    })().catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, []);
+    if (showPanel) {
+      emailRef.current?.focus();
+      return;
+    }
+    if (restoreTriggerFocus.current) {
+      restoreTriggerFocus.current = false;
+      triggerRef.current?.focus();
+    }
+  }, [showPanel]);
+  const canDelete = emailMatches && phraseMatches && !deleting;
 
-  async function logout() {
-    await createClient()?.auth.signOut();
-    navigate("/");
-  }
-
-  async function deleteAccount() {
+  async function handleDelete() {
     setError("");
-    setMessage("");
-    if (confirmPhrase.trim() !== DELETE_ACCOUNT_PHRASE) {
+    if (!phraseMatches) {
       setError(`Type exactly ${DELETE_ACCOUNT_PHRASE} to confirm.`);
       return;
     }
-    if (
-      accountEmail &&
-      confirmEmail.trim().toLowerCase() !== accountEmail.toLowerCase()
-    ) {
-      setError("Email does not match your signed-in account.");
+    if (!emailMatches) {
+      setError("The email does not match your signed-in account.");
       return;
     }
-
     setDeleting(true);
     try {
       await deleteAccountRequest({
         confirmation: DELETE_ACCOUNT_PHRASE,
-        email: confirmEmail.trim() || accountEmail || null,
+        email: confirmEmail.trim(),
       });
       await createClient()?.auth.signOut();
       navigate("/");
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
+    } catch (err) {
+      setError((err as Error).message);
       setDeleting(false);
     }
   }
 
-  const canDelete =
-    confirmPhrase.trim() === DELETE_ACCOUNT_PHRASE &&
-    (!accountEmail ||
-      confirmEmail.trim().toLowerCase() === accountEmail.toLowerCase());
-
-  const providerLabel =
-    authProvider === "google"
-      ? "Google"
-      : authProvider === "email"
-        ? "Email and password"
-        : "Account session";
+  function cancel() {
+    restoreTriggerFocus.current = true;
+    setShowPanel(false);
+    setConfirmPhrase("");
+    setConfirmEmail("");
+    setError("");
+  }
 
   return (
-    <Frame
-      title="Account"
-      description="Sign out, or delete this account."
-    >
-      <div className="settings-canvas">
-        <UsernameChangeCard />
-        <Card className="stack settings-card settings-session-card">
-          <h2 style={{ margin: 0 }}>Session</h2>
-          <div className="settings-session-identity">
-            <span className="settings-session-mark" aria-hidden="true">
-              {profileInitials(accountEmail.split("@")[0] || "A")}
+    <Card className="settings-card settings-danger-card">
+      <div className="settings-card-head">
+        <p className="eyebrow" style={{ margin: 0 }}>Danger zone</p>
+        <h2>Delete account</h2>
+        <p>
+          Permanently removes your account and the candidate data stored with it:
+          profile, skills, experience, education, résumés and stored files, job
+          descriptions, résumé checks, interview records, study plans, saved jobs,
+          activity and preferences.
+        </p>
+      </div>
+      {!showPanel ? (
+        <div className="settings-inline-actions">
+          <Button
+            ref={triggerRef}
+            variant="destructive"
+            disabled={!identityKnown}
+            onClick={() => setShowPanel(true)}
+          >
+            I want to delete my account
+          </Button>
+        </div>
+      ) : (
+        <div className="settings-confirm-panel">
+          {!identityKnown ? (
+            <p role="alert" className="field-error">
+              Your signed-in email could not be read, so the typed confirmation cannot
+              be checked. Reload the page to try again. Nothing has been deleted.
+            </p>
+          ) : null}
+          <p className="settings-confirm-copy">
+            This cannot be undone. Files are removed from storage before the account row
+            is deleted; if any step fails, the account is kept and the failure is
+            reported.
+          </p>
+          <label className="field-label settings-field">
+            <span>Confirm your account email</span>
+            <Input
+              ref={emailRef}
+              type="email"
+              autoComplete="email"
+              value={confirmEmail}
+              onChange={(event: any) => setConfirmEmail(event.target.value)}
+              placeholder={accountEmail || "you@example.com"}
+              disabled={deleting}
+            />
+            <span className="field-hint">
+              Signed-in email: {accountEmail || "still loading"}
             </span>
-            <div>
-              <strong>{providerLabel}</strong>
-              {accountEmail ? (
-                <p className="muted">{accountEmail}</p>
-              ) : (
-                <p className="muted">Email is still loading.</p>
-              )}
-            </div>
-          </div>
-          <div className="cluster">
-            <Button variant="secondary" onClick={logout}>
-              Logout
+          </label>
+          <label className="field-label settings-field">
+            <span>
+              Type <span className="mono">{DELETE_ACCOUNT_PHRASE}</span> to confirm
+            </span>
+            <Input
+              value={confirmPhrase}
+              onChange={(event: any) => setConfirmPhrase(event.target.value)}
+              placeholder={DELETE_ACCOUNT_PHRASE}
+              disabled={deleting}
+              autoComplete="off"
+            />
+          </label>
+          <div className="settings-inline-actions">
+            <Button variant="destructive" disabled={!canDelete} onClick={() => void handleDelete()}>
+              {deleting ? "Deleting account…" : "Permanently delete account"}
+            </Button>
+            <Button variant="secondary" disabled={deleting} onClick={cancel}>
+              Cancel
             </Button>
           </div>
-          {message && (
-            <p role="status" style={{ margin: 0 }}>
-              {message}
-            </p>
-          )}
-          {error && !showDeletePanel && (
-            <p role="alert" className="field-error" style={{ margin: 0 }}>
+          <p className="settings-save-status" role="status">
+            {deleting
+              ? "Deleting your account and stored files…"
+              : canDelete
+                ? "Both confirmations match. Deletion is ready."
+                : "Confirmation is incomplete."}
+          </p>
+          {error ? (
+            <p role="alert" className="field-error">
               {error}
             </p>
-          )}
-        </Card>
-
-        <Card className="stack settings-card settings-danger-card">
-          <p className="eyebrow" style={{ margin: 0 }}>Danger zone</p>
-          <h2 style={{ margin: 0 }}>Delete account</h2>
-          <p
-            className="muted"
-            style={{ margin: 0, fontSize: "var(--text-sm)" }}
-          >
-            Permanently removes your account and all candidate data stored with
-            us: profile, skills, experience, education, resumes and files, job
-            descriptions, resume checks, interviews, study plans, saved jobs,
-            activity, and preferences. This cannot be undone.
-          </p>
-          {!showDeletePanel ? (
-            <Button
-              variant="destructive"
-              onClick={() => setShowDeletePanel(true)}
-            >
-              I want to delete my account
-            </Button>
-          ) : (
-            <div className="stack">
-              <label className="field-label">
-                Confirm your account email
-                <Input
-                  type="email"
-                  autoComplete="email"
-                  value={confirmEmail}
-                  onChange={(e: any) => setConfirmEmail(e.target.value)}
-                  placeholder={accountEmail || "you@example.com"}
-                  disabled={deleting}
-                />
-              </label>
-              <label className="field-label">
-                <span>
-                  Type <span className="mono">{DELETE_ACCOUNT_PHRASE}</span> to
-                  confirm
-                </span>
-                <Input
-                  value={confirmPhrase}
-                  onChange={(e: any) => setConfirmPhrase(e.target.value)}
-                  placeholder={DELETE_ACCOUNT_PHRASE}
-                  disabled={deleting}
-                  autoComplete="off"
-                />
-              </label>
-              <div className="cluster">
-                <Button
-                  variant="destructive"
-                  disabled={deleting || !canDelete}
-                  onClick={() => void deleteAccount()}
-                >
-                  {deleting ? "Deleting…" : "Permanently delete account"}
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={deleting}
-                  onClick={() => {
-                    setShowDeletePanel(false);
-                    setConfirmPhrase("");
-                    setConfirmEmail("");
-                    setError("");
-                  }}
-                >
-                  Cancel
-                </Button>
-              </div>
-              {error && (
-                <p role="alert" className="field-error" style={{ margin: 0 }}>
-                  {error}
-                </p>
-              )}
-              <p
-                className="muted"
-                style={{ margin: 0, fontSize: "var(--text-xs)" }}
-              >
-                Account deletion is permanent. Make sure you really want to
-                remove everything.
-              </p>
-            </div>
-          )}
-        </Card>
-      </div>
-    </Frame>
+          ) : null}
+        </div>
+      )}
+    </Card>
   );
 }
 
-function StoredSettings({
-  kind,
-  wrapCanvas = true,
-}: {
-  kind: "notifications" | "privacy";
-  wrapCanvas?: boolean;
-}) {
-  const [data, setData] = useState<any>({});
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const [loaded, setLoaded] = useState(false);
-  const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    let active = true;
-    apiRequest<any>("/settings")
-      .then((r) => {
-        if (!active) return;
-        setData(r[kind] || {});
-        setError("");
-      })
-      .catch((e: any) => {
-        if (!active) return;
-        setError(e.message);
-      })
-      .finally(() => {
-        if (active) setLoaded(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [kind]);
-  async function save() {
-    if (!loaded) return;
-    setSaving(true);
-    setMessage("");
-    setError("");
+export function AccountSettings() {
+  const navigate = useNavigate();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
+
+  async function logout() {
+    setSignOutError("");
+    setSigningOut(true);
     try {
-      const payload =
-        kind === "notifications"
-          ? {
-              job_alerts: Boolean(data.job_alerts),
-              learning_reminders: Boolean(data.learning_reminders),
-              interview_reminders: Boolean(data.interview_reminders),
-              product_updates: Boolean(data.product_updates),
-              email_frequency: data.email_frequency || "weekly",
-            }
-          : {
-              camera_permission: data.camera_permission || "ask",
-              microphone_permission: data.microphone_permission || "ask",
-              recording_retention_days: Number(
-                data.recording_retention_days || 0,
-              ),
-              resume_processing_consent: Boolean(
-                data.resume_processing_consent,
-              ),
-              job_recommendation_consent: Boolean(
-                data.job_recommendation_consent,
-              ),
-              profile_visibility: data.profile_visibility || "private",
-            };
-      if (kind === "privacy") {
-        const days = Number(payload.recording_retention_days ?? 0);
-        if (Number.isNaN(days) || days < 0 || days > 365) {
-          throw new Error(
-            "Recording retention must be between 0 and 365 days.",
-          );
-        }
-      }
-      await saveSettingsRecord(kind, payload);
-      setMessage(
-        kind === "notifications"
-          ? "Notification preferences saved successfully."
-          : "Privacy settings saved.",
-      );
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setSaving(false);
+      await createClient()?.auth.signOut();
+      navigate("/");
+    } catch (err) {
+      setSignOutError((err as Error).message || "Sign out did not complete.");
+      setSigningOut(false);
     }
   }
 
-  const notificationToggles = [
-    {
-      key: "job_alerts",
-      label: "Job alerts",
-      hint: "Email when new matching roles are available.",
-    },
-    {
-      key: "learning_reminders",
-      label: "Learning reminders",
-      hint: "Reminders for study plans built from missing resume words.",
-    },
-    {
-      key: "interview_reminders",
-      label: "Interview reminders",
-      hint: "Reminders for unfinished practice sessions.",
-    },
-    {
-      key: "product_updates",
-      label: "Product updates",
-      hint: "Occasional notes about Career Copilot itself.",
-    },
-  ] as const;
+  const identity = useAccountIdentity();
 
-  const consentToggles = [
-    {
-      key: "resume_processing_consent",
-      label: "Allow resume processing",
-      hint: "Extract and score resumes you upload and confirm.",
-    },
-    {
-      key: "job_recommendation_consent",
-      label: "Allow job recommendations",
-      hint: "Score jobs using the resume you confirmed.",
-    },
-  ] as const;
+  return (
+    <SettingsFrame
+      title="Your account"
+      description="Your sign-in identity and the controls that affect this account."
+    >
+      <div className="settings-canvas">
+        <UsernameChangeCard />
+        <SessionCard
+          identity={identity}
+          onSignOut={() => void logout()}
+          signingOut={signingOut}
+          error={signOutError}
+        />
+        <DeleteAccountCard identity={identity} />
+      </div>
+    </SettingsFrame>
+  );
+}
 
-  if (!loaded) {
-    const loadingCard = (
-      <Card className="settings-card">
-        <LoadingState label="Loading settings" variant="Dots" />
-      </Card>
-    );
-    return wrapCanvas ? (
-      <div className="settings-canvas">{loadingCard}</div>
-    ) : (
-      loadingCard
+/* ——————————————————————— Notification preferences ——————————————————————— */
+
+const NOTIFICATION_TOGGLES = [
+  {
+    key: "job_alerts",
+    label: "Job alerts",
+    hint: "Reminders about newly matched roles.",
+  },
+  {
+    key: "learning_reminders",
+    label: "Learning reminders",
+    hint: "Study reminders for plans built from missing résumé terms.",
+  },
+  {
+    key: "interview_reminders",
+    label: "Interview reminders",
+    hint: "Reminders for unfinished practice sessions.",
+  },
+  {
+    key: "product_updates",
+    label: "Product updates",
+    hint: "Occasional notes about Career Copilot itself.",
+  },
+] as const;
+
+function NotificationPreferencesForm() {
+  const store = useStoredRecord<NotificationRecord>(
+    "notifications",
+    normalizeNotificationRecord,
+  );
+
+  if (store.status === "failed") {
+    return (
+      <div className="settings-canvas">
+        <SettingsLoadFailure message={store.loadError} onRetry={store.retry} />
+      </div>
     );
   }
 
-  const content = kind === "notifications" ? (
-        <Card className="stack settings-card">
-          <h2 style={{ margin: 0 }}>Notification preferences</h2>
-          <p className="muted" style={{ margin: 0 }}>
-            These choices are stored on your account, not in this browser.
-          </p>
-          <label className="field-label">
-            Email frequency
-            <Select
-              value={data.email_frequency || "weekly"}
-              onChange={(e: any) =>
-                setData({ ...data, email_frequency: e.target.value })
-              }
-            >
-              <option value="never">Never</option>
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-            </Select>
-          </label>
-          <div className="settings-toggle-list">
-            {notificationToggles.map((item) => (
-              <label className="settings-toggle" key={item.key}>
-                <span className="settings-toggle-copy">
-                  <strong>{item.label}</strong>
-                  <small>{item.hint}</small>
-                </span>
-                <input
-                  type="checkbox"
-                  checked={Boolean(data[item.key])}
-                  onChange={(e: any) =>
-                    setData({ ...data, [item.key]: e.target.checked })
-                  }
-                />
-              </label>
-            ))}
-          </div>
-          <Button disabled={saving} onClick={() => void save()}>
-            {saving ? "Saving preferences…" : "Save notification preferences"}
-          </Button>
-          {error ? (
-            <p role="alert" className="field-error" style={{ margin: 0 }}>
-              {error}
-            </p>
-          ) : null}
-          {message ? (
-            <p role="status" style={{ margin: 0 }}>
-              {message}
-            </p>
-          ) : null}
+  if (store.status === "loading" || !store.draft) {
+    return (
+      <div className="settings-canvas">
+        <Card className="settings-card">
+          <LoadingState label="Loading your saved preferences" variant="Dots" />
         </Card>
-      ) : (
-        <>
-          <Card className="stack settings-card">
-            <h2 style={{ margin: 0 }}>Profile visibility</h2>
-            <label className="field-label">
-              Who can see your profile
-              <Select
-                value={data.profile_visibility || "private"}
-                onChange={(e: any) =>
-                  setData({ ...data, profile_visibility: e.target.value })
-                }
-              >
-                <option value="private">Private — only this account</option>
-                <option value="limited">
-                  Limited — only features you enable
-                </option>
-              </Select>
-            </label>
-            <div className="settings-toggle-list">
-              {consentToggles.map((item) => (
-                <label className="settings-toggle" key={item.key}>
-                  <span className="settings-toggle-copy">
-                    <strong>{item.label}</strong>
-                    <small>{item.hint}</small>
-                  </span>
+      </div>
+    );
+  }
+
+  const draft = store.draft;
+
+  return (
+    <div className="settings-canvas">
+      <Card className="settings-card settings-form-card">
+        <div className="settings-card-head">
+          <h2>Email notifications</h2>
+          <p>
+            These choices are stored on your account, not in this browser. They record
+            what you want to receive; email delivery is not yet operating, so no message
+            is guaranteed to arrive.
+          </p>
+        </div>
+
+        <fieldset className="settings-choice-set">
+          <legend>Email frequency</legend>
+          <div className="settings-segmented" role="radiogroup" aria-label="Email frequency">
+            {(
+              [
+                { value: "never", label: "Never" },
+                { value: "daily", label: "Daily" },
+                { value: "weekly", label: "Weekly" },
+              ] as const
+            ).map((option) => {
+              const selected = draft.email_frequency === option.value;
+              return (
+                <label
+                  key={option.value}
+                  className={cn("settings-segment", selected && "is-selected")}
+                >
                   <input
-                    type="checkbox"
-                    checked={Boolean(data[item.key])}
-                    onChange={(e: any) =>
-                      setData({ ...data, [item.key]: e.target.checked })
+                    type="radio"
+                    name="email-frequency"
+                    value={option.value}
+                    checked={selected}
+                    onChange={() =>
+                      store.setDraft({ ...draft, email_frequency: option.value })
                     }
                   />
+                  <span>{option.label}</span>
                 </label>
-              ))}
-            </div>
-          </Card>
-          <Card className="stack settings-card">
-            <h2 style={{ margin: 0 }}>Camera and microphone</h2>
-            <p className="muted" style={{ margin: 0 }}>
-              These apply to mock-interview practice. The server does not invent
-              camera data.
-            </p>
-            <div className="grid-2">
-              <label className="field-label">
-                Camera
-                <Select
-                  value={data.camera_permission || "ask"}
-                  onChange={(e: any) =>
-                    setData({ ...data, camera_permission: e.target.value })
-                  }
-                >
-                  <option value="ask">Ask each session</option>
-                  <option value="allowed">Allowed</option>
-                  <option value="disabled">Disabled</option>
-                </Select>
-              </label>
-              <label className="field-label">
-                Microphone
-                <Select
-                  value={data.microphone_permission || "ask"}
-                  onChange={(e: any) =>
-                    setData({ ...data, microphone_permission: e.target.value })
-                  }
-                >
-                  <option value="ask">Ask each session</option>
-                  <option value="allowed">Allowed</option>
-                  <option value="disabled">Disabled</option>
-                </Select>
-              </label>
-              <label className="field-label">
-                Recording retention (days)
-                <Select
-                  value={String(data.recording_retention_days ?? 0)}
-                  onChange={(e: any) =>
-                    setData({
-                      ...data,
-                      recording_retention_days: Number(e.target.value),
-                    })
-                  }
-                >
-                  {Array.from(
-                    new Set([
-                      0,
-                      7,
-                      30,
-                      90,
-                      180,
-                      365,
-                      Number(data.recording_retention_days ?? 0),
-                    ]),
-                  )
-                    .filter(
-                      (days) =>
-                        Number.isFinite(days) && days >= 0 && days <= 365,
-                    )
-                    .sort((a, b) => a - b)
-                    .map((days) => (
-                      <option key={days} value={days}>
-                        {days === 0
-                          ? "0 — do not keep recordings"
-                          : `${days} days`}
-                      </option>
-                    ))}
-                </Select>
-              </label>
-            </div>
-          </Card>
-          <div className="settings-actions-bar">
-            <Button disabled={saving} onClick={() => void save()}>
-              {saving ? "Saving privacy controls…" : "Save privacy controls"}
-            </Button>
-            {error ? (
-              <p role="alert" className="field-error" style={{ margin: 0 }}>
-                {error}
-              </p>
-            ) : null}
-            {message ? (
-              <p role="status" style={{ margin: 0 }}>
-                {message}
-              </p>
-            ) : null}
+              );
+            })}
           </div>
-        </>
-      );
+        </fieldset>
 
-  return wrapCanvas ? <div className="settings-canvas">{content}</div> : content;
+        <div className="settings-toggle-list">
+          {NOTIFICATION_TOGGLES.map((item) => (
+            <label className="settings-toggle" key={item.key}>
+              <span className="settings-toggle-copy">
+                <strong>{item.label}</strong>
+                <small>{item.hint}</small>
+              </span>
+              <input
+                type="checkbox"
+                checked={Boolean(draft[item.key])}
+                onChange={(event: any) =>
+                  store.setDraft({ ...draft, [item.key]: event.target.checked })
+                }
+              />
+            </label>
+          ))}
+        </div>
+
+        <p className="settings-limit-note">
+          Older accounts may also hold legacy notification fields
+          (<code>email_alerts</code>, <code>job_recommendations</code>). They are
+          preserved as stored and are not changed by this form.
+        </p>
+
+        <SettingsSaveBar
+          saving={store.saving}
+          dirty={store.dirty}
+          savedAt={store.savedAt}
+          saveError={store.saveError}
+          savedMessage="Notification preferences saved to your account."
+          saveLabel="Save notification preferences"
+          savingLabel="Saving preferences…"
+          onSave={() =>
+            void store.commit({
+              job_alerts: draft.job_alerts,
+              learning_reminders: draft.learning_reminders,
+              interview_reminders: draft.interview_reminders,
+              product_updates: draft.product_updates,
+              email_frequency: draft.email_frequency,
+            })
+          }
+          onDiscard={store.discard}
+        />
+      </Card>
+    </div>
+  );
 }
 
-function CareerPreferencesNoticeCard() {
+/* ——————————————————————————— Preferences ——————————————————————————— */
+
+function CareerPreferencesLinkCard() {
   return (
-    <Card className="stack settings-card">
-      <h2 style={{ margin: 0 }}>Career preferences</h2>
-      <p className="muted" style={{ margin: 0 }}>
-        Career preferences (target roles, locations, work modes, and compensation) are centrally managed in your profile so AI recommendations stay synchronized.
-      </p>
-      <div className="cluster">
-        <Link href="/settings/profile#preferences">
-          <Button variant="secondary">Manage in Profile</Button>
+    <Card className="settings-card settings-form-card settings-link-card">
+      <div className="settings-card-head">
+        <h2>Career preferences</h2>
+        <p>
+          Target roles, preferred locations, work arrangements and salary expectations
+          are edited in your profile so recommendations stay in sync.
+        </p>
+      </div>
+      <div className="settings-inline-actions">
+        <Link href="/settings/profile#preferences" className="settings-text-link">
+          Manage career preferences
+          <CopilotIcon name="arrowright" size={14} />
         </Link>
       </div>
     </Card>
@@ -833,25 +979,356 @@ function CareerPreferencesNoticeCard() {
 
 export function PreferenceSettings() {
   return (
-    <Frame
-      title="Preferences"
-      description="Job search filters and notifications."
+    <SettingsFrame
+      title="Your preferences"
+      description="Job search settings, stored on your profile, and the notifications you want."
     >
+      <CareerPreferencesLinkCard />
+      <NotificationPreferencesForm />
+    </SettingsFrame>
+  );
+}
+
+/* ——————————————————————————— Privacy ——————————————————————————— */
+
+
+function PrivacySettingsForm() {
+  const store = useStoredRecord<PrivacyRecord>("privacy", normalizePrivacyRecord);
+  const [username, setUsername] = useState("");
+  const [usernameLoaded, setUsernameLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void apiRequest<{ profile?: { username?: string | null } }>("/profile")
+      .then((result) => {
+        if (!active) return;
+        setUsername(normalizePublicProfileUsername(String(result.profile?.username || "")));
+        setUsernameLoaded(true);
+      })
+      .catch(() => {
+        if (!active) return;
+        setUsernameLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (store.status === "failed") {
+    return (
       <div className="settings-canvas">
-        <CareerPreferencesNoticeCard />
-        <StoredSettings kind="notifications" wrapCanvas={false} />
+        <SettingsLoadFailure message={store.loadError} onRetry={store.retry} />
       </div>
-    </Frame>
+    );
+  }
+
+  if (store.status === "loading" || !store.draft) {
+    return (
+      <div className="settings-canvas">
+        <Card className="settings-card">
+          <LoadingState label="Loading your saved privacy settings" variant="Dots" />
+        </Card>
+      </div>
+    );
+  }
+
+  const draft = store.draft;
+  const summary = publicationSummary(draft, { username, usernameLoaded });
+
+  return (
+    <div className="settings-canvas">
+      <Card className="settings-card settings-form-card">
+        <div className="settings-card-head">
+          <p className="eyebrow" style={{ margin: 0 }}>Enforced</p>
+          <h2>Profile publication</h2>
+          <p>
+            This is the only privacy setting the product actually enforces. Your profile
+            becomes publicly visible only when visibility is Public, publication is
+            allowed, and your username is valid. Any other combination stays hidden.
+          </p>
+        </div>
+
+        <div className={cn("settings-publication", `is-${summary.state}`)}>
+          <span className="settings-publication-chip" role="status">
+            {summary.label}
+          </span>
+          <p className="settings-publication-detail">{summary.detail}</p>
+        </div>
+
+        <fieldset className="settings-choice-set">
+          <legend>Who can see your profile</legend>
+          <div className="settings-option-list">
+            {(
+              [
+                {
+                  value: "private",
+                  label: "Private",
+                  detail: "Only you, while signed in. Never listed publicly.",
+                },
+                {
+                  value: "limited",
+                  label: "Limited",
+                  detail:
+                    "Hidden publicly today. Kept for a future connections-only audience.",
+                },
+                {
+                  value: "public",
+                  label: "Public",
+                  detail:
+                    "Discoverable in Community and through your public link, once a username exists.",
+                },
+              ] as const
+            ).map((option) => {
+              const selected = draft.profile_visibility === option.value;
+              return (
+                <label
+                  key={option.value}
+                  data-visibility={option.value}
+                  className={cn("settings-option", selected && "is-selected")}
+                >
+                  <input
+                    type="radio"
+                    name="profile-visibility"
+                    value={option.value}
+                    checked={selected}
+                    onChange={() =>
+                      store.setDraft({
+                        ...draft,
+                        profile_visibility: option.value,
+                        public_profile: option.value === "public",
+                      })
+                    }
+                  />
+                  <span className="settings-option-copy">
+                    <strong>{option.label}</strong>
+                    <small>{option.detail}</small>
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        {draft.profile_visibility === "public" && !summary.usernameValid ? (
+          <p className="settings-inline-note">
+            Add a username on the{" "}
+            <Link href="/settings/account">account page</Link> to allow publication.
+          </p>
+        ) : null}
+
+        <SettingsSaveBar
+          saving={store.saving}
+          dirty={store.dirty}
+          savedAt={store.savedAt}
+          saveError={store.saveError}
+          savedMessage="Publication setting saved. Check the status above."
+          saveLabel="Save publication setting"
+          savingLabel="Saving publication…"
+          onSave={() =>
+            void store.commit({
+              profile_visibility: draft.profile_visibility,
+              public_profile: draft.profile_visibility === "public",
+            })
+          }
+          onDiscard={store.discard}
+        />
+      </Card>
+
+      <Card className="settings-card settings-form-card">
+        <div className="settings-card-head">
+          <p className="eyebrow" style={{ margin: 0 }}>Browser-managed</p>
+          <h2>Camera and microphone</h2>
+          <p>
+            Your browser grants device access, not this page. Saving a choice here never
+            opens a camera or microphone.
+          </p>
+        </div>
+        <div className="settings-field-grid">
+          <label className="field-label settings-field">
+            <span>Camera</span>
+            <Select
+              value={draft.camera_permission}
+              onChange={(event: any) =>
+                store.setDraft({
+                  ...draft,
+                  camera_permission: toDevicePermission(event.target.value),
+                })
+              }
+            >
+              <option value="ask">Ask each session</option>
+              <option value="allowed">Allowed</option>
+              <option value="disabled">Disabled</option>
+            </Select>
+            <span className="field-hint">Saved preference for interview practice.</span>
+          </label>
+          <label className="field-label settings-field">
+            <span>Microphone</span>
+            <Select
+              value={draft.microphone_permission}
+              onChange={(event: any) =>
+                store.setDraft({
+                  ...draft,
+                  microphone_permission: toDevicePermission(event.target.value),
+                })
+              }
+            >
+              <option value="ask">Ask each session</option>
+              <option value="allowed">Allowed</option>
+              <option value="disabled">Disabled</option>
+            </Select>
+            <span className="field-hint">Saved preference for interview practice.</span>
+          </label>
+        </div>
+        <p className="settings-limit-note">
+          The interview room still requests permission from your browser when you
+          explicitly start a recorded session. This preference does not pre-approve it,
+          and no recording is created just because a value is saved here.
+        </p>
+        <SettingsSaveBar
+          saving={store.saving}
+          dirty={store.dirty}
+          savedAt={store.savedAt}
+          saveError={store.saveError}
+          savedMessage="Device preferences saved. Your browser still asks for permission."
+          saveLabel="Save device preferences"
+          savingLabel="Saving device preferences…"
+          onSave={() =>
+            void store.commit({
+              camera_permission: draft.camera_permission,
+              microphone_permission: draft.microphone_permission,
+            })
+          }
+          onDiscard={store.discard}
+        />
+      </Card>
+
+      <Card className="settings-card settings-form-card">
+        <div className="settings-card-head">
+          <p className="eyebrow" style={{ margin: 0 }}>Stored, not enforced</p>
+          <h2>Other saved privacy preferences</h2>
+          <p>
+            These values are saved to your account for future use. They do not currently
+            gate or trigger any processing, and they are shown here so existing choices
+            are not silently lost.
+          </p>
+        </div>
+
+        <div className="settings-toggle-list">
+          <label className="settings-toggle">
+            <span className="settings-toggle-copy">
+              <strong>Allow résumé processing</strong>
+              <small>
+                Stored only. Uploading a résumé and confirming extraction is what
+                actually enables analysis.
+              </small>
+            </span>
+            <input
+              type="checkbox"
+              checked={draft.resume_processing_consent}
+              onChange={(event: any) =>
+                store.setDraft({
+                  ...draft,
+                  resume_processing_consent: event.target.checked,
+                })
+              }
+            />
+          </label>
+          <label className="settings-toggle">
+            <span className="settings-toggle-copy">
+              <strong>Allow job recommendations</strong>
+              <small>
+                Stored only. Recommendations are generated from your saved preferences
+                and confirmed résumé.
+              </small>
+            </span>
+            <input
+              type="checkbox"
+              checked={draft.job_recommendation_consent}
+              onChange={(event: any) =>
+                store.setDraft({
+                  ...draft,
+                  job_recommendation_consent: event.target.checked,
+                })
+              }
+            />
+          </label>
+          <label className="settings-toggle">
+            <span className="settings-toggle-copy">
+              <strong>Allow analytics sharing</strong>
+              <small>
+                Stored only. No analytics pipeline currently reads this flag.
+              </small>
+            </span>
+            <input
+              type="checkbox"
+              checked={draft.analytics_sharing}
+              onChange={(event: any) =>
+                store.setDraft({ ...draft, analytics_sharing: event.target.checked })
+              }
+            />
+          </label>
+        </div>
+
+        <label className="field-label settings-field settings-field-narrow">
+          <span>Recording retention</span>
+          <Select
+            value={String(draft.recording_retention_days)}
+            onChange={(event: any) =>
+              store.setDraft({
+                ...draft,
+                recording_retention_days: Number(event.target.value),
+              })
+            }
+          >
+            {[0, 7, 30, 90, 180, 365]
+              .concat(
+                [draft.recording_retention_days].filter(
+                  (days) => ![0, 7, 30, 90, 180, 365].includes(days),
+                ),
+              )
+              .sort((a, b) => a - b)
+              .map((days) => (
+                <option key={days} value={days}>
+                  {days === 0 ? "0 — do not keep recordings" : `${days} days`}
+                </option>
+              ))}
+          </Select>
+          <span className="field-hint">
+            Stored only. There is no retention job yet, so this value does not delete
+            anything.
+          </span>
+        </label>
+
+        <SettingsSaveBar
+          saving={store.saving}
+          dirty={store.dirty}
+          savedAt={store.savedAt}
+          saveError={store.saveError}
+          savedMessage="Saved privacy preferences updated."
+          saveLabel="Save privacy preferences"
+          savingLabel="Saving privacy preferences…"
+          onSave={() =>
+            void store.commit({
+              resume_processing_consent: draft.resume_processing_consent,
+              job_recommendation_consent: draft.job_recommendation_consent,
+              analytics_sharing: draft.analytics_sharing,
+              recording_retention_days: draft.recording_retention_days,
+            })
+          }
+          onDiscard={store.discard}
+        />
+      </Card>
+    </div>
   );
 }
 
 export function PrivacySettings() {
   return (
-    <Frame
-      title="Privacy"
-      description="Who can see your profile, and whether practice can use the camera and microphone."
+    <SettingsFrame
+      title="Your privacy"
+      description="What is publicly visible, what your browser controls, and what is only stored."
     >
-      <StoredSettings kind="privacy" />
-    </Frame>
+      <PrivacySettingsForm />
+    </SettingsFrame>
   );
 }

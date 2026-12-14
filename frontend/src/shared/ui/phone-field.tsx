@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 /* ─────────────────────────────────────────────────────────────────────────
  * PhoneField — mobile number with a searchable country-code selector.
@@ -95,13 +95,16 @@ interface CountrySelectProps {
   iso2: string;
   onChange: (iso2: string) => void;
   disabled?: boolean;
+  restoreFocus?: boolean;
 }
 
-export function CountrySelect({ iso2, onChange, disabled }: CountrySelectProps) {
+export function CountrySelect({ iso2, onChange, disabled, restoreFocus }: CountrySelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const popupId = useId();
   const selected = countryByIso2(iso2);
   const results = useMemo(() => COUNTRIES.filter((c) => matchesSearch(c, query)), [query]);
 
@@ -115,6 +118,7 @@ export function CountrySelect({ iso2, onChange, disabled }: CountrySelectProps) 
       if (event.key === "Escape") {
         event.preventDefault();
         setOpen(false);
+        if (restoreFocus) triggerRef.current?.focus();
       }
     };
     document.addEventListener("mousedown", onDocDown);
@@ -123,15 +127,17 @@ export function CountrySelect({ iso2, onChange, disabled }: CountrySelectProps) 
       document.removeEventListener("mousedown", onDocDown);
       document.removeEventListener("keydown", onDocEsc);
     };
-  }, [open]);
+  }, [open, restoreFocus]);
 
   return (
     <div className="phone-country" ref={rootRef}>
       <button
+        ref={triggerRef}
         type="button"
         className="phone-country-trigger"
         disabled={disabled}
-        aria-haspopup="listbox"
+        aria-haspopup={restoreFocus ? "dialog" : "listbox"}
+        aria-controls={restoreFocus && open ? popupId : undefined}
         aria-expanded={open}
         aria-label={`Country code: ${selected.name} ${selected.dial}`}
         onClick={() => {
@@ -144,7 +150,7 @@ export function CountrySelect({ iso2, onChange, disabled }: CountrySelectProps) 
         <span aria-hidden className="phone-country-caret">▾</span>
       </button>
       {open ? (
-        <div className="phone-country-pop" role="listbox" aria-label="Country codes">
+        <div className="phone-country-pop" id={restoreFocus ? popupId : undefined} role={restoreFocus ? "dialog" : "listbox"} aria-label="Country codes">
           <input
             ref={searchRef}
             className="phone-country-search"
@@ -157,6 +163,7 @@ export function CountrySelect({ iso2, onChange, disabled }: CountrySelectProps) 
               if (e.key === "Escape") {
                 e.preventDefault();
                 setOpen(false);
+                if (restoreFocus) triggerRef.current?.focus();
                 return;
               }
               if (e.key === "Enter") {
@@ -165,6 +172,7 @@ export function CountrySelect({ iso2, onChange, disabled }: CountrySelectProps) 
                 if (results[0]) {
                   onChange(results[0].iso2);
                   setOpen(false);
+                  if (restoreFocus) triggerRef.current?.focus();
                 }
               }
             }}
@@ -174,12 +182,14 @@ export function CountrySelect({ iso2, onChange, disabled }: CountrySelectProps) 
               <button
                 key={c.iso2 + c.dial}
                 type="button"
-                role="option"
-                aria-selected={c.iso2 === iso2}
+                role={restoreFocus ? undefined : "option"}
+                aria-selected={restoreFocus ? undefined : c.iso2 === iso2}
+                aria-pressed={restoreFocus ? c.iso2 === iso2 : undefined}
                 className={`phone-country-option ${c.iso2 === iso2 ? "is-selected" : ""}`}
                 onClick={() => {
                   onChange(c.iso2);
                   setOpen(false);
+                  if (restoreFocus) triggerRef.current?.focus();
                 }}
               >
                 <span aria-hidden>{flagFor(c.iso2)}</span>
@@ -202,9 +212,10 @@ export interface PhoneFieldProps {
   required?: boolean;
   disabled?: boolean;
   label?: string;
+  inputAccessibility?: { invalid?: boolean; describedBy?: string };
 }
 
-export function PhoneField({ value, onChange, id, required, disabled, label = "Mobile number" }: PhoneFieldProps) {
+export function PhoneField({ value, onChange, id, required, disabled, label = "Mobile number", inputAccessibility }: PhoneFieldProps) {
   const national = value.national.replace(/\D/g, "");
   // Use ref to avoid stale closure on blur — producer holds latest value.
   const valueRef = useRef(value);
@@ -213,15 +224,19 @@ export function PhoneField({ value, onChange, id, required, disabled, label = "M
   }, [value]);
   return (
     <div className="field-label">
-      {label ? <span className="phone-field-label" id={id ? `${id}-label` : undefined}>{label}</span> : null}
+      {label && (inputAccessibility && id
+        ? <label className="phone-field-label" id={id + "-label"} htmlFor={id}>{label}</label>
+        : <span className="phone-field-label" id={id ? `${id}-label` : undefined}>{label}</span>)}
       <span className="phone-field">
         <CountrySelect
           iso2={value.iso2}
           disabled={disabled}
+          restoreFocus={!!inputAccessibility}
           onChange={(iso2) => onChange({ ...valueRef.current, iso2 })}
         />
         <input
           id={id}
+          name={inputAccessibility ? "tel-national" : undefined}
           className="field phone-national"
           type="tel"
           inputMode="tel"
@@ -230,6 +245,8 @@ export function PhoneField({ value, onChange, id, required, disabled, label = "M
           aria-label={label || "Mobile number"}
           aria-labelledby={id ? `${id}-label` : undefined}
           aria-required={required ? "true" : undefined}
+          aria-invalid={inputAccessibility?.invalid || undefined}
+          aria-describedby={inputAccessibility && id ? [id + "-hint", inputAccessibility.describedBy].filter(Boolean).join(" ") : undefined}
           disabled={disabled}
           required={required}
           value={value.national}
@@ -240,7 +257,7 @@ export function PhoneField({ value, onChange, id, required, disabled, label = "M
           }}
         />
       </span>
-      <span className="phone-hint" aria-live="polite">
+      <span className="phone-hint" id={inputAccessibility && id ? id + "-hint" : undefined} aria-live={inputAccessibility ? undefined : "polite"}>
         {national.length >= 6 && national.length <= 15 ? `Will be saved as ${composePhone(value)}` : "Select a country and enter 6–15 digits"}
       </span>
     </div>

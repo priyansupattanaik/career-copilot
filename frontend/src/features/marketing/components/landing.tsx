@@ -1,672 +1,250 @@
-import { CopilotIcon } from "@/components/ui/copilot-icons";
-import {
-  motion,
-  useInView,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-} from "motion/react";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type SyntheticEvent,
-} from "react";
-
+import { useEffect, type ReactNode } from "react";
 import { BrandMark } from "@/components/ui/brand-mark";
+import { CopilotIcon, type CopilotIconName } from "@/components/ui/copilot-icons";
 import { Navigation5 } from "@/components/ui/navigation-5";
-import { DotPattern } from "@/components/landing/DotPattern";
-import { AuroraBackground } from "@/components/landing/AuroraBackground";
-import { CursorGlow } from "@/components/landing/CursorGlow";
-import { MagneticButton } from "@/components/landing/MagneticButton";
-import { CountUp } from "@/components/landing/CountUp";
-import { usePracticeClock } from "@/components/landing/usePracticeClock";
-import { RuixenGradientFooter } from "@/components/ui/ruixen-gradient-footer";
-
-import { MotionProvider, useMotion } from "../motion-context";
-import { useReveal } from "../use-reveal";
-import { ButtonLink } from "@/shared/ui/primitives";
-import { Link } from "@/shared/ui/router-link";
 import { prefetchRoute, warmUpBackend } from "@/shared/route-prefetch";
+import { Link } from "@/shared/ui/router-link";
+import { useReveal } from "../use-reveal";
+import { InterviewDemo } from "./interview-demo";
+import "../landing.css";
 
-const features = [
-  {
-    icon: "resume" as const,
-    label: "Resume",
-    title: "Compare your resume with a job.",
-    text: "See which words from the job description appear in the resume you upload.",
-  },
-  {
-    icon: "learning" as const,
-    label: "Practice",
-    title: "Practice the questions.",
-    text: "Study the missing words from that comparison, then answer practice questions.",
-  },
-  {
-    icon: "jobs" as const,
-    label: "Jobs",
-    title: "Save roles.",
-    text: "Keep a list of jobs and mark which ones you applied to.",
-  },
-];
+const workflow = [
+  { icon: "resume", title: "Compare your resume.", copy: "See how your experience aligns with the requirements of a specific job." },
+  { icon: "interview", title: "Prepare your answers.", copy: "Use the comparison to focus your preparation on the skills and experience that matter." },
+  { icon: "jobs", title: "Keep track of roles.", copy: "Save relevant opportunities and track the roles you are considering." },
+] as const;
 
-function Reveal({
-  as: Tag,
-  delay = 0,
-  y = 8,
-  className,
-  children,
-}: {
-  as: "div" | "article" | "section";
-  delay?: number;
-  y?: number;
-  className?: string;
-  children: ReactNode;
-}) {
-  const ref = useReveal<HTMLDivElement>({ delay, y });
+const sampleEvidence = [
+  ["Python", "Built Python services for document processing."],
+  ["FastAPI", "Developed FastAPI endpoints for search."],
+  ["RAG", "Implemented a RAG workflow for internal knowledge search."],
+] as const;
+
+function PrimaryLink() {
   return (
-    <Tag ref={ref as never} className={className}>
-      {children}
-    </Tag>
+    <Link
+      href="/sign-up"
+      className="lp-button lp-primary"
+      onMouseEnter={() => prefetchRoute("/sign-up")}
+      onFocus={() => prefetchRoute("/sign-up")}
+    >
+      Get started <CopilotIcon name="go" size={16} />
+    </Link>
   );
 }
 
-function HeroCopy() {
+function ProtectedLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <div className="home-hero-copy">
-      <h1 id="home-hero-title">
-        Check your resume.
-        <br />
-        <span>Practice the interview.</span>
-      </h1>
-      <p className="home-hero-lede">
-        Upload a resume, compare it with a job, and practice answers on video.
-      </p>
-      <div className="home-actions">
-        <span
-          onMouseEnter={() => prefetchRoute("/sign-up")}
-          onFocus={() => prefetchRoute("/sign-up")}
-        >
-          <MagneticButton>
-            <ButtonLink href="/sign-up" className="home-primary-cta">Get started</ButtonLink>
-          </MagneticButton>
-        </span>
-        <a href="#practice" className="home-text-cta">
-          <CopilotIcon name="play" size={14} />{" "}
-          See an example
-        </a>
-      </div>
-    </div>
+    <Link href={href} className="lp-text-action" onMouseEnter={() => prefetchRoute(href)} onFocus={() => prefetchRoute(href)}>
+      {children} <CopilotIcon name="go" size={16} />
+    </Link>
   );
 }
 
-function PracticeCopy() {
-  const ref = useReveal<HTMLDivElement>({ delay: 0 });
+function SampleRow({ icon, title, description, status }: { icon: CopilotIconName; title: string; description: string; status: string }) {
   return (
-    <div ref={ref} className="home-practice-copy">
-      <h2 id="practice-title">
-        Practice
-        <br />
-        <span>on camera.</span>
-      </h2>
-      <p>
-        Answer questions before the real interview. You can review the session afterward.
-      </p>
-      <div className="home-check-list">
-        <span>
-          <CopilotIcon name="check" size={15} /> Camera and
-          microphone check
-        </span>
-        <span>
-          <CopilotIcon name="check" size={15} /> Notes after
-          each answer
-        </span>
-        <span>
-          <CopilotIcon name="check" size={15} /> A score for
-          the session
-        </span>
+    <li className="lp-sample-row">
+      <span className="lp-row-icon"><CopilotIcon name={icon} size={18} /></span>
+      <div>
+        <strong>{title}</strong>
+        <p>{description}</p>
       </div>
-      <Link href="/mock-interview/preparation" className="home-inline-link">
-        Start a practice interview{" "}
-        <CopilotIcon name="go" size={15} />
-      </Link>
-    </div>
+      <span className="lp-caption">{status}</span>
+    </li>
   );
 }
 
-function PracticeCard() {
-  const ref = useReveal<HTMLDivElement>({
-    delay: 80,
-    y: 8,
-  });
+function PracticePreview() {
   return (
-    <div ref={ref} className="home-practice-card">
-      <div className="home-practice-card-top">
-        <span>Example</span>
-        <b>Not your data</b>
+    <article className="lp-card lp-sample" aria-labelledby="practice-example-title">
+      <header className="lp-sample-heading">
+        <h3 id="practice-example-title">Session history</h3>
+        <span className="lp-tag">Example · not your data</span>
+      </header>
+      <div className="lp-history-total">
+        <strong>03</strong>
+        <span>Sample completed sessions</span>
+        <span className="lp-history-marks" aria-hidden="true"><i /><i /><i /></span>
       </div>
-      <div className="home-practice-stat">
-        <strong><CountUp end={3} /></strong>
-        <span>
-          sessions
-          <br />
-          completed
-        </span>
-        <div className="home-bars">
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-          <i />
-        </div>
-      </div>
-      <div className="home-practice-divider" />
-      <div className="home-practice-row">
-        <CopilotIcon name="confidence" size={19} />
-        <span>
-          <b>Camera</b>
-          <small>checked before you start</small>
-        </span>
-        <strong>On</strong>
-      </div>
-      <div className="home-practice-row">
-        <CopilotIcon name="skills" size={19} />
-        <span>
-          <b>Review</b>
-          <small>saved with the session</small>
-        </span>
-        <strong>Yes</strong>
-      </div>
-    </div>
+      <ul className="lp-sample-rows">
+        <SampleRow icon="check" title="Camera and microphone" description="Readiness checked before the session" status="Ready" />
+        <SampleRow icon="history" title="Session review" description="Available after the session" status="Saved" />
+      </ul>
+    </article>
   );
 }
 
-function SystemSteps() {
-  const ref = useReveal<HTMLDivElement>({ delay: 60, y: 8 });
+function ResumeComparison() {
   return (
-    <div ref={ref} className="home-steps">
-      {features.map((feature) => (
-        <article className="home-step" key={feature.label}>
-          <div className="home-step-icon">
-            <CopilotIcon name={feature.icon} size={22} />
-          </div>
-          <div className="home-step-copy">
-            <h3>{feature.title}</h3>
-            <p>{feature.text}</p>
-          </div>
-        </article>
-      ))}
-    </div>
-  );
-}
-
-function ProfileIntro() {
-  const ref = useReveal<HTMLDivElement>({ delay: 0 });
-  return (
-    <div ref={ref}>
-      <h2 id="profile-title">
-        Resume, practice,
-        <br />
-        <span>and jobs.</span>
-      </h2>
-      <p>
-        The resume you upload is reused for job matches and practice questions.
-      </p>
-      <Link href="/resume-analysis?tab=upload" className="home-inline-link">
-        Upload a resume{" "}
-        <CopilotIcon name="go" size={15} />
-      </Link>
-    </div>
-  );
-}
-
-function ProfileSheet() {
-  const ref = useReveal<HTMLDivElement>({ delay: 80, y: 8 });
-  return (
-    <div ref={ref} className="home-profile-sheet">
-      <div className="home-sheet-head">
-        <span>Example</span>
-        <b>Not your account</b>
-      </div>
-      <div className="home-sheet-main">
-        <div className="home-avatar">YP</div>
+    <article className="lp-card lp-sample lp-comparison" aria-labelledby="comparison-title">
+      <header className="lp-sample-heading">
         <div>
-          <h3>Sample profile</h3>
-          <p>Example only</p>
+          <p className="lp-caption">Resume comparison</p>
+          <h3 id="comparison-title">AI Engineer</h3>
         </div>
-        <span className="home-sheet-status">Sample</span>
+        <span className="lp-tag">Illustrative example — not your resume</span>
+      </header>
+      <div className="lp-comparison-body">
+        <h4 className="lp-comparison-label"><CopilotIcon name="check" size={16} /> Found — exact line quoted</h4>
+        <ul className="lp-evidence">
+          {sampleEvidence.map(([term, evidence]) => (
+            <li key={term}><strong>{term}</strong><q>{evidence}</q></li>
+          ))}
+        </ul>
+        <h4 className="lp-comparison-label lp-missing"><CopilotIcon name="search" size={16} /> Missing from resume</h4>
+        <p className="lp-gap-row"><strong>Docker</strong><span>Not found in the example resume.</span></p>
       </div>
-      <div className="home-sheet-items">
-        <span>
-          <CopilotIcon name="resume" size={17} />
-          <span className="home-sheet-copy">
-            <b>Resume</b>
-            <small>One file uploaded</small>
-          </span>
-          <i>saved</i>
-        </span>
-        <span>
-          <CopilotIcon name="interview" size={17} />
-          <span className="home-sheet-copy">
-            <b>Practice</b>
-            <small>3 example sessions</small>
-          </span>
-          <i>sample</i>
-        </span>
-        <span>
-          <CopilotIcon name="learning" size={17} />
-          <span className="home-sheet-copy">
-            <b>Saved jobs</b>
-            <small>1 example role</small>
-          </span>
-          <i>sample</i>
-        </span>
-      </div>
-    </div>
+    </article>
   );
 }
 
-function FinalCard() {
-  const ref = useReveal<HTMLDivElement>({ delay: 40, y: 8 });
+function ProfilePreview() {
   return (
-    <div ref={ref} className="home-frame home-final-card">
-      <p className="home-kicker">Create an account</p>
-      <h2>
-        Upload a resume
-        <br />
-        to begin.
-      </h2>
-      <p>
-        You can compare it with a job and start a practice interview.
-      </p>
-      <span
-        onMouseEnter={() => prefetchRoute("/sign-up")}
-        onFocus={() => prefetchRoute("/sign-up")}
-      >
-        <MagneticButton>
-          <ButtonLink href="/sign-up" className="home-primary-cta">Get started</ButtonLink>
-        </MagneticButton>
-      </span>
-    </div>
+    <article className="lp-card lp-sample lp-profile-card" aria-labelledby="profile-example-title">
+      <header className="lp-sample-heading lp-profile-heading">
+        <span className="lp-avatar" aria-hidden="true">YP</span>
+        <div>
+          <h3 id="profile-example-title">Sample profile</h3>
+          <p className="lp-caption">Not your account</p>
+        </div>
+        <span className="lp-tag">Example only</span>
+      </header>
+      <ul className="lp-sample-rows">
+        <SampleRow icon="resume" title="Resume" description="One file uploaded" status="Saved" />
+        <SampleRow icon="interview" title="Practice" description="Three example sessions" status="Sample" />
+        <SampleRow icon="jobs" title="Saved jobs" description="One example role" status="Sample" />
+      </ul>
+    </article>
   );
 }
 
-function HomeDotField() {
-  return <div className="home-dot-field" aria-hidden="true"><DotPattern /></div>;
-}
-
-function ScrollProgress() {
-  const { scrollYProgress } = useScroll();
-  return <motion.div className="landing-scroll-progress" style={{ scaleX: scrollYProgress }} aria-hidden="true" />;
-}
-
-function LandingInner() {
-  const { isMotionPaused } = useMotion();
-
-  useEffect(() => {
-    warmUpBackend();
-    prefetchRoute("/sign-in");
-    prefetchRoute("/sign-up");
-    prefetchRoute("/teams");
-  }, []);
-
+function LandingFooter() {
   return (
-    <div
-      className="home-page"
-      data-motion={isMotionPaused ? "paused" : "running"}
-    >
-      <HomeDotField />
-      <CursorGlow />
-      <ScrollProgress />
-      <a href="#main-content" className="skip-link">
-        Skip to main content
-      </a>
-      <Navigation5 />
-
-      <main id="main-content">
-        <section className="home-hero" aria-labelledby="home-hero-title">
-          <div className="home-frame home-hero-grid">
-            <HeroCopy />
-            <HeroVisual />
-          </div>
-        </section>
-
-        <section
-          id="practice"
-          tabIndex={-1}
-          className="home-practice"
-          aria-labelledby="practice-title"
-        >
-          <AuroraBackground />
-          <div className="home-frame home-practice-grid">
-            <PracticeCopy />
-            <PracticeCard />
-          </div>
-        </section>
-
-        <section
-          id="system"
-          tabIndex={-1}
-          className="home-system"
-          aria-labelledby="system-title"
-        >
-          <div className="home-frame">
-            <Reveal as="div" className="home-system-copy" delay={0}>
-              <h2 id="system-title">
-                Three things
-                <br />
-                <span>you can do.</span>
-              </h2>
-              <p>
-                Compare a resume with a job, practice an interview, and save roles.
-              </p>
-            </Reveal>
-            <SystemSteps />
-          </div>
-        </section>
-
-        <section className="home-profile" aria-labelledby="profile-title">
-          <div className="home-frame home-profile-grid">
-            <ProfileIntro />
-            <ProfileSheet />
-          </div>
-        </section>
-
-        <section className="home-final">
-          <FinalCard />
-        </section>
-      </main>
-
-      <RuixenGradientFooter gradientHeight="56px" className="home-footer">
-        <div className="home-frame home-footer-content">
-          <div className="home-footer-top">
-            <Link
-              href="/"
-              className="home-brand"
-              aria-label="Career Copilot home"
-            >
-              <BrandMark compact />
-              <span>Career Copilot</span>
+    <footer className="lp-footer">
+      <div className="lp-frame">
+        <div className="lp-footer-grid">
+          <div>
+            <Link href="/" className="lp-nav-brand" aria-label="Career Copilot home">
+              <BrandMark compact currentThemeOnly /> <span>Career Copilot</span>
             </Link>
-            <nav className="home-footer-nav" aria-label="Footer navigation">
-              <Link href="/sign-in">Sign in</Link>
-              <Link href="/sign-up">Get started</Link>
-              <Link href="/teams">Team</Link>
-              <a href="#practice">Video practice</a>
-              <a href="#system">How it works</a>
-            </nav>
+            <p>A clearer way to prepare for your next career move.</p>
           </div>
-          <div className="home-footer-meta">
-            <span>© 2026 Career Copilot</span>
-            <span>Built for candidates</span>
-          </div>
+          <nav className="lp-footer-links" aria-label="Product">
+            <p className="lp-footer-group" aria-hidden="true">Product</p>
+            <a href="#practice">Video practice</a>
+            <a href="#system">How it works</a>
+            <Link href="/teams">Team</Link>
+          </nav>
+          <nav className="lp-footer-links" aria-label="Account">
+            <p className="lp-footer-group" aria-hidden="true">Account</p>
+            <Link href="/sign-in">Sign in</Link>
+            <Link href="/sign-up">Get started</Link>
+          </nav>
         </div>
-      </RuixenGradientFooter>
-    </div>
-  );
-}
-
-// Interview demo — questions with pre-written answers for the typewriter
-const TYPING_SPEED = 32; // ms per character
-
-const INTERVIEW_QUESTIONS = [
-  {
-    topic: "Behavioural",
-    q: "Tell me about a time you led a project under a tight deadline.",
-    a: "I broke the work into daily milestones, flagged the risk on day two, and shipped on time by cutting one non-essential feature.",
-  },
-  {
-    topic: "Delivery",
-    q: "Tell me about a project you shipped.",
-    a: "We reduced onboarding drop-off by rebuilding the first-run flow around one clear action, measured with a before/after funnel.",
-  },
-  {
-    topic: "Prioritisation",
-    q: "How do you decide what to do first?",
-    a: "I rank by impact and reversibility — high-impact, hard-to-reverse decisions get the most scrutiny first.",
-  },
-  {
-    topic: "Reflection",
-    q: "What would you change about a past technical choice?",
-    a: "I would add tests earlier. The rewrite was right, but we paid for missing coverage in the first month.",
-  },
-];
-
-// Typewriter hook — resets and starts when `active` flips to true
-function useTyping(text: string, active: boolean) {
-  const [count, setCount] = useState(0);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    setCount(0);
-    if (!active) return;
-
-    // Small initial delay so the panel is fully visible before text starts
-    const startId = setTimeout(() => {
-      const typeNext = () => {
-        setCount((current) => {
-          if (current >= text.length) return current;
-          timeoutRef.current = setTimeout(typeNext, TYPING_SPEED + Math.round(Math.random() * 16 - 8));
-          return current + 1;
-        });
-      };
-      typeNext();
-    }, 280);
-
-    return () => {
-      clearTimeout(startId);
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-  }, [text, active]);
-
-  return {
-    typed: text.slice(0, count),
-    done: count >= text.length,
-  };
-}
-
-type InterviewPhase = "question" | "answering" | "transitioning";
-
-function useInterviewDemo(paused: boolean, active: boolean) {
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const clearTimer = () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-  };
-
-  const [idx, setIdx] = useState(0);
-  const [phase, setPhase] = useState<InterviewPhase>("question");
-
-  useEffect(() => {
-    clearTimer();
-    if (paused || !active) return clearTimer;
-    const q = INTERVIEW_QUESTIONS[idx];
-
-    if (phase === "question") {
-      timerRef.current = setTimeout(() => setPhase("answering"), 3000);
-    } else if (phase === "answering") {
-      // Duration = time to type the full answer + 1.2s pause at end
-      const typeDuration = 280 + q.a.length * TYPING_SPEED + 800;
-      timerRef.current = setTimeout(
-        () => setPhase("transitioning"),
-        typeDuration,
-      );
-    } else {
-      // Fade-out transition, then load next question
-      timerRef.current = setTimeout(() => {
-        setIdx((current) => (current + 1) % INTERVIEW_QUESTIONS.length);
-        setPhase("question");
-      }, 520);
-    }
-
-    return clearTimer;
-  }, [active, idx, paused, phase]);
-
-  return { question: INTERVIEW_QUESTIONS[idx], phase };
-}
-
-function PracticeClock() {
-  const { isMotionPaused } = useMotion();
-  const reduce = useReducedMotion();
-  const clock = usePracticeClock(isMotionPaused || Boolean(reduce));
-  return <span>{clock}</span>;
-}
-
-function InterviewStage({
-  blockVideoInteraction,
-}: {
-  blockVideoInteraction: (e: SyntheticEvent) => void;
-}) {
-  const stageRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(stageRef, { margin: "-100px", once: false });
-  const [paused, setPaused] = useState(false);
-  const { question, phase } = useInterviewDemo(paused, inView);
-  const isTransitioning = phase === "transitioning";
-  const isAnswering = phase === "answering";
-
-  const { typed, done } = useTyping(question.a, isAnswering);
-
-  return (
-    <div
-      ref={stageRef}
-      className="home-window-stage"
-      onClick={blockVideoInteraction}
-      onContextMenu={blockVideoInteraction}
-      onDragStart={blockVideoInteraction}
-    >
-      <video
-        className="home-camera-video"
-        src="/media/interview-practice.mp4"
-        autoPlay
-        loop
-        muted
-        playsInline
-        preload="metadata"
-        controlsList="nodownload noplaybackrate"
-        disablePictureInPicture
-        draggable={false}
-        tabIndex={-1}
-        onClick={blockVideoInteraction}
-        onContextMenu={blockVideoInteraction}
-        onDragStart={blockVideoInteraction}
-        aria-label="Candidate giving an interview"
-      />
-
-      {/* Live pill */}
-      <div className="home-live-label">
-        <i /> Example
-      </div>
-
-      {/* Question card — shown while question is being read */}
-      <div
-        className={[
-          "home-demo-question",
-          phase === "question" && !isTransitioning
-            ? "home-demo-question--visible"
-            : "",
-          isTransitioning ? "home-demo-question--out" : "",
-        ]
-          .join(" ")
-          .trim()}
-      >
-        <span className="home-demo-topic">{question.topic}</span>
-        <p>{question.q}</p>
-      </div>
-
-      {/* Answer panel — slides up during answering phase */}
-      <div
-        aria-live="polite"
-        className={[
-          "home-demo-answer",
-          isAnswering && !isTransitioning ? "home-demo-answer--visible" : "",
-          isTransitioning ? "home-demo-answer--out" : "",
-        ]
-          .join(" ")
-          .trim()}
-      >
-        {/* Question context (small, muted) */}
-        <p className="home-demo-answer-q">{question.q}</p>
-
-        {/* Typed answer */}
-        <p className="home-demo-answer-text">
-          {typed}
-          {!done && <span className="home-demo-cursor" />}
-        </p>
-
-        {/* Status bar */}
-        <div className="home-demo-status">
-          <span className="home-demo-answering-label">
-            <i /> Answering
-          </span>
-          <div className="home-demo-waveform" aria-hidden>
-            {Array.from({ length: 12 }, (_, k) => (
-              <i key={k} />
-            ))}
-          </div>
+        <div className="lp-footer-meta">
+          <span>© 2026 Career Copilot</span>
+          <span>Built for candidates</span>
         </div>
       </div>
-
-      <button
-        type="button"
-        className="home-demo-toggle"
-        aria-label={paused ? "Play demo" : "Pause demo"}
-        onClick={() => setPaused((current) => !current)}
-      >
-        {paused ? "▶" : "Ⅱ"}
-      </button>
-    </div>
-  );
-}
-
-function HeroVisual() {
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const { isMotionPaused } = useMotion();
-  const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({
-    target: wrapRef,
-    offset: ["start end", "end start"],
-  });
-  const y = useTransform(
-    scrollYProgress,
-    [0, 1],
-    reduce || isMotionPaused ? [0, 0] : [18, -60],
-  );
-  const blockVideoInteraction = (event: SyntheticEvent) =>
-    event.preventDefault();
-
-  return (
-    <div
-      ref={wrapRef}
-      className="home-hero-visual"
-      role="img"
-      aria-label="Example of a practice interview"
-    >
-      <motion.div className="home-hero-visual-shift" style={{ y }}>
-        <div className="home-window">
-          <div className="home-window-top">
-            <span className="home-window-dots">
-              <i />
-              <i />
-              <i />
-            </span>
-            <span>Practice</span>
-            <PracticeClock />
-          </div>
-          <InterviewStage blockVideoInteraction={blockVideoInteraction} />
-        </div>
-      </motion.div>
-    </div>
+    </footer>
   );
 }
 
 export function LandingPage() {
+  const practice = useReveal<HTMLElement>();
+  const system = useReveal<HTMLElement>();
+  const profile = useReveal<HTMLElement>();
+  const final = useReveal<HTMLElement>();
+
+  useEffect(() => { warmUpBackend(); }, []);
+
   return (
-    <MotionProvider>
-      <LandingInner />
-    </MotionProvider>
+    <div className="landing-page">
+      <a href="#main-content" className="skip-link" tabIndex={0}>Skip to main content</a>
+      <Navigation5 landing />
+
+      <main id="main-content" tabIndex={-1}>
+        <section className="lp-hero" aria-labelledby="home-hero-title">
+          <div className="lp-frame lp-hero-grid">
+            <div className="lp-hero-copy">
+              <p className="lp-eyebrow">Your career, with clarity.</p>
+              <h1 id="home-hero-title"><span>Know your fit.</span>{" "}<span>Show up ready.</span></h1>
+              <p className="lp-hero-description">Compare your resume with a job, prepare for interviews, and take your next step with confidence.</p>
+              <div className="lp-actions">
+                <PrimaryLink />
+                <a href="#practice" className="lp-button lp-secondary"><CopilotIcon name="play" size={16} /> See an example</a>
+              </div>
+            </div>
+            <div className="lp-presentation">
+              <InterviewDemo />
+            </div>
+          </div>
+        </section>
+
+        <section id="practice" ref={practice} tabIndex={-1} className="lp-section lp-practice" aria-labelledby="practice-title">
+          <div className="lp-frame lp-split">
+            <div className="lp-copy">
+              <p className="lp-eyebrow">01 / Interview practice</p>
+              <h2 id="practice-title">Confidence comes with practice.</h2>
+              <p>Practise realistic interview questions on camera and review your session before the real conversation.</p>
+              <ul className="lp-checklist">
+                {["Camera and microphone readiness", "Feedback on individual answers", "A clear session review"].map(text => (
+                  <li key={text}><CopilotIcon name="check" size={16} /> {text}</li>
+                ))}
+              </ul>
+              <ProtectedLink href="/mock-interview/preparation">Sign in to start a practice interview</ProtectedLink>
+            </div>
+            <PracticePreview />
+          </div>
+        </section>
+
+        <section id="system" ref={system} tabIndex={-1} className="lp-section lp-system" aria-labelledby="system-title">
+          <div className="lp-frame">
+            <div className="lp-copy lp-system-intro">
+              <p className="lp-eyebrow">02 / Your career workflow</p>
+              <h2 id="system-title">From resume to interview readiness.</h2>
+              <p>Understand what a role needs, identify the gaps in your experience, and prepare for the conversations that follow.</p>
+            </div>
+            <div className="lp-split lp-workflow">
+              <ol className="lp-stages">
+                {workflow.map(({ icon, title, copy }) => (
+                  <li key={title}>
+                    <div className="lp-stage-icon"><CopilotIcon name={icon} size={20} /></div>
+                    <div><h3>{title}</h3><p>{copy}</p></div>
+                  </li>
+                ))}
+              </ol>
+              <ResumeComparison />
+            </div>
+          </div>
+        </section>
+
+        <section ref={profile} className="lp-section lp-profile home-profile" aria-labelledby="profile-title">
+          <div className="lp-frame lp-split lp-profile-grid">
+            <div className="lp-copy">
+              <p className="lp-eyebrow">03 / Everything connected</p>
+              <h2 id="profile-title">See your progress in one place.</h2>
+              <p>Keep your resume, interview practice and saved opportunities connected as you prepare for your next role.</p>
+              <ProtectedLink href="/resume-analysis?tab=upload">Sign in to upload a resume</ProtectedLink>
+            </div>
+            <ProfilePreview />
+          </div>
+        </section>
+
+        <section ref={final} className="lp-final" aria-labelledby="final-title">
+          <div className="lp-frame">
+            <div className="lp-final-card">
+              <p className="lp-eyebrow">Your next step</p>
+              <h2 id="final-title">Make your next move count.</h2>
+              <p>Bring your resume, prepare for your next interview, and move forward with a clearer understanding of your career.</p>
+              <PrimaryLink />
+              <p className="lp-final-account">Already have an account? <Link href="/sign-in">Sign in</Link></p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <LandingFooter />
+    </div>
   );
 }

@@ -1717,3 +1717,93 @@
   transform: translateY(-1px) !important;
   box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45) !important;
 }
+
+/* Mock interview Phase 2 controls and review text */
+.interview-phase-two-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.interview-phase-two-stack > .interview-pips {
+  grid-area: auto;
+}
+
+.interview-session-page .interview-report-panel > h1 {
+  max-inline-size: 34ch;
+  font-size: clamp(1.625rem, 3.5vw, 2.75rem);
+  line-height: 1.16;
+}
+
+.interview-phase-two-stack > :where(p, h1, h2, h3) {
+  margin: 0;
+}
+
+.interview-phase-two-stack > :where(button, a) {
+  justify-self: start;
+}
+
+.interview-phase-two-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.interview-phase-two-actions :where(a, button),
+.interview-phase-two-stack :where(.wb-button, select, input) {
+  min-height: 44px;
+}
+
+.interview-history-row-actions :where(a, button) {
+  display: inline-flex;
+  align-items: center;
+}
+
+.interview-phase-two-field {
+  display: grid;
+  gap: .5rem;
+  max-inline-size: 48rem;
+  font-weight: 600;
+}
+
+.interview-phase-two-field :where(input, select, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: .65rem .8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+
+.interview-local-preview {
+  inline-size: min(100%, 30rem);
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background-color: var(--surface);
+}
+
+.interview-preserved-answer {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.interview-decision {
+  inline-size: min(32rem, calc(100% - 2rem));
+  max-block-size: calc(100% - 2rem);
+  overflow: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.interview-decision::backdrop {
+  background: rgb(0 0 0 / 55%);
+}

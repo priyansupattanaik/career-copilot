@@ -1,0 +1,51 @@
+{
+  "feature": "public-profile",
+  "identity": "The Professional Identity",
+  "status": "VISUAL DESIGN APPROVED AND FROZEN — PHASE 2",
+  "phase": 2,
+  "frozen": true,
+  "productionReady": false,
+  "parent": "Editorial Intelligence",
+  "routes": ["/:username", "/u/:username"],
+  "stylesheet": "frontend/src/features/profile/public-profile.css",
+  "score": 94,
+  "canvas": {
+    "light": {
+      "canvas": "#F8F7F4",
+      "surface": "#FFFFFF",
+      "text": "#18272D",
+      "secondaryText": "#52616B",
+      "border": "#DFE3E2",
+      "primary": "#183C50",
+      "primaryForeground": "#FFFFFF",
+      "accent": "#28566B"
+    },
+    "dark": {
+      "canvas": "#101413",
+      "surface": "#1C2323",
+      "text": "#F1F1EA",
+      "secondaryText": "#A7B1AD",
+      "border": "#333D3C",
+      "primary": "#D6E6E9",
+      "primaryForeground": "#142A35",
+      "accent": "#A5CDDA"
+    }
+  },
+  "typography": {
+    "display": "Instrument Serif",
+    "interface": "Geist",
+    "candidateNameDesktopPx": "48 to 52",
+    "candidateNameMobilePx": 34,
+    "sectionHeadingPx": 26,
+    "recordTitlePx": 17,
+    "bodyPx": 16,
+    "metadataPx": 14
+  },
+  "layout": {
+    "railMaxPx": 1120,
+    "desktopColumnsFromPx": 1024,
+    "controlMinPx": 44,
+    "motion": "none on the page; reduced-motion shortens remaining transitions"
+  },
+  "retainedLimitations": ["PUB-INT-01", "PUB-NAV-01"]
+}

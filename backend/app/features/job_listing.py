@@ -1,0 +1,121 @@
+"""Validation and presentation of source-reported job data."""
+from datetime import datetime
+from math import isfinite
+import re
+from urllib.parse import urlsplit
+
+
+def application_url(value):
+    if not isinstance(value, str) or not value or re.search(r"[\s\\\x00-\x1f\x7f]", value):
+        return None
+    try:
+        url = urlsplit(value)
+        if url.scheme in {"http", "https"} and url.hostname and url.username is None and url.password is None:
+            _ = url.port
+            return value if re.fullmatch(r"[^%]+", url.hostname) else None
+    except ValueError:
+        pass
+    return None
+
+
+def timestamp(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed.isoformat() if parsed.tzinfo is not None else None
+
+
+def nonnegative(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        return None
+    try:
+        number = float(value)
+    except (ValueError, OverflowError):
+        return None
+    return number if isfinite(number) and 0 <= number <= 1_000_000_000 else None
+
+
+def requirements(value):
+    if isinstance(value, str):
+        value = re.split(r"[,;\n]", value)
+    if not isinstance(value, list):
+        return []
+    unique = {}
+    for item in value:
+        if isinstance(item, str):
+            item = " ".join(item.split())
+            if item and len(item) <= 160:
+                unique.setdefault(item.casefold(), item)
+    return list(unique.values())[:100]
+
+
+def salary(enrichment):
+    lower = nonnegative(enrichment.get("salary_min"))
+    upper = nonnegative(enrichment.get("salary_max"))
+    if lower is not None and upper is not None and lower > upper:
+        lower = upper = None
+    currency = str(enrichment.get("salary_currency") or "").strip().upper()
+    period = str(enrichment.get("salary_period") or "").strip().lower()
+    return {
+        "salary_min": lower,
+        "salary_max": upper,
+        "salary_currency": currency if re.fullmatch(r"[A-Z]{3}", currency) else None,
+        "salary_period": period if period in {"hour", "day", "week", "month", "year"} else None,
+    }
+
+
+def stored_listing(row):
+    job = {**row, **salary(row)}
+    job["application_url"] = application_url(row.get("application_url") or row.get("url"))
+    job["url"] = job["application_url"]
+    job["availability"] = row.get("availability") if row.get("availability") in {"source_reports_active", "source_reports_unavailable"} else "unknown"
+    return job
+
+
+def eligibility(job, *, relevant_years=None, sponsorship_required=None, required_location=None):
+    """Compare explicit evidence only. Production has no verified candidate constraints yet."""
+    evidence = job.get("eligibility_evidence")
+    evidence = evidence if isinstance(evidence, dict) else {}
+    mandatory_years = nonnegative(evidence.get("mandatory_min_years"))
+    sponsorship = evidence.get("sponsorship")
+    location = evidence.get("mandatory_location")
+    authorization = evidence.get("work_authorization")
+    source_text = evidence.get("source_text")
+    if sponsorship not in ("available", "unavailable"):
+        sponsorship = "not_stated"
+    location = location if isinstance(location, str) and location.strip() else None
+    authorization = authorization if isinstance(authorization, str) and authorization.strip() else None
+    conflicts = []
+    if mandatory_years is not None and relevant_years is not None and relevant_years < mandatory_years:
+        conflicts.append("mandatory_experience")
+    if sponsorship_required is True and sponsorship == "unavailable":
+        conflicts.append("sponsorship")
+    if location and required_location and location.casefold() != required_location.casefold():
+        conflicts.append("mandatory_location")
+    unknown = (
+        (mandatory_years is not None and relevant_years is None)
+        or (sponsorship != "not_stated" and sponsorship_required is None)
+        or (location and not required_location)
+        or authorization
+    )
+    if conflicts:
+        status = "explicit_conflict"
+    elif unknown or not evidence:
+        status = "insufficient_information"
+    elif mandatory_years is not None or sponsorship != "not_stated" or location:
+        status = "no_stated_conflict"
+    else:
+        status = "insufficient_information"
+    return {
+        "status": status,
+        "conflicts": conflicts,
+        "mandatory_min_years": mandatory_years,
+        "sponsorship": sponsorship,
+        "mandatory_location": location,
+        "work_authorization": authorization,
+        "source_text": source_text if isinstance(source_text, str) else None,
+    }
+

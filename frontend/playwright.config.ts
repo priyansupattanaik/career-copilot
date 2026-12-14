@@ -22,5 +22,21 @@ export default defineConfig({
         url: e2eBase,
         reuseExistingServer: true,
         timeout: 120_000,
+        // Test-only provider configuration. The Vite root is ./frontend, so a
+        // repository-root .env is never loaded here and the browser Supabase
+        // client reports itself unconfigured, which is why the Google
+        // initiation test used to observe zero authorize requests. These are
+        // synthetic fixture values, never real credentials, and they are only
+        // injected when the provider test run asks for them so the default
+        // suite keeps exercising the unconfigured fallback.
+        env: {
+          ...process.env,
+          ...(process.env.E2E_SUPABASE_FIXTURE === "1"
+            ? {
+                VITE_SUPABASE_URL: "http://127.0.0.1:54321",
+                VITE_SUPABASE_PUBLISHABLE_KEY: "synthetic-public-anon-key",
+              }
+            : {}),
+        },
       },
 });

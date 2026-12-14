@@ -1,857 +1,296 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { motion, useReducedMotion } from "motion/react";
 import { Link } from "@/shared/ui/router-link";
 import { apiRequest } from "@/shared/api/client";
-import { Button, Select, Textarea } from "@/shared/ui/primitives";
-import { CopilotIcon, type CopilotIconName } from "@/components/ui/copilot-icons";
-import { createLiveInterview, saveLiveInterview } from "@/features/interview/live-store";
+import { Button, PageHeader } from "@/shared/ui/workbench";
 import {
-  FLUID_SPRING_TRANSITION,
-  FAST_SPRING_TRANSITION,
-} from "@/components/ui/motion-system";
-import "@/features/interview/interview.css";
+  clearLiveInterview, createLiveInterview, loadLiveInterview, saveLiveInterview, type LiveSetup,
+} from "@/features/interview/live-store";
+import { interviewAuthentication, useInterviewOwner } from "@/features/interview/use-interview-owner";
+import { InterviewDeviceCheck } from "./interview-device-check";
+import type { InterviewCapabilities, PreparedQuestion } from "../types";
+import { difficultyLabel, difficultyNote, modeLabel, sourceLabel } from "../presentation";
+import "@/features/interview/interview-phase-four.css";
 
-interface FocusOption {
-  value: "mixed" | "behavioural" | "technical" | "hr";
-  label: string;
-  hint: string;
-  icon: CopilotIconName;
-}
-
-const FOCUS_TRACKS: readonly FocusOption[] = [
-  {
-    value: "mixed",
-    label: "Mixed",
-    hint: "A mix of experience, technical, and role questions.",
-    icon: "interview",
-  },
-  {
-    value: "behavioural",
-    label: "Behavioural",
-    hint: "Questions about how you worked with other people.",
-    icon: "community",
-  },
-  {
-    value: "technical",
-    label: "Technical",
-    hint: "Questions about how you would solve a technical problem.",
-    icon: "skills",
-  },
-  {
-    value: "hr",
-    label: "Background",
-    hint: "Questions about your background and why you want the role.",
-    icon: "account",
-  },
-];
-
-const QUESTION_COUNTS = [3, 5, 8] as const;
-
-const DIFFICULTY_LEVELS = [
-  { value: "easy", label: "Easier", hint: "Shorter, more direct questions." },
-  { value: "balanced", label: "Typical", hint: "A normal practice set." },
-  { value: "challenging", label: "Harder", hint: "Harder questions, with follow-ups when the session supports them." },
-] as const;
-
-type SetupResumeOption = {
-  id: string;
-  title: string;
-  is_active?: boolean;
-  latest_version?: {
-    id: string;
-    original_filename?: string;
-    extraction_status?: string;
-  } | null;
-};
+type Source = "generic" | "role_topic" | "resume" | "resume_jd";
+type Resume = { title: string; latest_version?: { id: string; extraction_status: string } };
+type Job = { id: string; title: string; extraction_status: string };
 
 export function InterviewSetupView() {
-  const shouldReduceMotion = useReducedMotion();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-
-  // Query parameter contracts
-  const linkedResumeVersionId = searchParams.get("resume_version_id") || "";
-  const jobDescriptionId = searchParams.get("job_description_id") || "";
-  const initialTargetRole = searchParams.get("target_role") || "";
-
-  // Right column configuration state
-  const [mode, setMode] = useState<FocusOption["value"]>("mixed");
-  const [targetRole, setTargetRole] = useState(initialTargetRole);
-  const [questionCount, setQuestionCount] = useState<number>(5);
-  const [difficulty, setDifficulty] = useState<string>("balanced");
-  const [resumeVersionId, setResumeVersionId] = useState(linkedResumeVersionId);
-  const [storedResumes, setStoredResumes] = useState<SetupResumeOption[]>([]);
-  const [resumesLoading, setResumesLoading] = useState(true);
-  const [jobDescriptionText, setJobDescriptionText] = useState("");
+  const { ownerId, auth, loading } = useInterviewOwner();
+  const [mode, setMode] = useState<LiveSetup["mode"]>("mixed");
+  const [targetRole, setTargetRole] = useState((searchParams.get("target_role") || "").slice(0, 200));
+  const [questionCount, setQuestionCount] = useState(5);
   const [error, setError] = useState("");
+  const [capabilities, setCapabilities] = useState<InterviewCapabilities>();
+  const [source, setSource] = useState<Source>(searchParams.has("resume_version_id") ? "resume_jd" : "generic");
+  const [topic, setTopic] = useState("");
+  const [difficulty, setDifficulty] = useState("beginner");
+  const [consent, setConsent] = useState(false);
+  const [resumeId, setResumeId] = useState(searchParams.get("resume_version_id") || "");
+  const [jobId, setJobId] = useState(searchParams.get("job_description_id") || "");
+  const [resumes, setResumes] = useState<Resume[]>([]);
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [busy, setBusy] = useState(false);
+  const operation = useRef<AbortController | null>(null);
+  const existing = ownerId && loadLiveInterview(ownerId);
+  const selectedSource = capabilities?.personalization ? source : "generic";
+  const needsResume = selectedSource === "resume" || selectedSource === "resume_jd";
+  const personalized = selectedSource !== "generic";
+  const checkingPreparedSource = source !== "generic" && capabilities === undefined;
 
-  // Hardware / AV test lab state
-  const [cameraEnabled, setCameraEnabled] = useState(true);
-  const [microphoneEnabled, setMicrophoneEnabled] = useState(true);
-  const [audioLevel, setAudioLevel] = useState(0); // 0 to 100
-  const [cameraStatus, setCameraStatus] = useState<"idle" | "requesting" | "ready" | "denied" | "unsupported">("idle");
-  const [micStatus, setMicStatus] = useState<"idle" | "requesting" | "ready" | "denied" | "unsupported">("idle");
-  const [cameraError, setCameraError] = useState("");
-  const [micError, setMicError] = useState("");
-
-  // Available devices
-  const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
-  const [audioDevices, setAudioDevices] = useState<MediaDeviceInfo[]>([]);
-  const [selectedCameraId, setSelectedCameraId] = useState<string>("");
-  const [selectedMicId, setSelectedMicId] = useState<string>("");
-
-  // Refs for WebRTC & Audio Context
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const videoStreamRef = useRef<MediaStream | null>(null);
-  const audioStreamRef = useRef<MediaStream | null>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const analyserRef = useRef<AnalyserNode | null>(null);
-  const animFrameRef = useRef<number | null>(null);
-
-  // Load saved resumes on mount with preferred auto-selection
   useEffect(() => {
-    let active = true;
-    setResumesLoading(true);
-    apiRequest<SetupResumeOption[]>("/resumes")
-      .then((rows) => {
-        if (!active) return;
-        const list = rows || [];
-        setStoredResumes(list);
-        setResumeVersionId((current) => {
-          if (current) return current;
-          const preferred =
-            list.find((row) => row.is_active && row.latest_version?.id)?.latest_version?.id ||
-            list.find((row) => row.latest_version?.extraction_status === "confirmed")?.latest_version?.id ||
-            list.find((row) => row.latest_version?.id)?.latest_version?.id ||
-            "";
-          return preferred;
-        });
-      })
-      .catch(() => {
-        if (active) setStoredResumes([]);
-      })
-      .finally(() => {
-        if (active) setResumesLoading(false);
+    if (!ownerId) return;
+    const controller = new AbortController();
+    void apiRequest<InterviewCapabilities>("/interviews/capabilities", { signal: controller.signal })
+      .then((value) => {
+        if (!controller.signal.aborted) setCapabilities(value);
+      }, () => {
+        if (!controller.signal.aborted) setCapabilities({ personalization: false, assessment: false, numerical_scores: false });
       });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // Enumerate input devices
-  const updateDeviceList = useCallback(async () => {
-    if (!navigator.mediaDevices?.enumerateDevices) return;
-    try {
-      const devices = await navigator.mediaDevices.enumerateDevices();
-      const vIns = devices.filter((d) => d.kind === "videoinput");
-      const aIns = devices.filter((d) => d.kind === "audioinput");
-      setVideoDevices(vIns);
-      setAudioDevices(aIns);
-
-      if (vIns.length > 0) {
-        setSelectedCameraId((cur) => (vIns.some((d) => d.deviceId === cur) ? cur : vIns[0].deviceId));
-      }
-      if (aIns.length > 0) {
-        setSelectedMicId((cur) => (aIns.some((d) => d.deviceId === cur) ? cur : aIns[0].deviceId));
-      }
-    } catch {
-      // Ignore device enumeration issues
-    }
-  }, []);
-
-  // Listen to device change events (e.g. plugging/unplugging headphones/webcams)
+    return () => controller.abort();
+  }, [ownerId]);
   useEffect(() => {
-    if (!navigator.mediaDevices) return;
-    const handleDeviceChange = () => {
-      void updateDeviceList();
-    };
-    navigator.mediaDevices.addEventListener?.("devicechange", handleDeviceChange);
-    return () => {
-      navigator.mediaDevices?.removeEventListener?.("devicechange", handleDeviceChange);
-    };
-  }, [updateDeviceList]);
+    if (!needsResume || !ownerId) return;
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    void Promise.all([
+      apiRequest<Resume[]>("/resumes", options),
+      selectedSource === "resume_jd" ? apiRequest<Job[]>("/job-descriptions", options) : Promise.resolve([]),
+    ]).then(([resumeRows, jobRows]) => {
+      if (controller.signal.aborted) return;
+      setResumes(resumeRows.filter((row) => row.latest_version?.extraction_status === "confirmed"));
+      setJobs(jobRows.filter((row) => row.extraction_status === "confirmed"));
+    }, () => { if (!controller.signal.aborted) setError("Confirmed sources could not be loaded."); });
+    return () => controller.abort();
+  }, [needsResume, selectedSource, ownerId]);
+  useEffect(() => () => operation.current?.abort(), []);
 
-  // Stop video stream cleanly
-  const stopVideoStream = useCallback(() => {
-    if (videoStreamRef.current) {
-      videoStreamRef.current.getTracks().forEach((track) => track.stop());
-      videoStreamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
-  }, []);
-
-  // Stop audio stream & VU analyser cleanly
-  const stopAudioStream = useCallback(() => {
-    if (animFrameRef.current) {
-      cancelAnimationFrame(animFrameRef.current);
-      animFrameRef.current = null;
-    }
-    if (audioStreamRef.current) {
-      audioStreamRef.current.getTracks().forEach((track) => track.stop());
-      audioStreamRef.current = null;
-    }
-    if (audioContextRef.current && audioContextRef.current.state !== "closed") {
-      void audioContextRef.current.close().catch(() => {});
-      audioContextRef.current = null;
-    }
-    analyserRef.current = null;
-    setAudioLevel(0);
-  }, []);
-
-  // Start Camera Stream
-  const startCamera = useCallback(async (deviceId?: string) => {
-    stopVideoStream();
-    if (!cameraEnabled) {
-      setCameraStatus("idle");
+  async function start(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!ownerId || checkingPreparedSource || operation.current || auth !== interviewAuthentication()) return;
+    if (loadLiveInterview(ownerId)) {
+      setError("Resume or discard your existing round before starting another.");
       return;
     }
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraStatus("unsupported");
-      setCameraError("Camera is not supported by your browser");
-      return;
-    }
-
-    setCameraStatus("requesting");
-    setCameraError("");
-
-    try {
-      const constraints: MediaStreamConstraints = {
-        video: deviceId
-          ? { deviceId: { exact: deviceId } }
-          : { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      };
-
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
-      videoStreamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.muted = true;
-        videoRef.current.playsInline = true;
-        void videoRef.current.play().catch(() => {});
-      }
-      setCameraStatus("ready");
-      void updateDeviceList();
-    } catch (err) {
-      const e = err as Error;
-      if (e.name === "NotAllowedError" || e.name === "PermissionDeniedError") {
-        setCameraStatus("denied");
-        setCameraError("Camera permission was denied. Click to retry or proceed with camera disabled.");
-      } else {
-        setCameraStatus("denied");
-        setCameraError(e.message || "Failed to access camera device.");
-      }
-    }
-  }, [cameraEnabled, stopVideoStream, updateDeviceList]);
-
-  // Start Microphone Stream & VU Analyser
-  const startMicrophone = useCallback(async (deviceId?: string) => {
-    stopAudioStream();
-    if (!microphoneEnabled) {
-      setMicStatus("idle");
-      return;
-    }
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setMicStatus("unsupported");
-      setMicError("Microphone is not supported by your browser");
-      return;
-    }
-
-    setMicStatus("requesting");
-    setMicError("");
-
-    try {
-      const constraints: MediaStreamConstraints = {
-        audio: deviceId ? { deviceId: { exact: deviceId } } : true,
-        video: false,
-      };
-
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
-      audioStreamRef.current = stream;
-
-      // AudioContext & AnalyserNode
-      const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (AudioContextClass) {
-        const audioCtx = new AudioContextClass();
-        audioContextRef.current = audioCtx;
-        if (audioCtx.state === "suspended") {
-          void audioCtx.resume();
-        }
-        const analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 256;
-        analyser.smoothingTimeConstant = 0.5;
-        analyserRef.current = analyser;
-
-        const source = audioCtx.createMediaStreamSource(stream);
-        source.connect(analyser);
-
-        const dataArray = new Uint8Array(analyser.frequencyBinCount);
-        const updateVU = () => {
-          if (!analyserRef.current) return;
-          analyserRef.current.getByteFrequencyData(dataArray);
-          let sum = 0;
-          for (let i = 0; i < dataArray.length; i++) {
-            sum += dataArray[i];
-          }
-          const average = sum / dataArray.length;
-          // Normalize to percentage 0..100 with boosted responsiveness
-          const normalized = Math.min(100, Math.round((average / 128) * 100));
-          setAudioLevel(normalized);
-          animFrameRef.current = requestAnimationFrame(updateVU);
-        };
-        updateVU();
-      }
-
-      setMicStatus("ready");
-      void updateDeviceList();
-    } catch (err) {
-      const e = err as Error;
-      if (e.name === "NotAllowedError" || e.name === "PermissionDeniedError") {
-        setMicStatus("denied");
-        setMicError("Microphone permission was denied. You can still use text typing.");
-      } else {
-        setMicStatus("denied");
-        setMicError(e.message || "Failed to access microphone.");
-      }
-    }
-  }, [microphoneEnabled, stopAudioStream, updateDeviceList]);
-
-  // Manage camera lifecycle
-  useEffect(() => {
-    if (cameraEnabled) {
-      void startCamera(selectedCameraId || undefined);
-    } else {
-      stopVideoStream();
-      setCameraStatus("idle");
-      setCameraError("");
-    }
-    return () => {
-      stopVideoStream();
-    };
-  }, [cameraEnabled, selectedCameraId, startCamera, stopVideoStream]);
-
-  // Manage microphone lifecycle
-  useEffect(() => {
-    if (microphoneEnabled) {
-      void startMicrophone(selectedMicId || undefined);
-    } else {
-      stopAudioStream();
-      setMicStatus("idle");
-      setMicError("");
-    }
-    return () => {
-      stopAudioStream();
-    };
-  }, [microphoneEnabled, selectedMicId, startMicrophone, stopAudioStream]);
-
-  // Overall unmount cleanup guarantee
-  useEffect(() => {
-    return () => {
-      stopVideoStream();
-      stopAudioStream();
-    };
-  }, [stopVideoStream, stopAudioStream]);
-
-  // Submission handler
-  function handleEnterInterviewRoom() {
+    const controller = new AbortController();
+    operation.current = controller;
     setError("");
+    setBusy(true);
     try {
-      const live = createLiveInterview({
-        mode,
-        target_role: targetRole.trim() || null,
-        difficulty: difficulty || "balanced",
-        question_count: questionCount,
-        camera_enabled: cameraEnabled && cameraStatus === "ready",
-        microphone_enabled: microphoneEnabled && micStatus === "ready",
-        job_description_text: jobDescriptionText.trim() || null,
-        resume_version_id: resumeVersionId || null,
-        job_description_id: jobDescriptionId || null,
-      });
+      const live = createLiveInterview(ownerId, { mode, target_role: targetRole.trim() || null, question_count: questionCount });
+      if (selectedSource !== "generic") {
+        const plan = await apiRequest<{ id: string; questions: PreparedQuestion[] }>("/interviews/plans", {
+          method: "POST", signal: controller.signal, body: JSON.stringify({
+            source: selectedSource, mode, difficulty, question_count: questionCount, target_role: targetRole.trim(),
+            topic: topic.trim() || null, consent,
+            resume_version_id: needsResume ? resumeId : null,
+            job_description_id: selectedSource === "resume_jd" ? jobId : null,
+          }),
+        });
+        if (controller.signal.aborted || auth !== interviewAuthentication()) return;
+        live.id = "local-" + plan.id;
+        live.planId = plan.id;
+        live.difficulty = difficulty;
+        live.questions = plan.questions.map(({ question_key, ...question }) => ({ ...question, id: question_key }));
+      }
       saveLiveInterview(live);
-      // Guarantee all media tracks are cleanly relinquished before transition
-      stopVideoStream();
-      stopAudioStream();
-      navigate(`/mock-interview/session/${live.id}`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to launch interview session");
+      navigate("/mock-interview/session/" + live.id);
+    } catch {
+      if (!controller.signal.aborted) setError(selectedSource === "generic"
+        ? "A local round could not be created in this tab."
+        : "The plan could not be prepared. Check your inputs, retry, or choose generic practice.");
+    } finally {
+      operation.current = null;
+      if (!controller.signal.aborted) setBusy(false);
     }
   }
 
-  const resumesWithVersion = storedResumes.filter((row) => row.latest_version?.id);
-
-  // Pre-flight status calculation
-  const isCameraOk = !cameraEnabled || cameraStatus === "ready";
-  const isMicOk = !microphoneEnabled || micStatus === "ready";
-
   return (
-    <div className="feature-page interview-hub interview-setup-page">
-      {/* Breadcrumb Navigation Bar */}
-      <nav className="interview-setup-nav" aria-label="Breadcrumb">
-        <Link href="/mock-interview" className="interview-back-link">
-          <CopilotIcon name="back" size={16} />
-          <span>Back to practice</span>
-        </Link>
-        <span className="interview-nav-divider">/</span>
-        <span className="interview-nav-current">Camera and microphone</span>
-      </nav>
+    <div className="mi-page mi-setup">
+      <PageHeader
+        overline="Mock interview · setup"
+        title="Set up *practice*"
+        description="Choose what the round covers. The plan is fixed before you start, and your answers stay in this tab until you save."
+        actions={<Link className="wb-button wb-button-secondary" href="/mock-interview">Back to practice</Link>}
+      />
 
-      {/* Hero Header */}
-      <header className="interview-setup-header">
-        <div className="interview-setup-header-copy">
-          <p className="interview-kicker">Practice setup</p>
-          <h1 className="interview-setup-title">Check camera and microphone</h1>
-          <p className="interview-setup-subtitle">
-            Check your camera and microphone, then choose a focus.
-          </p>
-        </div>
-      </header>
-
-      {/* Split-Screen Command Layout */}
-      <div className="interview-setup-layout">
-        {/* LEFT COLUMN: Interactive Hardware / A/V Test Lab */}
-        <section className="interview-av-lab" aria-label="Camera and microphone">
-          <div className="interview-lab-header">
-            <div className="interview-lab-title-row">
-              <div className="interview-lab-icon-box">
-                <CopilotIcon name="lesson" size={18} />
-              </div>
-              <div>
-                <h2 className="interview-lab-title">Camera and microphone</h2>
-                <p className="interview-lab-desc">Camera preview and microphone level</p>
-              </div>
-            </div>
-            <span
-              className="status-chip"
-              data-tone={
-                cameraStatus === "ready" && micStatus === "ready"
-                  ? "success"
-                  : cameraStatus === "denied" || micStatus === "denied"
-                    ? "danger"
-                    : "info"
+      {existing ? (
+        <section className="mi-card mi-draft-card" aria-labelledby="mi-unfinished-title">
+          <div className="mi-card-head">
+            <p className="mi-overline">Unfinished round</p>
+            <h2 id="mi-unfinished-title">Your draft is still open</h2>
+            <p>
+              {existing.setup.question_count} questions · {modeLabel(existing.setup.mode)}
+              {existing.setup.target_role ? " · " + existing.setup.target_role : ""}. Resume it in this tab, or discard it before starting another round.
+            </p>
+          </div>
+          <div className="mi-card-actions">
+            <Link className="wb-button wb-button-primary" href={"/mock-interview/session/" + existing.id}>Resume round</Link>
+            <Button variant="secondary" onClick={async () => {
+              if (auth !== interviewAuthentication()) return;
+              if (window.confirm("Discard this unfinished round and its answers?")) {
+                try {
+                  if (existing.planId) await apiRequest("/interviews/plans/" + existing.planId, { method: "DELETE" });
+                } catch {
+                  setError("The round could not be discarded. Try again.");
+                  return;
+                }
+                clearLiveInterview(existing.ownerId, existing.id);
+                setError("Draft discarded. Reload the page to set up a new round.");
               }
-            >
-              {cameraStatus === "ready" && micStatus === "ready"
-                ? "Lab Calibrated"
-                : cameraStatus === "denied" || micStatus === "denied"
-                  ? "Permission Required"
-                  : "Checking Devices"}
-            </span>
+            }}>Discard draft</Button>
           </div>
-
-          {/* Live Video Mirror Viewport */}
-          <div className="interview-preview-container">
-            {cameraEnabled ? (
-              cameraStatus === "ready" ? (
-                <video
-                  ref={videoRef}
-                  autoPlay
-                  muted
-                  playsInline
-                  className="interview-preview-video"
-                  aria-label="Live webcam mirror preview"
-                />
-              ) : cameraStatus === "requesting" ? (
-                <div className="interview-preview-placeholder requesting">
-                  <div className="interview-spinner" aria-hidden="true" />
-                  <p>Requesting camera access…</p>
-                  <span>Grant permission in your browser prompt</span>
-                </div>
-              ) : cameraStatus === "denied" ? (
-                <div className="interview-preview-placeholder error">
-                  <CopilotIcon name="alert" size={32} />
-                  <p>Camera Permission Denied</p>
-                  <span>{cameraError}</span>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="interview-retry-btn"
-                    onClick={() => void startCamera(selectedCameraId || undefined)}
-                  >
-                    <CopilotIcon name="refresh" size={14} />
-                    Retry Camera Access
-                  </Button>
-                </div>
-              ) : (
-                <div className="interview-preview-placeholder">
-                  <CopilotIcon name="alert" size={32} />
-                  <p>Camera Unavailable</p>
-                  <span>{cameraError || "Camera hardware not detected"}</span>
-                </div>
-              )
-            ) : (
-              <div className="interview-preview-placeholder disabled">
-                <CopilotIcon name="hide" size={36} />
-                <p>Camera Disabled</p>
-                <span>You will participate with voice and text only</span>
-              </div>
-            )}
-
-            {/* Quick Overlays */}
-            <div className="interview-preview-badges">
-              <span className="interview-video-feed-tag">
-                <span className={`interview-status-dot ${cameraStatus === "ready" ? "is-live" : ""}`} />
-                {cameraEnabled ? (cameraStatus === "ready" ? "Live Feed" : "Camera Initializing") : "Camera Off"}
-              </span>
-              {selectedCameraId && videoDevices.length > 1 && (
-                <span className="interview-device-count-tag">
-                  {videoDevices.length} Cameras Available
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Dynamic Audio VU Meter */}
-          <div className="interview-vu-section">
-            <div className="interview-vu-header">
-              <div className="interview-vu-label-group">
-                <CopilotIcon name="skills" size={16} />
-                <span className="interview-vu-title">Microphone Audio Meter</span>
-              </div>
-              <span className="interview-vu-numeric">
-                {microphoneEnabled
-                  ? micStatus === "ready"
-                    ? `${audioLevel}%`
-                    : micStatus === "requesting"
-                      ? "Calibrating…"
-                      : micStatus === "denied"
-                        ? "Muted / Denied"
-                        : "Off"
-                  : "Disabled"}
-              </span>
-            </div>
-
-            <div
-              className="interview-vu-track"
-              role="progressbar"
-              aria-valuenow={microphoneEnabled && micStatus === "ready" ? audioLevel : 0}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label="Microphone audio input level"
-            >
-              <div
-                className={`interview-vu-fill ${audioLevel > 75 ? "is-loud" : audioLevel > 20 ? "is-active" : "is-low"}`}
-                style={{ width: `${microphoneEnabled && micStatus === "ready" ? audioLevel : 0}%` }}
-              />
-            </div>
-
-            {microphoneEnabled && micStatus === "ready" && (
-              <p className="interview-vu-caption">
-                {audioLevel > 20
-                  ? "✓ Voice detected cleanly. Great speaking volume!"
-                  : "Speak into your microphone to verify detection levels."}
-              </p>
-            )}
-
-            {microphoneEnabled && micStatus === "denied" && (
-              <div className="interview-lab-warning">
-                <CopilotIcon name="alert" size={14} />
-                <span>{micError}</span>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="interview-retry-btn"
-                  onClick={() => void startMicrophone(selectedMicId || undefined)}
-                >
-                  <CopilotIcon name="refresh" size={12} />
-                  Retry Mic
-                </Button>
-              </div>
-            )}
-          </div>
-
-          {/* Quick Hardware Toggles & Selectors */}
-          <div className="interview-lab-controls">
-            <div className="interview-device-picker-grid">
-              {/* Camera device selector */}
-              <div className="interview-device-control-card">
-                <div className="interview-control-head">
-                  <label className="interview-toggle-switch">
-                    <input
-                      type="checkbox"
-                      checked={cameraEnabled}
-                      onChange={(e) => setCameraEnabled(e.target.checked)}
-                    />
-                    <span className="interview-switch-slider" />
-                  </label>
-                  <span className="interview-control-title">Webcam Presence</span>
-                </div>
-
-                {cameraEnabled && videoDevices.length > 0 && (
-                  <Select
-                    value={selectedCameraId}
-                    onChange={(e) => setSelectedCameraId(e.target.value)}
-                    aria-label="Select Webcam Device"
-                    className="interview-device-dropdown"
-                  >
-                    {videoDevices.map((dev, idx) => (
-                      <option key={dev.deviceId || idx} value={dev.deviceId}>
-                        {dev.label || `Camera ${idx + 1}`}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-              </div>
-
-              {/* Microphone device selector */}
-              <div className="interview-device-control-card">
-                <div className="interview-control-head">
-                  <label className="interview-toggle-switch">
-                    <input
-                      type="checkbox"
-                      checked={microphoneEnabled}
-                      onChange={(e) => setMicrophoneEnabled(e.target.checked)}
-                    />
-                    <span className="interview-switch-slider" />
-                  </label>
-                  <span className="interview-control-title">Microphone Audio</span>
-                </div>
-
-                {microphoneEnabled && audioDevices.length > 0 && (
-                  <Select
-                    value={selectedMicId}
-                    onChange={(e) => setSelectedMicId(e.target.value)}
-                    aria-label="Select Microphone Device"
-                    className="interview-device-dropdown"
-                  >
-                    {audioDevices.map((dev, idx) => (
-                      <option key={dev.deviceId || idx} value={dev.deviceId}>
-                        {dev.label || `Microphone ${idx + 1}`}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-              </div>
-            </div>
-          </div>
+          {error ? <p className="mi-notice" data-tone="danger" role="status">{error}</p> : null}
         </section>
-
-        {/* RIGHT COLUMN: Structured Setup Configuration */}
-        <section className="interview-config-card" aria-label="Practice settings">
-          <div className="interview-config-header">
-            <div className="interview-lab-icon-box config">
-              <CopilotIcon name="settings" size={18} />
-            </div>
-            <div>
-              <h2 className="interview-config-title">Session</h2>
-              <p className="interview-config-desc">Role, focus, and how many questions.</p>
-            </div>
-          </div>
-
-          <form
-            className="interview-config-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleEnterInterviewRoom();
-            }}
-          >
-            {/* Focus Track Selector */}
-            <fieldset className="interview-config-group">
-              <legend className="interview-field-label">Focus</legend>
-              <div className="interview-tracks-grid">
-                {FOCUS_TRACKS.map((track) => {
-                  const selected = mode === track.value;
-                  return (
-                    <motion.label
-                      key={track.value}
-                      className={`interview-track-tile ${selected ? "is-selected" : ""}`}
-                      whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-                      whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
-                      transition={FLUID_SPRING_TRANSITION}
-                    >
-                      <input
-                        type="radio"
-                        name="focus-track"
-                        value={track.value}
-                        checked={selected}
-                        onChange={() => setMode(track.value)}
-                        className="visually-hidden"
-                      />
-                      <div className="interview-track-icon-wrapper">
-                        <CopilotIcon name={track.icon} size={20} />
-                      </div>
-                      <div className="interview-track-text">
-                        <span className="interview-track-name">{track.label}</span>
-                        <span className="interview-track-hint">{track.hint}</span>
-                      </div>
-                      {selected && (
-                        <motion.span
-                          layoutId="interview-track-active-border"
-                          className="interview-track-active-indicator"
-                          transition={shouldReduceMotion ? { duration: 0 } : FLUID_SPRING_TRANSITION}
-                        />
-                      )}
-                    </motion.label>
-                  );
-                })}
+      ) : (
+        <form className="mi-setup-grid" onSubmit={start} aria-label="Practice setup">
+          <div className="mi-setup-main">
+            <section className="mi-card" aria-labelledby="mi-round-title">
+              <div className="mi-card-head">
+                <p className="mi-overline">Round</p>
+                <h2 id="mi-round-title">What you will practise</h2>
+                <p>A fixed set of questions in a fixed order. Your target role can appear in question wording.</p>
               </div>
-            </fieldset>
 
-            {/* Target Role & Question Count */}
-            <div className="interview-config-row">
-              <label className="interview-field flex-1">
-                <span className="interview-field-label">
-                  Role <span className="interview-field-optional">(for example, backend engineer)</span>
+              {capabilities?.personalization ? (
+                <label className="mi-field">
+                  <span className="mi-field-label">Interview source</span>
+                  <select className="mi-select" value={selectedSource} disabled={busy}
+                    onChange={(event) => { setSource(event.target.value as Source); setConsent(false); setError(""); }}>
+                    <option value="generic">Generic practice</option>
+                    <option value="role_topic">Role and topic</option>
+                    <option value="resume">Confirmed resume</option>
+                    <option value="resume_jd">Confirmed resume and job description</option>
+                  </select>
+                  <span className="mi-field-hint">
+                    {selectedSource === "generic"
+                      ? "Local practice bank. No document is sent anywhere."
+                      : "Question planning uses the labels you select here. Explicit consent is required."}
+                  </span>
+                </label>
+              ) : null}
+
+              <div className="mi-field-row">
+                <label className="mi-field">
+                  <span className="mi-field-label">Focus</span>
+                  <select className="mi-select" value={mode} disabled={busy}
+                    onChange={(event) => setMode(event.target.value as LiveSetup["mode"])}>
+                    <option value="mixed">Mixed</option>
+                    <option value="behavioural">Behavioural</option>
+                    <option value="technical">Technical</option>
+                    <option value="hr">Background</option>
+                  </select>
+                </label>
+                <label className="mi-field">
+                  <span className="mi-field-label">Questions</span>
+                  <select className="mi-select" value={questionCount} disabled={busy}
+                    onChange={(event) => setQuestionCount(Number(event.target.value))}>
+                    <option value={3}>3 questions</option>
+                    <option value={5}>5 questions</option>
+                    <option value={8}>8 questions</option>
+                  </select>
+                </label>
+              </div>
+
+              <label className="mi-field">
+                <span className="mi-field-label">Target role</span>
+                <input className="mi-input" value={targetRole} required={personalized}
+                  maxLength={personalized ? 120 : 200} disabled={busy}
+                  onChange={(event) => setTargetRole(event.target.value)} />
+                <span className="mi-field-hint">
+                  {personalized ? "Required for a prepared plan." : "Optional. Leave blank for a general round."}
                 </span>
-                <input
-                  className="field interview-input"
-                  value={targetRole}
-                  onChange={(e) => setTargetRole(e.target.value)}
-                  placeholder="e.g. Full-Stack Engineer, Product Manager"
-                  maxLength={150}
-                  autoComplete="off"
-                />
               </label>
+            </section>
 
-              <fieldset className="interview-field">
-                <legend className="interview-field-label">Number of questions</legend>
-                <div className="interview-pills-row">
-                  {QUESTION_COUNTS.map((count) => {
-                    const selected = questionCount === count;
-                    return (
-                      <motion.label
-                        key={count}
-                        className={`interview-pill-chip ${selected ? "is-selected" : ""}`}
-                        whileHover={shouldReduceMotion ? undefined : { y: -1 }}
-                        whileTap={shouldReduceMotion ? undefined : { scale: 0.985 }}
-                        transition={FAST_SPRING_TRANSITION}
-                      >
-                        <input
-                          type="radio"
-                          name="question-count"
-                          value={count}
-                          checked={selected}
-                          onChange={() => setQuestionCount(count)}
-                          className="visually-hidden"
-                        />
-                        <span>{count} Questions</span>
-                      </motion.label>
-                    );
-                  })}
+            {personalized ? (
+              <section className="mi-card" aria-labelledby="mi-sources-title">
+                <div className="mi-card-head">
+                  <p className="mi-overline">Sources</p>
+                  <h2 id="mi-sources-title">Plan from confirmed material</h2>
+                  <p>Only confirmed documents are offered. Nothing is generated until you start and consent.</p>
                 </div>
-              </fieldset>
-            </div>
+                {selectedSource === "role_topic" ? (
+                  <label className="mi-field">
+                    <span className="mi-field-label">Topic</span>
+                    <input className="mi-input" required value={topic} maxLength={120} disabled={busy}
+                      onChange={(event) => setTopic(event.target.value)} />
+                  </label>
+                ) : null}
+                {needsResume ? (
+                  <label className="mi-field">
+                    <span className="mi-field-label">Confirmed resume</span>
+                    <select className="mi-select" required value={resumeId} disabled={busy}
+                      onChange={(event) => setResumeId(event.target.value)}>
+                      <option value="">Choose a resume</option>
+                      {resumes.map((row) => <option key={row.latest_version?.id} value={row.latest_version?.id}>{row.title}</option>)}
+                    </select>
+                  </label>
+                ) : null}
+                {selectedSource === "resume_jd" ? (
+                  <label className="mi-field">
+                    <span className="mi-field-label">Confirmed job description</span>
+                    <select className="mi-select" required value={jobId} disabled={busy}
+                      onChange={(event) => setJobId(event.target.value)}>
+                      <option value="">Choose a job description</option>
+                      {jobs.map((row) => <option key={row.id} value={row.id}>{row.title}</option>)}
+                    </select>
+                  </label>
+                ) : null}
+                <label className="mi-field">
+                  <span className="mi-field-label">Difficulty</span>
+                  <select className="mi-select" value={difficulty} disabled={busy}
+                    onChange={(event) => setDifficulty(event.target.value)}>
+                    <option value="beginner">Beginner · Foundations</option>
+                    <option value="intermediate">Intermediate · Practical trade-offs</option>
+                    <option value="advanced">Advanced · Competing constraints</option>
+                  </select>
+                  <span className="mi-field-hint">{difficultyNote(difficulty)}</span>
+                </label>
+                <label className="mi-check">
+                  <input type="checkbox" required checked={consent} disabled={busy}
+                    onChange={(event) => setConsent(event.target.checked)} />
+                  <span>Allow AI processing of the role, topic, and selected source labels for question planning.</span>
+                </label>
+              </section>
+            ) : null}
 
-            {/* Difficulty Level */}
-            <fieldset className="interview-config-group">
-              <legend className="interview-field-label">Difficulty</legend>
-              <div className="interview-difficulty-grid">
-                {DIFFICULTY_LEVELS.map((item) => {
-                  const selected = difficulty === item.value;
-                  return (
-                    <label
-                      key={item.value}
-                      className={`interview-diff-chip ${selected ? "is-selected" : ""}`}
-                    >
-                      <input
-                        type="radio"
-                        name="difficulty"
-                        value={item.value}
-                        checked={selected}
-                        onChange={() => setDifficulty(item.value)}
-                        className="visually-hidden"
-                      />
-                      <span className="interview-diff-label">{item.label}</span>
-                      <span className="interview-diff-hint">{item.hint}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-
-            {/* Resume Auto-Selector */}
-            <div className="interview-field">
-              <span className="interview-field-label">
-                Resume <span className="interview-field-optional">(optional, used for questions)</span>
-              </span>
-              {resumesLoading ? (
-                <div className="interview-loading-notice">
-                  <div className="interview-spinner-sm" />
-                  <span>Loading saved resumes…</span>
-                </div>
-              ) : resumesWithVersion.length > 0 || resumeVersionId ? (
-                <Select
-                  value={resumeVersionId}
-                  onChange={(e) => setResumeVersionId(e.target.value)}
-                  className="interview-resume-select"
-                >
-                  <option value="">General Practice (No resume attached)</option>
-                  {resumeVersionId && !resumesWithVersion.some((r) => r.latest_version?.id === resumeVersionId) && (
-                    <option value={resumeVersionId}>Linked Resume ({resumeVersionId.slice(0, 8)}…)</option>
-                  )}
-                  {resumesWithVersion.map((res) => (
-                    <option key={res.latest_version!.id} value={res.latest_version!.id}>
-                      {res.title} {res.is_active ? "• (Active Profile)" : ""}
-                    </option>
-                  ))}
-                </Select>
-              ) : (
-                <div className="interview-empty-notice">
-                  <span>No uploaded resumes found. The session will use industry standard archetypes.</span>
-                </div>
-              )}
-            </div>
-
-            {/* Job Description Textarea */}
-            <div className="interview-field">
-              <label htmlFor="target-jd" className="interview-field-label">
-                Job description <span className="interview-field-optional">(optional)</span>
-              </label>
-              <Textarea
-                id="target-jd"
-                value={jobDescriptionText}
-                onChange={(e: { target: { value: string } }) => setJobDescriptionText(e.target.value)}
-                placeholder="Paste the job description or bullet points of key requirements here to simulate specific company screening questions…"
-                className="interview-jd-textarea"
-                rows={3}
-              />
-            </div>
-
-            {error && (
-              <div className="interview-form-error" role="alert">
-                <CopilotIcon name="alert" size={16} />
-                <span>{error}</span>
-              </div>
-            )}
-          </form>
-        </section>
-      </div>
-
-      {/* BOTTOM FLIGHT CHECK & HIGH-VISIBILITY ACTION */}
-      <footer className="interview-flight-check-bar">
-        <div className="interview-flight-status-wrapper">
-          <div className="interview-flight-title-group">
-            <span className="interview-flight-kicker">Checks</span>
-            <div className="interview-flight-checklist">
-              <div className={`interview-check-badge ${isCameraOk ? "is-ok" : "is-warn"}`}>
-                <CopilotIcon name={isCameraOk ? "check" : "alert"} size={14} />
-                <span>{cameraEnabled ? (cameraStatus === "ready" ? "Camera on" : "Check camera") : "Camera off"}</span>
-              </div>
-              <div className={`interview-check-badge ${isMicOk ? "is-ok" : "is-warn"}`}>
-                <CopilotIcon name={isMicOk ? "check" : "alert"} size={14} />
-                <span>{microphoneEnabled ? (micStatus === "ready" ? "Microphone on" : "Check microphone") : "Microphone off"}</span>
-              </div>
-              <div className="interview-check-badge is-ok">
-                <CopilotIcon name="check" size={14} />
-                <span>Focus: {FOCUS_TRACKS.find((t) => t.value === mode)?.label} ({questionCount} questions)</span>
-              </div>
-            </div>
+            <InterviewDeviceCheck />
           </div>
-        </div>
 
-        <div className="interview-flight-cta-wrapper">
-          <Button
-            type="button"
-            className="interview-launch-btn"
-            onClick={handleEnterInterviewRoom}
-          >
-            <span>Start practice</span>
-            <CopilotIcon name="go" size={18} />
-          </Button>
-        </div>
-      </footer>
+          <aside className="mi-setup-side">
+            <section className="mi-card mi-summary mi-sticky" aria-labelledby="mi-summary-title">
+              <p className="mi-overline">Round summary</p>
+              <h2 id="mi-summary-title" style={{ fontFamily: "var(--font-display)", fontSize: 24 }}>Before you start</h2>
+              <dl className="mi-facts">
+                <div><dt>Source</dt><dd>{sourceLabel(selectedSource)}</dd></div>
+                <div><dt>Focus</dt><dd>{modeLabel(mode)}</dd></div>
+                <div><dt>Questions</dt><dd>{questionCount}</dd></div>
+                {personalized ? <div><dt>Difficulty</dt><dd>{difficultyLabel(difficulty)}</dd></div> : null}
+                <div><dt>Target role</dt><dd>{targetRole.trim() || "Not set"}</dd></div>
+              </dl>
+              <ul className="mi-summary-list">
+                <li>Questions are fixed once the round starts.</li>
+                <li>Answers are kept in this browser tab until you save.</li>
+                <li>The saved report is evidence only, with no performance score.</li>
+              </ul>
+              <Button type="submit" variant="primary" disabled={!ownerId || busy || checkingPreparedSource}>
+                {busy ? "Preparing questions…" : "Start practice"}
+              </Button>
+              {checkingPreparedSource ? <p className="mi-notice" role="status">Checking personalized practice availability…</p> : null}
+              {source !== "generic" && capabilities && !capabilities.personalization ? (
+                <p className="mi-notice" role="status">Personalized practice is unavailable. You can start generic practice with this setup.</p>
+              ) : null}
+              {loading ? <p className="mi-notice" role="status">Checking your account…</p> : null}
+              {!loading && !ownerId ? <p className="mi-notice" data-tone="danger" role="alert">Your account could not be verified. Reload to try again.</p> : null}
+              {error ? <p className="mi-notice" data-tone="danger" role="status">{error}</p> : null}
+            </section>
+          </aside>
+        </form>
+      )}
     </div>
   );
 }

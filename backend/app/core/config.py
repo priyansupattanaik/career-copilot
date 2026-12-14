@@ -46,7 +46,21 @@ class Settings(BaseSettings):
     jwt_ttl_seconds: int = Field(default=60 * 60 * 24 * 7, ge=60, le=60 * 60 * 24 * 30)
     llm_allow_repair: bool = True
     document_max_bytes: int = 10 * 1024 * 1024
+    ats_confirmed_sources_enabled: bool = False
+    interview_personalization_enabled: bool = False
+    interview_assessment_enabled: bool = False
+    strict_cors_origins: bool = False
+    # Explicit PDF extractor policy. "auto" keeps the historic PyMuPDF → pdfplumber
+    # → pypdf order; naming a backend pins it so a dependency cannot silently
+    # change which extractor produced the scored text.
+    pdf_extractor: str = "auto"
+    # Reviewed (confirmed-source) extraction backend: pypdf keeps Phase 3 output.
+    pdf_review_extractor: str = "pypdf"
     avatar_max_bytes: int = 3 * 1024 * 1024
+    # Decoded-dimension ceilings. A 3 MB file can still decode to gigapixels, so
+    # the avatar endpoint verifies the real pixel grid, not only the byte size.
+    avatar_max_dimension: int = Field(default=4096, ge=256, le=16384)
+    avatar_max_pixels: int = Field(default=16_000_000, ge=65_536, le=64_000_000)
     interview_media_max_bytes: int = 0
     # Logical prefixes inside the single Supabase Storage bucket.
     document_bucket: str
@@ -217,7 +231,11 @@ class Settings(BaseSettings):
     def cors_allow_origins(self) -> list[str]:
         origins: list[str] = []
         seen: set[str] = set()
-        extras = list(PRODUCTION_FRONTEND_ORIGINS) if str(self.app_env).lower() == "production" else []
+        extras = (
+            list(PRODUCTION_FRONTEND_ORIGINS)
+            if str(self.app_env).lower() == "production" and not self.strict_cors_origins
+            else []
+        )
         for raw in [*self.frontend_origins, *extras]:
             origin = _normalize_origin(raw)
             if origin and origin not in seen:
@@ -227,6 +245,8 @@ class Settings(BaseSettings):
 
     @property
     def cors_allow_origin_regex(self) -> str | None:
+        if self.strict_cors_origins:
+            return None
         if str(self.app_env).lower() == "production":
             return PRODUCTION_FRONTEND_ORIGIN_REGEX
         hosts = []
@@ -255,8 +275,61 @@ class Settings(BaseSettings):
     def interviewer_tts_configured(self) -> bool:
         return self.groq_tts_configured or self.nvidia_tts_configured or self.fish_audio_configured
 
+    @property
+    def is_production(self) -> bool:
+        return self.app_env.strip().lower() in {"production", "prod"}
 
-@lru_cache
+    def production_problems(self) -> list[str]:
+        """Fail-closed list for a production process. Empty means ready."""
+        if not self.is_production:
+            return []
+        problems: list[str] = []
+        secret = self.auth_secret.strip()
+        if len(secret) < 32 or secret == "your-random-jwt-secret-at-least-32-chars":
+            problems.append("AUTH_SECRET must be at least 32 characters in production")
+        supabase_parsed = urlparse(self.resolved_supabase_url)
+        if not self.resolved_supabase_url:
+            problems.append("SUPABASE_URL is required in production")
+        elif supabase_parsed.scheme != "https" or not supabase_parsed.netloc:
+            problems.append("SUPABASE_URL must be a valid https URL in production")
+        if not (self.supabase_service_role_key or self.supabase_secret_key).strip():
+            problems.append("SUPABASE_SERVICE_ROLE_KEY is required in production")
+        if self.supabase_jwks_url.strip():
+            jwks_parsed = urlparse(self.supabase_jwks_url.strip())
+            if jwks_parsed.scheme != "https" or not jwks_parsed.netloc:
+                problems.append("SUPABASE_JWKS_URL must be a valid https URL in production")
+        if not self.frontend_origins:
+            problems.append("FRONTEND_ORIGINS must list at least one origin in production")
+        else:
+            for origin in self.frontend_origins:
+                parsed = urlparse(origin)
+                if parsed.scheme != "https" or not parsed.netloc:
+                    problems.append("FRONTEND_ORIGINS must use valid https origins in production")
+                    break
+        if not self.public_api_base_url.strip():
+            problems.append("PUBLIC_API_BASE_URL is required in production")
+        else:
+            api_parsed = urlparse(self.public_api_base_url.strip())
+            if api_parsed.scheme != "https" or not api_parsed.netloc:
+                problems.append("PUBLIC_API_BASE_URL must be a valid https URL in production")
+        bucket_re = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+        if (
+            not self.supabase_storage_bucket.strip()
+            or not self.document_bucket.strip()
+            or not self.avatar_bucket.strip()
+            or not bucket_re.match(self.supabase_storage_bucket.strip())
+            or not bucket_re.match(self.document_bucket.strip())
+            or not bucket_re.match(self.avatar_bucket.strip())
+        ):
+            problems.append("Storage bucket configuration is required and must be valid in production")
+        return problems
+
+    def assert_production_ready(self) -> None:
+        problems = self.production_problems()
+        if problems:
+            raise RuntimeError("Invalid production configuration: " + "; ".join(problems))
+
+
 def get_settings() -> Settings:
     return Settings()
 

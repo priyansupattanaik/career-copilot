@@ -191,17 +191,58 @@ def _append_missing_links(text: str, links: Iterable[str]) -> str:
     return _normalize_extracted_text(f"{text}\n\nEmbedded links\n" + "\n".join(additions))
 
 
-def _extract_pdf_text(content: bytes) -> str:
-    """Extract PDF text via fast backends: PyMuPDF → pdfplumber → pypdf.
+def _pdf_page_coverage(content: bytes, blocks, text: str) -> tuple[int, int]:
+    """Return (pages, pages with extracted text) without guessing."""
+    try:
+        reader = PdfReader(io.BytesIO(content))
+        pages = len(reader.pages)
+    except Exception:
+        return 0, 0
+    pages_with_text = len({getattr(block, "page", None) for block in blocks if getattr(block, "text", None) and getattr(block, "page", None) is not None})
+    if not pages_with_text:
+        # Backends that do not report page numbers: 0 means unknown, so no
+        # warning is raised for a fully readable file.
+        pages_with_text = pages if len(text.strip()) >= MIN_PDF_TEXT_CHARS else 0
+    return pages, min(pages, pages_with_text)
 
-    Implementation lives in extractors/pdf.py (no heavy ML document converters).
-    """
-    from app.features.document_parsing.extractors.pdf import parse_pdf_to_blocks
 
-    blocks = parse_pdf_to_blocks(content)
+def _extract_pdf_text_meta(
+    content: bytes, *, reading_order: bool = False, policy: str | None = None
+) -> tuple[str, dict[str, Any]]:
+    """Extract PDF text and report which backend produced it."""
+    from app.features.document_parsing.extractors.pdf import parse_pdf_reviewed, parse_pdf_with_backend
+    from app.features.document_parsing.extractors.selection import resolve_policy
+
+    if reading_order:
+        blocks, backend = parse_pdf_reviewed(content, policy=policy)
+    else:
+        blocks, backend = parse_pdf_with_backend(content, policy=policy)
     text = _normalize_extracted_text(
         "\n".join(block.text for block in blocks if getattr(block, "text", None))
     )
+    meta: dict[str, Any] = {
+        "backend": backend,
+        "policy": resolve_policy(policy),
+        "reading_order": reading_order,
+        "blocks": len(blocks),
+        "blocks_with_coordinates": sum(1 for b in blocks if getattr(b, "bounding_box", None)),
+    }
+    # Truthful partial-scan signal. No OCR runs here, so a page without a text
+    # layer is simply absent from the extracted text. Say so instead of letting
+    # the candidate believe the whole document was analysed.
+    pages, pages_with_text = _pdf_page_coverage(content, blocks, text)
+    meta["pages"] = pages
+    meta["pages_with_text"] = pages_with_text
+    meta["warnings"] = []
+    if pages > pages_with_text:
+        meta["partially_scanned"] = True
+        meta["warnings"].append(
+            f"{pages - pages_with_text} of {pages} PDF pages have no readable text. "
+            "OCR is not available, so those pages are not analysed. Add a text-based "
+            "copy before relying on this report."
+        )
+    else:
+        meta["partially_scanned"] = False
     if not text:
         raise ApiError(422, "document_has_no_text", "No usable text was found in this PDF.")
     if len(text) < MIN_PDF_TEXT_CHARS:
@@ -210,7 +251,12 @@ def _extract_pdf_text(content: bytes) -> str:
             "document_has_no_text",
             f"Extracted PDF text is too short to use (need at least {MIN_PDF_TEXT_CHARS} characters).",
         )
-    return _append_missing_links(text, _pdf_embedded_links(content))
+    return _append_missing_links(text, _pdf_embedded_links(content)), meta
+
+
+def _extract_pdf_text(content: bytes, *, reading_order: bool = False) -> str:
+    """Extract PDF text via fast backends, honouring the explicit extractor policy."""
+    return _extract_pdf_text_meta(content, reading_order=reading_order)[0]
 
 
 def _extract_docx_text(content: bytes) -> str:
@@ -235,11 +281,25 @@ def _extract_docx_text(content: bytes) -> str:
     return _append_missing_links(text, _docx_embedded_links(document))
 
 
-def extract_text(content: bytes, mime_type: str) -> str:
+def extract_text(content: bytes, mime_type: str, *, reading_order: bool = False) -> str:
+    return extract_text_meta(content, mime_type, reading_order=reading_order)[0]
+
+
+def extract_text_meta(
+    content: bytes, mime_type: str, *, reading_order: bool = False, policy: str | None = None
+) -> tuple[str, dict[str, Any]]:
+    """Extract text plus truthful extraction metadata for the review screen."""
     if not content:
         raise ApiError(400, "empty_document", "The selected document is empty.")
     if mime_type == PDF_MIME:
-        return _extract_pdf_text(content)
+        return _extract_pdf_text_meta(content, reading_order=reading_order, policy=policy)
     if mime_type == DOCX_MIME:
-        return _extract_docx_text(content)
+        text = _extract_docx_text(content)
+        return text, {
+            "backend": "python-docx",
+            "policy": "docx",
+            "reading_order": False,
+            "blocks": len([line for line in text.splitlines() if line.strip()]),
+            "blocks_with_coordinates": 0,
+        }
     raise ApiError(415, "unsupported_document_type", "Only PDF and DOCX documents are supported.")

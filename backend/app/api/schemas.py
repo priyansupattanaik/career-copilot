@@ -17,8 +17,6 @@ class ProfilePatch(BaseModel):
     career_level: str | None = Field(default=None, max_length=80)
     career_goal: str | None = Field(default=None, max_length=2000)
     username: str | None = Field(default=None, max_length=30)
-    onboarding_step: int | None = Field(default=None, ge=1, le=6)
-    onboarding_completed: bool | None = None
 
 
 class UsernameChange(BaseModel):
@@ -113,6 +111,8 @@ class PreferencesUpdate(BaseModel):
     willing_to_relocate: bool = False
     work_authorization: str | None = Field(default=None, max_length=160)
     salary_min: float | None = Field(default=None, ge=0)
+    # Legacy ceiling. Omitted keeps the stored value; an explicit null clears it.
+    salary_max: float | None = Field(default=None, ge=0)
     salary_currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
 class JobDescriptionTextCreate(BaseModel):
     title: str | None = Field(default=None, max_length=200)
@@ -126,10 +126,18 @@ class JobDescriptionMetadataPatch(BaseModel):
     role_title: str | None = Field(default=None, max_length=200)
 class ExtractionPatch(BaseModel):
     structured_content: dict[str, Any]
+
+
+class AtsSourceConfirmation(BaseModel):
+    review_input_hash: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+
+
 class AtsAnalysisCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     resume_version_id: UUID
     job_description_id: UUID
+    resume_source_revision_id: UUID | None = None
+    job_source_revision_id: UUID | None = None
 class InterviewCreate(BaseModel):
     mode: Literal[
         "resume", "resume_and_jd", "role", "topic", "company", "behavioural", "technical", "hr", "mixed"
@@ -144,9 +152,8 @@ class InterviewCreate(BaseModel):
     difficulty: str | None = Field(default=None, max_length=40)
     question_count: int = Field(default=5, ge=1, le=20)
     duration_minutes: int = Field(default=20, ge=5, le=180)
-    # Practice defaults: live camera/mic on unless the candidate opts out.
-    camera_enabled: bool = True
-    microphone_enabled: bool = True
+    camera_enabled: bool = False
+    microphone_enabled: bool = False
     recording_consent: bool = False
 class InterviewResponseCreate(BaseModel):
     question_id: UUID
@@ -160,6 +167,7 @@ class InterviewResponseCreate(BaseModel):
 
 
 class InterviewCommitQuestion(BaseModel):
+    question_key: str | None = Field(default=None, min_length=1, max_length=80)
     position: int = Field(ge=1, le=40)
     question: str = Field(min_length=8, max_length=800)
     question_type: str | None = Field(default=None, max_length=80)
@@ -167,6 +175,7 @@ class InterviewCommitQuestion(BaseModel):
 
 
 class InterviewCommitAnswer(BaseModel):
+    question_key: str | None = Field(default=None, min_length=1, max_length=80)
     position: int = Field(ge=1, le=40)
     typed_response: str | None = Field(default=None, max_length=20_000)
     transcript: str | None = Field(default=None, max_length=50_000)
@@ -179,6 +188,8 @@ class InterviewCommit(BaseModel):
     """Finished live interview: persist session, questions, answers, and report together."""
 
     model_config = ConfigDict(extra="forbid")
+    operation_id: UUID | None = None
+    plan_id: UUID | None = None
     session: InterviewCreate
     questions: list[InterviewCommitQuestion] = Field(min_length=1, max_length=40)
     responses: list[InterviewCommitAnswer] = Field(min_length=1, max_length=40)
@@ -198,13 +209,36 @@ class InterviewPreparationCreate(BaseModel):
     resume_version_id: UUID
     job_description_id: UUID
 class LearningPathCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     title: str = Field(min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=2000)
+    target_skill: str | None = Field(default=None, max_length=200)
     source_type: Literal["candidate_selected"] = "candidate_selected"
 class LearningPathGenerate(BaseModel):
     source_analysis_id: UUID | None = None
+    idempotency_key: str | None = Field(default=None, max_length=128)
+class LearningPlanPreviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: Literal["learn_skill", "prepare_role", "ats_report", "job_handoff"]
+    starting_level: Literal["beginner", "intermediate", "experienced"] = "beginner"
+    skill_query: str | None = Field(default=None, max_length=120)
+    role_id: str | None = Field(default=None, max_length=120)
+    source_analysis_id: UUID | None = None
+    job_id: UUID | None = None
+    known_skills: list[str] = Field(default_factory=list, max_length=25)
+    selected_topics: list[str] | None = Field(default=None, max_length=20)
+    preferred_resource_type: Literal["mixed", "curated_reference", "video", "reading"] = "mixed"
+    weekly_hours: int | None = Field(default=None, ge=1, le=60)
+class LearningPlanCommitRequest(LearningPlanPreviewRequest):
+    idempotency_key: str | None = Field(default=None, max_length=128)
+    expected_proposal_fingerprint: str | None = Field(default=None, max_length=128)
 class LearningItemProgressPatch(BaseModel):
-    status: Literal["pending", "in_progress", "completed"]
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["pending", "in_progress", "completed"] | None = None
+    practice_completed: bool | None = None
+    self_check_completed: bool | None = None
+    is_skipped: bool | None = None
+    familiarity_reported: bool | None = None
 class LearningResourceProgressPatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
     position_seconds: float | None = Field(default=None, ge=0, le=86400)
@@ -212,6 +246,7 @@ class LearningResourceProgressPatch(BaseModel):
     watched_ranges: list[list[float]] | None = Field(default=None, max_length=200)
     status: Literal["not_started", "in_progress", "completed"] | None = None
     opened: bool | None = None
+    progress_generation: int | None = Field(default=None, ge=0)
 
     @field_validator("watched_ranges")
     @classmethod
@@ -229,11 +264,21 @@ class LearningResourceProgressPatch(BaseModel):
         return cleaned
 class JobRecommendationGenerate(BaseModel):
     resume_version_id: UUID | None = None
+    algorithm_version: Literal["evidence-keyword-match-v1", "evidence-aware-relevance-v2"] = "evidence-keyword-match-v1"
     limit: int = Field(default=20, ge=1, le=50)
     offset: int = Field(default=0, ge=0, le=500)
     location: str | None = Field(default=None, max_length=200)
     work_mode: str | None = Field(default=None, max_length=80)
-    salary_min: float | None = Field(default=None, ge=0)
+    q: str = Field(default="", max_length=160)
+    employment: str = Field(default="", max_length=24)
+    experience: str = Field(default="", max_length=16)
+    sponsorship: str = Field(default="", max_length=16)
+    availability: str = Field(default="", max_length=16)
+    posted_days: int | None = Field(default=None, ge=1, le=365)
+    sort: Literal["relevance", "published", "retrieved"] = "relevance"
+    salary_min: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    salary_currency: str | None = Field(default=None, pattern=r"^[A-Z]{3}$")
+    salary_period: Literal["hour", "day", "week", "month", "year"] | None = None
 
 
 class JobFitDecision(BaseModel):
@@ -256,8 +301,11 @@ class SavedJobPatch(BaseModel):
     notes: str | None = Field(default=None, max_length=4000)
 class NotificationSettings(BaseModel):
 
+    model_config = ConfigDict(extra="forbid")
+    email_alerts: bool | None = None
+    job_recommendations: bool | None = None
     job_alerts: bool = False
-    learning_reminders: bool = True
+    learning_reminders: bool = False
     interview_reminders: bool = True
     product_updates: bool = False
     email_frequency: Literal["never", "daily", "weekly"] = "weekly"
@@ -267,7 +315,10 @@ class PrivacySettings(BaseModel):
     recording_retention_days: int = Field(default=0, ge=0, le=365)
     resume_processing_consent: bool = False
     job_recommendation_consent: bool = False
-    profile_visibility: Literal["private", "limited"] = "private"
+    # Stored consent flag. No analytics pipeline currently reads it.
+    analytics_sharing: bool | None = None
+    public_profile: bool | None = None
+    profile_visibility: Literal["private", "limited", "public"] = "private"
 class AccountDeleteRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     confirmation: str = Field(min_length=1, max_length=80)

@@ -12,6 +12,9 @@ from app.api.schemas import (
 )
 from app.api.support import (
     ensure_preference_row,
+    notification_patch_values,
+    privacy_patch_values,
+    stored_value_matches,
 )
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
@@ -65,12 +68,31 @@ def update_notifications(
     settings: Settings = Depends(get_settings),
 ):
     client = client_for(settings, user)
+    existing = ensure_preference_row(client, "notification_preferences", str(user.id))
+    patch = notification_patch_values(payload)
+    if not patch:
+        return existing
     result = client.table("notification_preferences").upsert(
-        {"user_id": str(user.id), **payload.model_dump()}
+        {"user_id": str(user.id), **patch}
     ).execute().data or []
     if not result:
         raise ApiError(500, "notifications_save_failed", "Notification settings could not be saved.")
-    return result[0]
+    saved = result[0]
+    for key, value in patch.items():
+        if not stored_value_matches(saved.get(key), value):
+            raise ApiError(
+                500,
+                "notification_field_not_persisted",
+                f"Notification field {key} was not stored.",
+            )
+    for legacy in ("email_alerts", "job_recommendations", "interview_reminders"):
+        if legacy not in patch and legacy in existing and not stored_value_matches(saved.get(legacy), existing.get(legacy)):
+            raise ApiError(
+                500,
+                "notification_legacy_overwritten",
+                f"Notification field {legacy} changed without being sent.",
+            )
+    return saved
 
 
 @router.get("/settings/privacy")
@@ -88,8 +110,12 @@ def update_privacy(
     settings: Settings = Depends(get_settings),
 ):
     client = client_for(settings, user)
+    existing = ensure_preference_row(client, "privacy_preferences", str(user.id))
+    patch = privacy_patch_values(payload, existing)
+    if not patch:
+        return existing
     result = client.table("privacy_preferences").upsert(
-        {"user_id": str(user.id), **payload.model_dump()}
+        {"user_id": str(user.id), **patch}
     ).execute().data or []
     if not result:
         raise ApiError(500, "privacy_save_failed", "Privacy settings could not be saved.")

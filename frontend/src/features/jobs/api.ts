@@ -1,55 +1,65 @@
 import { apiRequest } from "@/shared/api/client";
 import type { Job, Recommendation, SavedJobRow, SavedJobStatus } from "./model/job-types";
+import type { DiscoveryPreferences } from "./model/discovery";
+import { isDemoSession } from "@/features/auth/demo-session";
 
 export type ResumeSummary = {
   id: string;
   is_active?: boolean;
-  latest_version?: {
-    id?: string;
-    extraction_status?: string | null;
-  } | null;
+  latest_version?: { id?: string; extraction_status?: string | null } | null;
 };
 
-export type JobAgentStatus = {
-  mode: "agent" | "evidence" | "evidence_fallback";
-  provider?: string | null;
-  error?: string;
-};
-
-export function listSavedJobs() {
-  return apiRequest<SavedJobRow[]>("/saved-jobs");
+export function listSavedJobs(signal?: AbortSignal) {
+  return apiRequest<SavedJobRow[]>("/saved-jobs", { signal });
 }
-
-export function listResumeRows() {
-  return apiRequest<ResumeSummary[]>("/resumes");
+export function listResumeRows(signal?: AbortSignal) {
+  return apiRequest<ResumeSummary[]>("/resumes", { signal });
 }
-
-export function generateJobRecommendations(body: Record<string, string | number>) {
-  return apiRequest<{ recommendations: Recommendation[]; agent?: JobAgentStatus }>(
-    "/job-recommendations/generate",
-    { method: "POST", body: JSON.stringify(body) },
+export function generateJobRecommendations(body: Record<string, string | number>, signal?: AbortSignal) {
+  return apiRequest<{ recommendations: Recommendation[]; resume_version_id?: string; total: number; catalog_total: number; shortlist_limit: number }>(
+    "/job-recommendations/generate", { method: "POST", body: JSON.stringify(body), signal },
   );
 }
 
-export function syncExternalJobs() {
-  return apiRequest<unknown>("/jobs/external/sync", { method: "POST" });
+export async function searchCatalog(filters: Record<string, string | number>, signal?: AbortSignal) {
+  if (isDemoSession()) {
+    const rows = await apiRequest<Job[]>("/jobs", { signal });
+    const terms = String(filters.q || "").toLowerCase().split(/\s+/).filter(Boolean);
+    const filtered = rows.filter(job => {
+      const text = [job.title, job.company, job.location, ...(job.requirements ?? [])].filter(Boolean).join(" ").toLowerCase();
+      return terms.every(term => text.includes(term))
+        && (!filters.location || job.location?.toLowerCase().includes(String(filters.location).toLowerCase()))
+        && (!filters.work_mode || job.work_mode === filters.work_mode)
+        && (!filters.employment || job.employment_type === filters.employment)
+        && (!filters.sponsorship || filters.sponsorship === "not_stated")
+        && (!filters.experience || filters.experience === "unknown")
+        && (!filters.availability || filters.availability === "unknown")
+        && !filters.posted_days;
+    });
+    const offset = Number(filters.offset ?? 0);
+    return { jobs: filtered.slice(offset, offset + Number(filters.limit ?? 20)), total: filtered.length };
+  }
+  const params = new URLSearchParams(Object.entries(filters).map(([key, value]) => [key, String(value)]));
+  return apiRequest<{ jobs: Job[]; total: number }>(`/jobs/catalog?${params}`, { signal });
 }
-
+export function getDiscoveryPreferences(signal?: AbortSignal) {
+  return apiRequest<DiscoveryPreferences>("/jobs/discovery-preferences", { signal });
+}
+export function setDiscoveryPreferences(preferences: DiscoveryPreferences) {
+  return apiRequest<DiscoveryPreferences>("/jobs/discovery-preferences", { method: "PUT", body: JSON.stringify(preferences) });
+}
+export function syncExternalJobs(signal?: AbortSignal) {
+  return apiRequest<unknown>("/jobs/external/sync", { method: "POST", signal });
+}
 export function unsaveJob(jobId: string) {
-  return apiRequest<void>(`/saved-jobs/${jobId}`, { method: "DELETE" });
+  return apiRequest<void>(`/saved-jobs/${encodeURIComponent(jobId)}`, { method: "DELETE" });
 }
-
 export function saveJob(jobId: string) {
-  return apiRequest<{ status?: string }>(`/saved-jobs/${jobId}`, { method: "POST" });
+  return apiRequest<SavedJobRow>(`/saved-jobs/${encodeURIComponent(jobId)}`, { method: "POST" });
 }
-
 export function updateSavedJobStatus(jobId: string, status: SavedJobStatus) {
-  return apiRequest<unknown>(`/saved-jobs/${jobId}`, {
-    method: "PATCH",
-    body: JSON.stringify({ status }),
-  });
+  return apiRequest<SavedJobRow>(`/saved-jobs/${encodeURIComponent(jobId)}`, { method: "PATCH", body: JSON.stringify({ status }) });
 }
-
-export function getJob(jobId: string) {
-  return apiRequest<Job>(`/jobs/${jobId}`);
+export function getJob(jobId: string, signal?: AbortSignal) {
+  return apiRequest<Job>(`/jobs/${encodeURIComponent(jobId)}`, { signal });
 }

@@ -61,7 +61,7 @@ export function getAutoBreadcrumbs(
   }
 
   if (pathname.startsWith("/teams")) {
-    return [base, { label: "Teams", current: true }];
+    return [base, { label: "Team", current: true }];
   }
 
   if (pathname.startsWith("/settings")) {

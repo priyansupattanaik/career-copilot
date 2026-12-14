@@ -168,7 +168,7 @@ const BANK: Record<string, Array<{ question: string; question_type: string }>> =
 };
 
 function interpolate(template: string, role: string): string {
-  const label = role.trim() || "this role";
+  const label = role.trim() || "candidate";
   return template.replaceAll(ROLE, label);
 }
 

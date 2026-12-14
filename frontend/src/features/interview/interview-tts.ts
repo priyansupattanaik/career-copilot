@@ -15,8 +15,7 @@ export type SpeakOptions = {
   signal?: AbortSignal;
   /** Prefer Groq Orpheus when available (default true). */
   preferServer?: boolean;
-  /** @deprecated Use preferServer. Kept so existing callers still compile. */
-  preferFish?: boolean;
+  onStart?: () => void;
 };
 
 export type TtsStatus = {
@@ -40,7 +39,6 @@ const SERVER_TTS_FETCH_MS = 28_000;
 let activeAudio: HTMLAudioElement | null = null;
 let activeObjectUrl: string | null = null;
 let preferredVoice: SpeechSynthesisVoice | null = null;
-let voicesLoaded = false;
 
 export function cancelInterviewSpeech(): void {
   if (activeAudio) {
@@ -176,7 +174,7 @@ async function fetchServerTtsBlob(text: string, kind: InterviewTtsKind, signal?:
   }
 }
 
-function playBlob(blob: Blob, signal?: AbortSignal): Promise<void> {
+function playBlob(blob: Blob, signal?: AbortSignal, onStart?: () => void): Promise<void> {
   return new Promise((resolve, reject) => {
     cancelInterviewSpeech();
     if (signal?.aborted) {
@@ -190,6 +188,8 @@ function playBlob(blob: Blob, signal?: AbortSignal): Promise<void> {
     let settled = false;
 
     const cleanup = () => {
+      window.clearTimeout(timeout);
+      audio.onplaying = audio.onended = audio.onerror = null;
       if (activeAudio === audio) activeAudio = null;
       if (activeObjectUrl === url) {
         try {
@@ -222,15 +222,12 @@ function playBlob(blob: Blob, signal?: AbortSignal): Promise<void> {
     signal?.addEventListener("abort", onAbort, { once: true });
     audio.onended = () => finish();
     audio.onerror = () => finish(new Error("Audio playback failed"));
+    audio.onplaying = () => onStart?.();
 
-    const estimatedMs = Math.min(90_000, Math.max(8_000, (blob.size / 16) * 1000 + 2_000));
-    window.setTimeout(() => {
-      if (!settled && audio.ended) finish();
-      else if (!settled && audio.paused && audio.currentTime > 0) finish();
-    }, estimatedMs + 30_000);
-    window.setTimeout(() => {
-      if (!settled) finish();
-    }, estimatedMs + 60_000);
+    const timeout = window.setTimeout(() => {
+      audio.pause();
+      finish(new Error("Audio playback timed out"));
+    }, 120_000);
 
     void audio.play().catch((err) => finish(err instanceof Error ? err : new Error("play() failed")));
   });
@@ -295,36 +292,15 @@ function pickInterviewerVoice(): SpeechSynthesisVoice | null {
   if (preferredVoice) return preferredVoice;
   const voices = window.speechSynthesis.getVoices();
   if (!voices.length) return null;
-  voicesLoaded = true;
   const ranked = [...voices].sort((a, b) => scoreInterviewerVoice(b) - scoreInterviewerVoice(a));
   preferredVoice = ranked[0] || null;
   return preferredVoice;
 }
 
-function warmVoices(): void {
-  if (typeof window === "undefined" || !("speechSynthesis" in window) || voicesLoaded) return;
-  try {
-    const voices = window.speechSynthesis.getVoices();
-    if (voices.length) {
-      pickInterviewerVoice();
-      return;
-    }
-    window.speechSynthesis.addEventListener(
-      "voiceschanged",
-      () => {
-        pickInterviewerVoice();
-      },
-      { once: true },
-    );
-  } catch {
-    /* ignore */
-  }
-}
-
-function speakWithBrowser(text: string, signal?: AbortSignal): Promise<void> {
+function speakWithBrowser(text: string, signal?: AbortSignal, onStart?: () => void): Promise<void> {
   return new Promise((resolve, reject) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      resolve();
+      reject(new Error("Browser speech playback is unavailable"));
       return;
     }
     cancelInterviewSpeech();
@@ -341,13 +317,13 @@ function speakWithBrowser(text: string, signal?: AbortSignal): Promise<void> {
 
     let settled = false;
     let index = 0;
-    let chunkToken = 0;
+    let timeout: number | undefined;
     const voice = pickInterviewerVoice();
-    const hasVoices = Boolean(voice) || window.speechSynthesis.getVoices().length > 0;
 
     const finish = (err?: Error) => {
       if (settled) return;
       settled = true;
+      window.clearTimeout(timeout);
       signal?.removeEventListener("abort", onAbort);
       if (err) reject(err);
       else resolve();
@@ -364,12 +340,6 @@ function speakWithBrowser(text: string, signal?: AbortSignal): Promise<void> {
 
     signal?.addEventListener("abort", onAbort, { once: true });
 
-    if (!hasVoices) {
-      // Headless / no voice pack — don't block the interview on a hung synthesizer.
-      window.setTimeout(() => finish(), Math.min(900, 280 + text.length * 6));
-      return;
-    }
-
     const speakNext = () => {
       if (settled || signal?.aborted) {
         finish(signal?.aborted ? new DOMException("Aborted", "AbortError") : undefined);
@@ -381,38 +351,29 @@ function speakWithBrowser(text: string, signal?: AbortSignal): Promise<void> {
       }
       const chunk = chunks[index];
       index += 1;
-      const token = ++chunkToken;
       const utterance = new SpeechSynthesisUtterance(chunk);
       utterance.rate = 0.96;
       utterance.pitch = 1;
       utterance.lang = voice?.lang || "en-US";
       if (voice) utterance.voice = voice;
-      const advance = () => {
-        if (settled || token !== chunkToken) return;
+      utterance.onstart = () => { if (!settled) onStart?.(); };
+      utterance.onend = () => {
+        window.clearTimeout(timeout);
         speakNext();
       };
-      utterance.onend = advance;
-      utterance.onerror = advance;
+      utterance.onerror = () => finish(new Error("Browser audio playback failed"));
       const chunkMs = Math.min(45_000, Math.max(4_000, 2000 + chunk.length * 80));
-      window.setTimeout(() => {
-        if (!settled && token === chunkToken) {
-          try {
-            window.speechSynthesis.cancel();
-          } catch {
-            /* ignore */
-          }
-          speakNext();
-        }
+      timeout = window.setTimeout(() => {
+        finish(new Error("Browser audio playback timed out"));
+        window.speechSynthesis.cancel();
       }, chunkMs);
       try {
         window.speechSynthesis.speak(utterance);
       } catch {
-        speakNext();
+        finish(new Error("Browser audio playback failed"));
       }
     };
 
-    void window.speechSynthesis.getVoices();
-    window.setTimeout(() => finish(), Math.min(90_000, 4000 + text.length * 60));
     speakNext();
   });
 }
@@ -429,12 +390,11 @@ export async function speakInterviewLine(text: string, options?: SpeakOptions): 
     throw new DOMException("Aborted", "AbortError");
   }
 
-  warmVoices();
   // Demo sessions must remain deterministic and local. They use the browser
   // fallback so a configured remote provider cannot hold the interview in the
   // speaking state or make the answer controls appear permanently disabled.
   const preferServer =
-    options?.preferServer !== false && options?.preferFish !== false && !isDemoSession();
+    options?.preferServer !== false && !isDemoSession();
   const kind = options?.kind ?? "general";
 
   if (preferServer) {
@@ -445,16 +405,16 @@ export async function speakInterviewLine(text: string, options?: SpeakOptions): 
         if (options?.signal?.aborted) {
           throw new DOMException("Aborted", "AbortError");
         }
-        await playBlob(blob, options?.signal);
+        await playBlob(blob, options?.signal, options?.onStart);
         return;
       }
     } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") throw err;
+      if (options?.signal?.aborted) throw err;
       // Fall through to browser TTS — never leave the interview silent.
     }
   }
 
-  await speakWithBrowser(line, options?.signal);
+  await speakWithBrowser(line, options?.signal, options?.onStart);
 }
 
 /**

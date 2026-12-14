@@ -1,0 +1,592 @@
+/* Dashboard-only presentation. Workspace tokens stay on the shell. */
+
+.dash-root {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  color: var(--ink);
+  font-family: Geist, system-ui, sans-serif;
+  container-type: inline-size;
+}
+
+.dash-root .wb-button {
+  min-height: 44px;
+  height: auto;
+}
+
+.dash-root[aria-busy="true"] {
+  min-height: 280px;
+}
+
+.workspace .dash-root h1.dash-greeting,
+.workspace .dash-root h2.dash-action-title {
+  font-family: "Instrument Serif", Georgia, serif !important;
+  font-weight: 400;
+}
+
+.dash-mast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+.dash-mast-copy {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.dash-greeting {
+  margin: 0;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: 40px;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.dash-support,
+.dash-copy,
+.dash-note,
+.dash-profile-label,
+.dash-kicker,
+.dash-metric-label,
+.dash-metric-context,
+.dash-contrib-note,
+.dash-shared-note,
+.dash-disclosure,
+.dash-activity-when,
+.dash-activity-note {
+  font-family: Geist, system-ui, sans-serif;
+}
+
+.dash-support {
+  margin: 6px 0 0;
+  max-width: 42ch;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.dash-profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 44px;
+}
+
+.dash-profile-label,
+.dash-kicker {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.dash-profile-value,
+.dash-metric-value,
+.dash-contrib-value,
+.dash-meter-num {
+  font-family: "Geist Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-profile-value {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.dash-profile-link,
+.dash-profile-done {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.dash-profile-done {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.dash-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.dash-prep,
+.dash-activity-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+@container (min-width: 760px) {
+  .dash-board {
+    grid-template-columns: minmax(0, 1.38fr) minmax(260px, 1fr);
+    column-gap: 24px;
+    row-gap: 22px;
+  }
+
+  .dash-action {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .dash-readiness {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+
+  .dash-prep {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .dash-activity-block {
+    grid-column: 1;
+    grid-row: 3;
+  }
+}
+
+.dash-root .dash-action.wb-surface,
+.dash-root .dash-readiness.wb-surface {
+  border-radius: 16px;
+  padding: 26px;
+  height: auto;
+  min-height: 0;
+}
+
+.dash-root .dash-readiness.wb-surface {
+  padding: 20px 22px 12px;
+}
+
+.dash-kicker {
+  margin: 0 0 10px;
+}
+
+.dash-action-title,
+.dash-section-title {
+  margin: 0;
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.workspace .dash-root h2.dash-section-title {
+  font-family: Geist, system-ui, sans-serif !important;
+  font-weight: 600;
+}
+
+.dash-section-title {
+  font-family: Geist, system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  color: var(--ink-3);
+}
+
+.dash-copy {
+  margin: 10px 0 0;
+  max-width: 46ch;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.dash-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.dash-root .dash-actions .wb-button {
+  min-height: 44px;
+  height: auto;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-family: Geist, system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: normal;
+  text-align: center;
+}
+
+.dash-readiness-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.dash-meter {
+  position: relative;
+  flex: none;
+  width: 96px;
+  height: 96px;
+}
+
+.dash-meter svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+
+.dash-meter-track {
+  stroke: var(--hairline-strong);
+  fill: none;
+}
+
+.dash-meter-fill {
+  stroke: var(--accent);
+  fill: none;
+  transition: stroke-dashoffset 160ms ease;
+}
+
+.dash-meter-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.dash-meter-num {
+  font-size: 26px;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.dash-meter-denom {
+  margin-top: 2px;
+  font-family: Geist, system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.dash-tier {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.dash-note {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.dash-unavailable-value {
+  margin: 12px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.dash-contribs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.dash-contrib-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.dash-contrib-value {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.dash-bar {
+  height: 5px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.dash-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+}
+
+.dash-contrib-note,
+.dash-shared-note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.dash-shared-note {
+  margin-top: 10px;
+}
+
+.dash-disclosure {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.dash-disclosure summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink);
+  list-style: none;
+}
+
+.dash-disclosure summary::-webkit-details-marker {
+  display: none;
+}
+
+.dash-chevron {
+  display: inline-flex;
+  margin-left: auto;
+  color: var(--ink-3);
+  transition: transform 160ms ease;
+}
+
+.dash-disclosure[open] .dash-chevron {
+  transform: rotate(180deg);
+}
+
+.dash-disclosure-body p {
+  margin: 0 0 8px;
+  max-width: 62ch;
+}
+
+.dash-disclosure-body p:last-child {
+  margin-bottom: 8px;
+}
+
+.dash-metrics {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  background: var(--surface-1);
+  overflow: hidden;
+}
+
+.dash-metric {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) minmax(4.5rem, max-content) 16px;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--hairline);
+  background: transparent;
+  color: inherit;
+  text-decoration: none;
+}
+
+.dash-metric:first-child {
+  border-top: 0;
+}
+
+@media (hover: hover) {
+  .dash-metric:hover {
+    background: var(--surface-2);
+  }
+}
+
+.dash-metric-icon,
+.dash-metric-go {
+  display: inline-flex;
+  color: var(--ink-3);
+}
+
+.dash-metric-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dash-metric-label {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.dash-metric-value {
+  font-size: 22px;
+  line-height: 1.2;
+  text-align: right;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.dash-metric-context {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+
+.dash-activity {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: var(--surface-1);
+}
+
+.dash-activity li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--hairline);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.dash-activity li:first-child {
+  border-top: 0;
+}
+
+.dash-activity-when,
+.dash-activity-note {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+
+.dash-activity-note {
+  margin: 0;
+}
+
+.dash-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.dash-skel-prep {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dash-root a:focus-visible,
+.dash-root button:focus-visible,
+.dash-root summary:focus-visible {
+  outline: 2px solid var(--wb-focus, var(--accent));
+  outline-offset: 3px;
+}
+
+@container (max-width: 759px) {
+  .dash-root {
+    gap: 16px;
+  }
+
+  .dash-greeting {
+    font-size: 33px;
+  }
+
+  .dash-action-title {
+    font-size: 28px;
+  }
+
+  .dash-root .dash-action.wb-surface,
+  .dash-root .dash-readiness.wb-surface {
+    padding: 20px;
+  }
+
+  .dash-meter {
+    width: 96px;
+    height: 96px;
+  }
+
+  .dash-meter-num {
+    font-size: 24px;
+  }
+
+  .dash-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dash-root .dash-actions .wb-button {
+    width: 100%;
+  }
+
+  .dash-profile {
+    width: 100%;
+  }
+}
+
+@container (max-width: 330px) {
+  .dash-greeting {
+    font-size: 30px;
+  }
+
+  .dash-metric {
+    grid-template-columns: 18px minmax(0, 1fr) 16px;
+    grid-template-areas:
+      "icon copy go"
+      "icon value value";
+  }
+
+  .dash-metric-icon { grid-area: icon; }
+  .dash-metric-copy { grid-area: copy; }
+  .dash-metric-go { grid-area: go; }
+  .dash-metric-value {
+    grid-area: value;
+    text-align: left;
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-meter-fill,
+  .dash-chevron {
+    transition: none;
+  }
+}

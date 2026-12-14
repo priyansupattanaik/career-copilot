@@ -2,7 +2,7 @@
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request, Response
 
 from app.api.schemas import (
     UsernameChange,
@@ -14,7 +14,6 @@ from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
 from app.database.client import database_client
 from app.database.repository import (
-    CANDIDATE_TABLES,
     client_for,
     recalculate_completion,
     write_activity,
@@ -24,6 +23,18 @@ from app.features.auth.service import (
     get_current_user,
 )
 from app.features.auth.username import change_username, normalize_username, validate_username
+from app.features.community.rate_limit import client_ip_key, community_rate_limiter
+from app.features.community.visibility import (
+    decode_search_cursor,
+    encode_search_cursor,
+    is_profile_published,
+    is_publicly_safe_avatar_url,
+    project_directory_card,
+    project_public_profile,
+    project_public_sections,
+    public_search_haystack,
+    search_query_binding,
+)
 from app.features.profile.avatars import (
     attach_avatar_url,
 )
@@ -67,7 +78,12 @@ def update_profile_username(
 
 
 @router.get("/public/username-availability")
-def public_username_availability(username: str = Query(..., min_length=3, max_length=30), settings: Settings = Depends(get_settings)):
+def public_username_availability(
+    request: Request,
+    username: str = Query(..., min_length=3, max_length=30),
+    settings: Settings = Depends(get_settings),
+):
+    community_rate_limiter.check("username_availability", client_ip_key(request), limit=30, window_seconds=60)
     try:
         normalized = validate_username(username)
     except ValueError as exc:
@@ -75,18 +91,6 @@ def public_username_availability(username: str = Query(..., min_length=3, max_le
     rows = database_client(settings).table("profiles").select("id").ilike("username", normalized).limit(1).execute().data or []
     suggestions = [] if not rows else [f"{normalized}_{suffix}"[:30] for suffix in (1, 2, 3)]
     return {"username": normalized, "available": not rows, "reason": None if not rows else "Username is already taken.", "suggestions": suggestions}
-
-
-_PUBLIC_PROFILE_CARD_FIELDS = (
-    "username",
-    "full_name",
-    "avatar_url",
-    "headline",
-    "location",
-    "current_role",
-    "career_level",
-    "career_goal",
-)
 
 
 def public_profile_search_needle(raw: str) -> str:
@@ -102,89 +106,132 @@ def public_profile_directory_cards(
     needle: str,
     limit: int,
 ) -> list[dict[str, Any]]:
-    """Return public identity cards that match needle. Empty or short needles return nothing."""
+    """Return published public identity cards matching all whitespace-separated tokens.
+
+    Searches exactly SEARCHABLE_PUBLIC_FIELDS — the same four persisted fields the
+    database predicate searches (COM-SRCH-02 parity).
+    """
     cleaned = public_profile_search_needle(needle)
     if len(cleaned) < 2:
         return []
-    matches: list[dict[str, Any]] = []
-    ranked = sorted(
-        rows,
-        key=lambda row: (
-            str(row.get("full_name") or "").casefold(),
-            str(row.get("username") or "").casefold(),
-        ),
-    )
-    for row in ranked:
+    tokens = [tok for tok in cleaned.split(" ") if tok]
+    if not tokens:
+        return []
+    matches: list[tuple[tuple[int, str, str], dict[str, Any]]] = []
+    for row in rows:
         username = str(row.get("username") or "").strip()
         if not username:
             continue
-        haystack = " ".join(str(row.get(key) or "") for key in _PUBLIC_PROFILE_CARD_FIELDS).casefold()
-        if cleaned not in haystack:
+        if not is_profile_published(
+            {
+                "public_profile": row.get("public_profile"),
+                "profile_visibility": row.get("profile_visibility") or ("public" if row.get("public_profile") is True else "private"),
+            },
+            row,
+        ):
             continue
-        matches.append({key: row.get(key) for key in _PUBLIC_PROFILE_CARD_FIELDS})
-        if len(matches) >= limit:
-            break
-    return matches
+        haystack = public_search_haystack(row)
+        if not all(tok in haystack for tok in tokens):
+            continue
+        full_name_cf = str(row.get("full_name") or "").casefold()
+        uname_cf = username.casefold()
+        tier = 0 if uname_cf == cleaned else (1 if full_name_cf == cleaned else 2)
+        matches.append(((tier, full_name_cf, uname_cf), project_directory_card(row)))
+    matches.sort(key=lambda item: item[0])
+    return [card for _, card in matches[:limit]]
 
 
 @router.get("/public/profiles/search")
 def search_public_profiles(
+    response: Response,
     q: str = Query(..., min_length=2, max_length=80),
     limit: int = Query(20, ge=1, le=50),
+    cursor: str | None = Query(default=None, max_length=512),
+    user: CurrentUser = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ):
-    """Search public identity/profile fields; never list the directory or expose resume records.
-
-    Requires a query of at least 2 characters. An empty or short query is rejected.
-    """
+    """Search explicitly published profiles with auth, rate limits, and keyset cursor pagination."""
+    response.headers["Cache-Control"] = "no-store"
+    community_rate_limiter.check("community_search", str(user.id), limit=30, window_seconds=60)
     needle = public_profile_search_needle(q)
     if len(needle) < 2:
-        return []
-    rows = (
-        database_client(settings)
-        .table("profiles")
-        .select("username,full_name,avatar_url,avatar_path,headline,location,current_role,career_level,career_goal")
-        .limit(500)
-        .execute()
-        .data
-        or []
-    )
-    return public_profile_directory_cards(rows, needle, limit)
+        return {"items": [], "next_cursor": None, "has_more": False}
+
+    binding = search_query_binding(needle)
+    decoded_cursor = None
+    if cursor:
+        decoded_cursor = decode_search_cursor(cursor)
+        if decoded_cursor is None:
+            raise ApiError(400, "invalid_cursor", "Invalid pagination cursor.")
+        if decoded_cursor[3] != binding:
+            # A cursor is only meaningful for the query that produced it.
+            raise ApiError(400, "cursor_query_mismatch", "This pagination cursor belongs to a different search.")
+
+    rpc_payload: dict[str, Any] = {"p_query": needle, "p_limit": limit}
+    if decoded_cursor is not None:
+        tier, cname, cuser, _binding = decoded_cursor
+        rpc_payload.update({
+            "p_cursor_tier": tier,
+            "p_cursor_name": cname,
+            "p_cursor_username": cuser,
+        })
+
+    client = database_client(settings)
+    raw_rows = client.rpc("community_search_profiles", rpc_payload) or []
+    if not isinstance(raw_rows, list):
+        raw_rows = []
+
+    has_more = len(raw_rows) > limit
+    page_rows = raw_rows[:limit]
+    items: list[dict[str, Any]] = []
+    for row in page_rows:
+        enriched = dict(row)
+        # No avatar signing is performed for a public card: a private-storage signed
+        # URL embeds the object path and a bearer token, so it is never published.
+        # Only an already-public avatar_url survives; otherwise neutral initials.
+        if not is_publicly_safe_avatar_url(enriched.get("avatar_url"), enriched.get("avatar_path")):
+            enriched["avatar_url"] = None
+        items.append(project_directory_card(enriched))
+
+    next_cursor = None
+    if has_more and page_rows:
+        last = page_rows[-1]
+        next_cursor = encode_search_cursor(
+            int(last.get("rank_tier", 2)),
+            str(last.get("full_name") or ""),
+            str(last.get("username") or ""),
+            binding,
+        )
+
+    return {"items": items, "next_cursor": next_cursor, "has_more": has_more}
 
 
 @router.get("/public/profiles/{username}")
-def public_profile(username: str, settings: Settings = Depends(get_settings)):
+def public_profile(
+    username: str,
+    request: Request,
+    response: Response,
+    settings: Settings = Depends(get_settings),
+):
+    response.headers["Cache-Control"] = "no-store"
+    community_rate_limiter.check("public_profile_detail", client_ip_key(request), limit=60, window_seconds=60)
     try:
         normalized = validate_username(username)
     except ValueError:
         raise ApiError(404, "profile_not_found", "Public profile not found.") from None
+
     client = database_client(settings)
-    rows = client.table("profiles").select(
-        "id,username,full_name,avatar_url,avatar_path,headline,bio,location,current_role,years_experience,career_level,career_goal"
-    ).ilike("username", normalized).limit(1).execute().data or []
-    if not rows:
+    payload = client.rpc("community_get_public_profile", {"p_username": normalized})
+    if not isinstance(payload, dict) or not isinstance(payload.get("profile"), dict):
         raise ApiError(404, "profile_not_found", "Public profile not found.")
-    profile = rows[0]
-    if not profile.get("current_role") and profile.get("target_role"):
-        profile["current_role"] = profile.get("target_role")
-    owner = str(profile["id"])
-    public_rows: dict[str, list[dict[str, Any]]] = {}
-    for resource in ("skills", "experiences", "education", "projects", "certifications", "languages", "links"):
-        table = CANDIDATE_TABLES.get(resource)
-        if not table:
-            continue
-        fields = "*"
-        public_rows[resource] = client.table(table).select(fields).eq("user_id", owner).limit(100).execute().data or []
-    # Public page should show the avatar like private bootstrap does.
-    # Generate a fresh signed URL with token so <img> works without Authorization.
-    # Keep avatar_url, hide raw storage path from public response.
-    try:
-        enriched = attach_avatar_url(profile, client, settings)
-        if enriched is not None:
-            profile = enriched
-    except Exception:
-        logger.warning("public_profile_avatar_failed username=%s id=%s", normalized, owner[:8])
-    profile.pop("avatar_path", None)
-    # Keep avatar_url (None when no avatar or storage outage) for frontend <img>
-    return {"profile": profile, "sections": public_rows}
+
+    profile = dict(payload["profile"])
+    # Same rule as the directory: a signed private-storage URL is never published.
+    if not is_publicly_safe_avatar_url(profile.get("avatar_url"), profile.get("avatar_path")):
+        profile["avatar_url"] = None
+
+    return {
+        "profile": project_public_profile(profile),
+        "sections": project_public_sections(payload.get("sections")),
+    }
 

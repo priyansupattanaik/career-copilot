@@ -18,6 +18,7 @@ dependencies = [
   "pypdf>=5.3,<7",
   "python-docx>=1.1,<2",
   "reportlab>=4.2,<5",
+  "pillow>=10,<13",
   "PyJWT[crypto]>=2.10,<3"
 ]
 

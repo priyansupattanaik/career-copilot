@@ -1,19 +1,7 @@
-
 import { Link } from "@/shared/ui/router-link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-
-
-
-
 import { apiRequest } from "@/shared/api/client";
-import { Badge, Button, Card, EmptyState, ErrorState, Progress, Select, Skeleton } from "@/shared/ui/primitives";
-import { PageHeader } from "@/shared/ui/workbench";
-import { motion, useReducedMotion } from "motion/react";
-import {
-  FAST_SPRING_TRANSITION,
-  staggerContainerVariants,
-  staggerItemVariants,
-} from "@/components/ui/motion-system";
+import { Button, PageHeader } from "@/shared/ui/workbench";
 import {
   createInterviewPreparation,
   type ConfirmedJobDescription,
@@ -21,59 +9,50 @@ import {
   type InterviewPreparation,
   type PreparationQuestion,
 } from "@/features/interview/preparation";
-import "@/features/interview/interview.css";
-
-function difficultyTone(difficulty: PreparationQuestion["difficulty"]) {
-  return difficulty === "hard" ? "destructive" : difficulty === "medium" ? "outline" : "default";
-}
+import type { InterviewCapabilities } from "../types";
+import "@/features/interview/interview-phase-four.css";
 
 function sourceLabel(source: PreparationQuestion["source"]) {
   return source === "ai" ? "Targeted" : source === "question_bank" ? "Practice bank" : "Your context";
 }
 
+function difficultyTone(difficulty: PreparationQuestion["difficulty"]) {
+  return difficulty === "hard" ? "warning" : difficulty === "medium" ? "accent" : undefined;
+}
+
 function QuestionList({ title, description, questions }: { title: string; description: string; questions: PreparationQuestion[] }) {
-  const shouldReduceMotion = useReducedMotion();
   return (
-    <Card className="stack">
-      <div>
-        <h2 style={{ margin: 0 }}>{title}</h2>
-        <p className="muted" style={{ marginBottom: 0 }}>{description}</p>
+    <section className="mi-card mi-qlist" aria-label={title}>
+      <div className="mi-qlist-head">
+        <div className="mi-card-head">
+          <h2>{title}</h2>
+          <p>{description}</p>
+        </div>
+        <span className="mi-qlist-count">{questions.length} {questions.length === 1 ? "question" : "questions"}</span>
       </div>
       {questions.length ? (
-        <motion.ol
-          className="stack"
-          style={{ margin: 0, paddingLeft: 20 }}
-          variants={staggerContainerVariants}
-          initial={shouldReduceMotion ? false : "hidden"}
-          animate="visible"
-        >
+        <ol className="mi-qlist-items">
           {questions.map((item, index) => (
-            <motion.li
-              key={`${item.question}-${index}`}
-              className="suggestion"
-              variants={staggerItemVariants}
-              whileHover={shouldReduceMotion ? undefined : { y: -1 }}
-              transition={FAST_SPRING_TRANSITION}
-            >
-              <p style={{ margin: 0 }}>{item.question}</p>
-              <div className="cluster" style={{ marginTop: 8 }}>
-                {item.skill ? <Badge variant="secondary">{item.skill}</Badge> : null}
-                <Badge variant={difficultyTone(item.difficulty)}>{item.difficulty}</Badge>
-                <Badge variant="secondary">{sourceLabel(item.source)}</Badge>
+            <li key={`${item.question}-${index}`}>
+              <p>{item.question}</p>
+              <div className="mi-qlist-tags">
+                {item.skill ? <span className="mi-tag">{item.skill}</span> : null}
+                <span className="mi-tag" data-tone={difficultyTone(item.difficulty)}>{item.difficulty}</span>
+                <span className="mi-tag">{sourceLabel(item.source)}</span>
               </div>
-            </motion.li>
+            </li>
           ))}
-        </motion.ol>
-      ) : <p className="muted" style={{ margin: 0 }}>No questions are available for this section.</p>}
-    </Card>
+        </ol>
+      ) : <p className="mi-muted">No questions are available for this section.</p>}
+    </section>
   );
 }
 
 export function InterviewPreparationHome() {
-  const shouldReduceMotion = useReducedMotion();
   const [resumes, setResumes] = useState<ConfirmedResume[]>([]);
   const [jobs, setJobs] = useState<ConfirmedJobDescription[]>([]);
   const [resumeVersionId, setResumeVersionId] = useState("");
+  const [personalization, setPersonalization] = useState(false);
   const [jobDescriptionId, setJobDescriptionId] = useState("");
   const [sourceLoading, setSourceLoading] = useState(true);
   const [sourceError, setSourceError] = useState("");
@@ -112,9 +91,13 @@ export function InterviewPreparationHome() {
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
+    void apiRequest<InterviewCapabilities>("/interviews/capabilities", { signal: controller.signal })
+      .then((value) => { if (!controller.signal.aborted) setPersonalization(value.personalization); }, () => undefined);
     queueMicrotask(() => {
       void loadSources();
     });
+    return () => controller.abort();
   }, [loadSources]);
 
   async function generate() {
@@ -131,91 +114,194 @@ export function InterviewPreparationHome() {
   }
 
   const setupHref = data
-    ? `/mock-interview/setup?resume_version_id=${encodeURIComponent(data.resume_version_id)}&job_description_id=${encodeURIComponent(data.job_description_id)}&target_role=${encodeURIComponent(data.target_role)}`
+    ? "/mock-interview/setup?" + new URLSearchParams({
+      target_role: data.target_role,
+      ...(personalization ? { resume_version_id: data.resume_version_id, job_description_id: data.job_description_id } : {}),
+    }).toString()
     : "/mock-interview/setup";
 
+  const documentsReady = confirmedResumes.length > 0 && confirmedJobs.length > 0;
+
   return (
-    <div className="feature-page interview-hub">
+    <div className="mi-page mi-preparation">
       <PageHeader
-        title="Practice from your *resume*"
-        description="Questions come from the resume and job description you select. Missing skills are not added, and this does not predict a hiring decision."
-        actions={<Link className="wb-button wb-button-primary" href="/mock-interview">Start a mock interview</Link>}
+        overline="Mock interview · preparation"
+        title="Prepare from your *resume*"
+        description="Turn a confirmed resume and job description into topics, then carry the same context into a practice round."
+        actions={<Link className="wb-button wb-button-secondary" href="/mock-interview/setup">Set up generic practice</Link>}
       />
-      {sourceLoading ? <div className="stack"><Skeleton lines={5} /><Skeleton lines={6} /></div> : sourceError ? <ErrorState onRetry={() => void loadSources()} /> : !confirmedResumes.length || !confirmedJobs.length ? (
-        <EmptyState
-          title="Start a mock interview without documents"
-          description={
-            !confirmedResumes.length
-              ? "A resume is optional. Start a round from your chosen role and focus, or upload a resume later if you want questions grounded in your work."
-              : "A job description is optional. Start a round now, or confirm a job description if you want questions tied to a posting."
-          }
-          href="/mock-interview"
-          action="Start a mock interview"
-        />
-      ) : (
-        <Card className="stack">
-          <div>
-            <h2 style={{ margin: 0 }}>Preparation context</h2>
-            <p className="muted" style={{ marginBottom: 0 }}>
-              Your saved resume is selected when one is confirmed. Use the same resume and job as the resume check when you can.
+
+      {sourceLoading ? (
+        <div className="mi-prep-grid" role="status" aria-label="Loading preparation sources">
+          <div className="mi-skeleton"><span style={{ width: "46%" }} /><span style={{ width: "88%" }} /><span style={{ width: "70%" }} /></div>
+          <div className="mi-skeleton"><span style={{ width: "60%" }} /><span style={{ width: "80%" }} /></div>
+        </div>
+      ) : sourceError ? (
+        <section className="mi-card">
+          <div className="mi-state">
+            <p className="mi-overline">Preparation unavailable</p>
+            <h2>Your preparation sources could not be loaded</h2>
+            <p className="mi-muted">{sourceError}</p>
+            <div className="mi-card-actions">
+              <Button onClick={() => void loadSources()}>Try again</Button>
+              <Link className="wb-button wb-button-secondary" href="/mock-interview/setup">Set up generic practice</Link>
+            </div>
+          </div>
+        </section>
+      ) : !documentsReady ? (
+        <div className="mi-prep-empty">
+          <section className="mi-card" aria-labelledby="mi-sources-title">
+            <div className="mi-card-head">
+              <p className="mi-overline">Preparation sources</p>
+              <h2 id="mi-sources-title">Two confirmed documents unlock preparation</h2>
+              <p>Preparation compares the words in a confirmed job description with a confirmed resume. It does not score you.</p>
+            </div>
+            <ul className="mi-check-list">
+              <li data-ready={confirmedResumes.length > 0}>
+                <span className="mi-check-mark" aria-hidden="true">{confirmedResumes.length > 0 ? "✓" : "1"}</span>
+                <span className="mi-check-copy">
+                  <strong>Confirmed resume</strong>
+                  <span className="mi-fine">{confirmedResumes.length > 0 ? `${confirmedResumes.length} confirmed resume${confirmedResumes.length === 1 ? "" : "s"} available.` : "Confirm a resume in Resume Analysis to use it here."}</span>
+                </span>
+                <Link className="mi-link" href="/resume-analysis">Open</Link>
+              </li>
+              <li data-ready={confirmedJobs.length > 0}>
+                <span className="mi-check-mark" aria-hidden="true">{confirmedJobs.length > 0 ? "✓" : "2"}</span>
+                <span className="mi-check-copy">
+                  <strong>Confirmed job description</strong>
+                  <span className="mi-fine">{confirmedJobs.length > 0 ? `${confirmedJobs.length} confirmed job description${confirmedJobs.length === 1 ? "" : "s"} available.` : "Confirm a job description from Jobs to use it here."}</span>
+                </span>
+                <Link className="mi-link" href="/jobs">Open</Link>
+              </li>
+            </ul>
+          </section>
+          <aside className="mi-card" aria-labelledby="mi-generic-prep-title">
+            <p className="mi-overline">Available now</p>
+            <h2 id="mi-generic-prep-title" style={{ fontFamily: "var(--font-display)", fontSize: 24 }}>Start without documents</h2>
+            <p className="mi-muted">
+              Generic practice uses the local question bank. No resume or job description is required,
+              and no source is sent to an AI provider.
             </p>
+            <div className="mi-card-actions">
+              <Link className="wb-button wb-button-primary" href="/mock-interview/setup">Set up generic practice</Link>
+            </div>
+          </aside>
+        </div>
+      ) : (
+        <>
+          <div className="mi-prep-grid">
+            <div className="mi-stack">
+              <section className="mi-card" aria-labelledby="mi-context-title">
+                <div className="mi-card-head">
+                  <p className="mi-overline">Preparation context</p>
+                  <h2 id="mi-context-title">Choose the documents to compare</h2>
+                  <p>Your active confirmed resume is selected by default. Use the same resume and job as the resume check when you can.</p>
+                </div>
+                <div className="mi-field-row">
+                  <label className="mi-field">
+                    <span className="mi-field-label">Confirmed resume</span>
+                    <select className="mi-select" value={resumeVersionId} onChange={(event) => setResumeVersionId(event.target.value)}>
+                      {confirmedResumes.map((resume) => <option key={resume.latest_version?.id} value={resume.latest_version?.id}>{resume.title}{resume.is_active ? " (active)" : ""}</option>)}
+                    </select>
+                  </label>
+                  <label className="mi-field">
+                    <span className="mi-field-label">Confirmed job description</span>
+                    <select className="mi-select" value={jobDescriptionId} onChange={(event) => setJobDescriptionId(event.target.value)}>
+                      {confirmedJobs.map((job) => <option key={job.id} value={job.id}>{job.role_title || job.title}{job.company ? " · " + job.company : ""}</option>)}
+                    </select>
+                  </label>
+                </div>
+                <div className="mi-card-actions">
+                  <Button variant="primary" disabled={loading || !resumeVersionId || !jobDescriptionId} loading={loading} onClick={() => void generate()}>
+                    {loading ? "Loading preparation…" : data ? "Refresh preparation" : "Review preparation"}
+                  </Button>
+                  {data ? <Link className="wb-button wb-button-secondary" href={setupHref}>{personalization ? "Use sources in setup" : "Set up generic practice"}</Link> : null}
+                </div>
+              </section>
+
+              {data ? (
+                <section className="mi-card" aria-labelledby="mi-readiness-title">
+                  <div className="mi-card-head">
+                    <p className="mi-overline">Document overlap</p>
+                    <h2 id="mi-readiness-title">{data.interview_readiness.score}% of the job words are in the resume</h2>
+                    <p>{data.interview_readiness.summary}</p>
+                  </div>
+                  <div className="mi-readiness">
+                    <div className="mi-meter" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, data.interview_readiness.score))}%` }} /></div>
+                    <p className="mi-fine">
+                      {data.interview_readiness.source_analysis_id ? "Carried over from your resume analysis." : "Measured from the saved documents."}
+                    </p>
+                  </div>
+                  <div className="mi-field-row">
+                    <div className="mi-stack-tight">
+                      <span className="mi-field-label">Matched requirements</span>
+                      <div className="mi-qlist-tags">
+                        {data.interview_readiness.matched_skills.length ? data.interview_readiness.matched_skills.map((skill) => <span className="mi-tag" key={skill} data-tone="accent">{skill}</span>) : <span className="mi-muted">No matched requirements were returned.</span>}
+                      </div>
+                    </div>
+                    <div className="mi-stack-tight">
+                      <span className="mi-field-label">Not found in the resume</span>
+                      <div className="mi-qlist-tags">
+                        {data.interview_readiness.missing_skills.length ? data.interview_readiness.missing_skills.map((skill) => <span className="mi-tag" key={skill} data-tone="warning">{skill}</span>) : <span className="mi-muted">No missing requirements were returned.</span>}
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              ) : null}
+
+              {data ? (
+                <section className="mi-card" aria-labelledby="mi-study-title">
+                  <div className="mi-card-head">
+                    <p className="mi-overline">Study plan</p>
+                    <h2 id="mi-study-title">Requirements to revisit</h2>
+                    <p>These are job requirements that were not found in the selected resume. Not found is not the same as missing from your ability.</p>
+                  </div>
+                  {data.study_topics.length ? data.study_topics.map((topic) => (
+                    <article key={topic.topic} className="mi-stack-tight" style={{ paddingTop: 14, borderTop: "1px solid var(--hairline)" }}>
+                      <div className="mi-history-row-top">
+                        <strong style={{ fontSize: 14 }}>{topic.topic}</strong>
+                        <span className="mi-tag" data-tone={topic.priority === "high" ? "warning" : topic.priority === "medium" ? "accent" : undefined}>{topic.priority} priority</span>
+                      </div>
+                      <p className="mi-muted">{topic.reason}</p>
+                    </article>
+                  )) : <p className="mi-muted">No missing requirements were found in the selected resume.</p>}
+                </section>
+              ) : null}
+            </div>
+
+            <aside className="mi-stack mi-sticky">
+              <section className="mi-card" aria-labelledby="mi-method-title">
+                <p className="mi-overline">How this works</p>
+                <h2 id="mi-method-title" style={{ fontFamily: "var(--font-display)", fontSize: 22 }}>Word overlap, honestly labelled</h2>
+                <ul className="mi-summary-list">
+                  <li>The percentage compares job-description wording with resume wording.</li>
+                  <li>It is not a hiring prediction, readiness score, or assessment of ability.</li>
+                  <li>Questions are preparation prompts; answers still belong to you.</li>
+                </ul>
+                {data?.interview_readiness.missing_skills.length ? (
+                  <div className="mi-summary-note">
+                    <Link className="mi-link" href="/learning">Explore Learning Path for focus areas</Link>
+                  </div>
+                ) : null}
+              </section>
+            </aside>
           </div>
-          <div className="grid-2">
-            <label className="field-label">Confirmed resume
-              <Select value={resumeVersionId} onChange={(event: any) => setResumeVersionId(event.target.value)}>
-                {confirmedResumes.map((resume) => <option key={resume.latest_version?.id} value={resume.latest_version?.id}>{resume.title}{resume.is_active ? " (active)" : ""}</option>)}
-              </Select>
-            </label>
-            <label className="field-label">Confirmed job description
-              <Select value={jobDescriptionId} onChange={(event: any) => setJobDescriptionId(event.target.value)}>
-                {confirmedJobs.map((job) => <option key={job.id} value={job.id}>{job.role_title || job.title}{job.company ? ` · ${job.company}` : ""}</option>)}
-              </Select>
-            </label>
-          </div>
-          <div className="cluster">
-            <Button disabled={loading || !resumeVersionId || !jobDescriptionId} onClick={() => void generate()}>
-              {loading ? "Generating preparation…" : data ? "Generate again" : "Generate preparation"}
-            </Button>
-            {data ? <Link className="button button-primary" href={setupHref}>Start mock interview</Link> : null}
-          </div>
-        </Card>
+
+          {error ? <p className="mi-notice" data-tone="danger" role="alert">{error}</p> : null}
+          {loading ? <div className="mi-skeleton" role="status" aria-label="Generating preparation"><span style={{ width: "52%" }} /><span style={{ width: "90%" }} /><span style={{ width: "76%" }} /></div> : null}
+
+          {data ? (
+            <div className="mi-stack">
+              <QuestionList title="Resume questions" description="Explain only skills and experience documented in the selected resume." questions={data.resume_questions} />
+              {data.project_questions.map((project) => <QuestionList key={project.project_name} title={`${project.project_name} project questions`} description="Discuss your responsibilities, decisions, and next improvements honestly." questions={project.questions} />)}
+              <QuestionList title="Job-description questions" description="Questions from the job description you selected." questions={data.jd_questions} />
+              <QuestionList title="Focus-area questions" description="Use these requirements to guide preparation; missing means not found in the selected resume, not that you lack the skill." questions={data.missing_skill_questions} />
+              <QuestionList title="Coding questions" description="State your approach, edge cases, tests, and complexity before implementation." questions={data.coding_questions} />
+              <QuestionList title="HR questions" description="Use concise, truthful examples from your experience." questions={data.hr_questions} />
+            </div>
+          ) : null}
+        </>
       )}
-      {error ? <p role="alert" className="field-error">{error}</p> : null}
-      {loading ? <div className="stack" style={{ marginTop: 24 }}><Skeleton lines={7} /><Skeleton lines={8} /></div> : null}
-      {data ? (
-        <motion.div
-          className="stack"
-          style={{ marginTop: 24 }}
-          variants={staggerContainerVariants}
-          initial={shouldReduceMotion ? false : "hidden"}
-          animate="visible"
-        >
-          <Card className="stack">
-            <div className="row">
-              <div>
-                <h2 style={{ margin: 0 }}>{data.interview_readiness.score}% of the job words are in the resume</h2>
-                <p className="muted" style={{ marginBottom: 0 }}>{data.interview_readiness.summary}</p>
-              </div>
-              <Badge variant={data.interview_readiness.missing_skills.length ? "outline" : "default"}>{data.interview_readiness.source_analysis_id ? "From resume check" : "From saved documents"}</Badge>
-            </div>
-            <Progress value={data.interview_readiness.score} label="Job words found in the resume" />
-            <div className="grid-2">
-              <div className="suggestion"><strong>Matched requirements</strong><div className="cluster" style={{ marginTop: 8 }}>{data.interview_readiness.matched_skills.length ? data.interview_readiness.matched_skills.map((skill) => <Badge key={skill} variant="default">{skill}</Badge>) : <span className="muted">No matched requirements were returned.</span>}</div></div>
-              <div className="suggestion"><strong>Focus areas</strong><div className="cluster" style={{ marginTop: 8 }}>{data.interview_readiness.missing_skills.length ? data.interview_readiness.missing_skills.map((skill) => <Badge key={skill} variant="outline">{skill}</Badge>) : <span className="muted">No not-found requirements were returned.</span>}</div></div>
-            </div>
-          </Card>
-          <Card className="stack">
-            <div><h2 style={{ margin: 0 }}>Study plan</h2><p className="muted" style={{ marginBottom: 0 }}>These are job requirements that were not found in the selected resume.</p></div>
-            {data.study_topics.length ? data.study_topics.map((topic) => <article key={topic.topic} className="suggestion"><div className="row"><strong>{topic.topic}</strong><Badge variant={topic.priority === "high" ? "destructive" : topic.priority === "medium" ? "outline" : "secondary"}>{topic.priority} priority</Badge></div><p className="muted" style={{ margin: "8px 0 0" }}>{topic.reason}</p></article>) : <p className="muted" style={{ margin: 0 }}>No missing requirements were found in the selected resume.</p>}
-          </Card>
-          <QuestionList title="Resume questions" description="Explain only skills and experience documented in the selected resume." questions={data.resume_questions} />
-          {data.project_questions.map((project) => <QuestionList key={project.project_name} title={`${project.project_name} project questions`} description="Discuss your responsibilities, decisions, and next improvements honestly." questions={project.questions} />)}
-          <QuestionList title="Job-description questions" description="Questions from the job description you selected." questions={data.jd_questions} />
-          <QuestionList title="Focus-area questions" description="Use these requirements to guide preparation; missing means not found in the selected resume, not that you lack the skill." questions={data.missing_skill_questions} />
-          <QuestionList title="Coding questions" description="State your approach, edge cases, tests, and complexity before implementation." questions={data.coding_questions} />
-          <QuestionList title="HR questions" description="Use concise, truthful examples from your experience." questions={data.hr_questions} />
-        </motion.div>
-      ) : null}
     </div>
   );
 }

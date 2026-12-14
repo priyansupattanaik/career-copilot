@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Body, Depends, File, Form, UploadFile
 
 from app.api.schemas import (
+    AtsSourceConfirmation,
     ExtractionPatch,
 )
 from app.api.support import (
@@ -27,6 +28,7 @@ from app.features.auth.service import (
     CurrentUser,
     get_current_user,
 )
+from app.features.ats.confirmed_sources import confirm_source, require_review_hash, resume_metadata, review_view
 from app.features.document_parsing.service import (
     validate_document,
 )
@@ -86,7 +88,7 @@ async def create_resume(
     validate_document(file.filename or "document", file.content_type, content, max_bytes)
     resume, version = await _store_uploaded_resume(client, settings, user, file, content)
     write_activity(client, user, "resume_uploaded", "Resume uploaded", "resume", str(resume["id"]))
-    return {"resume": resume, "version": version}
+    return {"resume": resume, "version": review_view(version, "resume", settings.ats_confirmed_sources_enabled)}
 
 
 @router.get("/resumes/{resume_id}")
@@ -105,6 +107,9 @@ def get_resume(
         .data
         or []
     )
+    resume["versions"] = [
+        review_view(version, "resume", settings.ats_confirmed_sources_enabled) for version in resume["versions"]
+    ]
     return resume
 
 
@@ -246,7 +251,8 @@ async def create_resume_version(
     if resume.get("deleted_at"):
         raise ApiError(409, "resume_deleted", "Cannot upload a new version to a deleted resume.")
     content = await file.read()
-    return await _upload_resume_version(client, settings, user, str(resume_id), file, content)
+    version = await _upload_resume_version(client, settings, user, str(resume_id), file, content)
+    return review_view(version, "resume", settings.ats_confirmed_sources_enabled)
 
 
 @router.get("/resume-versions/{version_id}")
@@ -255,7 +261,8 @@ def get_resume_version(
     user: CurrentUser = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ):
-    return owned_row(client_for(settings, user), "resume_versions", version_id, user)
+    version = owned_row(client_for(settings, user), "resume_versions", version_id, user)
+    return review_view(version, "resume", settings.ats_confirmed_sources_enabled)
 
 
 @router.patch("/resume-versions/{version_id}/extraction")
@@ -267,14 +274,18 @@ def patch_resume_extraction(
 ):
     client = client_for(settings, user)
     owned_row(client, "resume_versions", version_id, user)
-    return (
+    updates = {"structured_content": payload.structured_content, "extraction_status": "review_required"}
+    if settings.ats_confirmed_sources_enabled:
+        updates["confirmed_source_revision_id"] = None
+    result = (
         client.table("resume_versions")
-        .update({"structured_content": payload.structured_content, "extraction_status": "review_required"})
+        .update(updates)
         .eq("id", str(version_id))
         .eq("user_id", str(user.id))
         .execute()
         .data[0]
     )
+    return review_view(result, "resume", settings.ats_confirmed_sources_enabled)
 
 
 @router.post("/resume-versions/{version_id}/confirm")
@@ -282,17 +293,24 @@ def confirm_resume_extraction(
     version_id: UUID,
     user: CurrentUser = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
+    confirmation: AtsSourceConfirmation | None = None,
 ):
     client = client_for(settings, user)
-    owned_row(client, "resume_versions", version_id, user)
-    result = (
-        client.table("resume_versions")
-        .update({"extraction_status": "confirmed", "candidate_confirmed_at": utc_now()})
-        .eq("id", str(version_id))
-        .eq("user_id", str(user.id))
-        .execute()
-        .data[0]
-    )
+    version = owned_row(client, "resume_versions", version_id, user)
+    if settings.ats_confirmed_sources_enabled:
+        require_review_hash(version, "resume", confirmation.review_input_hash if confirmation else None)
+        resume = owned_row(client, "resumes", version["resume_id"], user)
+        if resume.get("deleted_at"):
+            raise ApiError(404, "resume_not_found", "The selected resume is no longer available.")
+        result = confirm_source(client, user, "resume", version, resume_metadata(resume, version), utc_now())
+    else:
+        result = (
+            client.table("resume_versions")
+            .update({"extraction_status": "confirmed", "candidate_confirmed_at": utc_now()})
+            .eq("id", str(version_id))
+            .eq("user_id", str(user.id))
+            .execute().data[0]
+        )
     recalculate_completion(client, user)
     write_activity(
         client,
@@ -302,5 +320,5 @@ def confirm_resume_extraction(
         "resume_version",
         str(version_id),
     )
-    return result
+    return review_view(result, "resume", settings.ats_confirmed_sources_enabled)
 

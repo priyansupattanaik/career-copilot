@@ -1,0 +1,101 @@
+{
+  "feature": "settings",
+  "identity": "The Personal Workspace",
+  "status": "VISUAL DESIGN APPROVED AND FROZEN — PHASE 4",
+  "phase": 4,
+  "frozen": true,
+  "productionReady": false,
+  "canvas": {
+    "light": {
+      "canvas": "#F8F7F4",
+      "surface": "#FFFFFF",
+      "sidebar": "#EEEFEA",
+      "secondarySurface": "#F0F3F1",
+      "text": "#18272D",
+      "secondaryText": "#52616B",
+      "muted": "#647078",
+      "border": "#DFE3E2",
+      "controlBorder": "#78868A",
+      "primary": "#183C50",
+      "primaryHover": "#102D3D",
+      "primaryActive": "#0D2430",
+      "accent": "#28566B",
+      "accentSurface": "#E5EEF0",
+      "focus": "#32748F"
+    },
+    "dark": {
+      "canvas": "#101413",
+      "sidebar": "#171C1B",
+      "surface": "#1C2323",
+      "secondarySurface": "#222A29",
+      "raisedSurface": "#263130",
+      "text": "#F1F1EA",
+      "secondaryText": "#A7B1AD",
+      "muted": "#929E99",
+      "border": "#333D3C",
+      "controlBorder": "#758582",
+      "primary": "#D6E6E9",
+      "primaryForeground": "#142A35",
+      "accent": "#A5CDDA",
+      "accentSurface": "#263A40",
+      "focus": "#A5CDDA"
+    },
+    "semantic": {
+      "error": "var(--danger)",
+      "success": "var(--success)",
+      "warning": "var(--warning)"
+    }
+  },
+  "layout": {
+    "workspaceRailWidth": 1200,
+    "focusRailWidth": 880,
+    "focusRailSource": "measured .settings-canvas width at 1440x900",
+    "majorSpacing": 24,
+    "cardRadius": [12, 16],
+    "controlRadius": [8, 10],
+    "mobileGutter": 16
+  },
+  "typography": {
+    "displayFamily": "Instrument Serif",
+    "interfaceFamily": "Geist",
+    "pageHeadingDesktopPx": [36, 40],
+    "pageHeadingMobilePx": [28, 32],
+    "sectionHeadingPx": [18, 20],
+    "profileNamePx": [26, 32],
+    "formLabelPx": [13, 14],
+    "bodyPx": [14, 16],
+    "mobileInputMinPx": 16
+  },
+  "motion": {
+    "feedbackMs": [120, 160],
+    "transitionMs": [160, 220],
+    "reducedMotion": "transitions disabled via prefers-reduced-motion"
+  },
+  "privacy": {
+    "enforced": [
+      {
+        "field": "public_profile + profile_visibility + username",
+        "effect": "public profile surfaces require public visibility, stored consent and a valid username"
+      }
+    ],
+    "browserManaged": ["camera_permission", "microphone_permission"],
+    "storedOrAdvisory": [
+      "analytics_sharing",
+      "recording_retention_days",
+      "resume_processing_consent",
+      "job_recommendation_consent"
+    ]
+  },
+  "notifications": {
+    "persisted": [
+      "job_alerts",
+      "learning_reminders",
+      "interview_reminders",
+      "product_updates",
+      "email_frequency"
+    ],
+    "legacyPreserved": ["email_alerts", "job_recommendations"],
+    "frequencies": ["never", "daily", "weekly"],
+    "deliveryClaimed": false
+  }
+}

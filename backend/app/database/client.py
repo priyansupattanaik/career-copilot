@@ -24,9 +24,11 @@ _TABLES = {
     "candidate_links", "resumes", "resume_versions", "job_descriptions", "ats_analyses",
     "ats_evidence", "resume_suggestions", "resume_exports", "resume_improvement_runs",
     "interview_sessions", "interview_questions", "interview_responses", "interview_reports",
+    "interview_plans", "interview_assessments",
     "learning_paths", "learning_items", "learning_resources", "jobs", "job_recommendations",
-    "saved_jobs", "notification_preferences", "privacy_preferences", "activity_events",
-    "user_notifications", "_setup_checks",
+    "saved_jobs", "job_discovery_preferences", "notification_preferences", "privacy_preferences", "activity_events",
+    "user_notifications", "ats_source_revisions", "_setup_checks",
+    "account_operations",
 }
 
 # Real column sets from the live Supabase PostgreSQL schema to prevent 400 Bad Request
@@ -37,34 +39,98 @@ TABLE_COLUMNS: dict[str, set[str]] = {
     "saved_jobs": {"id", "user_id", "job_id", "title", "company", "location", "work_mode", "url", "source", "status", "saved_at", "created_at"},
     "resume_suggestions": {"id", "run_id", "user_id", "section", "original_text", "suggested_text", "rationale", "status", "created_at"},
     "candidate_links": {"id", "user_id", "label", "url", "created_at"},
-    "learning_paths": {"id", "user_id", "title", "target_skill", "status", "progress_percent", "created_at"},
-    "job_recommendations": {"id", "user_id", "job_id", "match_score", "score_breakdown", "status", "created_at"},
+    "learning_paths": {
+        "id", "user_id", "title", "target_skill", "status", "progress_percent", "created_at",
+        "description", "source_type", "source_id", "source_snapshot", "algorithm_version",
+        "watch_summary", "idempotency_key", "progress_contract_version", "updated_at",
+        "creation_mode", "curriculum_version", "starting_level", "request_fingerprint",
+        "curriculum_snapshot", "preferences",
+    },
+    "job_recommendations": {"id", "user_id", "job_id", "match_score", "score_breakdown", "status", "created_at", "resume_version_id", "source_revision_id", "algorithm_version", "method", "evidence"},
+    "job_discovery_preferences": {"user_id", "preferences"},
     "candidate_preferences": {"id", "user_id", "target_roles", "locations", "work_modes", "salary_currency", "salary_min", "salary_max", "created_at", "updated_at"},
     "ats_evidence": {"id", "analysis_id", "user_id", "category", "finding", "match_status", "source_reference", "created_at"},
     "resume_improvement_runs": {"id", "user_id", "resume_version_id", "status", "created_at"},
     "resumes": {"id", "user_id", "title", "is_active", "deleted_at", "created_at", "updated_at"},
     "interview_responses": {"id", "question_id", "session_id", "user_id", "audio_path", "transcript", "evaluation", "created_at"},
-    "jobs": {"id", "external_id", "title", "company", "location", "work_mode", "description", "url", "source", "created_at"},
+    "jobs": {"id", "external_id", "title", "company", "location", "work_mode", "description", "url", "source", "created_at", "requirements", "published_at", "retrieved_at", "last_observed_at", "expires_at", "availability", "destination_kind", "employment_type", "salary_min", "salary_max", "salary_currency", "salary_period", "eligibility_evidence"},
     "candidate_certifications": {"id", "user_id", "name", "issuer", "issue_date", "expiry_date", "credential_id", "credential_url", "created_at"},
-    "profiles": {"id", "username", "full_name", "phone", "avatar_url", "avatar_path", "target_role", "years_experience", "profile_completion", "profile_completion_details", "bio", "location", "created_at", "updated_at"},
-    "learning_items": {"id", "learning_path_id", "user_id", "title", "status", "progress_percent", "item_order", "created_at"},
+    "profiles": {
+        "id", "username", "full_name", "phone", "avatar_url", "avatar_path",
+        "current_role", "target_role", "headline", "career_level", "career_goal",
+        "years_experience", "profile_completion", "profile_completion_details",
+        "bio", "location", "created_at", "updated_at",
+    },
+    "learning_items": {
+        "id", "learning_path_id", "user_id", "title", "status", "progress_percent", "item_order", "created_at",
+        "objective", "difficulty", "estimated_minutes", "item_type", "metadata", "completed_at",
+        "topic_key", "prerequisite_keys", "is_required", "is_skipped", "familiarity_reported",
+        "practice_task", "practice_completed", "practice_completed_at", "self_check", "self_check_completed",
+    },
     "candidate_education": {"id", "user_id", "institution", "degree", "field_of_study", "start_date", "end_date", "created_at"},
     "candidate_experiences": {"id", "user_id", "company", "role", "start_date", "end_date", "is_current", "description", "highlights", "created_at"},
     "activity_events": {"id", "user_id", "event_type", "summary", "entity_type", "entity_id", "created_at"},
-    "notification_preferences": {"id", "user_id", "email_alerts", "job_recommendations", "interview_reminders", "created_at", "updated_at"},
+    "notification_preferences": {
+        "id", "user_id", "email_alerts", "job_recommendations", "interview_reminders",
+        "job_alerts", "learning_reminders", "product_updates", "email_frequency",
+        "created_at", "updated_at",
+    },
     "candidate_projects": {"id", "user_id", "name", "description", "role", "technologies", "url", "created_at"},
     "interview_questions": {"id", "session_id", "user_id", "question_index", "question_text", "category", "created_at"},
-    "learning_resources": {"id", "learning_item_id", "user_id", "title", "url", "resource_type", "duration_minutes", "is_completed", "created_at"},
+    "learning_resources": {
+        "id", "learning_item_id", "user_id", "title", "url", "resource_type", "duration_minutes", "is_completed", "created_at",
+        "resource_classification", "provider", "reason_recommended", "metadata",
+        "watch_status", "position_seconds", "duration_seconds", "watched_seconds",
+        "watch_percent", "watch_coverage", "watched_ranges", "opened_at", "completed_at", "last_watched_at",
+    },
     "job_descriptions": {"id", "user_id", "title", "company", "role_title", "storage_path", "raw_text", "extracted_keywords", "extraction_status", "candidate_confirmed_at", "created_at"},
     "_setup_checks": {"id", "kind", "created_at"},
     "ats_analyses": {"id", "user_id", "resume_version_id", "job_description_id", "overall_score", "breakdown", "status", "started_at", "completed_at", "created_at"},
     "resume_exports": {"id", "user_id", "resume_version_id", "format", "storage_path", "created_at"},
-    "interview_sessions": {"id", "user_id", "mode", "target_role", "target_company", "status", "started_at", "completed_at", "created_at"},
+    "interview_sessions": {
+        "id", "user_id", "mode", "target_role", "target_company", "status", "started_at", "completed_at", "created_at",
+        "operation_id", "operation_fingerprint", "question_count",
+    },
+    "account_operations": {
+        "id", "user_id", "operation_kind", "operation_key", "state", "fingerprint", "resource_id", "created_at", "deleted_at",
+    },
+    "interview_plans": {"id", "user_id", "session_id", "plan"},
     "interview_reports": {"id", "session_id", "user_id", "overall_score", "communication_score", "structure_score", "content_score", "report", "status", "created_at"},
-    "privacy_preferences": {"id", "user_id", "public_profile", "analytics_sharing", "created_at", "updated_at"},
+    "privacy_preferences": {
+        "id", "user_id", "public_profile", "profile_visibility", "analytics_sharing",
+        "camera_permission", "microphone_permission", "recording_retention_days",
+        "resume_processing_consent", "job_recommendation_consent",
+        "created_at", "updated_at",
+    },
     "resume_versions": {"id", "resume_id", "user_id", "version_number", "source_type", "original_filename", "storage_path", "raw_text", "structured_sections", "extraction_status", "candidate_confirmed_at", "created_at"},
     "candidate_languages": {"id", "user_id", "language", "proficiency", "created_at"},
     "candidate_skills": {"id", "user_id", "name", "category", "level", "created_at"},
+}
+
+TABLE_COLUMNS["resume_versions"].update({
+    "extraction_baseline", "confirmed_source_revision_id",
+    "created_from_version_id", "improvement_run_id", "change_metadata",
+})
+TABLE_COLUMNS["resume_improvement_runs"].update({
+    "job_description_id", "ats_analysis_id", "provider", "model",
+    "prompt_version", "requested_sections", "validation_summary",
+    "error_code", "completed_at",
+})
+TABLE_COLUMNS["resume_suggestions"].update({
+    "analysis_id", "resume_version_id", "section_key", "source_block_id",
+    "source_text_hash", "reason", "suggestion_type", "evidence_references",
+    "validation_status", "validation_issues", "decision", "candidate_text",
+    "decided_at",
+})
+TABLE_COLUMNS["resume_exports"].update({"export_format", "filename"})
+TABLE_COLUMNS["job_descriptions"].update({"structured_sections", "confirmed_source_revision_id", "original_filename", "input_type"})
+TABLE_COLUMNS["ats_analyses"].update({"resume_source_revision_id", "job_source_revision_id"})
+TABLE_COLUMNS["ats_evidence"].update({
+    "requirement_text", "requirement_type", "resume_evidence_text", "resume_section",
+    "resume_source_reference", "job_description_source_reference", "score_contribution", "explanation", "rule_id",
+})
+TABLE_COLUMNS["ats_source_revisions"] = {
+    "id", "user_id", "resume_version_id", "job_description_id", "content_hash", "content", "created_at",
 }
 
 logger = logging.getLogger(__name__)
@@ -124,14 +190,20 @@ _READ_ALIASES: dict[str, tuple[tuple[str, str], ...]] = {
     "saved_jobs": (
         ("saved_at", "updated_at"),
     ),
-    "profiles": (
-        ("target_role", "current_role"),
-    ),
     "candidate_links": (
         ("label", "link_type"),
     ),
     "jobs": (
         ("url", "application_url"),
+    ),
+    "job_recommendations": (("score_breakdown", "match_breakdown"),),
+    "resume_suggestions": (
+        ("section", "section_key"),
+        ("rationale", "reason"),
+        ("status", "decision"),
+    ),
+    "resume_exports": (
+        ("format", "export_format"),
     ),
 }
 
@@ -185,32 +257,29 @@ _WRITE_ALIASES: dict[str, tuple[tuple[str, str], ...]] = {
         ("section_key", "section"),
         ("reason", "rationale"),
         ("decision", "status"),
-        ("validation_status", "status"),
+    ),
+    "resume_exports": (
+        ("export_format", "format"),
     ),
     "jobs": (
         ("application_url", "url"),
     ),
+    "job_recommendations": (("match_breakdown", "score_breakdown"),),
     "candidate_links": (
         ("link_type", "label"),
-    ),
-    "profiles": (
-        ("current_role", "target_role"),
     ),
 }
 
 _ORDER_ALIASES: dict[str, dict[str, str]] = {
-    "profiles": {"current_role": "target_role"},
     "saved_jobs": {"updated_at": "saved_at"},
     "interview_questions": {"position": "question_index"},
     "learning_items": {"position": "item_order"},
-    "jobs": {"published_at": "created_at"},
     "candidate_projects": {"display_order": "created_at"},
     "candidate_experiences": {"display_order": "created_at"},
     "candidate_education": {"display_order": "created_at"},
 }
 
 _FILTER_ALIASES: dict[str, dict[str, str]] = {
-    "profiles": {"current_role": "target_role"},
     "interview_questions": {"position": "question_index", "question": "question_text", "question_type": "category"},
     "learning_items": {"position": "item_order"},
     "candidate_projects": {"title": "name"},
@@ -219,9 +288,6 @@ _FILTER_ALIASES: dict[str, dict[str, str]] = {
 
 # Filters on columns that don't exist in the database that should be skipped cleanly
 _FILTER_IGNORES: dict[str, set[str]] = {
-    "jobs": {"is_active"},
-    "resume_improvement_runs": {"ats_analysis_id"},
-    "job_recommendations": {"resume_version_id"},
     "ats_analyses": {"algorithm_version"},
     "saved_jobs": {"is_active"},
 }
@@ -270,9 +336,9 @@ TABLE_INT_COLUMNS: dict[str, set[str]] = {
     "learning_paths": {"progress_percent"},
     "job_recommendations": {"match_score"},
     "profiles": {"profile_completion"},
-    "learning_items": {"progress_percent", "item_order"},
+    "learning_items": {"progress_percent", "item_order", "estimated_minutes"},
     "interview_questions": {"question_index"},
-    "learning_resources": {"duration_minutes"},
+    "learning_resources": {"duration_minutes", "watch_percent"},
     "ats_analyses": {"overall_score"},
     "interview_reports": {"overall_score", "communication_score", "structure_score", "content_score"},
     "resume_versions": {"version_number"},
@@ -307,6 +373,117 @@ def _sanitize_payload_for_table(table: str, payload: Any) -> Any:
     return _clean(payload)
 
 
+def _retired_operation(code: str, message: str) -> bool:
+    return "operation_retired" in f"{code} {message}".lower()
+
+
+def _raise_if_retired(code: str, message: str, exc: Exception) -> None:
+    if _retired_operation(code, message):
+        raise ApiError(409, "operation_retired", "This operation was deleted and cannot be replayed.") from exc
+
+
+_OPERATION_LEDGER = {
+    "interview_sessions": ("interview", "operation_id", "operation_fingerprint"),
+    "learning_paths": ("learning_path", "idempotency_key", "request_fingerprint"),
+}
+
+
+def _operation_identity(table: str, row: dict[str, Any]) -> tuple[str, str, str, str | None] | None:
+    spec = _OPERATION_LEDGER.get(table)
+    if spec is None or not isinstance(row, dict):
+        return None
+    kind, key_field, fingerprint_field = spec
+    raw_key = row.get(key_field)
+    key = str(raw_key).strip() if raw_key not in (None, "") else ""
+    if not key or key.lower() == "none":
+        return None
+    user_id = str(row.get("user_id") or "").strip()
+    if not user_id:
+        return None
+    raw_fingerprint = row.get(fingerprint_field)
+    fingerprint = str(raw_fingerprint) if raw_fingerprint not in (None, "") else None
+    return kind, key, user_id, fingerprint
+
+
+def _ledger_match(item: dict[str, Any], kind: str, key: str, user_id: str) -> bool:
+    return (
+        str(item.get("user_id") or "") == user_id
+        and str(item.get("operation_kind") or "") == kind
+        and str(item.get("operation_key") or "") == key
+    )
+
+
+def _reject_retired_operation(client: Any, table: str, row: dict[str, Any]) -> None:
+    identity = _operation_identity(table, row)
+    if identity is None:
+        return
+    kind, key, user_id, _fingerprint = identity
+    for item in client.get_table("account_operations"):
+        if _ledger_match(item, kind, key, user_id) and item.get("state") == "deleted":
+            raise ApiError(409, "operation_retired", "This operation was deleted and cannot be replayed.")
+
+
+def _bind_active_operation(client: Any, table: str, row: dict[str, Any]) -> None:
+    identity = _operation_identity(table, row)
+    if identity is None:
+        return
+    kind, key, user_id, fingerprint = identity
+    ledger = client.get_table("account_operations")
+    for item in ledger:
+        if not _ledger_match(item, kind, key, user_id):
+            continue
+        if item.get("state") == "deleted":
+            raise ApiError(409, "operation_retired", "This operation was deleted and cannot be replayed.")
+        item["state"] = "active"
+        item["fingerprint"] = fingerprint
+        item["resource_id"] = row.get("id")
+        item["deleted_at"] = None
+        return
+    ledger.append({
+        "id": str(uuid.uuid4()),
+        "user_id": user_id,
+        "operation_kind": kind,
+        "operation_key": key,
+        "state": "active",
+        "fingerprint": fingerprint,
+        "resource_id": row.get("id"),
+        "created_at": row.get("created_at"),
+        "deleted_at": None,
+    })
+
+
+def _tombstone_operation(client: Any, table: str, row: dict[str, Any]) -> None:
+    identity = _operation_identity(table, row)
+    if identity is None:
+        return
+    kind, key, user_id, _fingerprint = identity
+    users = client.get_table("users")
+    if users and not any(str(item.get("id") or "") == user_id for item in users):
+        return
+    from datetime import UTC, datetime
+
+    ledger = client.get_table("account_operations")
+    for item in ledger:
+        if not _ledger_match(item, kind, key, user_id):
+            continue
+        item["state"] = "deleted"
+        item["fingerprint"] = None
+        item["resource_id"] = None
+        item["deleted_at"] = datetime.now(UTC).isoformat()
+        return
+    ledger.append({
+        "id": str(uuid.uuid4()),
+        "user_id": user_id,
+        "operation_kind": kind,
+        "operation_key": key,
+        "state": "deleted",
+        "fingerprint": None,
+        "resource_id": None,
+        "created_at": row.get("created_at"),
+        "deleted_at": datetime.now(UTC).isoformat(),
+    })
+
+
 def _unknown_column_name(body: str) -> str | None:
     match = _UNKNOWN_COLUMN.search(body or "")
     if match:
@@ -322,10 +499,61 @@ def _drop_payload_column(payload: Any, column: str) -> Any:
     return payload
 
 
+# Settings-owned writes must not report success after a column was discarded.
+_SCHEMA_FAIL_CLOSED_TABLES = frozenset({
+    "profiles",
+    "notification_preferences",
+    "privacy_preferences",
+    "candidate_preferences",
+    "candidate_links",
+    "candidate_skills",
+    "candidate_experiences",
+    "candidate_education",
+})
+
+
+def _reject_missing_schema_column(table: str, column: str) -> None:
+    if table in _SCHEMA_FAIL_CLOSED_TABLES:
+        raise ApiError(
+            500,
+            "schema_column_missing",
+            f"The database has no {table}.{column} column, so this change was not saved.",
+        )
+
+
 def _identifier(value: str) -> str:
     if not _IDENTIFIER.fullmatch(value):
         raise ValueError(f"Unsafe field identifier: {value}")
     return value
+
+
+def _analysis_pair_conflict(store: list[dict[str, Any]], candidate: dict[str, Any], ignore_id: Any = None) -> bool:
+    """Mirror the partial unique indexes for one processing or completed confirmed pair."""
+    status = candidate.get("status")
+    resume_revision = candidate.get("resume_source_revision_id")
+    job_revision = candidate.get("job_source_revision_id")
+    if status not in {"processing", "completed"} or not resume_revision or not job_revision:
+        return False
+    for item in store:
+        if ignore_id is not None and item.get("id") == ignore_id:
+            continue
+        if (
+            item.get("status") == status
+            and item.get("user_id") == candidate.get("user_id")
+            and item.get("resume_source_revision_id") == resume_revision
+            and item.get("job_source_revision_id") == job_revision
+        ):
+            return True
+    return False
+
+
+def _reject_analysis_pair_conflict() -> None:
+    raise ApiError(
+        409,
+        "database_conflict",
+        "A report for this confirmed source pair already exists.",
+        details={"code": "23505"},
+    )
 
 
 def _bucket_name(value: str) -> str:
@@ -753,9 +981,7 @@ class SupabaseQuery:
                         if isinstance(row, dict):
                             for col in req_cols:
                                 if col not in row:
-                                    if self.table_name == "profiles" and col == "current_role":
-                                        row[col] = row.get("target_role")
-                                    elif self.table_name == "saved_jobs" and col == "updated_at":
+                                    if self.table_name == "saved_jobs" and col == "updated_at":
                                         row[col] = row.get("saved_at")
                                     else:
                                         row[col] = None
@@ -775,6 +1001,7 @@ class SupabaseQuery:
                     missing = _unknown_column_name(resp.text)
                     if not missing:
                         break
+                    _reject_missing_schema_column(self.table_name, missing)
                     rows = _drop_payload_column(rows, missing)
                 resp.raise_for_status()
                 data = resp.json() or []
@@ -794,6 +1021,7 @@ class SupabaseQuery:
                     missing = _unknown_column_name(resp.text)
                     if not missing:
                         break
+                    _reject_missing_schema_column(self.table_name, missing)
                     body = _drop_payload_column(body, missing)
                 resp.raise_for_status()
                 data = resp.json() or []
@@ -806,7 +1034,9 @@ class SupabaseQuery:
                 params = {}
                 if self.table_name == "saved_jobs":
                     params["on_conflict"] = "user_id,job_id"
-                elif self.table_name in {"candidate_preferences", "notification_preferences", "privacy_preferences"}:
+                elif self.table_name == "job_recommendations":
+                    params["on_conflict"] = "user_id,resume_version_id,job_id,algorithm_version"
+                elif self.table_name in {"candidate_preferences", "notification_preferences", "privacy_preferences", "job_discovery_preferences"}:
                     params["on_conflict"] = "user_id"
                 rows = _apply_write_aliases(
                     self.table_name, self.payload if isinstance(self.payload, list) else [self.payload]
@@ -820,6 +1050,7 @@ class SupabaseQuery:
                     missing = _unknown_column_name(resp.text)
                     if not missing:
                         break
+                    _reject_missing_schema_column(self.table_name, missing)
                     rows = _drop_payload_column(rows, missing)
                 resp.raise_for_status()
                 data = resp.json() or []
@@ -848,6 +1079,14 @@ class SupabaseQuery:
             if isinstance(payload, dict):
                 postgrest_code = str(payload.get("code") or "")
                 postgrest_message = str(payload.get("message") or "")
+            if postgrest_code == "23505":
+                raise ApiError(
+                    409,
+                    "database_conflict",
+                    "The database rejected a duplicate record.",
+                    details={"code": "23505"},
+                ) from exc
+            _raise_if_retired(postgrest_code, postgrest_message, exc)
             if postgrest_code == "42501" or postgrest_message.lower().startswith("permission denied"):
                 raise ApiError(
                     503,
@@ -988,7 +1227,11 @@ class MemoryQuery:
                 row = copy.deepcopy(dict(r or {}))
                 if "id" not in row or not row["id"]:
                     row["id"] = str(uuid.uuid4())
+                if self.table_name == "ats_analyses" and _analysis_pair_conflict(store, row):
+                    _reject_analysis_pair_conflict()
+                _reject_retired_operation(self.client, self.table_name, row)
                 store.append(row)
+                _bind_active_operation(self.client, self.table_name, row)
                 output.append(copy.deepcopy(row))
             return Result(_apply_read_aliases(self.table_name, output))
 
@@ -1000,10 +1243,12 @@ class MemoryQuery:
             for r in rows:
                 row = copy.deepcopy(dict(r or {}))
                 key_field = "id"
-                if self.table_name in {"candidate_preferences", "notification_preferences", "privacy_preferences"}:
+                if self.table_name in {"candidate_preferences", "notification_preferences", "privacy_preferences", "job_discovery_preferences"}:
                     key_field = "user_id"
                 elif self.table_name == "saved_jobs":
                     key_field = ("user_id", "job_id")
+                elif self.table_name == "job_recommendations":
+                    key_field = ("user_id", "resume_version_id", "job_id", "algorithm_version")
 
                 existing = None
                 for idx, item in enumerate(store):
@@ -1032,6 +1277,9 @@ class MemoryQuery:
             payload = _sanitize_payload_for_table(self.table_name, payload)
             for item in store:
                 if self._matches(item):
+                    merged = {**item, **copy.deepcopy(dict(payload or {}))}
+                    if self.table_name == "ats_analyses" and _analysis_pair_conflict(store, merged, ignore_id=item.get("id")):
+                        _reject_analysis_pair_conflict()
                     item.update(copy.deepcopy(dict(payload or {})))
                     output.append(copy.deepcopy(item))
             return Result(_apply_read_aliases(self.table_name, output))
@@ -1045,6 +1293,24 @@ class MemoryQuery:
                 else:
                     kept.append(item)
             self.client.set_table(self.table_name, kept)
+            for removed in deleted:
+                _tombstone_operation(self.client, self.table_name, removed)
+            if self.table_name == "users" and deleted:
+                removed_users = {str(row.get("id")) for row in deleted}
+                self.client.set_table(
+                    "account_operations",
+                    [
+                        row for row in self.client.get_table("account_operations")
+                        if str(row.get("user_id") or "") not in removed_users
+                    ],
+                )
+            if self.table_name == "ats_analyses" and deleted:
+                removed = {row.get("id") for row in deleted}
+                evidence = [
+                    row for row in self.client.get_table("ats_evidence")
+                    if row.get("analysis_id") not in removed
+                ]
+                self.client.set_table("ats_evidence", evidence)
             return Result(deleted)
 
         matching = [copy.deepcopy(item) for item in store if self._matches(item)]
@@ -1071,8 +1337,6 @@ class MemoryQuery:
                 for k in req_cols:
                     if k in r:
                         row_dict[k] = r.get(k)
-                    elif self.table_name == "profiles" and k == "current_role":
-                        row_dict[k] = r.get("target_role")
                     elif self.table_name == "saved_jobs" and k == "updated_at":
                         row_dict[k] = r.get("saved_at")
                     else:
@@ -1102,6 +1366,322 @@ class MemoryDatabaseClient:
     def table(self, name: str) -> MemoryQuery:
         return MemoryQuery(self, name)
 
+    def rpc(self, function: str, params: dict[str, Any] | None = None) -> Any:
+        name = _identifier(function)
+        payload = dict(params or {})
+        if name == "ats_expire_abandoned_processing":
+            return {"expired": _memory_expire_processing(self, payload)}
+        if name == "ats_commit_confirmed_analysis":
+            return _memory_commit_analysis(self, payload)
+        if name == "learning_commit_generated_path":
+            return _memory_commit_learning_path(self, payload)
+        if name == "learning_record_resource_progress":
+            return _memory_record_resource_progress(self, payload)
+        raise ApiError(404, "rpc_unavailable", "The database function is not available.")
+
+
+def _memory_stamp(value: Any):
+    from datetime import UTC, datetime
+
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=UTC)
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
+def _memory_expire_processing(client: MemoryDatabaseClient, params: dict[str, Any]) -> int:
+    from datetime import UTC, datetime, timedelta
+
+    lease = int(params.get("p_lease_seconds") or 0)
+    if lease < 60 or lease > 86400:
+        raise ApiError(422, "invalid_lease", "ATS processing lease is outside the allowed range.")
+    user_id = str(params.get("p_user_id") or "")
+    now = datetime.now(UTC)
+    expired = 0
+    for row in client.get_table("ats_analyses"):
+        if row.get("user_id") != user_id or row.get("status") != "processing":
+            continue
+        started = _memory_stamp(row.get("started_at") or row.get("created_at"))
+        if started is not None and now - started >= timedelta(seconds=lease):
+            row["status"] = "failed"
+            row["breakdown"] = {
+                "error_code": "ats_processing_expired",
+                "error_message": "The analysis was abandoned before it finished.",
+            }
+            expired += 1
+    return expired
+
+
+def _memory_commit_analysis(client: MemoryDatabaseClient, params: dict[str, Any]) -> dict[str, Any]:
+    from datetime import UTC, datetime
+
+    analysis_id = str(params.get("p_analysis_id") or "")
+    user_id = str(params.get("p_user_id") or "")
+    evidence = params.get("p_evidence")
+    breakdown = params.get("p_breakdown")
+    if not isinstance(evidence, list) or not isinstance(breakdown, dict):
+        raise ApiError(422, "ats_commit_malformed", "ATS commit payload is malformed.")
+    if breakdown.get("algorithm_version") not in (
+        "evidence-keyword-coverage-v7-confirmed",
+        "evidence-keyword-coverage-v8-contextual",
+    ):
+        raise ApiError(422, "ats_commit_rejected", "ATS commit is only for a confirmed-source analysis.")
+    rows = client.get_table("ats_analyses")
+    analysis = next((row for row in rows if str(row.get("id")) == analysis_id and str(row.get("user_id")) == user_id), None)
+    if analysis is None:
+        raise ApiError(409, "ats_commit_rejected", "ATS analysis is not an owned processing record.")
+    if analysis.get("status") == "completed":
+        completed = copy.deepcopy(analysis)
+        if isinstance(completed.get("breakdown"), dict):
+            completed.setdefault("score_breakdown", completed["breakdown"])
+        return {"analysis": completed, "already_completed": True}
+    if analysis.get("status") != "processing":
+        raise ApiError(409, "ats_commit_rejected", "ATS analysis is not an owned processing record.")
+    inserted: list[dict[str, Any]] = []
+    try:
+        for item in evidence:
+            if not isinstance(item, dict):
+                raise ApiError(422, "ats_commit_malformed", "ATS commit payload is malformed.")
+            saved = (
+                client.table("ats_evidence")
+                .insert({**item, "user_id": user_id, "analysis_id": analysis_id})
+                .execute()
+                .data
+                or []
+            )
+            inserted.extend(saved)
+        try:
+            updated = (
+                client.table("ats_analyses")
+                .update({
+                    "status": "completed",
+                    "overall_score": params.get("p_overall_score"),
+                    "breakdown": breakdown,
+                    "completed_at": datetime.now(UTC).isoformat(),
+                })
+                .eq("id", analysis_id)
+                .eq("user_id", user_id)
+                .eq("status", "processing")
+                .execute()
+                .data
+                or []
+            )
+        except ApiError as exc:
+            if exc.code != "database_conflict":
+                raise
+            inserted_ids = {row.get("id") for row in inserted}
+            if inserted_ids:
+                client.set_table(
+                    "ats_evidence",
+                    [row for row in client.get_table("ats_evidence") if row.get("id") not in inserted_ids],
+                )
+            inserted.clear()
+            analysis["status"] = "failed"
+            analysis["breakdown"] = {
+                "error_code": "ats_analysis_exists",
+                "error_message": "A completed report already exists for these confirmed sources.",
+            }
+            winner = next((
+                row for row in client.get_table("ats_analyses")
+                if row.get("user_id") == user_id
+                and row.get("status") == "completed"
+                and row.get("resume_source_revision_id") == analysis.get("resume_source_revision_id")
+                and row.get("job_source_revision_id") == analysis.get("job_source_revision_id")
+            ), None)
+            if winner is None:
+                raise
+            found = copy.deepcopy(winner)
+            if isinstance(found.get("breakdown"), dict):
+                found.setdefault("score_breakdown", found["breakdown"])
+            return {"analysis": found, "already_completed": True}
+    except Exception:
+        inserted_ids = {row.get("id") for row in inserted}
+        if inserted_ids:
+            client.set_table(
+                "ats_evidence",
+                [row for row in client.get_table("ats_evidence") if row.get("id") not in inserted_ids],
+            )
+        raise
+    if not updated:
+        raise ApiError(409, "ats_commit_rejected", "ATS analysis is not an owned processing record.")
+    return {"analysis": updated[0], "already_completed": False}
+
+
+def _memory_commit_learning_path(client: MemoryDatabaseClient, params: dict[str, Any]) -> dict[str, Any]:
+    payload = params.get("p_payload") if isinstance(params.get("p_payload"), dict) else params
+    if not isinstance(payload, dict):
+        raise ApiError(400, "invalid_payload", "learning_commit_generated_path requires an object payload.")
+    user_id = str(payload.get("user_id") or "").strip()
+    if not user_id:
+        raise ApiError(400, "invalid_payload", "user_id is required.")
+    idempotency_key = str(payload.get("idempotency_key") or "").strip() or None
+    fingerprint = str(payload.get("request_fingerprint") or "").strip() or None
+    if idempotency_key:
+        existing = next(
+            (
+                copy.deepcopy(row)
+                for row in client.get_table("learning_paths")
+                if str(row.get("user_id") or "") == user_id
+                and str(row.get("idempotency_key") or "") == idempotency_key
+            ),
+            None,
+        )
+        if existing is not None:
+            if fingerprint and existing.get("request_fingerprint") and existing.get("request_fingerprint") != fingerprint:
+                raise ApiError(409, "idempotency_payload_mismatch", "Idempotency key already used with different request content.")
+            return {"path": existing, "idempotent_replay": True}
+    items = payload.get("items")
+    if not isinstance(items, list) or not items:
+        raise ApiError(400, "invalid_payload", "At least one learning item is required.")
+
+    path_snapshot = copy.deepcopy(client.get_table("learning_paths"))
+    items_snapshot = copy.deepcopy(client.get_table("learning_items"))
+    res_snapshot = copy.deepcopy(client.get_table("learning_resources"))
+    ledger_snapshot = copy.deepcopy(client.get_table("account_operations"))
+    try:
+        path_row = client.table("learning_paths").insert({
+            "user_id": user_id,
+            "title": str(payload.get("title") or "Study plan").strip() or "Study plan",
+            "target_skill": payload.get("target_skill"),
+            "description": payload.get("description"),
+            "source_type": str(payload.get("source_type") or "ats_analysis"),
+            "source_id": payload.get("source_id"),
+            "source_snapshot": payload.get("source_snapshot"),
+            "algorithm_version": payload.get("algorithm_version"),
+            "creation_mode": str(payload.get("creation_mode") or "ats_report"),
+            "curriculum_version": str(payload.get("curriculum_version") or "lp-curriculum-v1"),
+            "starting_level": payload.get("starting_level"),
+            "request_fingerprint": fingerprint,
+            "curriculum_snapshot": payload.get("curriculum_snapshot"),
+            "preferences": payload.get("preferences"),
+            "status": str(payload.get("status") or "active"),
+            "progress_percent": int(payload.get("progress_percent") or 0),
+            "watch_summary": payload.get("watch_summary"),
+            "idempotency_key": idempotency_key,
+            "progress_contract_version": str(payload.get("progress_contract_version") or "v2"),
+            "updated_at": payload.get("updated_at"),
+        }).execute().data[0]
+        stored_items: list[dict[str, Any]] = []
+        for idx, item in enumerate(items, start=1):
+            if not isinstance(item, dict) or not str(item.get("title") or "").strip():
+                raise ApiError(400, "invalid_payload", "learning_item title cannot be empty.")
+            resources = list(item.get("resources") or [])
+            item_row = client.table("learning_items").insert({
+                "learning_path_id": path_row["id"],
+                "user_id": user_id,
+                "title": str(item.get("title") or "").strip(),
+                "objective": item.get("objective"),
+                "difficulty": item.get("difficulty"),
+                "estimated_minutes": item.get("estimated_minutes"),
+                "item_type": str(item.get("item_type") or "skill_gap"),
+                "topic_key": item.get("topic_key"),
+                "prerequisite_keys": item.get("prerequisite_keys") if isinstance(item.get("prerequisite_keys"), list) else [],
+                "is_required": bool(item.get("is_required", True)),
+                "is_skipped": bool(item.get("is_skipped", False)),
+                "familiarity_reported": bool(item.get("familiarity_reported", False)),
+                "practice_task": item.get("practice_task"),
+                "practice_completed": bool(item.get("practice_completed", False)),
+                "self_check": item.get("self_check"),
+                "self_check_completed": bool(item.get("self_check_completed", False)),
+                "metadata": item.get("metadata") if isinstance(item.get("metadata"), dict) else {},
+                "status": str(item.get("status") or "pending"),
+                "progress_percent": int(item.get("progress_percent") or 0),
+                "item_order": int(item.get("item_order") or item.get("position") or idx),
+            }).execute().data[0]
+            stored_res: list[dict[str, Any]] = []
+            for res in resources:
+                if not isinstance(res, dict) or not str(res.get("url") or "").strip():
+                    raise ApiError(400, "invalid_payload", "learning_resource url cannot be empty.")
+                res_row = client.table("learning_resources").insert({
+                    "learning_item_id": item_row["id"],
+                    "user_id": user_id,
+                    "title": str(res.get("title") or "Learning resource").strip(),
+                    "url": str(res.get("url") or "").strip(),
+                    "resource_type": str(res.get("resource_type") or "suggested_search"),
+                    "resource_classification": str(res.get("resource_classification") or "suggested_search"),
+                    "provider": res.get("provider"),
+                    "reason_recommended": res.get("reason_recommended"),
+                    "duration_minutes": res.get("duration_minutes"),
+                    "is_completed": bool(res.get("is_completed") or False),
+                    "metadata": res.get("metadata") if isinstance(res.get("metadata"), dict) else {},
+                    "watch_status": str(res.get("watch_status") or "not_started"),
+                    "position_seconds": float(res.get("position_seconds") or 0),
+                    "duration_seconds": res.get("duration_seconds"),
+                    "watched_seconds": float(res.get("watched_seconds") or 0),
+                    "watch_percent": int(res.get("watch_percent") or 0),
+                    "watch_coverage": float(res.get("watch_coverage") or 0),
+                    "watched_ranges": res.get("watched_ranges") if isinstance(res.get("watched_ranges"), list) else [],
+                }).execute().data[0]
+                stored_res.append(res_row)
+            item_row["learning_resources"] = stored_res
+            stored_items.append(item_row)
+        return {"path": path_row, "items": stored_items, "idempotent_replay": False}
+    except Exception:
+        client.set_table("learning_paths", path_snapshot)
+        client.set_table("learning_items", items_snapshot)
+        client.set_table("learning_resources", res_snapshot)
+        client.set_table("account_operations", ledger_snapshot)
+        raise
+
+
+def _memory_record_resource_progress(client: MemoryDatabaseClient, params: dict[str, Any]) -> dict[str, Any]:
+    from datetime import UTC, datetime
+    from app.features.learning.watch_progress import apply_watch_patch, watch_fields_for_write
+
+    payload = params.get("p_payload") if isinstance(params.get("p_payload"), dict) else params
+    user_id = str(payload.get("user_id") or "")
+    path_id = str(payload.get("path_id") or "")
+    resource_id = str(payload.get("resource_id") or "")
+
+    path_row = next(
+        (r for r in client.get_table("learning_paths") if str(r.get("id")) == path_id and str(r.get("user_id")) == user_id),
+        None,
+    )
+    if path_row is None:
+        raise ApiError(404, "learning_path_not_found", "The learning path was not found.")
+    res_row = next(
+        (r for r in client.get_table("learning_resources") if str(r.get("id")) == resource_id and str(r.get("user_id")) == user_id),
+        None,
+    )
+    if res_row is None:
+        raise ApiError(404, "learning_resource_not_found", "The learning resource was not found.")
+    item_row = next(
+        (
+            r
+            for r in client.get_table("learning_items")
+            if str(r.get("id")) == str(res_row.get("learning_item_id"))
+            and str(r.get("learning_path_id")) == path_id
+            and str(r.get("user_id")) == user_id
+        ),
+        None,
+    )
+    if item_row is None:
+        raise ApiError(404, "learning_item_not_found", "The learning item was not found for this path.")
+
+    meta = res_row.get("metadata") if isinstance(res_row.get("metadata"), dict) else {}
+    current_gen = int(meta.get("progress_generation") or 0)
+    supplied = payload.get("progress_generation") if "progress_generation" in payload else None
+    if supplied is None:
+        if current_gen > 0:
+            raise ApiError(409, "stale_progress_update", "This progress update is older than the latest reset on this resource.")
+    else:
+        client_gen = int(supplied)
+        if client_gen > current_gen:
+            raise ApiError(409, "progress_generation_mismatch", "This progress update names a generation that has not been issued.")
+        if client_gen < current_gen:
+            raise ApiError(409, "stale_progress_update", "This progress update is older than the latest reset on this resource.")
+
+    now = datetime.now(UTC).isoformat()
+    patched = apply_watch_patch(res_row, payload, now=now)
+    write_fields = watch_fields_for_write(patched)
+    res_row.update(write_fields)
+    return copy.deepcopy(res_row)
+
 
 class SupabaseDatabaseClient:
     def __init__(self, settings: Settings):
@@ -1111,6 +1691,43 @@ class SupabaseDatabaseClient:
 
     def table(self, name: str) -> SupabaseQuery:
         return SupabaseQuery(self, name)
+
+    def rpc(self, function: str, params: dict[str, Any] | None = None) -> Any:
+        name = _identifier(function)
+        url = f"{self.settings.resolved_supabase_url}/rest/v1/rpc/{name}"
+        server_key = self.settings.supabase_server_key
+        headers = {
+            "apikey": server_key,
+            "Authorization": f"Bearer {server_key}",
+            "Content-Type": "application/json",
+            "Prefer": "return=representation",
+        }
+        try:
+            response = self.http.post(url, headers=headers, json=dict(params or {}))
+            response.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            body = exc.response.text[:300] if exc.response is not None and exc.response.text else ""
+            code = ""
+            try:
+                payload = exc.response.json()
+            except (ValueError, json.JSONDecodeError):
+                payload = None
+            if isinstance(payload, dict):
+                code = str(payload.get("code") or "")
+            if code == "23505":
+                raise ApiError(409, "database_conflict", "The database rejected a duplicate record.", details={"code": "23505"}) from exc
+            message = ""
+            if isinstance(payload, dict):
+                message = str(payload.get("message") or "")
+            _raise_if_retired(code, message or body, exc)
+            if code == "42501" or "permission denied" in body.lower():
+                raise ApiError(403, "database_privileges_missing", "The database function is not executable by this role.") from exc
+            raise ApiError(503, "database_unavailable", f"Supabase RPC failed: HTTP {exc.response.status_code} ({body})") from exc
+        except httpx.RequestError as exc:
+            raise ApiError(503, "database_unavailable", "Supabase database could not be reached.") from exc
+        if response.status_code == 204 or not response.content:
+            return None
+        return response.json()
 
 
 _db_client_cache: dict[str, Any] = {}
@@ -1162,6 +1779,10 @@ def _probe_with_timeout(label: str, fn, timeout_seconds: float = 3.0) -> tuple[b
 _probe_cache: dict[str, tuple[float, dict[str, Any]]] = {}
 
 
+def clear_probe_cache() -> None:
+    _probe_cache.clear()
+
+
 def database_probe(settings: Settings, *, timeout_seconds: float = 3.0) -> dict[str, Any]:
     cache_key = f"{settings.resolved_supabase_url}:{settings.supabase_storage_bucket}:{timeout_seconds}"
     now = time.time()
@@ -1191,9 +1812,9 @@ def database_probe(settings: Settings, *, timeout_seconds: float = 3.0) -> dict[
     def _db_ping() -> None:
         client = database_client(settings)
         if isinstance(client, MemoryDatabaseClient):
-            client.table("_setup_checks").select("id").limit(1).execute()
+            client.table("users").select("id").limit(1).execute()
             return
-        url = f"{settings.resolved_supabase_url}/rest/v1/"
+        url = f"{settings.resolved_supabase_url}/rest/v1/users?select=id&limit=1"
         server_key = settings.supabase_server_key
         headers = {"apikey": server_key, "Authorization": f"Bearer {server_key}"}
         resp = client.http.get(url, headers=headers, timeout=timeout_seconds)

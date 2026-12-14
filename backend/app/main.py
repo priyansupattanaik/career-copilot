@@ -44,6 +44,16 @@ def _is_health_path(path: str) -> bool:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     configure_request_logging()
+    # Fail closed before the process accepts traffic. Development values stay
+    # valid because production_problems() returns nothing outside production.
+    settings.assert_production_ready()
+    logger.info(
+        "startup_configuration app_env=%s database_configured=%s storage_configured=%s ai_configured=%s",
+        settings.app_env,
+        settings.database_configured,
+        settings.storage_configured,
+        settings.groq_configured or settings.nvidia_configured,
+    )
     yield
 
 
@@ -121,3 +131,8 @@ app.add_api_route("/health", _unversioned_health_live, methods=["GET"])
 app.add_api_route("/health/live", _unversioned_health_live, methods=["GET"])
 app.add_api_route("/api/health", _unversioned_health_live, methods=["GET"])
 app.add_api_route("/api/health/live", _unversioned_health_live, methods=["GET"])
+
+from app.api.routers.health import health_ready as _readiness  # noqa: E402
+
+app.add_api_route("/health/ready", _readiness, methods=["GET"], response_model=None)
+app.add_api_route("/api/health/ready", _readiness, methods=["GET"], response_model=None)

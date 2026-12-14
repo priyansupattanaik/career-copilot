@@ -1,0 +1,29 @@
+# Career Copilot FastAPI Backend — Reproducible Release-Candidate Image
+# Single-worker deployment required: rate limiters in app.agents.providers.rate_limit,
+# app.features.community.rate_limit, and app.features.profile.autofill.limiter are process-local.
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    APP_ENV=production \
+    PORT=8000 \
+    FORWARDED_ALLOW_IPS=127.0.0.1,10.0.0.0/8,100.64.0.0/10,172.16.0.0/12,192.168.0.0/16
+
+WORKDIR /srv/career-copilot
+
+RUN addgroup --system appgroup && adduser --system --ingroup appgroup appuser
+
+COPY backend/pyproject.toml backend/pyproject.toml
+COPY backend/app backend/app
+
+RUN pip install --no-cache-dir "./backend[pdf-extras]"
+
+USER appuser
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\", \"8000\")}/api/v1/health/live', timeout=3)" || exit 1
+
+CMD ["sh", "-c", "exec uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --proxy-headers --forwarded-allow-ips=\"${FORWARDED_ALLOW_IPS}\" --no-access-log"]

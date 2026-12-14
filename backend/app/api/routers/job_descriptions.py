@@ -7,6 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 
 from app.api.schemas import (
+    AtsSourceConfirmation,
     ExtractionPatch,
     JobDescriptionMetadataPatch,
     JobDescriptionTextCreate,
@@ -22,6 +23,7 @@ from app.database.repository import (
     owned_rows,
     write_activity,
 )
+from app.features.ats.confirmed_sources import confirm_source, job_metadata, require_review_hash, review_view
 from app.features.auth.service import (
     CurrentUser,
     get_current_user,
@@ -82,7 +84,7 @@ async def create_jd(
     write_activity(
         client, user, "job_description_created", "Job description created", "job_description", result["id"]
     )
-    return result
+    return review_view(result, "jd", settings.ats_confirmed_sources_enabled)
 
 
 @router.post("/job-descriptions/upload", status_code=201)
@@ -136,7 +138,7 @@ async def upload_jd(
         write_activity(
             client, user, "job_description_created", "Job description uploaded", "job_description", jd_id
         )
-        return result
+        return review_view(result, "jd", settings.ats_confirmed_sources_enabled)
     except Exception as exc:
         try:
             client.storage.from_(settings.document_bucket).remove([path])
@@ -153,7 +155,7 @@ async def upload_jd(
 def get_jd(
     jd_id: UUID, user: CurrentUser = Depends(get_current_user), settings: Settings = Depends(get_settings)
 ):
-    return owned_row(client_for(settings, user), "job_descriptions", jd_id, user)
+    return review_view(owned_row(client_for(settings, user), "job_descriptions", jd_id, user), "jd", settings.ats_confirmed_sources_enabled)
 
 
 @router.patch("/job-descriptions/{jd_id}/metadata")
@@ -196,7 +198,7 @@ def patch_jd_metadata(
         "job_description",
         str(jd_id),
     )
-    return result
+    return review_view(result, "jd", settings.ats_confirmed_sources_enabled)
 
 
 @router.patch("/job-descriptions/{jd_id}/extraction")
@@ -212,6 +214,8 @@ def patch_jd_extraction(
         "structured_content": payload.structured_content,
         "extraction_status": "review_required",
     }
+    if settings.ats_confirmed_sources_enabled:
+        updates["confirmed_source_revision_id"] = None
     sc = payload.structured_content or {}
     kws = sc.get("keywords") or sc.get("extracted_keywords") or sc.get("required_skills")
     if kws is not None:
@@ -228,18 +232,24 @@ def patch_jd_extraction(
 
 @router.post("/job-descriptions/{jd_id}/confirm")
 def confirm_jd(
-    jd_id: UUID, user: CurrentUser = Depends(get_current_user), settings: Settings = Depends(get_settings)
+    jd_id: UUID,
+    user: CurrentUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+    confirmation: AtsSourceConfirmation | None = None,
 ):
     client = client_for(settings, user)
-    owned_row(client, "job_descriptions", jd_id, user)
-    result = (
-        client.table("job_descriptions")
-        .update({"extraction_status": "confirmed", "candidate_confirmed_at": utc_now()})
-        .eq("id", str(jd_id))
-        .eq("user_id", str(user.id))
-        .execute()
-        .data[0]
-    )
+    job = owned_row(client, "job_descriptions", jd_id, user)
+    if settings.ats_confirmed_sources_enabled:
+        require_review_hash(job, "jd", confirmation.review_input_hash if confirmation else None)
+        result = confirm_source(client, user, "jd", job, job_metadata(job), utc_now())
+    else:
+        result = (
+            client.table("job_descriptions")
+            .update({"extraction_status": "confirmed", "candidate_confirmed_at": utc_now()})
+            .eq("id", str(jd_id))
+            .eq("user_id", str(user.id))
+            .execute().data[0]
+        )
     write_activity(
         client,
         user,
@@ -248,5 +258,5 @@ def confirm_jd(
         "job_description",
         str(jd_id),
     )
-    return result
+    return review_view(result, "jd", settings.ats_confirmed_sources_enabled)
 

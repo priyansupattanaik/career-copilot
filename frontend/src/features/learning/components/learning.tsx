@@ -3,7 +3,15 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { apiRequest, isAbortError } from "@/shared/api/client";
-import { deleteLearningPath, generateLearningPath, getLearningPath, listLearningPaths } from "../api";
+import {
+  commitLearningPlan,
+  deleteLearningPath,
+  generateLearningPath,
+  getLearningCatalog,
+  getLearningPath,
+  listLearningPaths,
+  previewLearningPlan,
+} from "../api";
 import LoadingState from "@/components/ui/loading-state";
 import {
   PageHeader,
@@ -18,7 +26,9 @@ import { motion, useReducedMotion } from "motion/react";
 import { FLUID_SPRING_TRANSITION } from "@/components/ui/motion-system";
 import type {
   AtsAnalysis,
+  LearningCatalog,
   LearningItem,
+  LearningPlanProposal,
   Path,
   Resource,
   ResourceProgressResponse,
@@ -44,19 +54,73 @@ function pathStepCount(path: Path): number {
 }
 
 function resourceBadgeLabel(resource: Resource) {
-  if (isExactVideo(resource)) return "Video lesson";
-  if (isVideoResource(resource)) return "Video search";
-  if ((resource.resource_type || "").toLowerCase() === "docs_search") return "Docs";
-  if (isArticleResource(resource)) return "Article / blog";
+  if (!resource.url) return "Unavailable resource";
+  const cls = (resource.resource_classification || "").toLowerCase();
+  if (cls === "curated_reference") return "Curated reference";
+  if (cls === "provider_video") return "Provider video";
+  if (cls === "suggested_search") return "Suggested search";
+  if (isExactVideo(resource)) return "Provider video";
+  if (isVideoResource(resource)) return "Suggested search";
+  if ((resource.resource_type || "").toLowerCase() === "docs_search") return "Curated reference";
+  if (isArticleResource(resource)) return "Suggested search";
+  if (!resource.resource_type) return "Unknown legacy provenance";
   return "Resource";
 }
 
 function resourceActionLabel(resource: Resource) {
   if (isExactVideo(resource)) return "Watch in path";
   if (isVideoResource(resource)) return "Browse video lessons";
-  if ((resource.resource_type || "").toLowerCase() === "docs_search") return "Browse documentation";
+  if ((resource.resource_type || "").toLowerCase() === "docs_search") return "Open documentation";
   if (isArticleResource(resource)) return "Browse articles";
   return "Open resource";
+}
+
+function isV3Path(path: Path): boolean {
+  if (path.source_snapshot?.curriculum_version?.startsWith("lp-v3")) return true;
+  return (path.items || []).some(
+    (item) => Boolean(item.practice_task || item.self_check || (item.prerequisite_keys && item.prerequisite_keys.length)),
+  );
+}
+
+function pathCreationLabel(path: Path): string {
+  const mode = (path.creation_mode || "").toLowerCase();
+  if (mode === "learn_skill") return "Skill goal";
+  if (mode === "prepare_role") return "Role preparation";
+  if (mode === "job_handoff") return "Job-context learning";
+  if (mode === "ats_report") return "From resume check";
+  if (path.source_snapshot?.role_title) return `From resume check · ${path.source_snapshot.role_title}`;
+  return "Study plan";
+}
+
+function pathProgressSummary(path: Path): { isV3: boolean; percent: number; label: string; isComplete: boolean } {
+  const v3 = isV3Path(path);
+  const items = path.items || [];
+  if (v3 && items.length > 0) {
+    const done = items.filter((item) => item.status === "completed").length;
+    const percent = Math.round((done / items.length) * 100);
+    return {
+      isV3: true,
+      percent,
+      label: `${done} of ${items.length} required topics complete`,
+      isComplete: done === items.length,
+    };
+  }
+  if (v3) {
+    const percent = Math.round(path.progress_percentage || 0);
+    return {
+      isV3: true,
+      percent,
+      label: `${percent}% curriculum progress`,
+      isComplete: path.status === "completed" || percent === 100,
+    };
+  }
+  const watched = Math.round(path.watch_summary?.watched_percent ?? path.progress_percentage ?? 0);
+  return {
+    isV3: false,
+    percent: watched,
+    label: `Recorded activity progress: ${watched}%`,
+    isComplete: path.status === "completed" || watched === 100,
+  };
 }
 
 function formatDate(value?: string | null) {
@@ -145,8 +209,24 @@ function applyResourceToPath(
 
 export function LearningHome() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const handoffAnalysisId = searchParams.get("source_analysis_id") || "";
+  const handoffJobId = searchParams.get("job_id") || "";
+
   const [paths, setPaths] = useState<Path[]>([]);
   const [analyses, setAnalyses] = useState<AtsAnalysis[]>([]);
+  const [catalog, setCatalog] = useState<LearningCatalog | null>(null);
+  const [creationMode, setCreationMode] = useState<"learn_skill" | "prepare_role" | "ats_report" | "job_handoff">(
+    handoffJobId ? "job_handoff" : handoffAnalysisId ? "ats_report" : "learn_skill",
+  );
+  const [skillQuery, setSkillQuery] = useState("fastapi");
+  const [roleId, setRoleId] = useState("backend-engineer");
+  const [startingLevel, setStartingLevel] = useState<"beginner" | "intermediate" | "experienced">("beginner");
+  const [knownSkillsInput, setKnownSkillsInput] = useState("");
+  const [proposal, setProposal] = useState<LearningPlanProposal | null>(null);
+  const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
+  const [previewBusy, setPreviewBusy] = useState(false);
+
   const [selectedId, setSelectedId] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -159,8 +239,9 @@ export function LearningHome() {
     Promise.all([
       listLearningPaths<Path>(),
       apiRequest<AtsAnalysis[]>("/ats-analyses"),
+      getLearningCatalog<LearningCatalog>().catch(() => null),
     ])
-      .then(([pathRows, analysisRows]) => {
+      .then(([pathRows, analysisRows, cat]) => {
         if (!active) return;
         const nextPaths = Array.isArray(pathRows) ? pathRows : [];
         const nextAnalyses = (Array.isArray(analysisRows) ? analysisRows : []).filter(
@@ -169,7 +250,9 @@ export function LearningHome() {
         setError("");
         setPaths(nextPaths);
         setAnalyses(nextAnalyses);
+        if (cat && Array.isArray(cat.skills)) setCatalog(cat);
         setSelectedId((current) => {
+          if (handoffAnalysisId && nextAnalyses.some((row) => row.id === handoffAnalysisId)) return handoffAnalysisId;
           if (current && nextAnalyses.some((row) => row.id === current)) return current;
           return nextAnalyses[0]?.id || "";
         });
@@ -183,10 +266,66 @@ export function LearningHome() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [handoffAnalysisId]);
 
   const selected = analyses.find((row) => row.id === selectedId) || null;
   const existingForSelected = selected ? pathForAnalysis(paths, selected.id) : undefined;
+
+  async function runPreview() {
+    setPreviewBusy(true);
+    setError("");
+    try {
+      const known = knownSkillsInput
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const result = await previewLearningPlan<LearningPlanProposal>({
+        mode: creationMode,
+        starting_level: startingLevel,
+        skill_query: creationMode === "learn_skill" ? skillQuery : undefined,
+        role_id: creationMode === "prepare_role" ? roleId : undefined,
+        source_analysis_id: creationMode === "ats_report" && selectedId ? selectedId : undefined,
+        job_id: creationMode === "job_handoff" && handoffJobId ? handoffJobId : undefined,
+        known_skills: known,
+      });
+      setProposal(result);
+      setSelectedTopics((result.topics || []).map((t) => t.topic_key));
+    } catch (reason) {
+      setError((reason as Error).message || "Could not preview curriculum plan.");
+    } finally {
+      setPreviewBusy(false);
+    }
+  }
+
+  async function confirmProposal() {
+    if (!proposal || !proposal.supported) return;
+    setBusy(true);
+    setError("");
+    try {
+      const known = knownSkillsInput
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const created = await commitLearningPlan<Path>({
+        mode: creationMode,
+        starting_level: startingLevel,
+        skill_query: creationMode === "learn_skill" ? skillQuery : undefined,
+        role_id: creationMode === "prepare_role" ? roleId : undefined,
+        source_analysis_id: creationMode === "ats_report" && selectedId ? selectedId : undefined,
+        job_id: creationMode === "job_handoff" && handoffJobId ? handoffJobId : undefined,
+        known_skills: known,
+        selected_topics: selectedTopics.length ? selectedTopics : undefined,
+        expected_proposal_fingerprint: proposal.proposal_fingerprint,
+      });
+      setProposal(null);
+      setPaths((current) => [created, ...current.filter((row) => row.id !== created.id)]);
+      navigate(`/learning/${created.id}`);
+    } catch (reason) {
+      setError((reason as Error).message || "Could not save curriculum plan.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function generate() {
     if (!selectedId) {
@@ -224,19 +363,30 @@ export function LearningHome() {
     }
   }
 
+  const continuePath =
+    paths.find((p) => !pathProgressSummary(p).isComplete) || paths[0] || null;
+  const continueSummary = continuePath ? pathProgressSummary(continuePath) : null;
+  const continueNextItem = continuePath
+    ? (continuePath.items || []).find((it) => it.status !== "completed") || (continuePath.items || [])[0]
+    : undefined;
+  const activePaths = paths.filter((p) => !pathProgressSummary(p).isComplete);
+  const completedPaths = paths.filter((p) => pathProgressSummary(p).isComplete);
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 36 }}>
+    <div className="lp-page">
       <PageHeader
-        title="Study *plan*"
-        description="Lessons come from words missing in a finished resume check. Watch time is saved. Skipped time is not counted."
+        title="Build your *next skill*."
+        description="Structured study plans, curated official references, and self-guided practice."
         actions={
-          <Button
-            variant="primary"
-            onClick={() => void generate()}
-            disabled={busy || !selectedId || Boolean(deletingId)}
-          >
-            {busy ? "Building…" : existingForSelected ? "Open this plan" : "Build from missing words"}
-          </Button>
+          !continuePath ? (
+            <Button
+              variant="primary"
+              onClick={() => void generate()}
+              disabled={busy || !selectedId || Boolean(deletingId)}
+            >
+              {busy ? "Building…" : existingForSelected ? "Open this plan" : "Build from resume check"}
+            </Button>
+          ) : undefined
         }
       />
 
@@ -250,203 +400,82 @@ export function LearningHome() {
 
       {loading ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <Skeleton height={80} />
-          <Skeleton height={80} />
+          <Skeleton height={88} />
+          <Skeleton height={160} />
         </div>
       ) : (
         <>
-          {/* Section 1: Choose a finished resume check */}
-          <section aria-labelledby="lp-ats-heading">
-            <div
-              style={{
-                display: "flex",
-                alignItems: "baseline",
-                justifyContent: "space-between",
-                marginBottom: 16,
-              }}
-            >
-              <h2
-                id="lp-ats-heading"
-                style={{
-                  fontSize: 16,
-                  lineHeight: "24px",
-                  fontWeight: 600,
-                  color: "var(--ink)",
-                  margin: 0,
-                }}
-              >
-                Choose a finished resume check
-              </h2>
-              <span style={{ fontSize: 13, color: "var(--ink-2)" }}>
-                {analyses.length} completed runs
-              </span>
-            </div>
-
-            {analyses.length === 0 ? (
-              <EmptyState
-                headline="No resume check yet"
-                description="Compare a resume with a job first. Lessons use only the missing words from that check. Skills are not added for you."
-                cta={
-                  <Link className="wb-button wb-button-primary" href="/resume-analysis?tab=upload">
-                    Open Resume Analysis
-                  </Link>
-                }
-              />
-            ) : (
-              <Surface style={{ padding: 0, overflow: "hidden" }}>
-                <div style={{ display: "flex", flexDirection: "column" }}>
-                  {analyses.map((analysis, index) => {
-                    const linked = pathForAnalysis(paths, analysis.id);
-                    const selectedRun = analysis.id === selectedId;
-                    return (
-                      <button
-                        type="button"
-                        key={analysis.id}
-                        onClick={() => setSelectedId(analysis.id)}
-                        aria-pressed={selectedRun}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          padding: "16px 20px",
-                          background: selectedRun ? "var(--accent-soft)" : "transparent",
-                          border: "none",
-                          borderBottom: index < analyses.length - 1 ? "1px solid var(--line)" : "none",
-                          borderLeft: selectedRun ? "3px solid var(--accent)" : "3px solid transparent",
-                          cursor: "pointer",
-                          textAlign: "left",
-                          transition: "background-color 120ms ease",
-                          width: "100%",
-                        }}
-                      >
-                        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                          <span
-                            style={{
-                              fontFamily: "var(--font-mono)",
-                              fontVariantNumeric: "tabular-nums",
-                              fontSize: 18,
-                              fontWeight: 600,
-                              color: "var(--ink)",
-                              minWidth: 48,
-                            }}
-                          >
-                            {analysis.overall_score == null ? "—" : `${Math.round(Number(analysis.overall_score))}%`}
-                          </span>
-                          <div>
-                            <div style={{ fontSize: 14, fontWeight: 600, color: "var(--ink)" }}>
-                              {analysisLabel(analysis)}
-                            </div>
-                            <div style={{ fontSize: 13, color: "var(--ink-2)", marginTop: 2 }}>
-                              {(analysis.resume?.title || "Resume") + " · " + gapCount(analysis) + " missing words · " + formatDate(analysis.completed_at || analysis.created_at)}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div>
-                          {linked ? (
-                            <span
-                              style={{
-                                fontSize: 12,
-                                fontWeight: 500,
-                                color: "var(--ok)",
-                                padding: "2px 8px",
-                                borderRadius: 9999,
-                                border: "1px solid var(--ok)",
-                              }}
-                            >
-                              Path {linked.progress_percentage}%
-                            </span>
-                          ) : (
-                            <span style={{ fontSize: 13, color: "var(--ink-3)" }}>
-                              No path yet
-                            </span>
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
+          {continuePath && continueSummary ? (
+            <section aria-labelledby="lp-continue-heading">
+              <div className="lp-continue-card">
+                <div style={{ minWidth: 0, flex: "1 1 320px" }}>
+                  <p id="lp-continue-heading" className="lp-continue-eyebrow">
+                    {continueSummary.isComplete ? "Completed path" : "Continue learning"} · {pathCreationLabel(continuePath)}
+                  </p>
+                  <h2 className="lp-continue-title">{continuePath.title}</h2>
+                  <p className="lp-continue-meta">
+                    {continueSummary.label}
+                    {continueNextItem ? ` · Next topic: ${continueNextItem.title}` : ""}
+                  </p>
                 </div>
-              </Surface>
-            )}
-          </section>
+                <div className="lp-continue-actions">
+                  <Link className="wb-button wb-button-primary" href={`/learning/${continuePath.id}`}>
+                    {continueSummary.isComplete ? "Review path" : "Continue learning"}
+                  </Link>
+                </div>
+              </div>
+            </section>
+          ) : null}
 
-          {/* Section 2: Your paths */}
+          {/* Section 1: Your saved learning paths */}
           <section aria-labelledby="lp-paths-heading">
-            <div
-              style={{
-                display: "flex",
-                alignItems: "baseline",
-                justifyContent: "space-between",
-                marginBottom: 16,
-              }}
-            >
-              <h2
-                id="lp-paths-heading"
-                style={{
-                  fontSize: 16,
-                  lineHeight: "24px",
-                  fontWeight: 600,
-                  color: "var(--ink)",
-                  margin: 0,
-                }}
-              >
-                Your paths
+            <div className="lp-section-header">
+              <h2 id="lp-paths-heading" className="lp-section-title">
+                Your saved learning paths
               </h2>
-              <span style={{ fontSize: 13, color: "var(--ink-2)" }}>
-                {paths.length} saved
+              <span className="lp-section-meta">
+                {activePaths.length} active · {completedPaths.length} completed
               </span>
             </div>
 
             {paths.length === 0 ? (
               <EmptyState
                 headline="No learning path yet"
-                description="Select a finished resume check above, then build a plan. Each step uses a missing word and a free lesson."
+                description="Start a skill goal, prepare for a role, or use a finished resume check below to build a structured study plan."
               />
             ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                {paths.map((path) => {
+              <div className="lp-path-list">
+                {[...activePaths, ...completedPaths].map((path) => {
                   const steps = pathStepCount(path);
-                  const watched = path.watch_summary?.watched_percent ?? path.progress_percentage;
+                  const summary = pathProgressSummary(path);
                   return (
-                    <Surface key={path.id} style={{ padding: 20 }}>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "flex-start",
-                          justifyContent: "space-between",
-                          gap: 16,
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        <div style={{ flex: 1, minWidth: 260 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
-                            <h3 style={{ fontSize: 16, fontWeight: 600, color: "var(--ink)", margin: 0 }}>
-                              {path.title}
-                            </h3>
+                    <Surface key={path.id} className="lp-path-card">
+                      <div className="lp-path-head">
+                        <div style={{ flex: "1 1 280px", minWidth: 0 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
+                            <h3 className="lp-path-title">{path.title}</h3>
                             <span
-                              style={{
-                                fontSize: 12,
-                                fontFamily: "var(--font-mono)",
-                                color: watched === 100 ? "var(--ok)" : "var(--ink-2)",
-                              }}
+                              className={`lp-path-progress-pill ${summary.isComplete ? "lp-path-progress-pill--done" : ""}`}
                             >
-                              {watched}% complete
+                              {summary.isComplete ? "Completed · 100%" : `${summary.percent}%`}
                             </span>
                           </div>
-                          <p style={{ fontSize: 14, color: "var(--ink-2)", margin: "0 0 10px 0" }}>
-                            {path.source_snapshot?.role_title
-                              ? `From resume check · ${path.source_snapshot.role_title}`
-                              : path.description || "Built from missing words in a saved resume check."}
+                          <p style={{ fontSize: 13.5, color: "var(--ink-2)", margin: "0 0 8px 0" }}>
+                            {pathCreationLabel(path)}
+                            {path.source_snapshot?.role_title && path.creation_mode === "ats_report"
+                              ? ` · ${path.source_snapshot.role_title}`
+                              : ""}
                           </p>
-                          <div style={{ fontSize: 13, color: "var(--ink-3)", display: "flex", gap: 16 }}>
-                            <span>{steps} steps</span>
+                          <div className="lp-path-meta">
+                            <span>{steps} {steps === 1 ? "topic" : "topics"}</span>
+                            <span>{summary.label}</span>
                             {path.watch_summary?.last_resource_title ? (
-                              <span>Last lesson: {path.watch_summary.last_resource_title}</span>
+                              <span>Last opened: {path.watch_summary.last_resource_title}</span>
                             ) : null}
                           </div>
                         </div>
 
-                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <div className="lp-path-actions">
                           {confirmDeleteId === path.id ? (
                             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                               <Button
@@ -462,23 +491,14 @@ export function LearningHome() {
                             </div>
                           ) : (
                             <>
-                              <Link
-                                className="wb-button wb-button-secondary"
-                                href={`/learning/${path.id}`}
-                              >
-                                {watched > 0 ? "Continue watching" : "Open path"}
+                              <Link className="wb-button wb-button-secondary" href={`/learning/${path.id}`}>
+                                {summary.isComplete ? "Review path" : summary.percent > 0 ? "Continue" : "Open path"}
                               </Link>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(path.id)}
-                                style={{
-                                  background: "none",
-                                  border: "none",
-                                  color: "var(--danger)",
-                                  fontSize: 13,
-                                  cursor: "pointer",
-                                  padding: "6px 8px",
-                                }}
+                                className="lp-inline-link-btn"
+                                style={{ color: "var(--danger)", minHeight: 44 }}
                                 aria-label={`Delete learning path ${path.title}`}
                               >
                                 Delete
@@ -490,10 +510,283 @@ export function LearningHome() {
                     </Surface>
                   );
                 })}
-                <p style={{ fontSize: 13, color: "var(--ink-3)", margin: "8px 0 0 0" }}>
-                  Watch time is saved. Skipped time is not counted.
+              </div>
+            )}
+          </section>
+
+          {/* Section 2: Start a new learning goal & Curriculum preview */}
+          <section aria-labelledby="lp-goal-heading">
+            <div className="lp-section-header">
+              <div>
+                <h2 id="lp-goal-heading" className="lp-section-title">
+                  Start a new learning goal
+                </h2>
+                <p className="lp-section-meta" style={{ marginTop: 4 }}>
+                  Choose a supported skill, a role template, or a completed resume check. Preview and tailor topics before saving.
                 </p>
               </div>
+            </div>
+
+            <Surface style={{ padding: 20, display: "grid", gap: 16 }}>
+              <div className="lp-chip-row" role="tablist" aria-label="Learning goal mode">
+                {(
+                  [
+                    ["learn_skill", "Learn a skill"],
+                    ["prepare_role", "Prepare for a role"],
+                    ["ats_report", "From resume check"],
+                    ...(handoffJobId ? ([["job_handoff", "Job-context learning"]] as const) : []),
+                  ] as const
+                ).map(([modeKey, label]) => (
+                  <Button
+                    key={modeKey}
+                    variant={creationMode === modeKey ? "primary" : "secondary"}
+                    onClick={() => {
+                      setCreationMode(modeKey);
+                      setProposal(null);
+                    }}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+
+              <div className="lp-planner-grid">
+                {creationMode === "learn_skill" ? (
+                  <label className="lp-field">
+                    <span>Target skill</span>
+                    <select
+                      className="lp-select"
+                      aria-label="Target skill"
+                      value={skillQuery}
+                      onChange={(e) => setSkillQuery(e.target.value)}
+                    >
+                      {(catalog?.skills?.length
+                        ? catalog.skills
+                        : [
+                            { skill_id: "fastapi", canonical_name: "FastAPI" },
+                            { skill_id: "postgresql", canonical_name: "PostgreSQL" },
+                            { skill_id: "python-core", canonical_name: "Python" },
+                            { skill_id: "react", canonical_name: "React" },
+                            { skill_id: "rag-pipelines", canonical_name: "RAG Pipelines" },
+                          ]
+                      ).map((sk) => (
+                        <option key={sk.skill_id} value={sk.skill_id}>
+                          {sk.canonical_name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+                {creationMode === "prepare_role" ? (
+                  <label className="lp-field">
+                    <span>Role template</span>
+                    <select
+                      className="lp-select"
+                      aria-label="Role template"
+                      value={roleId}
+                      onChange={(e) => setRoleId(e.target.value)}
+                    >
+                      {(catalog?.role_templates?.length
+                        ? catalog.role_templates
+                        : [
+                            { template_id: "backend-engineer", title: "Backend Engineer Foundations" },
+                            { template_id: "python-developer", title: "Python Application & Testing" },
+                            { template_id: "genai-engineer", title: "Generative AI Engineering" },
+                            { template_id: "ml-engineer", title: "Machine Learning Engineering" },
+                            { template_id: "frontend-engineer", title: "Frontend UI & Accessibility" },
+                            { template_id: "data-engineer", title: "Data & SQL Engineering" },
+                          ]
+                      ).map((tpl) => (
+                        <option key={tpl.template_id} value={tpl.template_id}>
+                          {tpl.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+                <label className="lp-field">
+                  <span>Starting level</span>
+                  <select
+                    className="lp-select"
+                    aria-label="Starting level"
+                    value={startingLevel}
+                    onChange={(e) => setStartingLevel(e.target.value as "beginner" | "intermediate" | "experienced")}
+                  >
+                    <option value="beginner">Beginner</option>
+                    <option value="intermediate">Intermediate</option>
+                    <option value="experienced">Experienced</option>
+                  </select>
+                </label>
+                <label className="lp-field">
+                  <span>Familiar foundations (optional)</span>
+                  <input
+                    className="lp-input"
+                    type="text"
+                    aria-label="Familiar foundations"
+                    placeholder="e.g. Python, SQL"
+                    value={knownSkillsInput}
+                    onChange={(e) => setKnownSkillsInput(e.target.value)}
+                  />
+                </label>
+              </div>
+
+              <div className="lp-chip-row">
+                <Button variant="secondary" disabled={previewBusy || busy} onClick={() => void runPreview()}>
+                  {previewBusy ? "Preparing preview…" : "Preview curriculum"}
+                </Button>
+              </div>
+
+              {proposal ? (
+                <div className="lp-preview-panel">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
+                    <div>
+                      <strong style={{ fontSize: 16, color: "var(--ink)" }}>{proposal.title}</strong>
+                      <p style={{ margin: "4px 0 0 0", fontSize: 13.5, color: "var(--ink-2)" }}>{proposal.goal_summary}</p>
+                    </div>
+                    <Badge variant="secondary">{proposal.topics.length} {proposal.topics.length === 1 ? "topic" : "topics"}</Badge>
+                  </div>
+                  {!proposal.supported || proposal.no_suggestions ? (
+                    <p style={{ margin: 0, fontSize: 13.5, color: "var(--ink-2)" }}>
+                      {proposal.message || "No learning suggestions needed for this selection."}
+                    </p>
+                  ) : (
+                    <>
+                      <ol className="lp-preview-list">
+                        {proposal.topics.map((topic) => (
+                          <li key={topic.topic_key} className="lp-preview-item">
+                            <input
+                              type="checkbox"
+                              checked={selectedTopics.includes(topic.topic_key)}
+                              onChange={(e) =>
+                                setSelectedTopics((cur) =>
+                                  e.target.checked
+                                    ? [...cur, topic.topic_key]
+                                    : cur.filter((k) => k !== topic.topic_key),
+                                )
+                              }
+                            />
+                            <div>
+                              <div className="lp-preview-title">
+                                {topic.title}{" "}
+                                <span style={{ fontWeight: 400, color: "var(--ink-3)", fontSize: 12.5 }}>
+                                  (~{topic.estimated_minutes} min estimate)
+                                </span>
+                              </div>
+                              <div className="lp-preview-meta">
+                                {topic.objective}
+                                {topic.prerequisite_keys.length
+                                  ? ` · Suggested foundation: ${topic.prerequisite_keys.join(", ")}`
+                                  : ""}
+                              </div>
+                            </div>
+                          </li>
+                        ))}
+                      </ol>
+                      {(proposal.omitted_foundations || []).length > 0 ? (
+                        <p className="lp-preview-note">
+                          Omitted familiar foundations (not marked complete):{" "}
+                          {(proposal.omitted_foundations || []).map((f) => f.skill_id).join(", ")}
+                        </p>
+                      ) : null}
+                      {(proposal.excluded_constraints || []).length > 0 ? (
+                        <p className="lp-preview-note">
+                          Excluded non-learning constraints: {(proposal.excluded_constraints || []).join(", ")}
+                        </p>
+                      ) : null}
+                      {(proposal.source_limitations || []).length > 0 ? (
+                        <p className="lp-preview-note">
+                          {(proposal.source_limitations || []).join(" ")}
+                        </p>
+                      ) : null}
+                      <div className="lp-chip-row">
+                        <Button variant="primary" disabled={busy || selectedTopics.length === 0} onClick={() => void confirmProposal()}>
+                          {busy ? "Saving plan…" : "Confirm & save plan"}
+                        </Button>
+                        <Button variant="ghost" onClick={() => setProposal(null)}>
+                          Edit goal
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : null}
+            </Surface>
+          </section>
+
+          {/* Section 3: Build directly from a finished resume check */}
+          <section aria-labelledby="lp-ats-heading">
+            <div className="lp-section-header">
+              <h2 id="lp-ats-heading" className="lp-section-title">
+                From Resume Analysis
+              </h2>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                <span className="lp-section-meta">{analyses.length} completed runs</span>
+                {analyses.length > 0 ? (
+                  <Button
+                    variant="secondary"
+                    onClick={() => void generate()}
+                    disabled={busy || !selectedId || Boolean(deletingId)}
+                  >
+                    {busy ? "Building…" : existingForSelected ? "Open linked plan" : "Build directly"}
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+
+            {analyses.length === 0 ? (
+              <EmptyState
+                headline="No resume check yet"
+                description="Compare a resume with a job first. Lessons use only the missing terms from that check."
+                cta={
+                  <Link className="wb-button wb-button-primary" href="/resume-analysis?tab=upload">
+                    Open Resume Analysis
+                  </Link>
+                }
+              />
+            ) : (
+              <Surface style={{ padding: 0, overflow: "hidden" }}>
+                <div className="lp-ats-list">
+                  {analyses.map((analysis) => {
+                    const linked = pathForAnalysis(paths, analysis.id);
+                    const selectedRun = analysis.id === selectedId;
+                    return (
+                      <button
+                        type="button"
+                        key={analysis.id}
+                        onClick={() => setSelectedId(analysis.id)}
+                        aria-pressed={selectedRun}
+                        className={`lp-ats-row ${selectedRun ? "lp-ats-row--selected" : ""}`}
+                      >
+                        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                          <span className="lp-ats-score">
+                            {analysis.overall_score == null ? "—" : `${Math.round(Number(analysis.overall_score))}%`}
+                          </span>
+                          <div>
+                            <div style={{ fontSize: 14, fontWeight: 600, color: "var(--ink)" }}>
+                              {analysisLabel(analysis)}
+                            </div>
+                            <div className="lp-ats-meta">
+                              {(analysis.resume?.title || "Resume") + " · " + gapCount(analysis) + " missing terms · " + formatDate(analysis.completed_at || analysis.created_at)}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div>
+                          {linked ? (
+                            <span className="lp-path-progress-pill lp-path-progress-pill--done">
+                              Path {linked.progress_percentage}%
+                            </span>
+                          ) : (
+                            <span style={{ fontSize: 13, color: "var(--ink-3)" }}>
+                              No path yet
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </Surface>
             )}
           </section>
         </>
@@ -512,12 +805,17 @@ export function LearningPath({ pathId }: { pathId: string }) {
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [playerError, setPlayerError] = useState("");
+  const [mobileRoadmapOpen, setMobileRoadmapOpen] = useState(false);
+  const roadmapTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const sheetPanelRef = useRef<HTMLDivElement | null>(null);
+  const sheetCloseRef = useRef<HTMLButtonElement | null>(null);
   const persistTimer = useRef<number | null>(null);
   const pendingRef = useRef<{
     resourceId: string;
     position_seconds: number;
     duration_seconds: number | null;
     watched_ranges: number[][];
+    progressGeneration: number;
   } | null>(null);
   const pathRef = useRef<Path | null>(null);
 
@@ -531,20 +829,26 @@ export function LearningPath({ pathId }: { pathId: string }) {
       setError("Learning path not found.");
       return;
     }
+    let cancelled = false;
+    setPath(null);
     setError("");
     getLearningPath<Path>(pathId)
       .then((data) => {
+        if (cancelled) return;
         setError("");
         setPath(data);
       })
       .catch((e: Error) => {
-        if (isAbortError(e)) return;
+        if (cancelled || isAbortError(e)) return;
         setPath(null);
         setError(e.message || "The learning path could not be loaded.");
       });
+    return () => {
+      cancelled = true;
+    };
   }, [pathId]);
 
-  useEffect(load, [load]);
+  useEffect(() => load(), [load]);
 
   const items = useMemo(() => path?.items || [], [path]);
   const resumePoint = useMemo(() => (path ? pickResumePoint(path) : { itemId: "", resourceId: "" }), [path]);
@@ -599,6 +903,7 @@ export function LearningPath({ pathId }: { pathId: string }) {
             position_seconds: pending.position_seconds,
             duration_seconds: pending.duration_seconds,
             watched_ranges: ranges,
+            progress_generation: pending.progressGeneration,
           }),
         },
       );
@@ -613,6 +918,12 @@ export function LearningPath({ pathId }: { pathId: string }) {
           : current,
       );
     } catch (reason) {
+      const code = reason && typeof reason === "object" && "code" in reason ? String((reason as { code?: string }).code || "") : "";
+      if (code === "stale_progress_update" || code === "progress_generation_mismatch") {
+        if (pendingRef.current?.resourceId === pending.resourceId) pendingRef.current = null;
+        setError("This watch update was older than the latest reset, so it was discarded.");
+        return;
+      }
       const latest = pendingRef.current;
       if (!latest || latest.resourceId === pending.resourceId) {
         pendingRef.current = {
@@ -620,6 +931,7 @@ export function LearningPath({ pathId }: { pathId: string }) {
           position_seconds: latest?.position_seconds ?? pending.position_seconds,
           duration_seconds: latest?.duration_seconds ?? pending.duration_seconds,
           watched_ranges: [...ranges, ...(latest?.watched_ranges || [])],
+          progressGeneration: latest?.progressGeneration ?? pending.progressGeneration,
         };
       }
       setError((reason as Error).message || "Watch progress could not be saved.");
@@ -662,6 +974,7 @@ export function LearningPath({ pathId }: { pathId: string }) {
       position_seconds: next.position_seconds,
       duration_seconds: next.duration_seconds,
       watched_ranges: [...(previous?.watched_ranges || []), ...(payload.range ? [payload.range] : [])],
+      progressGeneration: previous?.progressGeneration ?? Number(live.metadata?.progress_generation || 0),
     };
     if (persistTimer.current != null) window.clearTimeout(persistTimer.current);
     persistTimer.current = window.setTimeout(() => {
@@ -677,7 +990,13 @@ export function LearningPath({ pathId }: { pathId: string }) {
     try {
       const result = await apiRequest<ResourceProgressResponse>(
         `/learning-paths/${pathId}/resources/${resource.id}`,
-        { method: "PATCH", body: JSON.stringify(body) },
+        {
+          method: "PATCH",
+          body: JSON.stringify({
+            ...body,
+            progress_generation: Number(resource.metadata?.progress_generation || 0),
+          }),
+        },
       );
       setPath((current) =>
         current
@@ -691,6 +1010,33 @@ export function LearningPath({ pathId }: { pathId: string }) {
       );
     } catch (reason) {
       setError((reason as Error).message || "Progress could not be updated.");
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  async function toggleItemField(
+    item: LearningItem,
+    patch: { practice_completed?: boolean; self_check_completed?: boolean; is_skipped?: boolean },
+  ) {
+    setUpdatingId(item.id);
+    setError("");
+    try {
+      await apiRequest(`/learning-paths/${pathId}/items/${item.id}`, {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+      setPath((current) =>
+        current
+          ? {
+              ...current,
+              items: (current.items || []).map((row) => (row.id === item.id ? { ...row, ...patch } : row)),
+            }
+          : current,
+      );
+      load();
+    } catch (e) {
+      setError((e as Error).message || "Topic activity could not be updated.");
     } finally {
       setUpdatingId(null);
     }
@@ -755,33 +1101,169 @@ export function LearningPath({ pathId }: { pathId: string }) {
     }
   }
 
+  function closeMobileRoadmap() {
+    setMobileRoadmapOpen(false);
+    requestAnimationFrame(() => roadmapTriggerRef.current?.focus());
+  }
+
+  useEffect(() => {
+    if (!mobileRoadmapOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    requestAnimationFrame(() => sheetCloseRef.current?.focus());
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeMobileRoadmap();
+        return;
+      }
+      if (e.key === "Tab" && sheetPanelRef.current) {
+        const focusables = Array.from(
+          sheetPanelRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileRoadmapOpen]);
+
   function selectLesson(item: LearningItem, resource?: Resource) {
     const next = new URLSearchParams(searchParams);
     next.set("item", item.id);
     if (resource?.id) next.set("resource", resource.id);
     setSearchParams(next, { replace: true });
     setPlayerError("");
+    setMobileRoadmapOpen(false);
   }
 
   const videoId = selectedResource
     ? extractYoutubeVideoId(selectedResource.url, selectedResource.metadata?.video_id)
     : null;
   const completed = items.filter((item) => itemWatchPercent(item) >= 90 || item.status === "completed").length;
-  const overall = path?.progress_percentage ?? 0;
+  const pathSummary = path ? pathProgressSummary(path) : null;
+  const overall = pathSummary?.percent ?? path?.progress_percentage ?? 0;
   const watchPercent = selectedResource ? resourceWatchPercent(selectedResource) : 0;
+
+  function renderRoadmapContent(isMobileSheet: boolean) {
+    if (!path) return null;
+    return (
+      <>
+        <div className="lp-progress-card">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+            <p className="lp-summary-line">
+              {pathSummary?.isV3 ? "v3 required topics" : "Recorded activity progress"}
+            </p>
+            <Badge variant={overall === 100 ? "default" : "secondary"}>{overall}%</Badge>
+          </div>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--ink-2)" }}>
+            {pathSummary?.label || `${completed}/${items.length || 0} steps complete`}
+          </p>
+          <Progress value={overall} label="Overall path progress" />
+        </div>
+        {path.source_snapshot ? (
+          <div className="lp-source-card">
+            <p className="lp-summary-line">{pathCreationLabel(path)}</p>
+            <strong>{path.source_snapshot.role_title || path.source_snapshot.job_title || path.title}</strong>
+            <p style={{ margin: "4px 0 0 0", fontSize: 13, color: "var(--ink-2)" }}>
+              {path.source_snapshot.overall_score != null ? `Score ${path.source_snapshot.overall_score}%` : "Deterministic plan"}
+              {path.source_snapshot.missing_count ? ` · ${path.source_snapshot.missing_count} missing` : ""}
+              {path.source_snapshot.resume_title ? ` · ${path.source_snapshot.resume_title}` : ""}
+            </p>
+          </div>
+        ) : null}
+        {items.length === 0 ? (
+          <div className="lp-empty">
+            <h2>No topics in this path</h2>
+            <p>
+              This path does not list any study topics yet. Return to Learning Path to create or preview another goal.
+            </p>
+          </div>
+        ) : (
+          <ol className="lp-step-list">
+            {items.map((item) => {
+              const percent = itemWatchPercent(item);
+              const isSelected = item.id === selectedItem?.id;
+              return (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className={`lp-step${isSelected ? " is-active" : ""}`}
+                    onClick={() => selectLesson(item)}
+                    style={{ position: "relative" }}
+                  >
+                    {isSelected && !isMobileSheet ? (
+                      <motion.span
+                        layoutId="learning-active-step-pill"
+                        transition={reduceMotion ? { duration: 0 } : FLUID_SPRING_TRANSITION}
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          borderRadius: "inherit",
+                          background: "color-mix(in srgb, var(--primary-strong) 10%, transparent)",
+                          border: "1px solid color-mix(in srgb, var(--primary-strong) 20%, transparent)",
+                          zIndex: 0,
+                        }}
+                      />
+                    ) : null}
+                    <span className="lp-step-top" style={{ position: "relative", zIndex: 1 }}>
+                      <span className="lp-chip-row">
+                        {percent >= 90 || item.status === "completed" ? (
+                          <CopilotIcon name="check" size={17} />
+                        ) : percent > 0 || item.status === "in_progress" ? (
+                          <CopilotIcon name="play" size={17} />
+                        ) : (
+                          <CopilotIcon name="idle" size={17} />
+                        )}
+                        <span className="lp-step-title">{item.title}</span>
+                      </span>
+                      <span className="lp-step-watch">{percent}%</span>
+                    </span>
+                    <span className="lp-mini-bar" style={{ position: "relative", zIndex: 1 }} aria-hidden>
+                      <span style={{ width: `${percent}%` }} />
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="lp-page">
       <header className="lp-masthead">
         <div>
+          {path ? (
+            <div className="lp-chip-row" style={{ marginBottom: 8 }}>
+              <Badge variant="secondary">{pathCreationLabel(path)}</Badge>
+              {pathSummary?.isComplete ? <Badge variant="default">Review path</Badge> : null}
+            </div>
+          ) : null}
           <h1 className="lp-title">{path?.title || "Path details"}</h1>
           <p className="lp-sub">
             {path?.description ||
-              "Each step is a missing word with a free lesson. Open it, then mark it complete."}
+              "Structured curriculum topics, curated official references, and self-guided practice."}
           </p>
         </div>
         <div className="lp-masthead-actions">
-          <Link className="button button-secondary" href="/learning">
+          <Link className="wb-button wb-button-secondary" href="/learning">
             All paths
           </Link>
           {path ? (
@@ -801,7 +1283,7 @@ export function LearningPath({ pathId }: { pathId: string }) {
         <div className="lp-alert" role="alert">
           <p>{error}</p>
           <div className="lp-chip-row" style={{ marginTop: 12 }}>
-            <Link className="button button-secondary" href="/learning">
+            <Link className="wb-button wb-button-secondary" href="/learning">
               Back to learning paths
             </Link>
           </div>
@@ -810,7 +1292,7 @@ export function LearningPath({ pathId }: { pathId: string }) {
 
       {confirmDelete ? (
         <div className="lp-confirm">
-          <p>Delete this path permanently? Steps, lessons, and watch history will be removed.</p>
+          <p>Delete this path permanently? Steps, lessons, and progress history will be removed.</p>
           <div className="lp-chip-row">
             <Button variant="destructive" disabled={deleting} onClick={() => void deletePath()}>
               {deleting ? "Deleting…" : "Delete permanently"}
@@ -832,95 +1314,61 @@ export function LearningPath({ pathId }: { pathId: string }) {
 
       {path ? (
         <div className="lp-studio">
-          <aside className="lp-curriculum">
-            <div className="lp-progress-card">
-              <p className="lp-summary-line">
-                Progress · {completed}/{items.length || 0} steps complete
-              </p>
-              <Progress value={overall} label="Overall path progress" />
-              <Badge variant={overall === 100 ? "default" : "secondary"}>{overall}%</Badge>
+          <div className="lp-mobile-roadmap-bar">
+            <Button
+              ref={roadmapTriggerRef}
+              variant="secondary"
+              aria-expanded={mobileRoadmapOpen}
+              aria-controls="lp-mobile-roadmap-sheet"
+              onClick={() => setMobileRoadmapOpen(true)}
+            >
+              Roadmap ({items.length} {items.length === 1 ? "topic" : "topics"})
+            </Button>
+            <span style={{ fontSize: 13, color: "var(--ink-2)" }}>
+              {pathSummary?.label}
+            </span>
+          </div>
+
+          {mobileRoadmapOpen ? (
+            <div
+              className="lp-sheet-backdrop"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) closeMobileRoadmap();
+              }}
+            >
+              <div
+                ref={sheetPanelRef}
+                id="lp-mobile-roadmap-sheet"
+                className="lp-sheet-panel"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Curriculum roadmap"
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                  <strong style={{ fontSize: 15, color: "var(--ink)" }}>Curriculum roadmap</strong>
+                  <Button ref={sheetCloseRef} variant="ghost" onClick={closeMobileRoadmap}>
+                    Close
+                  </Button>
+                </div>
+                {renderRoadmapContent(true)}
+              </div>
             </div>
-            {path.source_snapshot ? (
-              <div className="lp-source-card">
-                <p className="lp-summary-line">From resume check</p>
-                <strong>{path.source_snapshot.role_title || path.source_snapshot.job_title || "Finished check"}</strong>
-                <p>
-                  Score {path.source_snapshot.overall_score ?? "—"}
-                  {path.source_snapshot.missing_count
-                    ? ` · ${path.source_snapshot.missing_count} missing`
-                    : ""}
-                  {path.source_snapshot.resume_title ? ` · ${path.source_snapshot.resume_title}` : ""}
-                </p>
-              </div>
-            ) : null}
-            {items.length === 0 ? (
-              <div className="lp-empty">
-                <h2>No missing words</h2>
-                <p>
-                  This resume check did not list missing words. Compare the resume and job again, or pick another check.
-                </p>
-              </div>
-            ) : (
-              <ol className="lp-step-list">
-                {items.map((item) => {
-                  const percent = itemWatchPercent(item);
-                  const isSelected = item.id === selectedItem?.id;
-                  return (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        className={`lp-step${isSelected ? " is-active" : ""}`}
-                        onClick={() => selectLesson(item)}
-                        style={{ position: "relative" }}
-                      >
-                        {isSelected ? (
-                          <motion.span
-                            layoutId="learning-active-step-pill"
-                            transition={reduceMotion ? { duration: 0 } : FLUID_SPRING_TRANSITION}
-                            style={{
-                              position: "absolute",
-                              inset: 0,
-                              borderRadius: "inherit",
-                              background: "color-mix(in srgb, var(--primary-strong) 10%, transparent)",
-                              border: "1px solid color-mix(in srgb, var(--primary-strong) 20%, transparent)",
-                              zIndex: 0,
-                            }}
-                          />
-                        ) : null}
-                        <span className="lp-step-top" style={{ position: "relative", zIndex: 1 }}>
-                          <span className="lp-chip-row">
-                            {percent >= 90 || item.status === "completed" ? (
-                              <CopilotIcon name="check" size={17} />
-                            ) : percent > 0 || item.status === "in_progress" ? (
-                              <CopilotIcon name="play" size={17} />
-                            ) : (
-                              <CopilotIcon name="idle" size={17} />
-                            )}
-                            <span className="lp-step-title">{item.title}</span>
-                          </span>
-                          <span className="lp-step-watch">{percent}%</span>
-                        </span>
-                        <span className="lp-mini-bar" style={{ position: "relative", zIndex: 1 }} aria-hidden>
-                          <span style={{ width: `${percent}%` }} />
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
+          ) : null}
+
+          <aside className="lp-curriculum">
+            {renderRoadmapContent(false)}
           </aside>
 
           {selectedItem ? (
             <section className="lp-lesson">
-              <div className="lp-player-shell">
-                {videoId && selectedResource ? (
+              {videoId && selectedResource ? (
+                <div className="lp-player-shell">
                   <div className="lp-player-frame">
                     {playerError ? (
                       <div className="lp-player-fallback">
                         <p>{playerError}</p>
                         {selectedResource.url ? (
-                          <a className="button button-primary" href={selectedResource.url} target="_blank" rel="noreferrer">
+                          <a className="wb-button wb-button-primary" href={selectedResource.url} target="_blank" rel="noreferrer">
                             Open on YouTube
                           </a>
                         ) : null}
@@ -935,42 +1383,32 @@ export function LearningPath({ pathId }: { pathId: string }) {
                       />
                     )}
                   </div>
-                ) : (
-                  <div className="lp-player-frame">
-                    <div className="lp-player-fallback">
-                      <p>
-                        {selectedResource
-                          ? "This step has a lesson search instead of one video. Open it, then mark it watched."
-                          : "Select a lesson to start tracking."}
-                      </p>
+                  <div className="lp-watch-bar">
+                    <div className="lp-watch-row">
+                      <span>Watched time (unique)</span>
+                      <strong>
+                        {formatClock(selectedResource?.watched_seconds)}
+                        {selectedResource?.duration_seconds
+                          ? ` / ${formatClock(selectedResource.duration_seconds)}`
+                          : ""}
+                      </strong>
                     </div>
+                    <div
+                      className="lp-track"
+                      role="progressbar"
+                      aria-label="Watched unique time"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={watchPercent}
+                    >
+                      <span style={{ width: `${watchPercent}%` }} />
+                    </div>
+                    <p className="muted" style={{ margin: 0, fontSize: "var(--text-sm)" }}>
+                      Progress counts only the parts you actually play. Skipping ahead does not fill the bar.
+                    </p>
                   </div>
-                )}
-                <div className="lp-watch-bar">
-                  <div className="lp-watch-row">
-                    <span>Watched time (unique)</span>
-                    <strong>
-                      {formatClock(selectedResource?.watched_seconds)}
-                      {selectedResource?.duration_seconds
-                        ? ` / ${formatClock(selectedResource.duration_seconds)}`
-                        : ""}
-                    </strong>
-                  </div>
-                  <div
-                    className="lp-track"
-                    role="progressbar"
-                    aria-label="Watched unique time"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={watchPercent}
-                  >
-                    <span style={{ width: `${watchPercent}%` }} />
-                  </div>
-                  <p className="muted" style={{ margin: 0, fontSize: "var(--text-sm)" }}>
-                    Progress counts only the parts you actually play. Skipping ahead does not fill the bar.
-                  </p>
                 </div>
-              </div>
+              ) : null}
 
               <div className="lp-lesson-copy">
                 <div className="lp-chip-row">
@@ -985,24 +1423,99 @@ export function LearningPath({ pathId }: { pathId: string }) {
                   >
                     {selectedItem.status.replace("_", " ")}
                   </Badge>
-                  <span className="muted">{selectedItem.estimated_minutes || 0} minutes</span>
+                  <span className="muted">~{selectedItem.estimated_minutes || 0} min estimate</span>
                   {selectedItem.difficulty ? <Badge variant="secondary">{selectedItem.difficulty}</Badge> : null}
-                  <Badge variant="secondary">Skill gap</Badge>
                   {selectedItem.metadata?.requirement ? (
                     <Badge variant="secondary">{selectedItem.metadata.requirement}</Badge>
                   ) : null}
                 </div>
-                <h2>{selectedItem.title}</h2>
+                <h2 className="lp-topic-title">{selectedItem.title}</h2>
                 <p>{selectedItem.objective}</p>
+                {(selectedItem.prerequisite_keys || []).length > 0 ? (
+                  <p className="muted" style={{ marginTop: 6, fontSize: "var(--text-sm)" }}>
+                    Advisory prerequisites: {(selectedItem.prerequisite_keys || []).join(", ")}
+                  </p>
+                ) : null}
               </div>
+
+              {selectedItem.practice_task ? (
+                <Surface className="lp-card-box">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                    <strong>Practice task: {selectedItem.practice_task.title}</strong>
+                    <Badge variant={selectedItem.practice_completed ? "default" : "secondary"}>
+                      {selectedItem.practice_completed ? "Practice recorded" : "Self-guided"}
+                    </Badge>
+                  </div>
+                  <p style={{ margin: 0, fontSize: "var(--text-sm)" }}>{selectedItem.practice_task.instructions}</p>
+                  <p className="muted" style={{ margin: 0, fontSize: "var(--text-xs)" }}>
+                    Criteria: {selectedItem.practice_task.completion_criteria}
+                  </p>
+                  <div className="lp-chip-row">
+                    <Button
+                      variant="secondary"
+                      disabled={updatingId === selectedItem.id}
+                      onClick={() =>
+                        void toggleItemField(selectedItem, { practice_completed: !selectedItem.practice_completed })
+                      }
+                    >
+                      {selectedItem.practice_completed ? "Undo practice" : "Mark practice done"}
+                    </Button>
+                  </div>
+                </Surface>
+              ) : null}
+
+              {selectedItem.self_check ? (
+                <Surface className="lp-card-box">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                    <strong>Self-check prompt</strong>
+                    <Badge variant={selectedItem.self_check_completed ? "default" : "secondary"}>
+                      {selectedItem.self_check_completed ? "Reviewed" : "Ungraded check"}
+                    </Badge>
+                  </div>
+                  <p style={{ margin: 0, fontSize: "var(--text-sm)" }}>{selectedItem.self_check.prompt}</p>
+                  <details>
+                    <summary style={{ cursor: "pointer", fontSize: "var(--text-sm)", fontWeight: 500, minHeight: 44, display: "flex", alignItems: "center" }}>
+                      Show reference answer
+                    </summary>
+                    <p style={{ margin: "8px 0 4px 0", fontSize: "var(--text-sm)" }}>
+                      {selectedItem.self_check.reference_answer}
+                    </p>
+                    {selectedItem.self_check.explanation ? (
+                      <p className="muted" style={{ margin: 0, fontSize: "var(--text-xs)" }}>
+                        {selectedItem.self_check.explanation}
+                      </p>
+                    ) : null}
+                  </details>
+                  <div className="lp-chip-row">
+                    <Button
+                      variant="ghost"
+                      disabled={updatingId === selectedItem.id}
+                      onClick={() =>
+                        void toggleItemField(selectedItem, { self_check_completed: !selectedItem.self_check_completed })
+                      }
+                    >
+                      {selectedItem.self_check_completed ? "Reset self-check" : "Mark self-check reviewed"}
+                    </Button>
+                  </div>
+                </Surface>
+              ) : null}
 
               {(selectedItem.learning_resources || []).length > 0 && (
                 <div className="lp-resources">
                   <strong style={{ fontSize: "var(--text-sm)" }}>
-                    Recommended resources (videos + articles)
+                    Curated references & suggested searches
                   </strong>
-                  {selectedItem.learning_resources?.map((resource) =>
-                    resource.url ? (
+                  {selectedItem.learning_resources?.map((resource) => {
+                    let safeHref = "";
+                    try {
+                      const parsed = new URL(resource.url || "");
+                      if ((parsed.protocol === "https:" || parsed.protocol === "http:") && !parsed.username && !parsed.password) {
+                        safeHref = resource.url || "";
+                      }
+                    } catch {
+                      safeHref = "";
+                    }
+                    return safeHref ? (
                       <div
                         key={resource.id}
                         className={`lp-resource${resource.id === selectedResource?.id ? " is-active" : ""}`}
@@ -1021,7 +1534,15 @@ export function LearningPath({ pathId }: { pathId: string }) {
                             <Badge variant={isExactVideo(resource) || isArticleResource(resource) ? "default" : "secondary"}>
                               {resourceBadgeLabel(resource)}
                             </Badge>
-                            <span className="muted">{resourceWatchPercent(resource)}% watched</span>
+                            <span className="muted">
+                              {resource.duration_seconds && resource.duration_seconds > 0
+                                ? `${Math.round(resource.watch_coverage ?? resourceWatchPercent(resource))}% watched coverage`
+                                : resource.watch_status === "completed" || resource.is_completed
+                                  ? "Completed"
+                                  : resource.watch_status === "in_progress"
+                                    ? "In progress"
+                                    : "Not started"}
+                            </span>
                             {resource.provider ? (
                               <span className="muted" style={{ fontSize: "var(--text-xs)" }}>
                                 {resource.provider}
@@ -1044,9 +1565,9 @@ export function LearningPath({ pathId }: { pathId: string }) {
                             </Button>
                           ) : (
                             <a
-                              href={resource.url}
+                              href={safeHref}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               className="button button-primary"
                               onClick={() => void patchResource(resource, { opened: true })}
                             >
@@ -1078,8 +1599,8 @@ export function LearningPath({ pathId }: { pathId: string }) {
                           )}
                         </div>
                       </div>
-                    ) : null,
-                  )}
+                    ) : null;
+                  })}
                 </div>
               )}
 

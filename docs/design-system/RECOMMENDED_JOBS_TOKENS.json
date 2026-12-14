@@ -1,0 +1,30 @@
+{
+  "name": "Opportunity Studio (Recommended Jobs)",
+  "status": "APPROVED_AND_FROZEN",
+  "phase": 5,
+  "parentIdentity": "Editorial Intelligence",
+  "workspaceIdentity": "The Career Workspace",
+  "source": "frontend/src/features/jobs/components/jobs.css",
+  "note": "All colors resolve through approved workspace shell CSS variables in frontend/src/styles/workbench.css.",
+  "typography": {
+    "display": "var(--wb-display, \"Instrument Serif\", Georgia, serif)",
+    "sans": "var(--font-sans, Geist, system-ui, sans-serif)",
+    "numerals": "tabular-nums (.jobs-tabular)",
+    "cardTitleSize": "1rem",
+    "detailTitleSize": "clamp(1.5rem, 2.4vw, 2rem)",
+    "mobileInputSize": "1rem"
+  },
+  "layout": {
+    "toolbarRadius": "0.875rem",
+    "cardRadius": "0.75rem",
+    "dialogMaxWidth": "50rem",
+    "dialogRadius": "1rem",
+    "chipRadius": "0.375rem",
+    "mobileBreakpoint": "640px",
+    "mobileMinTargetPx": 44
+  },
+  "motion": {
+    "cardBorderTransition": "140ms ease",
+    "reducedMotion": "transition: none under @media (prefers-reduced-motion: reduce)"
+  }
+}

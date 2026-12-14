@@ -16,7 +16,7 @@ import {
   isDefinitiveSessionRejection,
 } from "@/features/auth/api/client";
 import { isDemoSession } from "@/features/auth/demo-session";
-import { safeRedirectPath } from "@/features/auth/safe-path";
+import { returnDestination } from "@/features/auth/safe-path";
 import { ACCESS_TOKEN_STORAGE_KEY } from "@/shared/config";
 import { PublicProfile } from "@/features/profile/components/public-profile";
 import { isPublicProfileUsername } from "@/features/profile/model/public-profile-username";
@@ -26,10 +26,6 @@ import {
   ErrorBoundary,
   SystemErrorPanel,
 } from "@/components/ui/error-boundary";
-import { SignInLightBend } from "@/features/auth/components/signin-light-bend";
-import { armSignInLightBend } from "@/features/auth/signin-light-bend";
-import { prefetchRoute } from "@/shared/route-prefetch";
-import { DarkMidnightMeshBackground } from "@/components/background-gradient/dark-midnight-mesh-background";
 
 function ThemeFavicon() {
   const { resolvedTheme } = useTheme();
@@ -44,6 +40,11 @@ function ThemeFavicon() {
   return null;
 }
 
+const AuthRedirectRoute = lazy(() =>
+  import("@/features/auth/components/auth-screen").then((m) => ({
+    default: m.AuthRedirectRoute,
+  })),
+);
 const AuthScreens = lazy(() =>
   import("@/features/auth/components/auth-screen").then((m) => ({
     default: m.AuthRoute,
@@ -169,7 +170,7 @@ function RouteFallback({ label = "Loading…" }: { label?: string }) {
 
 function WorkspacePageFallback() {
   return (
-    <div className="feature-loading" aria-live="polite">
+    <div className="workbench-route-loading" data-workspace-loading role="status">
       Loading page…
     </div>
   );
@@ -267,12 +268,8 @@ function ProtectedRoute() {
 function WorkspaceRoute() {
   return (
     <WorkspaceBootstrapProvider>
-      <DarkMidnightMeshBackground
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10"
-      />
       <WorkspaceShell>
-        <ErrorBoundary>
+        <ErrorBoundary workspace>
           <Suspense fallback={<WorkspacePageFallback />}>
             <Outlet />
           </Suspense>
@@ -311,6 +308,11 @@ function CaptureEmailConfirmationRedirect() {
           ? "/sign-in"
           : "/dashboard";
     const params = new URLSearchParams(location.search);
+    if (next === "/sign-in") {
+      const destination = returnDestination(params.get("returnTo") ?? params.get("next"));
+      if (destination) params.set("returnTo", destination);
+      else params.delete("returnTo");
+    }
     params.set("next", next);
     navigate(
       {
@@ -323,61 +325,6 @@ function CaptureEmailConfirmationRedirect() {
   }, [location.hash, location.pathname, location.search, navigate]);
 
   return null;
-}
-
-function AuthRedirectRoute() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    void (async () => {
-      const next = new URLSearchParams(location.search).get("next");
-      const result = await createClient().auth.completeAuthRedirect();
-      if (!active) return;
-      if (result.error) {
-        setError(result.error.message);
-        return;
-      }
-      if (result.emailConfirmed) {
-        navigate("/sign-in?verified=1", { replace: true });
-        return;
-      }
-      if (!result.data?.session) {
-        navigate(safeRedirectPath(next === "/" ? "/sign-in" : next, "/sign-in"), { replace: true });
-        return;
-      }
-      const destination = safeRedirectPath(next, "/dashboard");
-      if (destination === "/" || destination === "/sign-in") {
-        navigate("/sign-in", { replace: true });
-        return;
-      }
-      prefetchRoute(destination);
-      armSignInLightBend(destination);
-      navigate(destination, { replace: true });
-    })().catch(() => {
-      if (active)
-        setError(
-          "Could not complete Google sign-in. Start the sign-in flow again.",
-        );
-    });
-    return () => {
-      active = false;
-    };
-  }, [location.search, location.hash, navigate]);
-
-  return (
-    <main className="container stack" style={{ paddingBlock: "96px" }}>
-      {error ? (
-        <p role="alert" className="field-error">
-          {error}
-        </p>
-      ) : (
-        "Completing sign-in…"
-      )}
-    </main>
-  );
 }
 
 function JobDetailRoute() {
@@ -420,7 +367,6 @@ export function App() {
   return (
     <ErrorBoundary>
       <ThemeFavicon />
-      <SignInLightBend />
       <CaptureEmailConfirmationRedirect />
       <Routes>
         <Route path="/" element={<LandingPage />} />
@@ -466,8 +412,8 @@ export function App() {
             </LazyBoundary>
           }
         />
-        <Route path="/auth/callback" element={<AuthRedirectRoute />} />
-        <Route path="/auth/confirm" element={<AuthRedirectRoute />} />
+        <Route path="/auth/callback" element={<LazyBoundary fallback={<RouteFallback label="Connecting your account…" />}><AuthRedirectRoute /></LazyBoundary>} />
+        <Route path="/auth/confirm" element={<LazyBoundary fallback={<RouteFallback label="Connecting your account…" />}><AuthRedirectRoute /></LazyBoundary>} />
         <Route element={<ProtectedRoute />}>
           <Route
             path="/onboarding"

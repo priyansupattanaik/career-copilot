@@ -612,7 +612,10 @@ function bootstrap() {
   const completedInterviews = state.interviews
     .filter((row) => row.status === "completed")
     .sort((a, b) => String(b.completed_at || b.created_at || "").localeCompare(String(a.completed_at || a.created_at || "")));
-  const lastInterview = completedInterviews[0] || state.interviews[0] || null;
+  const interviewProgress = buildDemoInterviewProgress();
+  const latestScored = interviewProgress.history.at(-1);
+  const lastInterview = state.interviews.find((item) => item.id === latestScored?.session_id)
+    || completedInterviews[0] || state.interviews[0] || null;
   return {
     profile: state.profile,
     active_resume: activeResume ? { id: activeResume.id } : null,
@@ -630,7 +633,7 @@ function bootstrap() {
         : null,
       last_job_applied: null,
     },
-    interview_progress: buildDemoInterviewProgress(),
+    interview_progress: interviewProgress,
     capabilities: { interview_evaluation: true },
     recent_activity: [],
     counts: {
@@ -1080,76 +1083,69 @@ export async function demoApiRequest<T>(path: string, init: RequestInit = {}): P
 
   if (path === "/interviews" && method === "GET") return state.interviews as T;
   if (path === "/interviews/commit" && method === "POST") {
-    const sessionBody = ((body as DemoRecord).session || {}) as DemoRecord;
+    const input = (body.session || {}) as DemoRecord;
+    const questions = Array.isArray(body.questions) ? body.questions as DemoRecord[] : [];
+    const answers = Array.isArray(body.responses) ? body.responses as DemoRecord[] : [];
+    const operationId = typeof body.operation_id === "string" ? body.operation_id : null;
+    const previous = operationId && state.interviews.find((item) => item.operation_id === operationId);
+    const mode = input.mode || "mixed";
+    const targetRole = input.target_role || null;
+    const reviews = questions.map((question) => {
+      const answer = answers.find((item) => item.question_key === question.question_key);
+      const text = typeof answer?.typed_response === "string" ? answer.typed_response : null;
+      return {
+        question_key: question.question_key,
+        position: question.position,
+        question: question.question,
+        answer: text,
+        word_count: text ? (text.match(/[\p{L}\p{N}]+(?:['\u2019][\p{L}\p{N}]+)*/gu) || []).length : null,
+        answer_status: text ? "answered" : "not_answered",
+      };
+    });
+    if (!reviews.length || !answers.length || answers.some((answer) =>
+      typeof answer.typed_response !== "string" || !answer.typed_response.trim())) {
+      throw new Error("Answer at least one question before saving.");
+    }
+    if (previous) {
+      const report = state.reports.find((item) => item.session_id === previous.id);
+      const details = report?.report as DemoRecord | undefined;
+      if (!report || previous.mode !== mode || previous.target_role !== targetRole ||
+        JSON.stringify(details?.question_reviews) !== JSON.stringify(reviews)) {
+        throw new Error("This round was already saved with different answers.");
+      }
+      return { session: previous, report } as T;
+    }
     const session: DemoRecord = {
-      ...sessionBody,
       id: id("demo-interview"),
       user_id: DEMO_USER_ID,
+      operation_id: operationId,
       status: "completed",
-      mode: sessionBody.mode || "mixed",
+      assessment_status: "unavailable",
+      mode,
+      target_role: targetRole,
+      question_count: reviews.length,
       created_at: now(),
       completed_at: now(),
     };
-    state.interviews.unshift(session);
-    const questionsIn = Array.isArray((body as DemoRecord).questions)
-      ? ((body as DemoRecord).questions as DemoRecord[])
-      : [];
-    const mappedQuestions = questionsIn.map((question, index) => ({
-      id: id("demo-question"),
-      session_id: session.id,
-      position: Number(question.position || index + 1),
-      question: question.question,
-      question_type: question.question_type || session.mode || "mixed",
-      source_context: question.source_context || { provider: "live_bank" },
-    }));
-    state.questions.push(...mappedQuestions);
-    const responsesIn = Array.isArray((body as DemoRecord).responses)
-      ? ((body as DemoRecord).responses as DemoRecord[])
-      : [];
-    for (const row of responsesIn) {
-      const question = mappedQuestions.find((item) => Number(item.position) === Number(row.position));
-      if (!question) continue;
-      state.responses.push({
-        id: id("demo-response"),
-        session_id: session.id,
-        question_id: question.id,
-        typed_response: row.typed_response,
-        transcript: row.transcript,
-        duration_seconds: row.duration_seconds,
-        speech_metrics: row.speech_metrics,
-        gaze_metrics: row.gaze_metrics,
-        evaluation: {
-          verdict: "solid",
-          score: 72,
-          spoken_reply: "Thanks, that was clear. Let's move on.",
-          interviewer_feedback: "Demo evaluation stored after the live round.",
-          strengths: ["You answered the question"],
-          improvements: ["Add a measurable result"],
-        },
-        created_at: now(),
-      });
-    }
-    const sessionResponses = state.responses.filter((item) => item.session_id === session.id);
-    const reportBody = buildDemoReport(session, sessionResponses);
     const report = {
       id: id("demo-report"),
       session_id: session.id,
       user_id: DEMO_USER_ID,
-      overall_score: reportBody.overall_score,
-      communication_score: reportBody.communication_score,
-      structure_score: reportBody.structure_score,
-      content_score: reportBody.content_score,
-      summary: reportBody.overall_summary,
-      report: reportBody,
-      provider: "demo",
+      overall_score: null,
+      report_version: "interview-evidence-v1",
+      created_at: now(),
+      report: {
+        report_version: "interview-evidence-v1",
+        generation_status: "evidence_only",
+        assessment_status: "unavailable",
+        planned_count: reviews.length,
+        answered_count: reviews.filter((review) => review.answer_status === "answered").length,
+        question_reviews: reviews,
+      },
     };
+    state.interviews.unshift(session);
     state.reports.push(report);
-    return {
-      session,
-      report,
-      questions: mappedQuestions,
-      message: "Session saved. Review your report.",
-    } as T;
+    return { session, report, message: "Session saved. Review your answers." } as T;
   }
   if (path === "/interviews" && method === "POST") {
     const session = { ...body, id: id("demo-interview"), user_id: DEMO_USER_ID, status: "draft", created_at: now() };

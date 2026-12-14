@@ -11,6 +11,7 @@ from app.core.config import Settings
 from app.core.errors import ApiError
 from app.database.repository import owned_row, write_activity
 from app.features.auth.service import CurrentUser
+from app.features.ats.confirmed_sources import confirm_source, resume_metadata
 from app.features.document_parsing.service import DOCX_MIME, sha256_bytes
 from app.features.resume_improvement.agents.crew import (
     crew_capability,
@@ -328,11 +329,8 @@ def update_existing_resume_content(
             .data
             or []
         )
-        analysis_ids = [str(row["id"]) for row in analyses if row.get("id")]
-        if analysis_ids:
-            client.table("ats_evidence").delete().eq("user_id", str(user.id)).in_(
-                "analysis_id", analysis_ids
-            ).execute()
+        if any(row.get("id") for row in analyses):
+            # One delete. The evidence foreign key cascades inside that statement.
             client.table("ats_analyses").delete().eq("user_id", str(user.id)).eq(
                 "resume_version_id", str(record["id"])
             ).execute()
@@ -367,13 +365,19 @@ def apply_suggestions(
     suggestions = [
         item
         for item in list_run_suggestions(client, run_id, user)
-        if item["decision"] in {"accepted", "edited"}
+        if (item.get("decision") or item.get("status")) in {"accepted", "edited"}
     ]
     if not suggestions:
         raise ApiError(
             409,
             "no_approved_suggestions",
             "Accept or edit at least one suggestion before applying changes.",
+        )
+    if any(not item.get("source_block_id") or not item.get("source_text_hash") for item in suggestions):
+        raise ApiError(
+            409,
+            "stale_resume_version",
+            "One or more suggestions are missing source block metadata. Regenerate suggestions.",
         )
     if len({item["source_block_id"] for item in suggestions}) != len(suggestions):
         raise ApiError(
@@ -388,16 +392,19 @@ def apply_suggestions(
                 "id", suggestion["id"]
             ).eq("user_id", str(user.id)).execute()
             raise ApiError(409, "stale_resume_version", "The source resume changed. Regenerate suggestions.")
+        decision = suggestion.get("decision") or suggestion.get("status")
         replacement = (
-            suggestion["candidate_text"]
-            if suggestion["decision"] == "edited"
+            suggestion.get("candidate_text") or suggestion["suggested_text"]
+            if decision == "edited"
             else suggestion["suggested_text"]
         )
         _replace_block(updated, block, replacement)
     applied_meta = {
         "applied_suggestion_ids": [item["id"] for item in suggestions],
         "candidate_confirmed_edit_ids": [
-            item["id"] for item in suggestions if item["decision"] == "edited"
+            item["id"]
+            for item in suggestions
+            if (item.get("decision") or item.get("status")) == "edited"
         ],
         "improvement_run_id": run_id,
     }
@@ -410,6 +417,16 @@ def apply_suggestions(
             change_metadata=applied_meta,
             improvement_run_id=run_id,
         )
+        if settings.ats_confirmed_sources_enabled:
+            resume = owned_row(client, "resumes", source["resume_id"], user)
+            record = confirm_source(
+                client,
+                user,
+                "resume",
+                record,
+                resume_metadata(resume, record),
+                str(record.get("candidate_confirmed_at") or datetime.now(UTC).isoformat()),
+            )
         return {
             "resume_version": record,
             "applied_suggestion_ids": [item["id"] for item in suggestions],
@@ -465,6 +482,16 @@ def apply_suggestions(
         raise ApiError(
             500, "resume_version_create_failed", "The improved resume version could not be created."
         ) from exc
+    if settings.ats_confirmed_sources_enabled:
+        resume = owned_row(client, "resumes", source["resume_id"], user)
+        record = confirm_source(
+            client,
+            user,
+            "resume",
+            record,
+            resume_metadata(resume, record),
+            str(record.get("candidate_confirmed_at") or datetime.now(UTC).isoformat()),
+        )
     write_activity(
         client,
         user,

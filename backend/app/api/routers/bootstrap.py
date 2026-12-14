@@ -1,5 +1,6 @@
 """Workspace bootstrap payload."""
 import logging
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
@@ -26,6 +27,15 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 _bootstrap_cache: dict[str, tuple[float, dict[str, Any]]] = {}
 _bootstrap_cache_ttl = 5.0
+_bootstrap_cache_lock = threading.Lock()
+_job_bootstrap_revision: dict[str, int] = {}
+
+
+def invalidate_job_bootstrap(user_id: str) -> None:
+    with _bootstrap_cache_lock:
+        _job_bootstrap_revision[user_id] = _job_bootstrap_revision.get(user_id, 0) + 1
+        for scope in ("full", "shell"):
+            _bootstrap_cache.pop(f"{user_id}:{scope}", None)
 
 @router.get("/me/bootstrap")
 def bootstrap(
@@ -39,10 +49,17 @@ def bootstrap(
     # Cache per user/scope for 5s to avoid hammering the database on every navigation
     cache_key = f"{uid}:{scope}"
     now = time.time()
-    if cache_key in _bootstrap_cache:
-        ts, cached = _bootstrap_cache[cache_key]
-        if now - ts < _bootstrap_cache_ttl:
-            return cached
+    with _bootstrap_cache_lock:
+        revision = _job_bootstrap_revision.get(uid, 0)
+        cached = _bootstrap_cache.get(cache_key)
+        if cached and now - cached[0] < _bootstrap_cache_ttl:
+            return cached[1]
+
+    def cache_result(result):
+        with _bootstrap_cache_lock:
+            if _job_bootstrap_revision.get(uid, 0) == revision:
+                _bootstrap_cache[cache_key] = (time.time(), result)
+        return result
 
     def _read_profile():
         return (
@@ -161,8 +178,7 @@ def bootstrap(
                 "has_active_resume": bool(active_resume),
             },
         }
-        _bootstrap_cache[cache_key] = (time.time(), result)
-        return result
+        return cache_result(result)
 
     def _count(table: str, *, deleted_only: bool = False, failed_only: bool = False) -> int:
         query = client.table(table).select("*", count="exact", head=True).eq("user_id", uid)
@@ -214,7 +230,7 @@ def bootstrap(
         "active_resume": active_resume[0] if active_resume else None,
         "active_job_description": latest_jd[0] if latest_jd else None,
         "latest_ats_analysis": latest_analysis[0] if latest_analysis else None,
-        "latest_actions": latest_actions,
+        "latest_actions": _align_interview_score_link(latest_actions, interview_progress),
         "interview_progress": interview_progress,
         "counts": counts,
         "recent_activity": recent_activity,
@@ -254,8 +270,7 @@ def bootstrap(
         },
         "agents": agents_status(settings),
     }
-    _bootstrap_cache[cache_key] = (time.time(), result)
-    return result
+    return cache_result(result)
 
 
 def _safe_score(value: Any) -> int | None:
@@ -267,6 +282,26 @@ def _safe_score(value: Any) -> int | None:
     except (TypeError, ValueError):
         return None
     return max(0, min(100, score))
+
+
+def _align_interview_score_link(actions: dict[str, Any], progress: dict[str, Any]) -> dict[str, Any]:
+    # Dashboard uses this target for the score when a score is available.
+    history = progress.get("history") or []
+    if progress.get("latest_overall") is None or not history:
+        return actions
+    scored = history[-1]
+    if scored["session_id"] == (actions.get("last_interview") or {}).get("id"):
+        return actions
+    return {
+        **actions,
+        "last_interview": {
+            "id": scored["session_id"],
+            "label": scored["label"],
+            "mode": scored["mode"],
+            "status": scored["status"],
+            "at": scored["at"],
+        },
+    }
 
 
 def _interview_progress(client, user: CurrentUser) -> dict[str, Any]:
