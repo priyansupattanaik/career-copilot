@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException
 
 from app.api.router import router
 from app.core.config import get_settings
+from app.core.logging import install_log_redaction, redact_sensitive_text
 from app.core.errors import (
     ApiError,
     api_error_handler,
@@ -31,6 +32,7 @@ def configure_request_logging() -> None:
     logger.setLevel(logging.INFO)
     logger.propagate = True
     logging.basicConfig(level=logging.INFO, format=LOG_FORMAT, stream=sys.stdout, force=False)
+    install_log_redaction()
 
 
 configure_request_logging()
@@ -107,7 +109,7 @@ async def request_context(request: Request, call_next):
         else:
             logger.info(message, *args)
         if not _is_health_path(path):
-            display_path = f"{path}?{query}" if query else path
+            display_path = redact_sensitive_text(f"{path}?{query}" if query else path)
             print(
                 f"[api] {request.method} {display_path} {status} {duration_ms:.0f}ms id={request_id[:8]}",
                 flush=True,

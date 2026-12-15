@@ -123,6 +123,40 @@ def validate_real_email(email: str, *, allow_synthetic: bool = False) -> None:
             raise ValueError(f"Refusing placeholder mailbox domain in live staging mode: {email}")
 
 
+def load_synthetic_allowlist(allowlist_path: Path) -> list[dict]:
+    if not allowlist_path.is_file():
+        return []
+    data = json.loads(allowlist_path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or not isinstance(data.get("accounts"), list):
+        raise ValueError(f"Invalid synthetic allowlist format: {allowlist_path}")
+    return data["accounts"]
+
+
+def record_synthetic_allowlist(allowlist_path: Path, expected_project_ref: str, entry: dict) -> None:
+    accounts = load_synthetic_allowlist(allowlist_path)
+    accounts = [a for a in accounts if not (a.get("email", "").lower() == entry["email"].lower() and a.get("user_id") == entry["user_id"])]
+    accounts.append(entry)
+    allowlist_path.parent.mkdir(parents=True, exist_ok=True)
+    allowlist_path.write_text(
+        json.dumps({"expected_project_ref": expected_project_ref, "accounts": accounts}, indent=2),
+        encoding="utf-8",
+    )
+
+
+def assert_account_in_allowlist(allowlist_path: Path, email: str, user_id: str) -> None:
+    if not email or not user_id:
+        raise RuntimeError("Refusing destructive account operation: exact email and user_id are required.")
+    accounts = load_synthetic_allowlist(allowlist_path)
+    matched = any(
+        str(a.get("email", "")).strip().lower() == email.strip().lower()
+        and str(a.get("user_id", "")).strip() == str(user_id).strip()
+        and a.get("synthetic_only") is True
+        for a in accounts
+    )
+    if not matched:
+        raise RuntimeError(f"BLOCKED: Account ({email}, {user_id}) is not in the synthetic allowlist {allowlist_path}.")
+
+
 def validate_staging_targets(
     *,
     api_url: str,
@@ -234,6 +268,7 @@ def execute_suite(
     restart_hook=None,
     defer_erasure_state_path: Path | None = None,
     erasure_verifier=None,
+    allowlist_file: Path | None = None,
 ) -> dict:
     validate_staging_targets(
         api_url=api_url,
@@ -296,6 +331,15 @@ def execute_suite(
                 json={"email": email, "password": password, "options": {"emailRedirectTo": f"{fe_url}/sign-in" if fe_url else "/sign-in"}},
             )
             uid = (su.json() or {}).get("id") or ((su.json() or {}).get("user") or {}).get("id")
+            if su.status_code not in (200, 201) or not uid:
+                raise RuntimeError(f"Synthetic signup failed or account already exists: status={su.status_code}")
+            if allowlist_file is not None:
+                record_synthetic_allowlist(allowlist_file, expected_project_ref, {
+                    "email": email,
+                    "user_id": str(uid),
+                    "run_tag": run_tag,
+                    "synthetic_only": True,
+                })
             app_su = client.post(
                 f"{api_url}/api/v1/auth/sign-up",
                 json={"email": email, "password": password, "full_name": full_name, "username": uname, "supabase_uid": uid},
@@ -511,7 +555,7 @@ def execute_suite(
     return report
 
 
-def run_post_restart_phase(state_file: Path) -> dict:
+def run_post_restart_phase(state_file: Path, *, allowlist_file: Path | None = None) -> dict:
     """Phase 2 of two-step live acceptance: verify replay stays retired after staging restart, then erase test accounts."""
     state = json.loads(state_file.read_text(encoding="utf-8"))
     api_url = state["api_url"]
@@ -527,6 +571,12 @@ def run_post_restart_phase(state_file: Path) -> dict:
             and post_lp.status_code == 409 and err_code(post_lp) == "operation_retired"
         )
         checks.append({"name": "replay_protection_post_restart", "pass": replay_ok, "detail": {"post_iv": (post_iv.status_code, err_code(post_iv)), "post_lp": (post_lp.status_code, err_code(post_lp))}})
+
+        if allowlist_file is not None:
+            owner_prof_id = ((client.get(f"{api_url}/api/v1/profile", headers=owner_hdrs).json() or {}).get("user") or {}).get("id", "")
+            other_prof_id = ((client.get(f"{api_url}/api/v1/profile", headers=other_hdrs).json() or {}).get("user") or {}).get("id", "")
+            assert_account_in_allowlist(allowlist_file, state["owner_email"], owner_prof_id)
+            assert_account_in_allowlist(allowlist_file, state["other_email"], other_prof_id)
 
         acc_del = client.request("DELETE", f"{api_url}/api/v1/account", headers=owner_hdrs, json={"confirmation": "DELETE MY ACCOUNT", "email": state["owner_email"]})
         deleted_tok_prof = client.get(f"{api_url}/api/v1/profile", headers=owner_hdrs)
@@ -553,7 +603,13 @@ def run_local_self_test() -> int:
 
     sys.path.insert(0, str(ROOT / "backend"))
     from app.core.config import get_settings  # noqa: E402
+    from app.core.logging import install_log_redaction  # noqa: E402
     from app.main import app  # noqa: E402
+
+    install_log_redaction()
+    import logging as _logging
+    _logging.getLogger("httpx").setLevel(_logging.WARNING)
+    _logging.getLogger("httpcore").setLevel(_logging.WARNING)
 
     # 1. Negative security/validation unit checks
     domain_blocked = False
@@ -925,12 +981,25 @@ def run_local_self_test() -> int:
         )
         unrestarted_stays_open = deferred_rep["post_restart_verified"] is False and deferred_rep["overall_complete"] is False
 
+    allowlist_test_path = Path(tmp) / "allowlist.json"
+    record_synthetic_allowlist(allowlist_test_path, "selftest-local-project", {
+        "email": "synth.a@example.com",
+        "user_id": "11111111-1111-1111-1111-111111111111",
+        "synthetic_only": True,
+    })
+    non_allowlisted_blocked = False
+    try:
+        assert_account_in_allowlist(allowlist_test_path, "synth.a@example.com", "99999999-9999-9999-9999-999999999999")
+    except RuntimeError:
+        non_allowlisted_blocked = True
+
     report["security_guards"] = {
         "placeholder_domain_blocked_in_live_mode": domain_blocked,
         "supabase_project_ref_mismatch_blocked": proj_mismatch_blocked,
         "bearer_not_forwarded_to_supabase_signed_url": bearer_blocked,
         "untrusted_download_origin_blocked": untrusted_blocked,
         "unrestarted_live_run_cannot_mark_restart_passed": unrestarted_stays_open,
+        "non_allowlisted_account_erasure_blocked": non_allowlisted_blocked,
     }
     report["passed"] = report["passed"] and all(report["security_guards"].values())
     print(json.dumps({
@@ -946,6 +1015,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Career Copilot hosted staging acceptance harness.")
     ap.add_argument("--self-test", action="store_true", help="Run locally against disposable PostgreSQL and controlled simulator")
     ap.add_argument("--i-have-staging-authorization", action="store_true")
+    ap.add_argument("--synthetic-only-hosted-mode", action="store_true", help="Explicit synthetic-only hosted acceptance mode with strict account allowlisting")
+    ap.add_argument("--allowlist-file", default="", help="Private local allowlist JSON required in --synthetic-only-hosted-mode")
     ap.add_argument("--expected-project-ref", default=os.environ.get("STAGING_SUPABASE_PROJECT_REF", ""))
     ap.add_argument("--phase", choices=("initial", "post-restart"), default="initial")
     ap.add_argument("--state-file", default="")
@@ -956,15 +1027,22 @@ def main() -> int:
     if args.self_test:
         return run_local_self_test()
 
-    if not args.i_have_staging_authorization:
-        print("BLOCKED: Pass --i-have-staging-authorization only after staging authorization.", file=sys.stderr)
+    if not (args.i_have_staging_authorization or args.synthetic_only_hosted_mode):
+        print("BLOCKED: Pass --i-have-staging-authorization or --synthetic-only-hosted-mode.", file=sys.stderr)
         return 2
+
+    allowlist_path: Path | None = None
+    if args.synthetic_only_hosted_mode:
+        if not args.allowlist_file.strip():
+            print("BLOCKED: --allowlist-file is required in --synthetic-only-hosted-mode.", file=sys.stderr)
+            return 2
+        allowlist_path = Path(args.allowlist_file.strip())
 
     if args.phase == "post-restart":
         if not args.state_file:
             print("BLOCKED: --state-file is required for --phase post-restart.", file=sys.stderr)
             return 2
-        res = run_post_restart_phase(Path(args.state_file))
+        res = run_post_restart_phase(Path(args.state_file), allowlist_file=allowlist_path)
         print(json.dumps(res, indent=2))
         return 0 if res["passed"] else 1
 
@@ -990,6 +1068,7 @@ def main() -> int:
         allow_synthetic_domains=False,
         live_mode=True,
         defer_erasure_state_path=state_path,
+        allowlist_file=allowlist_path,
     )
     print(json.dumps(report, indent=2))
     return 0 if report["passed"] else 1
