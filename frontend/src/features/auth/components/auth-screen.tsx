@@ -551,6 +551,9 @@ export function AuthRedirectRoute() {
   const navigate = useNavigate();
   const operation = useRef<{ key: string; result: ReturnType<ReturnType<typeof createClient>["auth"]["completeAuthRedirect"]> } | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [resendEmail, setResendEmail] = useState("");
+  const [resendStatus, setResendStatus] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
   const params = new URLSearchParams(location.search);
   const verification = location.pathname === "/auth/confirm" || params.get("next") === "/sign-in" ||
     /^(signup|email|email_change)$/.test(params.get("type") ?? new URLSearchParams(location.hash.slice(1)).get("type") ?? "");
@@ -582,7 +585,43 @@ export function AuthRedirectRoute() {
 
   if (failure === location.key) {
     return <AuthStatus tone="error" title={verification ? "We couldn't verify your email." : "We couldn't complete your sign-in."}
-      description={verification ? "The link couldn't be confirmed. Return to sign in for your available options." : "Something interrupted the process. Return to sign in and try again."}>
+      description={verification ? "The link couldn't be confirmed. Resend a fresh verification email below or return to sign in." : "Something interrupted the process. Return to sign in and try again."}>
+      {verification && (
+        <form
+          className="auth-form"
+          style={{ marginBottom: 12 }}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const trimmed = resendEmail.trim();
+            if (!trimmed || resending) return;
+            setResending(true);
+            setResendStatus(null);
+            const { error: resendErr } = await createClient().auth.resend({
+              type: "signup",
+              email: trimmed,
+              options: { emailRedirectTo: authCallbackUrl("/sign-in", { returnTo: next }) },
+            });
+            setResending(false);
+            setResendStatus(resendErr ? resendErr.message : "If an unconfirmed account exists for that email, a fresh verification link has been sent.");
+          }}
+        >
+          <div className="field">
+            <label htmlFor="resend-confirm-email">Email address</label>
+            <input
+              id="resend-confirm-email"
+              type="email"
+              required
+              value={resendEmail}
+              onChange={(e) => setResendEmail(e.target.value)}
+              placeholder="you@example.com"
+            />
+          </div>
+          <Action type="submit" disabled={resending || !resendEmail.trim()} busy={resending && "Sending verification link…"}>
+            Resend verification email
+          </Action>
+          {resendStatus && <Feedback>{resendStatus}</Feedback>}
+        </form>
+      )}
       <ReturnLink next={next} />
     </AuthStatus>;
   }

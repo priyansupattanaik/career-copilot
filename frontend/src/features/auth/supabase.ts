@@ -26,7 +26,9 @@ export async function supabaseAuthClient(): Promise<SupabaseClient> {
     auth: {
       persistSession: true,
       autoRefreshToken: true,
-      detectSessionInUrl: true,
+      // AuthRedirectRoute handles callback parameters explicitly via completeAuthRedirect().
+      // Leaving detectSessionInUrl enabled races with React mount and double-consumes codes/tokens.
+      detectSessionInUrl: false,
     },
   })).catch(error => {
     client = null;

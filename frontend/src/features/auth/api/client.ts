@@ -9,6 +9,27 @@ import type { AuthFailure } from "@/features/auth/api/messages";
 import { APP_AUTH_TIMEOUT_MS, isTimeoutError, withTimeout } from "@/features/auth/api/timeout";
 
 type AuthError = (AuthFailure & { message: string }) | null;
+const inflightRedirects = new Map<string, Promise<{
+  data: { session: { access_token: string } | null; user: AuthUser | null };
+  error?: AuthError;
+  emailConfirmed: boolean;
+}>>();
+
+function stripCallbackParamsFromLocation(url: URL) {
+  if (typeof window === "undefined") return;
+  try {
+    const clean = new URL(window.location.href);
+    for (const key of ["code", "token_hash", "type", "error", "error_code", "error_description"]) {
+      clean.searchParams.delete(key);
+    }
+    clean.hash = "";
+    if (clean.href !== window.location.href && clean.origin === url.origin) {
+      window.history.replaceState(window.history.state, "", clean.pathname + clean.search);
+    }
+  } catch {
+    // Best-effort URL cleanup only.
+  }
+}
 type AuthUser = {
   id: string;
   email: string;
@@ -340,51 +361,76 @@ export function createClient() {
           .catch((error) => ({ error: { message: (error as Error).message } }));
       },
       async completeAuthRedirect(url = new URL(window.location.href), confirmation = false) {
-        const empty = { data: { session: null, user: null }, emailConfirmed: false };
-        try {
-          const hash = new URLSearchParams(url.hash.slice(1));
-          const type = (hash.get("type") || url.searchParams.get("type") || "").toLowerCase();
-          const code = url.searchParams.get("code");
-          const accessToken = hash.get("access_token");
-          const refreshToken = hash.get("refresh_token");
-          if (url.searchParams.has("error") || url.searchParams.has("error_code") || hash.has("error") || hash.has("error_code")) {
-            return { ...empty, error: { message: "The authentication request did not complete.", code: "callback_interrupted" } };
-          }
-          if (!code && !(accessToken && refreshToken)) {
-            return { ...empty, error: { message: "No valid authentication response was received.", code: "callback_missing" } };
-          }
+        const cacheKey = url.href;
+        const existing = inflightRedirects.get(cacheKey);
+        if (existing) return existing;
 
-          const client = await supabaseAuthClient();
-          let { data } = await withTimeout(client.auth.getSession(), "Provider session", APP_AUTH_TIMEOUT_MS);
-          // The SDK can consume a code during initialization. An unconsumed
-          // code needs its own exchange even if another session is stored.
-          if (code && (!data.session?.access_token || new URL(window.location.href).searchParams.get("code") === code)) {
-            const exchanged = await withTimeout(client.auth.exchangeCodeForSession(code), "Provider exchange", APP_AUTH_TIMEOUT_MS);
-            if (exchanged.error) throw exchanged.error;
-            data = exchanged.data;
-          } else if (accessToken && refreshToken && data.session?.access_token !== accessToken) {
-            const applied = await withTimeout(client.auth.setSession({ access_token: accessToken, refresh_token: refreshToken }),
-              "Apply provider session", APP_AUTH_TIMEOUT_MS);
-            if (applied.error) throw applied.error;
-            data = applied.data;
-          }
-          if (!data.session?.access_token) {
-            return { ...empty, error: { message: "No valid authentication response was received.", code: "callback_missing" } };
-          }
-
-          if (confirmation || /^(signup|email|email_change)$/.test(type) || url.searchParams.get("next") === "/sign-in") {
-            try {
-              await request("/auth/confirm-email", { access_token: data.session.access_token });
-            } finally {
-              await withTimeout(client.auth.signOut(), "Verification sign-out").catch(() => undefined);
-              window.localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+        const run = (async () => {
+          const empty = { data: { session: null, user: null }, emailConfirmed: false };
+          try {
+            const hash = new URLSearchParams(url.hash.slice(1));
+            const type = (hash.get("type") || url.searchParams.get("type") || "").toLowerCase();
+            const code = url.searchParams.get("code");
+            const tokenHash = url.searchParams.get("token_hash") || hash.get("token_hash");
+            const accessToken = hash.get("access_token");
+            const refreshToken = hash.get("refresh_token");
+            if (url.searchParams.has("error") || url.searchParams.has("error_code") || hash.has("error") || hash.has("error_code")) {
+              stripCallbackParamsFromLocation(url);
+              return { ...empty, error: { message: "The authentication request did not complete.", code: "callback_interrupted" } };
             }
-            return { ...empty, error: null as AuthError, emailConfirmed: true };
+            if (!code && !tokenHash && !(accessToken && refreshToken)) {
+              return { ...empty, error: { message: "No valid authentication response was received.", code: "callback_missing" } };
+            }
+
+            const client = await supabaseAuthClient();
+            let sessionAccessToken = "";
+            if (tokenHash) {
+              const otpType = (type || "signup") as "signup" | "email" | "email_change" | "recovery" | "magiclink";
+              const verified = await withTimeout(
+                client.auth.verifyOtp({ token_hash: tokenHash, type: otpType }),
+                "Provider verification",
+                APP_AUTH_TIMEOUT_MS,
+              );
+              if (verified.error) throw verified.error;
+              sessionAccessToken = verified.data.session?.access_token ?? "";
+            } else if (code) {
+              const exchanged = await withTimeout(client.auth.exchangeCodeForSession(code), "Provider exchange", APP_AUTH_TIMEOUT_MS);
+              if (exchanged.error) throw exchanged.error;
+              sessionAccessToken = exchanged.data.session?.access_token ?? "";
+            } else if (accessToken && refreshToken) {
+              const applied = await withTimeout(
+                client.auth.setSession({ access_token: accessToken, refresh_token: refreshToken }),
+                "Apply provider session",
+                APP_AUTH_TIMEOUT_MS,
+              );
+              if (applied.error) throw applied.error;
+              sessionAccessToken = applied.data.session?.access_token ?? "";
+            }
+            stripCallbackParamsFromLocation(url);
+            if (!sessionAccessToken) {
+              return { ...empty, error: { message: "No valid authentication response was received.", code: "callback_missing" } };
+            }
+
+            if (confirmation || /^(signup|email|email_change)$/.test(type) || url.searchParams.get("next") === "/sign-in") {
+              try {
+                await request("/auth/confirm-email", { access_token: sessionAccessToken });
+              } finally {
+                await withTimeout(client.auth.signOut(), "Verification sign-out").catch(() => undefined);
+                window.localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+              }
+              return { ...empty, error: null as AuthError, emailConfirmed: true };
+            }
+            return signInWithSupabaseAccessToken(sessionAccessToken);
+          } catch (error) {
+            stripCallbackParamsFromLocation(url);
+            return { ...empty, error: authFailure(error) };
+          } finally {
+            setTimeout(() => inflightRedirects.delete(cacheKey), 5000);
           }
-          return signInWithSupabaseAccessToken(data.session.access_token);
-        } catch (error) {
-          return { ...empty, error: authFailure(error) };
-        }
+        })();
+
+        inflightRedirects.set(cacheKey, run);
+        return run;
       },
       async signOut() {
         window.localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
