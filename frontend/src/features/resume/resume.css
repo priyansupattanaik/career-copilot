@@ -11,8 +11,14 @@
   gap: 24px;
   max-width: 1180px;
   width: 100%;
+  min-width: 0;
   margin-inline: auto;
   color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.ra-page > * {
+  min-width: 0;
 }
 
 .ra-page :is(h1, h2, h3) {
@@ -1410,9 +1416,22 @@
   color: var(--ink-2);
 }
 
-@container resume-analysis (max-width: 700px) {
+@media (max-width: 700px) {
   .ra-page :is(.ra-intake, .ra-docs, .ra-report-summary, .ra-evidence-row) {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ra-page :is(.ra-coverage, .ra-final-score) {
+    flex-wrap: wrap;
+  }
+
+  .ra-page .ra-evidence-counts {
+    flex-wrap: wrap;
+  }
+
+  .ra-page .ra-segnav {
+    max-width: 100%;
+    overflow-x: auto;
   }
 
   .ra-page .ra-evidence-outcome {
@@ -1427,7 +1446,7 @@
   }
 }
 
-@container resume-analysis (max-width: 460px) {
+@media (max-width: 460px) {
   .ra-page .wb-page-header h1 {
     font-size: 33px !important;
   }
