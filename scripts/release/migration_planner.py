@@ -360,15 +360,59 @@ def inspect_database_readonly(db, *, expected_project_ref: str = "", dsn: str = 
             incompatibilities.append({"type": "unrecognized_non_empty_schema", "public_tables": public_tables})
 
         orphans = {}
+        nullable_references = {}
+        ownership_mismatches = {}
         if _table(db, "ats_evidence") and _table(db, "ats_analyses"):
             orphans["ats_evidence_without_analysis"] = int(_scalar(db, "select count(*) from public.ats_evidence e left join public.ats_analyses a on a.id=e.analysis_id where a.id is null") or 0)
         if _table(db, "ats_analyses") and _table(db, "resume_versions"):
+            nullable_references["ats_analyses_null_rv_refs"] = int(_scalar(db, "select count(*) from public.ats_analyses where resume_version_id is null") or 0)
             orphans["ats_analyses_without_resume_version"] = int(_scalar(db, "select count(*) from public.ats_analyses a left join public.resume_versions v on v.id=a.resume_version_id where a.resume_version_id is not null and v.id is null") or 0)
         if _table(db, "ats_analyses") and _table(db, "job_descriptions"):
-            orphans["ats_analyses_null_or_orphan_jd"] = int(_scalar(db, "select count(*) from public.ats_analyses a left join public.job_descriptions j on j.id=a.job_description_id where a.job_description_id is null or j.id is null") or 0)
+            nullable_references["ats_analyses_null_jd_refs"] = int(_scalar(db, "select count(*) from public.ats_analyses where job_description_id is null") or 0)
+            orphans["ats_analyses_dangling_jd_refs"] = int(_scalar(db, "select count(*) from public.ats_analyses a left join public.job_descriptions j on j.id=a.job_description_id where a.job_description_id is not null and j.id is null") or 0)
         for k, cnt in orphans.items():
             if cnt > 0:
                 incompatibilities.append({"type": "orphan_rows", "check": k, "count": cnt})
+
+        if _table(db, "ats_analyses") and _table(db, "users"):
+            ownership_mismatches["ats_analyses_missing_owner_user"] = int(_scalar(db, "select count(*) from public.ats_analyses a left join public.users u on u.id=a.user_id where u.id is null") or 0)
+        if _table(db, "ats_analyses") and _table(db, "resume_versions"):
+            ownership_mismatches["ats_analyses_rv_owner_mismatch"] = int(_scalar(db, "select count(*) from public.ats_analyses a join public.resume_versions rv on rv.id=a.resume_version_id where rv.user_id is distinct from a.user_id") or 0)
+        if _table(db, "ats_analyses") and _table(db, "job_descriptions"):
+            ownership_mismatches["ats_analyses_jd_owner_mismatch"] = int(_scalar(db, "select count(*) from public.ats_analyses a join public.job_descriptions j on j.id=a.job_description_id where j.user_id is distinct from a.user_id") or 0)
+        for k, cnt in ownership_mismatches.items():
+            if cnt > 0:
+                incompatibilities.append({"type": "ownership_mismatch", "check": k, "count": cnt})
+
+        confirmed_rev_issues = 0
+        if _table(db, "ats_analyses") and _table(db, "ats_source_revisions") and _col(db, "ats_analyses", "resume_source_revision_id"):
+            confirmed_rev_issues = int(
+                _scalar(
+                    db,
+                    "select count(*) from public.ats_analyses a "
+                    "left join public.ats_source_revisions r on r.id = a.resume_source_revision_id "
+                    "left join public.ats_source_revisions j on j.id = a.job_source_revision_id "
+                    "where a.status = 'completed' "
+                    "  and ("
+                    "    (a.resume_source_revision_id is not null and ("
+                    "      r.id is null or r.user_id is distinct from a.user_id "
+                    "      or r.resume_version_id is distinct from a.resume_version_id"
+                    "    ))"
+                    "    or (a.job_source_revision_id is not null and ("
+                    "      j.id is null or j.user_id is distinct from a.user_id "
+                    "      or j.job_description_id is distinct from a.job_description_id"
+                    "    ))"
+                    "    or (coalesce(a.breakdown->>'algorithm_version','') in (%s, %s) and ("
+                    "      (a.resume_source_revision_id is not null and a.job_source_revision_id is null and a.job_description_id is not null) "
+                    "      or (a.job_source_revision_id is not null and a.resume_source_revision_id is null and a.resume_version_id is not null)"
+                    "    ))"
+                    "  )",
+                    (V7, V8),
+                )
+                or 0
+            )
+            if confirmed_rev_issues > 0:
+                incompatibilities.append({"type": "confirmed_source_revision_inconsistencies", "count": confirmed_rev_issues})
 
         insecure_grants = []
         for fn in ("ats_commit_confirmed_analysis", "ats_scrub_breakdown_text", "ats_scrub_revision_evidence"):
@@ -405,6 +449,8 @@ def inspect_database_readonly(db, *, expected_project_ref: str = "", dsn: str = 
             "pending_migrations": pending,
             "pending_plan_sha256": pending_digest,
             "orphans": orphans,
+            "nullable_references": nullable_references,
+            "ownership_mismatches": ownership_mismatches,
             "incompatibilities": incompatibilities,
             "safe_to_apply": (not partial and not incompatibilities),
         }
@@ -636,7 +682,9 @@ def self_test() -> int:
         db5.execute("begin")
         uid = "11111111-1111-1111-1111-111111111111"
         db5.execute("insert into public.users(id,email,full_name,password_hash,auth_provider) values (%s,'orph@example.com','Orph','x','email')", (uid,))
-        db5.execute("insert into public.ats_analyses(id,user_id,status,overall_score,breakdown) values (gen_random_uuid(),%s,'completed',0,'{}'::jsonb)", (uid,))
+        db5.execute("alter table public.ats_analyses disable trigger all;")
+        db5.execute("insert into public.ats_analyses(id,user_id,job_description_id,status,overall_score,breakdown) values (gen_random_uuid(),%s,'22222222-2222-2222-2222-222222222222','completed',0,'{}'::jsonb)", (uid,))
+        db5.execute("alter table public.ats_analyses enable trigger all;")
         db5.commit()
         orphan_plan = inspect_database_readonly(db5)
         results["case_5_incompatible"] = {
@@ -682,6 +730,127 @@ def self_test() -> int:
             "fake_pgdmp_header_rejected": fake_blocked,
             "missing_remote_apply_args_exit_2": cli_missing_proc.returncode == 2,
             "pass": sub_blocked and exact_ok and fake_blocked and cli_missing_proc.returncode == 2,
+        }
+
+        # 7. Legitimate nullable historical JD reference & deleted source with preserved score
+        db7, _ = new_db("db7")
+        apply_pending_migrations(db7, inspect_database_readonly(db7), strip_extensions_flag=True)
+        db7.rollback()
+        db7.execute("begin")
+        u7 = "77777777-7777-7777-7777-777777777771"
+        jd7 = "77777777-7777-7777-7777-777777777772"
+        a7_null = "77777777-7777-7777-7777-777777777773"
+        a7_del = "77777777-7777-7777-7777-777777777774"
+        db7.execute("insert into public.users(id,email,full_name,password_hash,auth_provider) values (%s,'u7@example.com','U7','x','email')", (u7,))
+        db7.execute("insert into public.job_descriptions(id,user_id,title,raw_text) values (%s,%s,'JD7','text')", (jd7, u7))
+        db7.execute("insert into public.ats_analyses(id,user_id,job_description_id,status,overall_score,breakdown) values (%s,%s,null,'completed',72,'{}'::jsonb)", (a7_null, u7))
+        db7.execute("insert into public.ats_analyses(id,user_id,job_description_id,status,overall_score,breakdown) values (%s,%s,%s,'completed',84,'{}'::jsonb)", (a7_del, u7, jd7))
+        db7.execute("delete from public.job_descriptions where id=%s", (jd7,))
+        db7.commit()
+        plan7 = inspect_database_readonly(db7)
+        preserved_score = _scalar(db7, "select overall_score from public.ats_analyses where id=%s", (a7_del,))
+        results["case_7_nullable_and_deleted_jd_preserved"] = {
+            "null_jd_refs": plan7["nullable_references"].get("ats_analyses_null_jd_refs"),
+            "dangling_jd_refs": plan7["orphans"].get("ats_analyses_dangling_jd_refs"),
+            "preserved_score": float(preserved_score) if preserved_score is not None else None,
+            "safe_to_apply": plan7["safe_to_apply"],
+            "pass": (
+                plan7["nullable_references"].get("ats_analyses_null_jd_refs") == 2
+                and plan7["orphans"].get("ats_analyses_dangling_jd_refs") == 0
+                and float(preserved_score) == 84.0
+                and plan7["safe_to_apply"]
+            ),
+        }
+
+        # 8. Genuine non-NULL dangling JD reference & foreign-owner source reference
+        db8, _ = new_db("db8")
+        db8.rollback()
+        db8.execute("begin")
+        for f in ("supabase-schema.sql", "supabase-grants.sql", "username-public-profile.sql"):
+            sql = (SCHEMA / f).read_text(encoding="utf-8-sig")
+            if f == "supabase-schema.sql":
+                sql = strip_extensions(sql)
+            db8.execute(sql)
+        u8a = "88888888-8888-8888-8888-888888888881"
+        u8b = "88888888-8888-8888-8888-888888888882"
+        jd8b = "88888888-8888-8888-8888-888888888883"
+        db8.execute("insert into public.users(id,email,full_name,password_hash,auth_provider) values (%s,'u8a@example.com','U8A','x','email'), (%s,'u8b@example.com','U8B','x','email')", (u8a, u8b))
+        db8.execute("insert into public.job_descriptions(id,user_id,title,raw_text) values (%s,%s,'JD8B','text')", (jd8b, u8b))
+        db8.execute("insert into public.ats_analyses(id,user_id,job_description_id,status,overall_score,breakdown) values (gen_random_uuid(),%s,'88888888-8888-8888-8888-888888888899','completed',50,'{}'::jsonb)", (u8a,))
+        db8.execute("insert into public.ats_analyses(id,user_id,job_description_id,status,overall_score,breakdown) values (gen_random_uuid(),%s,%s,'completed',60,'{}'::jsonb)", (u8a, jd8b))
+        db8.commit()
+        plan8 = inspect_database_readonly(db8)
+        results["case_8_dangling_and_foreign_owner_refs"] = {
+            "dangling_jd_refs": plan8["orphans"].get("ats_analyses_dangling_jd_refs"),
+            "jd_owner_mismatch": plan8["ownership_mismatches"].get("ats_analyses_jd_owner_mismatch"),
+            "safe_to_apply": plan8["safe_to_apply"],
+            "pass": (
+                plan8["orphans"].get("ats_analyses_dangling_jd_refs") == 1
+                and plan8["ownership_mismatches"].get("ats_analyses_jd_owner_mismatch") == 1
+                and not plan8["safe_to_apply"]
+            ),
+        }
+
+        # 9. Confirmed-source revision checks: allow legacy-path v8 & deleted-source cleared refs; block corrupted/cross-owner pairs
+        db9, _ = new_db("db9")
+        apply_pending_migrations(db9, inspect_database_readonly(db9), strip_extensions_flag=True)
+        db9.rollback()
+        db9.execute("begin")
+        u9a = "99999999-9999-9999-9999-999999999991"
+        u9b = "99999999-9999-9999-9999-999999999992"
+        r9a = "99999999-9999-9999-9999-999999999993"
+        rv9a = "99999999-9999-9999-9999-999999999994"
+        jd9a = "99999999-9999-9999-9999-999999999995"
+        rev_r9a = "99999999-9999-9999-9999-999999999996"
+        rev_j9b = "99999999-9999-9999-9999-999999999997"
+        jd9b = "99999999-9999-9999-9999-999999999998"
+        db9.execute("insert into public.users(id,email,full_name,password_hash,auth_provider) values (%s,'u9a@example.com','U9A','x','email'), (%s,'u9b@example.com','U9B','x','email')", (u9a, u9b))
+        db9.execute("insert into public.resumes(id,user_id,title) values (%s,%s,'R9A')", (r9a, u9a))
+        db9.execute("insert into public.resume_versions(id,resume_id,user_id,version_number,raw_text) values (%s,%s,%s,1,'text')", (rv9a, r9a, u9a))
+        db9.execute("insert into public.job_descriptions(id,user_id,title,raw_text) values (%s,%s,'JD9A','jd'), (%s,%s,'JD9B','jd')", (jd9a, u9a, jd9b, u9b))
+        db9.execute(
+            "insert into public.ats_source_revisions(id,user_id,resume_version_id,content_hash,content) values (%s,%s,%s,repeat('a',64),'{}'::jsonb)",
+            (rev_r9a, u9a, rv9a),
+        )
+        db9.execute(
+            "insert into public.ats_source_revisions(id,user_id,job_description_id,content_hash,content) values (%s,%s,%s,repeat('b',64),'{}'::jsonb)",
+            (rev_j9b, u9b, jd9b),
+        )
+        db9.execute("alter table public.ats_analyses disable trigger all;")
+        # 9a. Legitimate legacy-path v8 report without confirmed revisions
+        db9.execute(
+            "insert into public.ats_analyses(id,user_id,resume_version_id,job_description_id,status,overall_score,breakdown) values (gen_random_uuid(),%s,%s,%s,'completed',88,%s::jsonb)",
+            (u9a, rv9a, jd9a, json.dumps({"algorithm_version": V8})),
+        )
+        # 9b. Historical confirmed-source report whose source revision was cleared via ON DELETE SET NULL (both source & rev null)
+        db9.execute(
+            "insert into public.ats_analyses(id,user_id,resume_version_id,job_description_id,resume_source_revision_id,job_source_revision_id,status,overall_score,breakdown) values (gen_random_uuid(),%s,%s,null,%s,null,'completed',91,%s::jsonb)",
+            (u9a, rv9a, rev_r9a, json.dumps({"algorithm_version": V7})),
+        )
+        db9.execute("alter table public.ats_analyses enable trigger all;")
+        db9.commit()
+        plan9_valid = inspect_database_readonly(db9)
+
+        # 9c. Corrupted/cross-owner revision pair must still block
+        db9.rollback()
+        db9.execute("begin")
+        db9.execute("alter table public.ats_analyses disable trigger all;")
+        db9.execute(
+            "insert into public.ats_analyses(id,user_id,resume_version_id,job_description_id,resume_source_revision_id,job_source_revision_id,status,overall_score,breakdown) values (gen_random_uuid(),%s,%s,%s,%s,%s,'completed',90,%s::jsonb)",
+            (u9a, rv9a, jd9a, rev_r9a, rev_j9b, json.dumps({"algorithm_version": V7})),
+        )
+        db9.execute("alter table public.ats_analyses enable trigger all;")
+        db9.commit()
+        plan9_corrupt = inspect_database_readonly(db9)
+        results["case_9_confirmed_source_revision_checks"] = {
+            "valid_legacy_v8_and_deleted_source_safe": plan9_valid["safe_to_apply"],
+            "corrupt_cross_owner_incompatibilities": [i["type"] for i in plan9_corrupt["incompatibilities"]],
+            "corrupt_blocked": not plan9_corrupt["safe_to_apply"],
+            "pass": (
+                plan9_valid["safe_to_apply"]
+                and any(i["type"] == "confirmed_source_revision_inconsistencies" for i in plan9_corrupt["incompatibilities"])
+                and not plan9_corrupt["safe_to_apply"]
+            ),
         }
 
     overall = all(v["pass"] for v in results.values())
