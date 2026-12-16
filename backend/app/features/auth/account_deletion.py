@@ -364,7 +364,14 @@ def delete_user_owned_records(client, user: CurrentUser) -> dict[str, int]:
         for _, item in sorted(
             enumerate(owned),
             key=lambda pair: (
-                {"ats_analyses": 0, "ats_evidence": 1, "ats_source_revisions": 20}.get(pair[1][0], 10),
+                {
+                    "learning_resources": 0,
+                    "learning_items": 1,
+                    "learning_paths": 2,
+                    "ats_analyses": 3,
+                    "ats_evidence": 4,
+                    "ats_source_revisions": 20,
+                }.get(pair[1][0], 10),
                 pair[0],
             ),
         )

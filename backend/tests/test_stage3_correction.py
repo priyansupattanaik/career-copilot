@@ -226,6 +226,7 @@ def test_account_deletion_deletes_learning_children_before_parents() -> None:
     user = CurrentUser(id=str(uuid.uuid4()), email="erase@example.invalid", access_token="tok")
     delete_user_owned_records(_Client(), user)
     assert deleted_order.index("learning_resources") < deleted_order.index("learning_items") < deleted_order.index("learning_paths")
+    assert deleted_order.index("learning_paths") < deleted_order.index("ats_analyses") < deleted_order.index("ats_evidence")
 
 
 def test_canary_budget_controller_enforces_ceilings_across_relaunches(tmp_path: Path) -> None:
