@@ -53,3 +53,13 @@ def test_rate_limiter_enforces_429_despite_varying_spoofed_xff_prefix():
         key = client_ip_key(_req("10.0.1.5", {"x-forwarded-for": "203.0.113.99, 198.51.100.77"}))
         limiter.check("test_scope", key, limit=5, window_seconds=60)
     assert exc.value.status_code == 429
+
+
+def test_distinct_users_behind_same_trusted_proxy_do_not_share_bucket():
+    limiter = SlidingWindowRateLimiter()
+    for _ in range(5):
+        k1 = client_ip_key(_req("10.0.1.5", {"cf-connecting-ip": "198.51.100.10"}))
+        limiter.check("test_scope", k1, limit=5, window_seconds=60)
+    k2 = client_ip_key(_req("10.0.1.5", {"cf-connecting-ip": "198.51.100.20"}))
+    remaining = limiter.check("test_scope", k2, limit=5, window_seconds=60)
+    assert remaining == 4

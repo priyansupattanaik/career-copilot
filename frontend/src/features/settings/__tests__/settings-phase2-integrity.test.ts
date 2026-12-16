@@ -17,7 +17,7 @@ describe("Settings Phase 2 integrity", () => {
     const src = fs.readFileSync(
       path.join(SETTINGS_DIR, "components/profile-overhaul/identity-strip.tsx"),
       "utf-8",
-    );
+    ).replace(/\r\n/g, "\n");
     expect(src).toContain('<h2\n              id="identity-strip-heading"');
     expect(src).not.toContain('<h1\n              id="identity-strip-heading"');
   });
