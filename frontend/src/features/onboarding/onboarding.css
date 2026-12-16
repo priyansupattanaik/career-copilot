@@ -1,30 +1,21 @@
 .origin {
-  --origin-canvas: #f8f7f4;
-  --origin-surface: #ffffff;
-  --origin-text: #18272d;
-  --origin-secondary: #52616b;
-  --origin-border: #78868a;
-  --origin-primary: #183c50;
-  --origin-primary-fg: #ffffff;
-  --origin-danger: #8d2b2b;
+  --origin-canvas: var(--wb-canvas);
+  --origin-surface: var(--wb-panel);
+  --origin-text: var(--wb-text);
+  --origin-secondary: var(--wb-text-secondary);
+  --origin-border: var(--wb-control);
+  --origin-primary: var(--wb-action);
+  --origin-primary-fg: var(--wb-action-text);
+  --origin-danger: var(--wb-error);
   box-sizing: border-box;
   min-height: 100dvh;
   padding: 20px 16px 28px;
   background: var(--origin-canvas);
   color: var(--origin-text);
-  font-family: Geist, system-ui, sans-serif;
+  font-family: var(--body-face);
 }
 
-[data-theme="dark"] .origin {
-  --origin-canvas: #101413;
-  --origin-surface: #1c2323;
-  --origin-text: #f1f1ea;
-  --origin-secondary: #a7b1ad;
-  --origin-border: #758582;
-  --origin-primary: #d6e6e9;
-  --origin-primary-fg: #142a35;
-  --origin-danger: #f0b4b4;
-}
+
 
 .origin *,
 .origin *::before,
@@ -39,7 +30,7 @@
 
 .origin-brand {
   margin: 0 0 12px;
-  font-family: Geist, system-ui, sans-serif;
+  font-family: var(--body-face);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -49,7 +40,7 @@
 
 .origin-eyebrow {
   margin: 0 0 8px;
-  font-family: Geist, system-ui, sans-serif;
+  font-family: var(--body-face);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -60,8 +51,8 @@
 .origin-title {
   margin: 0;
   max-width: 16ch;
-  font-family: "Instrument Serif", Georgia, serif;
-  font-weight: 400;
+  font-family: var(--title-face);
+  font-weight: 750;
   font-size: clamp(38px, 4vw, 44px);
   line-height: 1.05;
   letter-spacing: -0.03em;
@@ -72,7 +63,7 @@
 .origin-note,
 .origin-status,
 .origin-alert {
-  font-family: Geist, system-ui, sans-serif;
+  font-family: var(--body-face);
   font-size: 16px;
   line-height: 1.5;
 }
@@ -92,10 +83,18 @@
   margin-top: 16px;
   padding: 16px;
   border: 1px solid var(--origin-border);
-  border-radius: 16px;
+  border-radius: 20px;
   background: var(--origin-surface);
 }
 
+.origin-progress {
+  width: 100%;
+  accent-color: var(--violet);
+}
+.origin-group {
+  grid-column: 1 / -1;
+  font: 700 20px/1.2 var(--title-face);
+}
 .origin-grid {
   display: grid;
   gap: 12px;
@@ -106,7 +105,7 @@
   flex-direction: column;
   gap: 8px;
   min-width: 0;
-  font-family: Geist, system-ui, sans-serif;
+  font-family: var(--body-face);
   font-size: 14px;
   font-weight: 600;
   color: var(--origin-text);
@@ -135,7 +134,7 @@
   border-radius: 10px;
   background: var(--origin-surface);
   color: var(--origin-text);
-  font-family: Geist, system-ui, sans-serif;
+  font-family: var(--body-face);
   font-size: 16px;
   line-height: 1.4;
   padding: 10px 12px;
@@ -180,7 +179,7 @@
   min-height: 44px;
   padding: 12px 18px;
   border-radius: 999px;
-  font-family: Geist, system-ui, sans-serif;
+  font-family: var(--body-face);
   font-size: 16px;
   font-weight: 600;
   line-height: 1;

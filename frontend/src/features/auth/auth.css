@@ -1,27 +1,27 @@
 .auth-page {
   --auth-bg: var(--wb-canvas);
-  --auth-surface: #fff;
-  --auth-input: #fff;
-  --auth-secondary: #eeefea;
-  --auth-muted-surface: #f0f3f1;
-  --auth-text: #18272d;
-  --auth-copy: #52616b;
-  --auth-muted: #647078;
-  --auth-border: #dfe3e2;
-  --auth-control: #78868a;
-  --auth-action: #183c50;
-  --auth-action-text: #fff;
-  --auth-hover: #102d3d;
-  --auth-active: #0d2430;
-  --auth-accent: #28566b;
-  --auth-accent-surface: #e5eef0;
-  --auth-focus: #32748f;
-  --auth-success: #206247;
-  --auth-success-surface: #e4f0e9;
-  --auth-warning: #85501b;
-  --auth-warning-surface: #f5ebdd;
-  --auth-error: #a33f3f;
-  --auth-error-surface: #fbefef;
+  --auth-surface: var(--wb-panel);
+  --auth-input: var(--wb-input);
+  --auth-secondary: var(--wb-secondary);
+  --auth-muted-surface: var(--wb-muted-surface);
+  --auth-text: var(--wb-text);
+  --auth-copy: var(--wb-text-secondary);
+  --auth-muted: var(--wb-text-muted);
+  --auth-border: var(--wb-divider);
+  --auth-control: var(--wb-control);
+  --auth-action: var(--wb-action);
+  --auth-action-text: var(--wb-action-text);
+  --auth-hover: var(--wb-action-hover);
+  --auth-active: var(--wb-action-active);
+  --auth-accent: var(--wb-accent);
+  --auth-accent-surface: var(--wb-accent-surface);
+  --auth-focus: var(--wb-focus);
+  --auth-success: var(--wb-success);
+  --auth-success-surface: var(--wb-success-surface);
+  --auth-warning: var(--wb-warning);
+  --auth-warning-surface: var(--wb-warning-surface);
+  --auth-error: var(--wb-error);
+  --auth-error-surface: var(--wb-error-surface);
   --auth-shadow: 0 24px 64px -32px rgb(24 39 45 / 18%);
   --auth-gutter: 32px;
   --auth-height: 48px;
@@ -32,37 +32,11 @@
   flex-direction: column;
   background: var(--auth-bg);
   color: var(--auth-text);
-  font: 400 15px/1.6 Geist, system-ui, sans-serif;
+  font: 400 16px/1.6 var(--body-face);
   color-scheme: light;
 }
 
-html[data-theme="dark"] .auth-page {
-  --auth-bg: var(--wb-canvas);
-  --auth-surface: #171c1b;
-  --auth-input: #1c2323;
-  --auth-secondary: #222a29;
-  --auth-muted-surface: #263130;
-  --auth-text: #f1f1ea;
-  --auth-copy: #a7b1ad;
-  --auth-muted: #929e99;
-  --auth-border: #333d3c;
-  --auth-control: #758582;
-  --auth-action: #d6e6e9;
-  --auth-action-text: #142a35;
-  --auth-hover: #e5f0f2;
-  --auth-active: #bdd4da;
-  --auth-accent: #a5cdda;
-  --auth-accent-surface: #263a40;
-  --auth-focus: #a5cdda;
-  --auth-success: #a5d6bb;
-  --auth-success-surface: #233c30;
-  --auth-warning: #e0bd88;
-  --auth-warning-surface: #3d3323;
-  --auth-error: #e8a4a4;
-  --auth-error-surface: #382728;
-  --auth-shadow: 0 24px 64px -32px rgb(0 0 0 / 55%);
-  color-scheme: dark;
-}
+html[data-theme="dark"] .auth-page { color-scheme: dark; }
 
 .auth-page .auth-header { flex: none; border-bottom: 1px solid var(--auth-border); }
 .auth-page .auth-header-inner {
@@ -79,7 +53,7 @@ html[data-theme="dark"] .auth-page {
   gap: 9px;
   min-height: 44px;
   color: var(--auth-text);
-  font: 600 15px/1.4 Geist, system-ui, sans-serif;
+  font: 600 15px/1.4 var(--body-face);
   text-decoration: none;
 }
 .auth-page .auth-brand .brand-mark { width: 30px; height: 30px; flex: 0 0 30px; }
@@ -115,7 +89,17 @@ html[data-theme="dark"] .auth-page {
   animation: auth-entry 220ms var(--auth-ease) both;
 }
 .auth-page .auth-surface-wide { width: min(100%, 560px); }
-.auth-page .auth-heading { margin: 0 0 28px; }
+.auth-page .auth-heading { margin: 0 0 24px; }
+.auth-step {
+  color: var(--auth-accent);
+  font: 700 17px/1.25 var(--title-face);
+}
+.auth-page .auth-eyebrow {
+  display: inline-flex;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--auth-accent-surface);
+}
 .auth-page .auth-eyebrow {
   margin: 0 0 10px;
   color: var(--auth-accent);
@@ -127,7 +111,7 @@ html[data-theme="dark"] .auth-page {
 .auth-page .auth-heading h1 {
   margin: 0;
   color: var(--auth-text);
-  font: 400 52px/1.02 "Instrument Serif", Georgia, serif;
+  font: 750 48px/1.02 var(--title-face);
   letter-spacing: -.025em;
   text-wrap: balance;
 }
@@ -142,7 +126,7 @@ html[data-theme="dark"] .auth-page {
   display: block;
   margin: 0 0 8px;
   color: var(--auth-text);
-  font: 600 13px/1.4 Geist, system-ui, sans-serif;
+  font: 600 13px/1.4 var(--body-face);
 }
 .auth-page .auth-phone .field-label { display: block; margin: 0; }
 .auth-page :is(.auth-input, .phone-national, .phone-country-trigger, .phone-country-search) {
@@ -157,7 +141,7 @@ html[data-theme="dark"] .auth-page {
   background: var(--auth-input);
   color: var(--auth-text);
   box-shadow: none;
-  font: 400 16px/1.5 Geist, system-ui, sans-serif;
+  font: 400 16px/1.5 var(--body-face);
   letter-spacing: normal;
   transition: border-color 140ms var(--auth-ease);
 }
@@ -207,7 +191,7 @@ html[data-theme="dark"] .auth-page {
 .auth-page .auth-reveal:focus-visible { outline-offset: -2px; }
 .auth-page .auth-phone .phone-field { display: grid; grid-template-columns: minmax(88px, auto) minmax(0, 1fr); gap: 8px; }
 .auth-page .auth-phone .phone-country-trigger { display: flex; align-items: center; gap: 7px; padding-inline: 11px; font-size: 14px; }
-.auth-page .auth-phone .phone-country-dial { color: inherit; font-family: Geist, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.auth-page .auth-phone .phone-country-dial { color: inherit; font-family: var(--body-face); font-variant-numeric: tabular-nums; }
 .auth-page .auth-phone .phone-country-caret { margin-inline-start: auto; }
 .auth-page .auth-phone .phone-country-pop {
   z-index: 5;
@@ -223,7 +207,7 @@ html[data-theme="dark"] .auth-page {
 .auth-page .auth-phone .phone-country-option { color: var(--auth-text); min-height: 44px; font-family: inherit; }
 .auth-page .auth-phone .phone-country-option:is(:hover, .is-selected) { background: var(--auth-accent-surface); color: var(--auth-accent); }
 .auth-page .auth-phone .phone-country-empty { color: var(--auth-copy); }
-.auth-page :is(.auth-hint, .phone-hint, .auth-field-error, .auth-suggestions) { display: block; margin: 6px 0 0; color: var(--auth-copy); font: 400 13px/1.5 Geist, system-ui, sans-serif; overflow-wrap: anywhere; }
+.auth-page :is(.auth-hint, .phone-hint, .auth-field-error, .auth-suggestions) { display: block; margin: 6px 0 0; color: var(--auth-copy); font: 400 13px/1.5 var(--body-face); overflow-wrap: anywhere; }
 .auth-page .auth-field-error { color: var(--auth-error); }
 .auth-page .auth-username-status { min-height: 19.5px; }
 .auth-page .auth-username-status[data-available="true"] { color: var(--auth-success); }
@@ -242,7 +226,7 @@ html[data-theme="dark"] .auth-page {
   border-radius: 10px;
   background: var(--auth-action);
   color: var(--auth-action-text);
-  font: 600 14px/1.35 Geist, system-ui, sans-serif;
+  font: 600 14px/1.35 var(--body-face);
   text-align: center;
   text-decoration: none;
   cursor: pointer;
@@ -300,8 +284,8 @@ html[data-theme="dark"] .auth-page {
   .auth-page .auth-heading h1 { font-size: 42px; line-height: 1.04; }
   .auth-page .auth-status .auth-heading h1 { font-size: 36px; }
   .auth-page .auth-surface-wide .auth-eyebrow { margin-bottom: 8px; }
-  /* Match the loaded heading's line count while Instrument Serif is arriving. */
-  .auth-page .auth-surface-wide .auth-heading h1 { font-family: "Instrument Serif", "Times New Roman", serif; }
+
+  .auth-page .auth-surface-wide .auth-heading h1 { font-family: var(--title-face); }
   .auth-page .auth-surface-wide .auth-description { margin-top: 10px; }
   .auth-page .auth-surface-wide .auth-heading { margin-bottom: 20px; }
   .auth-page .auth-surface-wide .auth-form { gap: 20px; }

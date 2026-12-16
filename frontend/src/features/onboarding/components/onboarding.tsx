@@ -191,13 +191,13 @@ export function Onboarding() {
     <main id="main-content" className="origin">
       <div className="origin-card">
         <p className="origin-brand">Career Copilot</p>
-        <p className="origin-eyebrow">The Career Origin</p>
+        <p className="origin-eyebrow">Profile setup</p>
         <h1 className="origin-title">Build your professional profile.</h1>
         <p className="origin-lead">
-          Add the details you want available when you prepare applications. Only fields you change are saved.
+          Only your name is required. We save the fields you change.
         </p>
-        <p className="origin-note">This form does not change who can see your profile.</p>
-        <p className="origin-note">Unsaved changes are discarded when you refresh or leave this page.</p>
+        <p className="origin-note">Profile visibility stays the same.</p>
+        <p className="origin-note">Leaving or refreshing discards unsaved changes.</p>
 
         <section className="origin-panel" aria-busy={loading || saving}>
           {loading ? <p className="origin-status">Loading your profile…</p> : null}
@@ -220,7 +220,9 @@ export function Onboarding() {
                 void save();
               }}
             >
+              <progress className="origin-progress" aria-label="Required profile fields completed" max={1} value={draft.full_name.trim() ? 1 : 0} />
               <div className="origin-grid">
+                <h2 className="origin-group">1. Your details</h2>
                 {SHORT_FIELDS.map((key) => (
                   <label className="origin-field" key={key} htmlFor={`origin-${key}`}>
                     <span className="origin-field-meta">
@@ -238,6 +240,7 @@ export function Onboarding() {
                     />
                   </label>
                 ))}
+                <h2 className="origin-group">2. Introduce yourself</h2>
                 <label className="origin-field origin-span" htmlFor="origin-bio">
                   <span className="origin-field-meta">
                     <span>Bio</span>

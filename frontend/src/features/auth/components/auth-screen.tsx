@@ -422,6 +422,7 @@ function SignUpScreen() {
         description="Start preparing for your next career move." cue={intentCopy(next, "Create an account")} />
       <form className="auth-form" onSubmit={submit} aria-busy={pending !== null}>
         <div className="auth-form-fields">
+          <h2 className="auth-step">1. Your details</h2>
           <div className="auth-row">
             <Field id="full-name" name="name" label="Full name" required minLength={2} autoComplete="name" placeholder="Your full name"
               value={name} error={nameError} onChange={event => setName(event.target.value)} />
@@ -448,6 +449,7 @@ function SignUpScreen() {
               inputAccessibility={{ invalid: !!mobileError, describedBy: mobileError ? "mobile-number-error" : undefined }} />
             {mobileError && <p id="mobile-number-error" className="auth-field-error">{mobileError}</p>}
           </div>
+          <h2 className="auth-step">2. Secure your account</h2>
           <div className="auth-row">
             <Field id="signup-password" label="Password" password resetReveal={resetReveal} required minLength={8} autoComplete="new-password"
               hint="Use at least 8 characters." placeholder="Enter password" value={password} onChange={event => setPassword(event.target.value)} />
