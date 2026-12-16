@@ -1,30 +1,21 @@
 /* Teams roster. Scoped to the public page so Landing and globals.css stay frozen. */
 
 .home-page.teams-page {
-  --teams-canvas: #f6f4ef;
-  --teams-surface: #fffcf8;
-  --teams-text: #1a3144;
-  --teams-secondary: #3d5160;
-  --teams-line: #d9d3c7;
-  --teams-control: #183c50;
-  --teams-control-text: #ffffff;
-  --teams-focus: #183c50;
-  background: var(--teams-canvas) !important;
+  --teams-canvas: var(--wb-canvas);
+  --teams-surface: var(--wb-panel);
+  --teams-text: var(--wb-text);
+  --teams-secondary: var(--wb-text-secondary);
+  --teams-line: var(--wb-divider);
+  --teams-control: var(--wb-action);
+  --teams-control-text: var(--wb-action-text);
+  --teams-focus: var(--wb-focus);
+  background: var(--teams-canvas);
   color: var(--teams-text);
-  font-family: Geist, system-ui, sans-serif;
+  font-family: var(--body-face);
   overflow-anchor: none;
 }
 
-[data-theme="dark"] .home-page.teams-page {
-  --teams-canvas: #121614;
-  --teams-surface: #1c2322;
-  --teams-text: #f3f1ea;
-  --teams-secondary: #c5cdc8;
-  --teams-line: #3a4543;
-  --teams-control: #d6e6e9;
-  --teams-control-text: #142a35;
-  --teams-focus: #d6e6e9;
-}
+
 
 .teams-page #main-content {
   scroll-margin-top: 88px;
@@ -46,14 +37,14 @@
 .teams-lede,
 .teams-link,
 .teams-link-text {
-  font-family: Geist, system-ui, sans-serif;
+  font-family: var(--body-face);
 }
 
 .teams-heading,
 .teams-name {
   margin: 0;
   color: var(--teams-text);
-  font-family: "Instrument Serif", Georgia, serif;
+  font-family: var(--title-face);
   font-weight: 400;
   letter-spacing: -0.03em;
 }
@@ -81,13 +72,18 @@
 .teams-card {
   min-width: 0;
   border: 1px solid var(--teams-line);
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--teams-surface);
 }
 
+.teams-card:nth-child(2) { --portrait: var(--coral); }
+.teams-card:nth-child(3) { --portrait: var(--mint); }
+.teams-card:nth-child(4) { --portrait: var(--sky); }
+.teams-card:nth-child(5) { --portrait: var(--pink); }
 .teams-photo-frame {
   overflow: hidden;
-  border-radius: 11px 11px 0 0;
+  border-radius: 19px 19px 0 0;
+  border-bottom: 8px solid var(--portrait, var(--mango));
 }
 
 .teams-photo {
@@ -96,7 +92,7 @@
   aspect-ratio: 4 / 5;
   object-fit: cover;
   object-position: center 18%;
-  background: #d8d2c8;
+  background: var(--wb-secondary);
   filter: grayscale(1);
   transition: filter 180ms ease;
 }
@@ -159,7 +155,7 @@
 }
 
 .teams-page .home-footer {
-  background: var(--teams-canvas) !important;
+  background: var(--teams-canvas);
 }
 
 .teams-page .home-footer-content {

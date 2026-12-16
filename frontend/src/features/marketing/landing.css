@@ -1,36 +1,36 @@
 .landing-page {
-  --lp-bg: #f8f7f4;
-  --lp-surface: #ffffff;
-  --lp-surface-raised: #ffffff;
-  --lp-surface-muted: #eeefea;
-  --lp-surface-tertiary: #f0f3f1;
-  --lp-text: #18272d;
-  --lp-text-secondary: #52616b;
-  --lp-text-muted: #647078;
-  --lp-border: #dfe3e2;
-  --lp-border-strong: #78868a;
-  --lp-primary: #183c50;
-  --lp-primary-text: #ffffff;
-  --lp-primary-hover: #102d3d;
-  --lp-primary-active: #0d2430;
-  --lp-accent: #28566b;
-  --lp-accent-surface: #e5eef0;
-  --lp-accent-graphic: #40788b;
-  --lp-success: #206247;
-  --lp-success-surface: #e4f0e9;
-  --lp-warning: #85501b;
-  --lp-warning-surface: #f5ebdd;
-  --lp-error: #a33f3f;
-  --lp-focus: #32748f;
+  --lp-bg: var(--wb-canvas);
+  --lp-surface: var(--wb-panel);
+  --lp-surface-raised: var(--wb-raised);
+  --lp-surface-muted: var(--wb-secondary);
+  --lp-surface-tertiary: var(--wb-secondary);
+  --lp-text: var(--wb-text);
+  --lp-text-secondary: var(--wb-text-secondary);
+  --lp-text-muted: var(--wb-text-muted);
+  --lp-border: var(--wb-divider);
+  --lp-border-strong: var(--wb-control);
+  --lp-primary: var(--wb-action);
+  --lp-primary-text: var(--wb-action-text);
+  --lp-primary-hover: var(--wb-action-hover);
+  --lp-primary-active: var(--wb-action-active);
+  --lp-accent: var(--wb-accent);
+  --lp-accent-surface: var(--wb-accent-surface);
+  --lp-accent-graphic: var(--wb-graphic);
+  --lp-success: var(--wb-success);
+  --lp-success-surface: var(--wb-success-surface);
+  --lp-warning: var(--wb-warning);
+  --lp-warning-surface: var(--wb-warning-surface);
+  --lp-error: var(--wb-error);
+  --lp-focus: var(--wb-focus);
   --lp-shadow: 0 20px 48px -18px rgb(24 39 45 / 18%);
   --lp-shadow-demo: 0 24px 60px -24px rgb(24 39 45 / 20%), 0 4px 12px rgb(24 39 45 / 4%);
   --lp-shadow-compact: 0 4px 16px rgb(24 39 45 / 4.5%);
-  --lp-font: Geist, sans-serif;
-  --lp-display: "Instrument Serif", Georgia, serif;
-  --lp-mono: "Geist Mono", monospace;
-  --lp-radius-control: 8px;
-  --lp-radius-button: 10px;
-  --lp-radius-card: 12px;
+  --lp-font: var(--body-face);
+  --lp-display: var(--title-face);
+  --lp-mono: ui-monospace, monospace;
+  --lp-radius-control: 12px;
+  --lp-radius-button: 12px;
+  --lp-radius-card: 20px;
   --lp-radius: 16px;
   --lp-radius-sheet: 20px;
   --lp-radius-final: 24px;
@@ -47,35 +47,7 @@
   font: 400 16px/1.65 var(--lp-font);
 }
 
-[data-theme="dark"] .landing-page {
-  --lp-bg: #101413;
-  --lp-surface: #171c1b;
-  --lp-surface-raised: #1c2323;
-  --lp-surface-muted: #222a29;
-  --lp-surface-tertiary: #263130;
-  --lp-text: #f1f1ea;
-  --lp-text-secondary: #a7b1ad;
-  --lp-text-muted: #929e99;
-  --lp-border: #333d3c;
-  --lp-border-strong: #758582;
-  --lp-primary: #d6e6e9;
-  --lp-primary-text: #142a35;
-  --lp-primary-hover: #e5f0f2;
-  --lp-primary-active: #bdd4da;
-  --lp-accent: #a5cdda;
-  --lp-accent-surface: #263a40;
-  --lp-accent-graphic: #8fb8c5;
-  --lp-success: #a5d6bb;
-  --lp-success-surface: #233c30;
-  --lp-warning: #e0bd88;
-  --lp-warning-surface: #3d3323;
-  --lp-error: #e8a4a4;
-  --lp-focus: #a5cdda;
-  --lp-shadow: 0 24px 56px -20px rgb(0 0 0 / 55%);
-  --lp-shadow-demo: 0 24px 60px -24px rgb(0 0 0 / 60%);
-  --lp-shadow-compact: none;
-  --lp-backdrop: rgb(16 20 19 / 60%);
-}
+
 
 .landing-page {
   .lp-frame {
@@ -94,13 +66,13 @@
 
   :where(.lp-hero h1, .lp-copy h2, .lp-final-card h2) {
     font-family: var(--lp-display);
-    font-weight: 400;
+    font-weight: 750;
     color: var(--lp-text);
     text-wrap: balance;
   }
 
   .lp-hero h1 {
-    font-size: clamp(49px, 5.7vw, 82px);
+    font-size: clamp(40px, 5vw, 72px);
     line-height: 0.98;
     letter-spacing: -0.035em;
   }
@@ -146,7 +118,43 @@
     gap: var(--lp-column-gap);
   }
 
-  .lp-hero-copy { max-width: 490px; }
+  .lp-hero-copy { max-width: 540px; }
+  .lp-hero h1 .lp-verb {
+    display: inline-grid;
+    color: var(--lp-accent);
+  }
+  .lp-verb > span { grid-area: 1 / 1; }
+  .lp-verb > span:last-child { opacity: 0; }
+  .lp-pathway {
+    display: flex;
+    justify-content: space-between;
+    position: relative;
+    isolation: isolate;
+    gap: 2px;
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+    font: 750 clamp(12px, 1.1vw, 16px)/1.4 var(--body-face);
+  }
+  .lp-pathway::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 100%;
+    height: 3px;
+    background: var(--lp-text);
+    transform-origin: left;
+    z-index: -1;
+  }
+  .lp-pathway li {
+    padding: 8px clamp(6px, 1vw, 16px);
+    border-radius: 999px;
+    color: var(--night);
+    background: var(--mango);
+  }
+  .lp-pathway li:nth-child(2) { background: var(--coral); }
+  .lp-pathway li:nth-child(3) { background: var(--mint); }
+  .lp-pathway li:nth-child(4) { background: var(--sky); }
   .lp-copy { max-width: 510px; }
 
   .lp-actions {
@@ -732,8 +740,16 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .landing-page {
-    .lp-hero-copy { animation: landing-enter 320ms var(--lp-ease) both; }
-    .lp-demo { --lp-enter-y: 12px; animation: landing-enter 420ms var(--lp-ease) 60ms both; }
+    .lp-pathway::before { animation: trace-path 400ms var(--lp-ease) both; }
+    .lp-hero h1 > span { animation: landing-enter 240ms var(--lp-ease) backwards; }
+    .lp-hero h1 > span:nth-child(2) { animation-delay: 50ms; }
+    .lp-hero h1 > span:nth-child(3) { animation-delay: 100ms; }
+    .lp-hero h1 > span:nth-child(4) { animation-delay: 150ms; }
+    .lp-hero h1 > span:nth-child(5) { animation-delay: 200ms; }
+    .lp-hero h1 > span:nth-child(6) { animation-delay: 250ms; }
+    .lp-verb > span:first-child { animation: verb-out 280ms 1s forwards, verb-in 280ms 2.4s forwards; }
+    .lp-verb > span:last-child { animation: verb-in 280ms 1s forwards, verb-out 280ms 2.4s forwards; }
+    .lp-demo { --lp-enter-y: 12px; animation: landing-enter 360ms var(--lp-ease) 60ms both; }
     [data-reveal="entered"]:not(:focus-within) > .lp-frame { animation: landing-enter 280ms var(--lp-ease); }
   }
 }
@@ -749,3 +765,10 @@
 
 html:has(.landing-page)::view-transition-old(root) { animation: none; opacity: 0; }
 html:has(.landing-page)::view-transition-new(root) { animation: none; }
+
+@keyframes trace-path { from { transform: scaleX(0); } }
+@keyframes verb-in {
+  from { opacity: 0; transform: translateY(0.2em); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes verb-out { to { opacity: 0; transform: translateY(-0.2em); } }

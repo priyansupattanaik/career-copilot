@@ -168,8 +168,15 @@ export function LandingPage() {
           <div className="lp-frame lp-hero-grid">
             <div className="lp-hero-copy">
               <p className="lp-eyebrow">Your career, with clarity.</p>
-              <h1 id="home-hero-title"><span>Know your fit.</span>{" "}<span>Show up ready.</span></h1>
+              <h1 id="home-hero-title" aria-label="Know your fit. Show up ready.">
+                <span className="lp-verb"><span>Know</span><span aria-hidden="true">Find</span></span>{" "}
+                <span>your</span>{" "}<span>fit.</span><br />
+                <span>Show</span>{" "}<span>up</span>{" "}<span>ready.</span>
+              </h1>
               <p className="lp-hero-description">Compare your resume with a job, prepare for interviews, and take your next step with confidence.</p>
+              <ol className="lp-pathway" aria-label="Career path">
+                <li>Resume</li><li>Interview</li><li>Learn</li><li>Apply</li>
+              </ol>
               <div className="lp-actions">
                 <PrimaryLink />
                 <a href="#practice" className="lp-button lp-secondary"><CopilotIcon name="play" size={16} /> See an example</a>

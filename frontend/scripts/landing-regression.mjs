@@ -153,7 +153,7 @@ async function verifyDesktop(browser, url, colorScheme) {
       });
       return { fonts, buttonCount: buttons.length, buttonVariants: new Set(buttons).size };
     });
-    assert.ok(geometry.fonts.every(f => f.includes("Instrument Serif") && f === geometry.fonts[0]));
+    assert.ok(geometry.fonts.every(f => f.includes("Bricolage Grotesque") && f === geometry.fonts[0]));
     assert.equal(geometry.buttonCount, 3);
     assert.equal(geometry.buttonVariants, 1);
     await page.getByRole("link", { name: "See an example" }).click();

@@ -234,7 +234,7 @@ test("phase 5 typography, screenshots, responsive, keyboard, and 5-sample perfor
         };
       });
       typography.push({ scene: scene.name, ...info });
-      expect(info.fontFamily).toMatch(/Instrument Serif|Georgia|serif/i);
+      expect(info.fontFamily).toMatch(/Bricolage Grotesque/i);
     }
     await writeFile(resolve(output, "diagnostics", "typography.json"), JSON.stringify(typography, null, 2));
 
