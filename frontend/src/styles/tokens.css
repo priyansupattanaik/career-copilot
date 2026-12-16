@@ -1,0 +1,73 @@
+:root {
+  --body-face: "Figtree Variable", system-ui, sans-serif;
+  --title-face: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --night: #17132B;
+  --paper: #FFFFFF;
+  --violet: #5B3DF5;
+  --mango: #FFB000;
+  --coral: #FF6B5E;
+  --mint: #00C2A0;
+  --sky: #35B6FF;
+  --pink: #FF72B6;
+  --area: var(--violet);
+  --area-text: var(--paper);
+  --wb-interface: var(--body-face);
+  --wb-display: var(--title-face);
+  --wb-mono: ui-monospace, monospace;
+  --wb-action: var(--violet);
+  --wb-action-text: var(--paper);
+  --wb-action-hover: #4828DB;
+  --wb-action-active: #381CB5;
+  --wb-header: var(--wb-panel);
+  --wb-sidebar: var(--wb-panel);
+  --wb-input: var(--wb-panel);
+  --wb-raised: var(--wb-panel);
+  --wb-muted-surface: var(--wb-secondary);
+  --wb-accent-surface: var(--wb-secondary);
+  --wb-selected: var(--wb-secondary);
+  --wb-selected-text: var(--wb-text);
+  --wb-hover: var(--wb-secondary);
+  --wb-graphic: var(--wb-accent);
+  --wb-focus: var(--wb-accent);
+  --wb-shadow: 0 12px 32px rgb(23 19 43 / 14%);
+  --wb-overlay: rgb(16 13 32 / 60%);
+}
+:root, [data-theme="light"] {
+  --wb-canvas: #F7F6FF;
+  --wb-panel: var(--paper);
+  --wb-secondary: #EEEBFF;
+  --wb-text: var(--night);
+  --wb-text-secondary: #474162;
+  --wb-text-muted: #605979;
+  --wb-divider: #DDD9EF;
+  --wb-control: #797392;
+  --wb-accent: #5031D9;
+  --wb-success: #006448;
+  --wb-success-surface: #DCF9EF;
+  --wb-warning: #774300;
+  --wb-warning-surface: #FFF0C8;
+  --wb-error: #9C2342;
+  --wb-error-surface: #FFE9EF;
+}
+[data-theme="dark"] {
+  --wb-canvas: #100D20;
+  --wb-panel: #1B1733;
+  --wb-secondary: #2B254A;
+  --wb-text: #F7F6FF;
+  --wb-text-secondary: #D2CDE9;
+  --wb-text-muted: #BAB3D6;
+  --wb-divider: #423B60;
+  --wb-control: #958BB6;
+  --wb-accent: #C2B6FF;
+  --wb-success: #72EFCA;
+  --wb-success-surface: #153D38;
+  --wb-warning: #FFD577;
+  --wb-warning-surface: #473610;
+  --wb-error: #FFA6B9;
+  --wb-error-surface: #4B1D34;
+}
+[data-area="resume"] { --area: var(--mango); --area-text: var(--night); }
+[data-area="interview"] { --area: var(--coral); --area-text: var(--night); }
+[data-area="learning"] { --area: var(--mint); --area-text: var(--night); }
+[data-area="jobs"] { --area: var(--sky); --area-text: var(--night); }
+[data-area="community"] { --area: var(--pink); --area-text: var(--night); }

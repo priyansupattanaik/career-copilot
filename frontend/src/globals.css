@@ -1,4 +1,7 @@
 @import "tailwindcss";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "./styles/tokens.css";
 @import "./styles/workbench.css";
 
 :root {
@@ -22,9 +25,9 @@
   --text-section: clamp(1.25rem, 1.8vw, 1.5rem);
   --text-metric: clamp(1.5rem, 2.4vw, 2rem);
 
-  --font-family: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-family: var(--body-face);
   --font-ui: var(--font-family);
-  --font-heading: var(--font-family);
+  --font-heading: var(--title-face);
   --font-code: var(--font-family);
   --radius-xs: 6px;
   --radius-sm: 8px;

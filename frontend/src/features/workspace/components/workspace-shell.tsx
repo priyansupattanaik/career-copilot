@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { matchPath, useLocation, useNavigate } from "react-router-dom";
+import { buildDashboardView } from "@/features/dashboard";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { createClient } from "@/features/auth/api/client";
@@ -42,7 +43,7 @@ const destinations = {
 const { dashboard, resume, interview, learning, jobs, community, settings } = destinations;
 const primary = [dashboard, resume, interview, learning, jobs, community];
 const mobile = [
-  { destination: dashboard, shortLabel: "Dashboard" },
+  { destination: dashboard, shortLabel: "Home" },
   { destination: resume, shortLabel: "Resume" },
   { destination: interview, shortLabel: "Interview" },
   { destination: jobs, shortLabel: "Jobs" },
@@ -86,11 +87,81 @@ function WorkspaceLogo({ onNavigate }: { onNavigate: (event: MouseEvent<HTMLAnch
   );
 }
 
+const commands = [
+  ...primary,
+  { href: "/resume-analysis/new", label: "New resume analysis" },
+  { href: "/mock-interview/setup", label: "Set up mock interview" },
+  { href: "/jobs/saved", label: "Saved jobs" },
+  ...["Profile", "Account", "Preferences", "Privacy"].map((name) => ({
+    href: "/settings/" + name.toLowerCase(), label: name + " settings",
+  })),
+  { href: "/teams", label: "Teams" },
+];
+
+function WorkspaceSearch() {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const navigate = useNavigate();
+  const results = commands.filter(({ label }) => label.toLowerCase().includes(query.trim().toLowerCase()));
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && !event.repeat) {
+        event.preventDefault();
+        if (!document.querySelector('[role="dialog"]')) setOpen(true);
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
+  return (
+    <Sheet open={open} onOpenChange={(value) => { setOpen(value); setQuery(""); }}>
+      <SheetTrigger className="workspace-search" aria-keyshortcuts="Control+k Meta+k">Search</SheetTrigger>
+      <SheetContent className="workspace-palette" title="Search workspace" showHandle={false} aria-describedby={undefined}>
+        <input aria-label="Find a page or action" placeholder="Find a page or action" value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing && results.length) {
+              setOpen(false);
+              setQuery("");
+              navigate(results[0].href);
+            }
+          }} />
+        <SheetClose className="workspace-search">Close</SheetClose>
+        <nav aria-label="Search results">
+          {results.map(({ href, label }) => (
+            <SheetClose asChild key={href}><Link href={href}>{label}</Link></SheetClose>
+          ))}
+          {!results.length && <p role="status">No matches. Try “resume” or “jobs”.</p>}
+        </nav>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+const visitedTitles = new Set<string>();
+
 export function WorkspaceShell({ children, rail = "standard" }: { children: ReactNode; rail?: "standard" | "wide" }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { data: bootstrap } = useWorkspaceBootstrap();
   const main = useRef<HTMLElement>(null);
+  const next = bootstrap ? buildDashboardView(bootstrap).next : null;
+  const focusMode = pathname.startsWith("/mock-interview/session/");
+  useEffect(() => {
+    if (focusMode || visitedTitles.has(pathname) || !main.current) return;
+    const container = main.current;
+    function reveal() {
+      const title = container.querySelector("h1");
+      if (!title) return;
+      visitedTitles.add(pathname);
+      title.classList.add("workspace-title-enter");
+      observer.disconnect();
+    }
+    const observer = new MutationObserver(reveal);
+    observer.observe(container, { subtree: true, childList: true });
+    reveal();
+    return () => observer.disconnect();
+  }, [focusMode, pathname]);
   const moreContent = useRef<HTMLDivElement>(null);
   const moreTrigger = useRef<HTMLButtonElement>(null);
   const accountTrigger = useRef<HTMLButtonElement>(null);
@@ -199,7 +270,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className="workspace workbench-shell" data-workspace-rail={rail}>
+      <div className="workspace workbench-shell" data-workspace-rail={rail} data-area={category?.icon}>
         <ToastProvider>
           <a href="#main" className="wb-skip-link" onClick={(event) => {
             if (!main.current) return;
@@ -213,14 +284,14 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
             <div className="workbench-sidebar-header"><WorkspaceLogo onNavigate={markNavigation} /></div>
             <nav className="workbench-sidebar-nav" aria-label="Primary">
               <span className="workbench-nav-group" aria-hidden="true">Workspace</span>
-              {primary.map((item) => (
+              {[...primary, settings].map((item) => (
                 <Tooltip key={item.href}>
                   <TooltipTrigger asChild>
                     <Link
                       href={item.href}
                       aria-label={item.label}
                       aria-current={currentLocation(pathname, item)}
-                      className="workbench-nav-item"
+                      className="workbench-nav-item" data-area={item.icon}
                       onClick={(event) => markNavigation(event, item.href)}
                       onMouseEnter={() => prefetchRoute(item.href)}
                       onFocus={() => prefetchRoute(item.href)}
@@ -248,6 +319,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                   </ol>
                 </nav>
                 <div className="workbench-topbar-actions">
+                  <WorkspaceSearch />
                   {isDemoSession() ? <span className="workbench-demo-badge">Demo workspace</span> : null}
                   <DropdownMenu onOpenChange={(open) => { if (open) overlayOrigin.current = pathname; }}>
                     <DropdownMenuTrigger asChild>
@@ -292,6 +364,9 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
               </div>
             </header>
             <main id="main" ref={main} tabIndex={-1} aria-label={currentTitle} className="workbench-content">
+              {next && !focusMode && pathname !== routes.dashboard && pathname !== next.actionHref && (
+                <Link className="workspace-next" href={next.actionHref}>Next step · {next.actionLabel} →</Link>
+              )}
               <div key={pathname} className="workbench-route-content">{children}</div>
             </main>
           </div>
@@ -307,7 +382,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                   aria-label={destination.label}
                   aria-current={currentLocation(pathname, destination)}
                   onClick={(event) => markNavigation(event, destination.href)}
-                  className="workbench-tab-slot"
+                  className="workbench-tab-slot" data-area={destination.icon}
                 >
                   <CopilotIcon name={destination.icon} size={20} />
                   <span className="workbench-tab-label">{shortLabel}</span>
@@ -348,7 +423,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="workbench-nav-item"
+                    className="workbench-nav-item" data-area={item.icon}
                     aria-current={currentLocation(pathname, item)}
                     onClick={(event) => markNavigation(event, item.href)}
                   >
