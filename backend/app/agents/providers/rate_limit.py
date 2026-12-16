@@ -276,8 +276,10 @@ class CanaryBudgetGuard(DailyUsageGuard):
         )
         self._epoch = safe_epoch
 
-    def _remote_object_path(self, _today: str) -> str:
-        return f"_system/ai_canary_budget_{self._epoch}.json"
+    def _remote_object_url(self, _today: str) -> str | None:
+        if not (self._supabase_url and self._supabase_key and self._storage_bucket):
+            return None
+        return f"{self._supabase_url}/storage/v1/object/{self._storage_bucket}/_system/ai_canary_budget_{self._epoch}.json"
 
     def reserve_before_request(
         self,

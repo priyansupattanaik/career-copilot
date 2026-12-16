@@ -274,6 +274,15 @@ async def test_server_side_groq_transport_enforces_canary_budget_and_terraform_i
 
     daily_guard = DailyUsageGuard(state_path=tmp_path / "daily.json")
     canary_guard = CanaryBudgetGuard("test-epoch-1", state_path=tmp_path / "canary.json")
+    canary_guard.configure_remote(
+        supabase_url="https://example.supabase.co",
+        supabase_key="key",
+        storage_bucket="career-copilot-files",
+    )
+    assert canary_guard._remote_object_url("2026-12-16") == (
+        "https://example.supabase.co/storage/v1/object/career-copilot-files/_system/ai_canary_budget_test-epoch-1.json"
+    )
+    canary_guard.configure_remote(supabase_url="", supabase_key="", storage_bucket="")
     with (
         patch("app.agents.providers.groq_client.get_daily_usage_guard", return_value=daily_guard),
         patch("app.agents.providers.groq_client.get_canary_budget_guard", return_value=canary_guard),
