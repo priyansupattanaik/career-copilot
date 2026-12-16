@@ -263,7 +263,7 @@ def _replace_block(structured: dict[str, Any], block: ResumeBlock, value: str) -
     section = (structured.get("sections") or {}).get(block.section_key)
     if not isinstance(section, list):
         raise ApiError(409, "stale_resume_version", "The resume structure changed. Regenerate suggestions.")
-    index = int(block.block_id.rsplit("-", 1)[1]) - 1
+    index = block.line_index if 0 <= block.line_index < len(section) else int(block.block_id.rsplit("-", 1)[1]) - 1
     if index < 0 or index >= len(section):
         raise ApiError(409, "stale_resume_version", "The resume structure changed. Regenerate suggestions.")
     section[index] = value

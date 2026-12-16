@@ -199,7 +199,10 @@ def test_proxy_headers_ignores_spoofed_client_forwarded_for():
 
     trusted = _TrustedHosts("127.0.0.1,10.0.0.0/8,100.64.0.0/10,172.16.0.0/12,192.168.0.0/16")
     # Spoofed client header prepended before Render ingress hop (100.64.x.x)
-    assert trusted.get_trusted_client_address("1.2.3.4, 198.51.100.24, 100.64.5.1") == ("198.51.100.24", 0)
+    if hasattr(trusted, "get_trusted_client_host"):
+        assert trusted.get_trusted_client_host("1.2.3.4, 198.51.100.24, 100.64.5.1") == "198.51.100.24"
+    else:
+        assert trusted.get_trusted_client_address("1.2.3.4, 198.51.100.24, 100.64.5.1") == ("198.51.100.24", 0)
     assert "198.51.100.24" not in trusted
 
 

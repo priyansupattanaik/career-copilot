@@ -198,13 +198,22 @@ def _affirmative_tokens(text: str) -> set[str]:
     return _tokens(cleaned)
 
 
+def _resolve_block(ref: str, blocks: dict[str, ResumeBlock]) -> ResumeBlock | None:
+    if ref in blocks:
+        return blocks[ref]
+    for blk in blocks.values():
+        if blk.immutable_id and blk.immutable_id == ref:
+            return blk
+    return None
+
+
 def validate_suggestion(
     suggestion: ProviderSuggestion,
     blocks: dict[str, ResumeBlock],
     requested_sections: set[str],
 ) -> ValidationResult:
     issues: list[str] = []
-    block = blocks.get(suggestion.source_block_id)
+    block = _resolve_block(suggestion.source_block_id, blocks)
     if block is None:
         return ValidationResult("blocked", ["unknown_source_block"], "")
     current_hash = source_hash(block.text)
@@ -214,8 +223,9 @@ def validate_suggestion(
         issues.append("unsupported_section")
     if suggestion.section_key in {"contact", "links"} or CONTACT_PATTERN.search(suggestion.proposed_text):
         issues.append("contact_change_blocked")
-    cited = [blocks[reference] for reference in suggestion.evidence_references if reference in blocks]
-    if len(cited) != len(set(suggestion.evidence_references)) or not cited:
+    cited_resolved = [_resolve_block(reference, blocks) for reference in suggestion.evidence_references]
+    cited = [b for b in cited_resolved if b is not None]
+    if len(cited) != len(suggestion.evidence_references) or not cited:
         issues.append("unsupported_evidence_reference")
     evidence_text = " ".join(item.text for item in cited)
 

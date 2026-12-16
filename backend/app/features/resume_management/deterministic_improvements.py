@@ -32,6 +32,9 @@ _FILLER_REPLACEMENTS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\bhelped to\s+", re.IGNORECASE), ""),
     (re.compile(r"\bin order to\s+", re.IGNORECASE), "to "),
     (re.compile(r"\bduties included\s+", re.IGNORECASE), "Executed "),
+    (re.compile(r"\btasked with\s+", re.IGNORECASE), "Executed "),
+    (re.compile(r"\binvolved in\s+", re.IGNORECASE), "Contributed to "),
+    (re.compile(r"\bassisted in\s+", re.IGNORECASE), "Supported "),
     (re.compile(r"\bsuccessfully\s+", re.IGNORECASE), ""),
 ]
 
@@ -103,9 +106,11 @@ def generate_deterministic_improvements(
                     )
                 )
 
-    if "experience" in requested_sections:
+    for target_section in ("experience", "projects"):
+        if target_section not in requested_sections:
+            continue
         for block in blocks:
-            if block.section_key != "experience":
+            if block.section_key != target_section:
                 continue
             if _DATE_OR_HEADER_RE.match(block.text) or len(block.text.split()) < 6:
                 continue
@@ -120,11 +125,47 @@ def generate_deterministic_improvements(
             if updated != block.text and _meaningful_token_diff(block.text, updated):
                 candidates.append(
                     ProviderSuggestion(
-                        section_key="experience",
+                        section_key=target_section,
                         source_block_id=block.block_id,
                         source_text=block.text,
                         proposed_text=updated,
-                        reason="Removes redundant phrasing while preserving all verified facts, numbers, and employer boundaries.",
+                        reason="Removes redundant phrasing while preserving all verified facts, numbers, and boundaries.",
+                        suggestion_type="rewrite",
+                        evidence_references=[block.block_id],
+                    )
+                )
+                break
+
+    if "skills" in requested_sections and verified_skills:
+        for block in blocks:
+            if block.section_key != "skills":
+                continue
+            if _NEGATION_CLAUSE_RE.search(block.text) or _PLANNED_CLAUSE_RE.search(block.text):
+                continue
+            raw_items = [normalize_text(item).strip(" .") for item in re.split(r"[,|;/]", re.sub(r"^\s*skills\s*:\s*", "", block.text, flags=re.IGNORECASE)) if normalize_text(item).strip(" .")]
+            deduped: list[str] = []
+            seen_sk: set[str] = set()
+            for item in raw_items:
+                k = item.casefold()
+                if k not in seen_sk:
+                    seen_sk.add(k)
+                    deduped.append(item)
+            if len(deduped) < 2:
+                continue
+            if jd_text:
+                jd_lower = jd_text.casefold()
+                reordered = [s for s in deduped if s.casefold() in jd_lower] + [s for s in deduped if s.casefold() not in jd_lower]
+            else:
+                reordered = deduped
+            proposed_skills = ", ".join(reordered)
+            if proposed_skills != block.text and (len(deduped) < len(raw_items) or reordered != raw_items):
+                candidates.append(
+                    ProviderSuggestion(
+                        section_key="skills",
+                        source_block_id=block.block_id,
+                        source_text=block.text,
+                        proposed_text=proposed_skills,
+                        reason="Prioritizes verified JD-aligned skills first and removes duplicates without adding unverified skills.",
                         suggestion_type="rewrite",
                         evidence_references=[block.block_id],
                     )
@@ -134,6 +175,9 @@ def generate_deterministic_improvements(
     validated: list[ProviderSuggestion] = []
     for suggestion in candidates:
         res = validate_suggestion(suggestion, block_map, requested_sections)
-        if res.status != "blocked" and _meaningful_token_diff(suggestion.source_text, suggestion.proposed_text):
+        if res.status != "blocked" and (
+            suggestion.section_key == "skills" and normalize_text(suggestion.source_text) != normalize_text(suggestion.proposed_text)
+            or _meaningful_token_diff(suggestion.source_text, suggestion.proposed_text)
+        ):
             validated.append(suggestion)
     return validated

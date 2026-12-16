@@ -11,6 +11,8 @@ class ResumeBlock:
     section_key: str
     text: str
     source_hash: str
+    line_index: int = 0
+    immutable_id: str = ""
 @dataclass(frozen=True)
 class ResumeFact:
     fact_type: str
@@ -36,12 +38,15 @@ def build_blocks(structured_content: dict[str, Any]) -> list[ResumeBlock]:
         safe_section = re.sub(r"[^a-z0-9_-]", "-", str(section_key).lower()).strip("-")
         for index, text in enumerate(_section_lines(value), start=1):
             normalized = normalize_text(text)
+            digest = source_hash(normalized)
             blocks.append(
                 ResumeBlock(
                     block_id=f"{safe_section}-{index}",
                     section_key=safe_section,
                     text=normalized,
-                    source_hash=source_hash(normalized),
+                    source_hash=digest,
+                    line_index=index - 1,
+                    immutable_id=f"{safe_section}:{digest[:12]}",
                 )
             )
     return blocks
