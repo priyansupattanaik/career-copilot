@@ -528,7 +528,7 @@ export function LearningHome() {
             </div>
 
             <Surface style={{ padding: 20, display: "grid", gap: 16 }}>
-              <div className="lp-chip-row" role="tablist" aria-label="Learning goal mode">
+              <div className="lp-chip-row" role="group" aria-label="Learning goal mode">
                 {(
                   [
                     ["learn_skill", "Learn a skill"],
@@ -539,6 +539,7 @@ export function LearningHome() {
                 ).map(([modeKey, label]) => (
                   <Button
                     key={modeKey}
+                    aria-pressed={creationMode === modeKey}
                     variant={creationMode === modeKey ? "primary" : "secondary"}
                     onClick={() => {
                       setCreationMode(modeKey);

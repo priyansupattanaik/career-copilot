@@ -7,7 +7,7 @@
   max-width: 1200px;
   width: 100%;
   margin: 0 auto;
-  font-family: var(--font-sans, "Geist", system-ui, -apple-system, sans-serif);
+  font-family: var(--body-face);
   font-size: 0.9375rem;
   line-height: 1.55;
   color: var(--ink, var(--text));
@@ -15,7 +15,7 @@
 
 .lp-page :is(h1, h2, h3, h4) {
   color: var(--ink, var(--text));
-  font-family: var(--font-sans, "Geist", system-ui, -apple-system, sans-serif);
+  font-family: var(--body-face);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
@@ -24,8 +24,8 @@
 .lp-page h1.lp-title,
 .lp-page .wb-title,
 .lp-title {
-  font-family: var(--font-display, "Instrument Serif", Georgia, serif) !important;
-  font-weight: 400;
+  font-family: var(--title-face);
+  font-weight: 750;
   font-size: clamp(1.75rem, 3.2vw, 2.5rem);
   line-height: 1.08;
   letter-spacing: -0.02em;
@@ -33,8 +33,8 @@
 }
 
 .lp-topic-title {
-  font-family: var(--font-display, "Instrument Serif", Georgia, serif) !important;
-  font-weight: 400;
+  font-family: var(--title-face);
+  font-weight: 750;
   font-size: clamp(1.5rem, 2.5vw, 2rem);
   line-height: 1.12;
   letter-spacing: -0.02em;
@@ -42,6 +42,11 @@
 }
 
 .lp-masthead {
+  background: var(--mint);
+  border-radius: 20px;
+  padding: 20px;
+  --ink: var(--night);
+  --ink-2: var(--night);
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -124,7 +129,7 @@
 
 .lp-path-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 16px;
 }
 
@@ -138,6 +143,12 @@
   background: var(--surface);
 }
 
+.lp-path-meta {
+  display: grid;
+  gap: 4px;
+  margin-block: 8px;
+  color: var(--ink-2);
+}
 .lp-path-actions {
   display: flex;
   flex-wrap: wrap;
@@ -174,7 +185,7 @@
 .lp-input:focus-visible,
 .lp-select:focus-visible,
 .lp-page :is(button, a, summary):focus-visible {
-  outline: 2px solid var(--accent, #32748f);
+  outline: 2px solid var(--wb-focus);
   outline-offset: 2px;
 }
 
@@ -243,6 +254,40 @@
   font-size: 0.875rem;
 }
 
+.lp-chip-row[role="group"] > button {
+  flex: 1 1 140px;
+  min-height: 72px;
+  white-space: normal;
+  font: 700 17px/1.15 var(--title-face);
+}
+.lp-chip-row[role="group"] > button[aria-pressed="true"] {
+  --wb-action: var(--mint);
+  --wb-action-text: var(--night);
+  --wb-action-hover: var(--mint);
+  --wb-action-active: var(--mint);
+  border: 2px solid var(--night);
+}
+.lp-step-list > li {
+  position: relative;
+  padding-inline-start: 22px;
+}
+.lp-step-list > li::before {
+  content: "";
+  position: absolute;
+  inset: 24px auto auto 0;
+  width: 14px;
+  height: 14px;
+  background: var(--mint);
+  border: 2px solid var(--night);
+  border-radius: 50%;
+}
+.lp-step-list > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset: 38px auto -32px 6px;
+  width: 2px;
+  background: var(--mint);
+}
 .lp-step-list {
   display: grid;
   gap: 8px;
@@ -268,11 +313,11 @@
 }
 
 .lp-step:hover {
-  border-color: var(--accent, #28566b);
+  border-color: var(--wb-accent);
 }
 
 .lp-step.is-active {
-  border-color: var(--accent, #28566b);
+  border-color: var(--wb-accent);
   background: color-mix(in srgb, var(--accent) 10%, var(--surface));
 }
 
@@ -326,7 +371,7 @@
 .lp-player-frame {
   position: relative;
   aspect-ratio: 16 / 9;
-  background: #0c0c0c;
+  background: var(--night);
 }
 
 .lp-player-mount,
