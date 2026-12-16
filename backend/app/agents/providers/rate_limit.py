@@ -92,20 +92,52 @@ async def provider_rpm_limiter(name: str, rpm: float) -> AsyncRpmLimiter:
 
 
 class DailyUsageGuard:
-    """File-backed daily AI request & token ceiling (persists across worker restarts on the same container)."""
+    """Daily AI request & token ceiling durable across worker restarts and container replacements.
 
-    def __init__(self, state_path: Path | None = None) -> None:
+    Persists locally in a temp file and, when Supabase Storage credentials are configured,
+    synchronizes daily counts to a private system object in ``SUPABASE_STORAGE_BUCKET``.
+    """
+
+    def __init__(
+        self,
+        state_path: Path | None = None,
+        *,
+        supabase_url: str = "",
+        supabase_key: str = "",
+        storage_bucket: str = "",
+    ) -> None:
         self._state_path = state_path or (Path(tempfile.gettempdir()) / "career_copilot_ai_daily_usage.json")
         self._lock = threading.Lock()
+        self._supabase_url = (supabase_url or "").strip().rstrip("/")
+        self._supabase_key = (supabase_key or "").strip()
+        self._storage_bucket = (storage_bucket or "").strip()
+        self._remote_loaded_date: str | None = None
 
-    def _today_key(self) -> str:
-        return datetime.now(UTC).strftime("%Y-%m-%d")
+    def configure_remote(self, *, supabase_url: str, supabase_key: str, storage_bucket: str) -> None:
+        with self._lock:
+            self._supabase_url = (supabase_url or "").strip().rstrip("/")
+            self._supabase_key = (supabase_key or "").strip()
+            self._storage_bucket = (storage_bucket or "").strip()
 
-    def _load(self) -> dict[str, Any]:
-        today = self._today_key()
+    def _remote_object_url(self, today: str) -> str | None:
+        if not (self._supabase_url and self._supabase_key and self._storage_bucket):
+            return None
+        return f"{self._supabase_url}/storage/v1/object/{self._storage_bucket}/_system/ai_daily_usage_{today}.json"
+
+    def _load_remote(self, today: str) -> dict[str, Any] | None:
+        url = self._remote_object_url(today)
+        if not url:
+            return None
         try:
-            if self._state_path.is_file():
-                data = json.loads(self._state_path.read_text(encoding="utf-8"))
+            import httpx
+
+            r = httpx.get(
+                url,
+                headers={"apikey": self._supabase_key, "Authorization": f"Bearer {self._supabase_key}"},
+                timeout=3.0,
+            )
+            if r.status_code == 200:
+                data = r.json()
                 if isinstance(data, dict) and data.get("date") == today:
                     return {
                         "date": today,
@@ -114,13 +146,62 @@ class DailyUsageGuard:
                     }
         except Exception:
             pass
-        return {"date": today, "requests": 0, "tokens": 0}
+        return None
 
-    def _save(self, state: dict[str, Any]) -> None:
+    def _save_remote(self, state: dict[str, Any]) -> None:
+        url = self._remote_object_url(str(state.get("date") or ""))
+        if not url:
+            return
+        try:
+            import httpx
+
+            httpx.post(
+                url,
+                headers={
+                    "apikey": self._supabase_key,
+                    "Authorization": f"Bearer {self._supabase_key}",
+                    "Content-Type": "application/json",
+                    "x-upsert": "true",
+                },
+                content=json.dumps(state),
+                timeout=3.0,
+            )
+        except Exception:
+            pass
+
+    def _today_key(self) -> str:
+        return datetime.now(UTC).strftime("%Y-%m-%d")
+
+    def _load(self) -> dict[str, Any]:
+        today = self._today_key()
+        local_state = {"date": today, "requests": 0, "tokens": 0}
+        try:
+            if self._state_path.is_file():
+                data = json.loads(self._state_path.read_text(encoding="utf-8"))
+                if isinstance(data, dict) and data.get("date") == today:
+                    local_state = {
+                        "date": today,
+                        "requests": int(data.get("requests") or 0),
+                        "tokens": int(data.get("tokens") or 0),
+                    }
+        except Exception:
+            pass
+        if self._remote_loaded_date != today:
+            remote = self._load_remote(today)
+            self._remote_loaded_date = today
+            if remote is not None:
+                local_state["requests"] = max(local_state["requests"], remote["requests"])
+                local_state["tokens"] = max(local_state["tokens"], remote["tokens"])
+                self._save(local_state, sync_remote=False)
+        return local_state
+
+    def _save(self, state: dict[str, Any], *, sync_remote: bool = True) -> None:
         try:
             self._state_path.write_text(json.dumps(state), encoding="utf-8")
         except Exception:
             pass
+        if sync_remote:
+            self._save_remote(state)
 
     def check_before_request(self, *, max_requests: int, max_tokens: int, estimated_tokens: int = 0) -> None:
         with self._lock:

@@ -273,6 +273,12 @@ class GroqClient:
         attempts = (route["max_retries"] if max_retries is None else max_retries) + 1
         limiter = await provider_rpm_limiter(route["provider"], self.settings.llm_rpm_limit)
         daily_guard = get_daily_usage_guard()
+        if getattr(self.settings, "supabase_storage_configured", False):
+            daily_guard.configure_remote(
+                supabase_url=self.settings.resolved_supabase_url,
+                supabase_key=self.settings.supabase_server_key,
+                storage_bucket=self.settings.supabase_storage_bucket,
+            )
         max_daily_reqs = int(getattr(self.settings, "ai_daily_request_limit", 500) or 500)
         max_daily_toks = int(getattr(self.settings, "ai_daily_token_limit", 1_500_000) or 1_500_000)
         sem = provider_concurrency_semaphore(int(getattr(self.settings, "ai_max_concurrent_requests", 5) or 5))
