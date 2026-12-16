@@ -26,6 +26,8 @@ VERBATIM_PROMPT = (
 
 
 def groq_stt_configured(settings: Settings) -> bool:
+    if not getattr(settings, "ai_voice_stt_enabled", False):
+        return False
     return bool(getattr(settings, "groq_configured", False))
 
 

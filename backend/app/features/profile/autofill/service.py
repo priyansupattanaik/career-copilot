@@ -231,6 +231,12 @@ async def parse_resume_for_autofill(
                 timeout_seconds=call_timeout,
             )
         else:
+            if not getattr(settings, "ai_profile_autofill_enabled", False) or not settings.is_user_allowed_for_ai(str(user.id)):
+                raise ApiError(
+                    503,
+                    "ai_feature_disabled",
+                    "AI profile autofill is currently disabled. Manual profile editing remains available.",
+                )
             raw_extraction, provider_used = await generate_structured_with_failover(
                 settings,
                 system_prompt=system_prompt,

@@ -37,14 +37,20 @@ GROQ_TTS_ATTEMPT_SECONDS = 6.0
 
 
 def groq_tts_configured(settings: Settings) -> bool:
+    if not getattr(settings, "ai_voice_tts_enabled", False):
+        return False
     return bool((settings.groq_api_key or "").strip() and (settings.groq_base_url or "").strip())
 
 
 def nvidia_tts_configured(settings: Settings) -> bool:
+    if not getattr(settings, "ai_voice_tts_enabled", False):
+        return False
     return bool((getattr(settings, "nvidia_api_key", "") or "").strip())
 
 
 def fish_audio_configured(settings: Settings) -> bool:
+    if not getattr(settings, "ai_voice_tts_enabled", False):
+        return False
     return bool((getattr(settings, "fish_audio_api_key", "") or "").strip())
 
 

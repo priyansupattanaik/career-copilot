@@ -7,6 +7,7 @@ from app.agents.payload import _scalar, allowlisted
 from app.agents.providers.reliable import generate_structured_with_failover
 from app.api.schemas import JobFitBatch
 from app.core.config import Settings
+from app.core.errors import ApiError
 
 _PROMPT_PATH = Path(__file__).resolve().parents[1] / "agents" / "prompts" / "job_fit_v1.txt"
 
@@ -77,6 +78,12 @@ async def rank_jobs_with_agent(
         "skills": _skills(candidate.get("skills")),
         "confirmed_evidence": _scalar(str(candidate.get("confirmed_evidence") or "")) or "",
     }
+    if settings is not None and not getattr(settings, "ai_job_matching_enabled", False):
+        raise ApiError(
+            503,
+            "ai_feature_disabled",
+            "AI job matching is currently disabled. Evidence-based keyword matching remains available.",
+        )
     result, provider = await generate_structured_with_failover(
         settings,
         system_prompt=_PROMPT_PATH.read_text(encoding="utf-8"),

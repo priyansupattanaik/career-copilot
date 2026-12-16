@@ -349,7 +349,7 @@ async def build_profile_draft_enriched(
 ) -> dict[str, Any]:
     base = build_profile_draft(plain_text, structured_content)
     text = (plain_text or "").strip()
-    if not text:
+    if not text or not getattr(settings, "ai_profile_autofill_enabled", False):
         return base
     sections = {}
     if isinstance(structured_content, dict):

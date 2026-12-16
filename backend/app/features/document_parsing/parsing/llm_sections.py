@@ -421,6 +421,8 @@ async def extract_sections_enriched(
     source_lines = _numbered_source_lines(source)
     if not prefer_llm or settings is None or not source_lines:
         return structural
+    if not getattr(settings, "ai_document_section_extract_enabled", False):
+        return structural
     llm_ready = settings.nvidia_configured or settings.groq_configured or getattr(
         settings, "groq_resume_parser_configured", False
     )

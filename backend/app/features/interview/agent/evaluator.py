@@ -485,6 +485,12 @@ async def evaluate_interview_answer(
 
     from pathlib import Path
 
+    if not getattr(settings, "ai_interview_enabled", False):
+        raise ApiError(
+            503,
+            "ai_feature_disabled",
+            "AI interview answer evaluation is currently disabled.",
+        )
     prompt_path = Path(__file__).resolve().parents[3] / "agents" / "prompts" / "interview_answer_eval_v1.txt"
     system_prompt = prompt_path.read_text(encoding="utf-8")
     result, provider = await generate_structured_with_failover(
@@ -781,6 +787,12 @@ async def generate_interview_session_report(
             }
             for t in turns
         ]
+        if not getattr(settings, "ai_interview_enabled", False):
+            raise ApiError(
+                503,
+                "ai_feature_disabled",
+                "AI interview session report generation is currently disabled.",
+            )
         result, provider = await generate_structured_with_failover(
             settings,
             system_prompt=system_prompt,

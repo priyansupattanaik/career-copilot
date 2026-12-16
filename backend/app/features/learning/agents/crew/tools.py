@@ -97,6 +97,9 @@ async def tool_plan_youtube_lessons(settings: Settings, context: dict[str, Any])
     }
     if not _PROMPT_PATH.is_file():
         raise ApiError(500, "missing_learning_prompt", "The learning planner prompt is missing.")
+    if not getattr(settings, "ai_learning_planner_enabled", False):
+        fallback = _deterministic_lesson_plan(allowed_gaps, str(context.get("role_title") or "") or None)
+        return {"provider": "deterministic_ats_gaps", "plan": fallback.model_dump()}
     try:
         system_prompt = _PROMPT_PATH.read_text(encoding="utf-8")
         result, provider = await generate_structured_with_failover(

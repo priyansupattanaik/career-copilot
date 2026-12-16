@@ -49,6 +49,20 @@ class Settings(BaseSettings):
     ats_confirmed_sources_enabled: bool = False
     interview_personalization_enabled: bool = False
     interview_assessment_enabled: bool = False
+    # Feature-level AI activation controls (safe disabled defaults).
+    # Enabling GROQ_API_KEY / NVIDIA_API_KEY must never silently activate held features.
+    ai_document_section_extract_enabled: bool = False
+    ai_profile_autofill_enabled: bool = False
+    ai_ats_improvement_brief_enabled: bool = False
+    ai_resume_improvement_enabled: bool = False
+    ai_interview_enabled: bool = False
+    ai_learning_planner_enabled: bool = False
+    ai_job_matching_enabled: bool = False
+    ai_voice_tts_enabled: bool = False
+    ai_voice_stt_enabled: bool = False
+    # Optional comma-separated user UUID allowlist for canary isolation.
+    # When non-empty, only listed user IDs can invoke AI features.
+    ai_canary_allowed_user_ids: str = ""
     strict_cors_origins: bool = False
     # Explicit PDF extractor policy. "auto" keeps the historic PyMuPDF → pdfplumber
     # → pypdf order; naming a backend pins it so a dependency cannot silently
@@ -226,6 +240,15 @@ class Settings(BaseSettings):
     @property
     def youtube_configured(self) -> bool:
         return bool(self.youtube_api_key and self.youtube_api_base_url)
+
+    def is_user_allowed_for_ai(self, user_id: str | None) -> bool:
+        raw = (self.ai_canary_allowed_user_ids or "").strip()
+        if not raw:
+            return True
+        if not user_id:
+            return False
+        allowed = {part.strip() for part in raw.split(",") if part.strip()}
+        return str(user_id).strip() in allowed
 
     @property
     def cors_allow_origins(self) -> list[str]:

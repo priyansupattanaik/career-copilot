@@ -50,17 +50,19 @@ def capabilities(settings: Settings) -> dict[str, Any]:
         if provider.get("configured")
         else groq.get("model")
     )
+    enabled = bool(getattr(settings, "ai_resume_improvement_enabled", False))
     return {
-        "nvidia_configured": provider["configured"],
-        "selected_model": selected_model,
+        "nvidia_configured": provider["configured"] and enabled,
+        "selected_model": selected_model if enabled else None,
         "preferred_provider": preferred,
-        "provider_order": ordered,
-        "improvement_available": bool(ordered),
+        "provider_order": ordered if enabled else [],
+        "improvement_available": bool(ordered) and enabled,
+        "ai_feature_enabled": enabled,
         "export_formats": ["pdf", "docx"],
         "ats_context_available": True,
         "manual_editing_available": False,
-        "groq_configured": groq.get("configured"),
-        "groq_model": groq.get("model"),
+        "groq_configured": groq.get("configured") and enabled,
+        "groq_model": groq.get("model") if enabled else None,
         "agents": status["agents"],
         "agent_count": status["agent_count"],
         "crew": crew,
@@ -69,6 +71,12 @@ def capabilities(settings: Settings) -> dict[str, Any]:
 async def generate_improvements(
     client, settings: Settings, user: CurrentUser, payload: ResumeImprovementCreate
 ) -> dict[str, Any]:
+    if not getattr(settings, "ai_resume_improvement_enabled", False):
+        raise ApiError(
+            503,
+            "ai_feature_disabled",
+            "AI resume improvements are currently disabled. Manual editing and export remain available.",
+        )
     version = confirmed_version(client, payload.resume_version_id, user)
     blocks, _, context = evidence_bundle(version.get("structured_content") or {}, list(payload.section_keys))
     selected = context["selected_blocks"]

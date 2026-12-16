@@ -33,6 +33,12 @@ async def generate_interview_questions(
     resume_text: str | None = None,
     candidate_skills: list[str] | None = None,
 ) -> dict[str, Any]:
+    if not getattr(settings, "ai_interview_enabled", False):
+        raise ApiError(
+            503,
+            "ai_feature_disabled",
+            "AI interview question generation is currently disabled.",
+        )
     count = max(1, min(int(count or 3), 20))
     mode = (mode or "mixed").strip().lower()
     jd_text = (job_description_text or "").strip()[:12_000] or None

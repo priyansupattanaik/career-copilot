@@ -233,6 +233,18 @@ async def generate_ats_improvement_brief(
     no deterministic prose is presented as an AI report.
     """
     missing = [str(term).strip() for term in (missing_terms or []) if str(term).strip()]
+    if not getattr(settings, "ai_ats_improvement_brief_enabled", False):
+        return {
+            "status": "disabled",
+            "provider": None,
+            "model": None,
+            "overall_inference": None,
+            "focus_areas": [],
+            "priority_actions": [],
+            "section_guidance": [],
+            "do_not_claim": [],
+            "detail": "ATS AI improvement brief is disabled; deterministic ATS score and evidence remain available.",
+        }
     missing_items = missing_items or [
         {"term": term, "priority": "critical", "suggested_section": "skills"}
         for term in missing
