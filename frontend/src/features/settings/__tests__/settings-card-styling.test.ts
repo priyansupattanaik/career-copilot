@@ -39,34 +39,34 @@ describe("settings card layout & padding", () => {
 
   it("applies generous internal padding to .settings-card in profile-v2.css with broad selectors", () => {
     expect(profileV2Css).toContain(".settings-card");
-    expect(profileV2Css).toMatch(/padding:\s*var\(--ps-24[^;]*!important/);
-    expect(profileV2Css).toContain("box-sizing: border-box !important");
+    expect(profileV2Css).toMatch(/padding:\s*var\(--ps-24[^;]*;/);
+    expect(profileV2Css).toContain("box-sizing: border-box;");
     expect(profileV2Css).toContain(".settings-canvas .settings-card");
     expect(profileV2Css).toContain(".feature-page.settings-page .settings-card");
   });
 
   it("provides responsive padding for .settings-card at mobile breakpoints", () => {
-    expect(profileV2Css).toMatch(/@media\s*\(max-width:\s*720px\)[^}]*\{[\s\S]*?padding:\s*20px\s+20px\s*!important/);
-    expect(profileV2Css).toMatch(/@media\s*\(max-width:\s*560px\)[^}]*\{[\s\S]*?padding:\s*18px\s+16px\s*!important/);
+    expect(profileV2Css).toMatch(/@media\s*\(max-width:\s*720px\)[^}]*\{[\s\S]*?padding:\s*20px\s+20px\s*;/);
+    expect(profileV2Css).toMatch(/@media\s*\(max-width:\s*560px\)[^}]*\{[\s\S]*?padding:\s*18px\s+16px\s*;/);
   });
 
   it("ensures card headings, eyebrows, and ledes have non-colliding margins in profile-v2.css", () => {
-    expect(profileV2Css).toMatch(/\.settings-card\s+h2[\s\S]*?margin:\s*0\s+0\s+var\(--ps-6,\s*6px\)\s*!important/);
-    expect(profileV2Css).toMatch(/\.settings-card\s+\.eyebrow[\s\S]*?margin:\s*0\s+0\s+var\(--ps-6,\s*6px\)\s*!important/);
-    expect(profileV2Css).toMatch(/\.eyebrow[\s\S]*?margin:\s*0\s+0\s+var\(--ps-6,\s*6px\)\s*!important/);
-    expect(profileV2Css).toMatch(/h3[\s\S]*?margin:\s*0\s+0\s+var\(--ps-6,\s*6px\)\s*!important/);
-    expect(profileV2Css).toMatch(/\.settings-card\s+p\.muted[\s\S]*?margin:\s*0\s+0\s+var\(--ps-12,\s*12px\)\s*!important/);
+    expect(profileV2Css).toMatch(/\.settings-card\s+h2[\s\S]*?margin:\s*0\s+0\s+var\(--ps-6,\s*6px\)\s*;/);
+    expect(profileV2Css).toMatch(/\.settings-card\s+\.eyebrow[\s\S]*?margin:\s*0\s+0\s+var\(--ps-6,\s*6px\)\s*;/);
+    expect(profileV2Css).toMatch(/\.eyebrow[\s\S]*?margin:\s*0\s+0\s+var\(--ps-6,\s*6px\)\s*;/);
+    expect(profileV2Css).toMatch(/h3[\s\S]*?margin:\s*0\s+0\s+var\(--ps-6,\s*6px\)\s*;/);
+    expect(profileV2Css).toMatch(/\.settings-card\s+p\.muted[\s\S]*?margin:\s*0\s+0\s+var\(--ps-12,\s*12px\)\s*;/);
   });
 
   it("excludes .profile-feedback-card from zero padding reset in profile-v2.css", () => {
     expect(profileV2Css).toContain(".profile-editor > .panel:not(.profile-feedback-card)");
-    expect(profileV2Css).toMatch(/\.profile-feedback-card\s*\{[\s\S]*?padding:\s*var\(--ps-16\)\s*!important/);
+    expect(profileV2Css).toMatch(/\.profile-feedback-card\s*\{[\s\S]*?padding:\s*var\(--ps-16\)\s*;/);
   });
 
   it("ensures globals.css has safe fallbacks and broad selectors for settings cards", () => {
-    expect(globalsCss).toMatch(/padding:\s*24px\s+var\(--settings-pad,\s*28px\)\s*24px\s*!important;/);
-    expect(globalsCss).toMatch(/border-radius:\s*var\(--settings-radius,\s*20px\)\s*!important;/);
-    expect(globalsCss).toContain("box-sizing: border-box !important;");
+    expect(globalsCss).toMatch(/padding:\s*24px\s+var\(--settings-pad,\s*28px\)\s*24px\s*;/);
+    expect(globalsCss).toMatch(/border-radius:\s*var\(--settings-radius,\s*20px\)\s*;/);
+    expect(globalsCss).toContain("box-sizing: border-box;");
     expect(globalsCss).toContain(".feature-page.settings-page .settings-card");
     expect(globalsCss).toContain(".settings-canvas .settings-card");
   });

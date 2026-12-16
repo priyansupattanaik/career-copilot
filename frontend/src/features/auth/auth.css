@@ -1,5 +1,5 @@
 .auth-page {
-  --auth-bg: #f8f7f4;
+  --auth-bg: var(--wb-canvas);
   --auth-surface: #fff;
   --auth-input: #fff;
   --auth-secondary: #eeefea;
@@ -37,7 +37,7 @@
 }
 
 html[data-theme="dark"] .auth-page {
-  --auth-bg: #101413;
+  --auth-bg: var(--wb-canvas);
   --auth-surface: #171c1b;
   --auth-input: #1c2323;
   --auth-secondary: #222a29;

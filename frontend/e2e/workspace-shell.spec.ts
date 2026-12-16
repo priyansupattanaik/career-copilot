@@ -49,16 +49,16 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.goto("/settings/account");
       const light = colorScheme === "light";
       await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
-      await expect(page.locator(".workbench-shell")).toHaveCSS("background-color", light ? "rgb(248, 247, 244)" : "rgb(16, 20, 19)");
-      await expect(page.locator(".workbench-shell")).toHaveCSS("color", light ? "rgb(24, 39, 45)" : "rgb(241, 241, 234)");
+      await expect(page.locator(".workbench-shell")).toHaveCSS("background-color", light ? "rgb(247, 246, 255)" : "rgb(16, 13, 32)");
+      await expect(page.locator(".workbench-shell")).toHaveCSS("color", light ? "rgb(23, 19, 43)" : "rgb(247, 246, 255)");
       await expect(page.locator(".workbench-shell")).toHaveCSS("font-family", /Geist/);
-      await expect(page.locator(".workbench-topbar")).toHaveCSS("background-color", light ? "rgb(255, 255, 255)" : "rgb(23, 28, 27)");
+      await expect(page.locator(".workbench-topbar")).toHaveCSS("background-color", light ? "rgb(255, 255, 255)" : "rgb(27, 23, 51)");
       const account = page.getByRole("button", { name: /Account menu for/ });
       expect(await account.boundingBox()).toMatchObject({ width: 44, height: 44 });
       const avatar = await center(account);
       await page.touchscreen.tap(avatar.x, avatar.y);
       const menu = page.getByRole("menu");
-      await expect(menu).toHaveCSS("background-color", light ? "rgb(255, 255, 255)" : "rgb(34, 42, 41)");
+      await expect(menu).toHaveCSS("background-color", light ? "rgb(255, 255, 255)" : "rgb(27, 23, 51)");
       await expect(menu.getByText("Demo Candidate")).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(account).toBeFocused();
@@ -69,7 +69,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       const trigger = page.getByRole("button", { name: "More navigation options" });
       await trigger.click();
       const dialog = page.getByRole("dialog", { name: "More workspace pages" });
-      await expect(dialog).toHaveCSS("background-color", light ? "rgb(255, 255, 255)" : "rgb(28, 35, 35)");
+      await expect(dialog).toHaveCSS("background-color", light ? "rgb(255, 255, 255)" : "rgb(27, 23, 51)");
       await expect(dialog.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
     });
 

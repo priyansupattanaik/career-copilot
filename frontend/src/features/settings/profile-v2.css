@@ -1,21 +1,11 @@
-/* ————————————————————————————————
-   Profile v3 — Fresh, simple, modern.
-   Design intent: calm editorial, evidence-first.
-   Signature: translucent material + spring tab indicator + completion orb.
-   Spacing: 8px base → 4/8/12/16/20/24/32/48
-   Radius: 12/16/20  Shadow: soft 0 12px 32px rgb(15 23 42 / 06%)
-   Type: Outfit — tight -0.04em display, 0.95rem body, 0.78rem labels
-   Motion: spring 320ms cubic-bezier(.32,.72,0,1), interruptible, reduced-motion → cross-fade
-   ———————————————————————————————— */
-
 .workspace .feature-page.settings-page.profile-v2 {
-  --ps-text: var(--text);
-  --ps-muted: var(--muted);
+  --ps-text: var(--wb-text);
+  --ps-muted: var(--wb-text-secondary);
   --ps-line: var(--border);
   --ps-panel: var(--surface);
   --ps-soft: var(--surface-muted);
   --ps-paper: var(--background);
-  --ps-accent: var(--primary-strong);
+  --ps-accent: var(--wb-accent);
   --ps-accent-soft: color-mix(in srgb, var(--ps-accent) 10%, white);
   /* spacing scale — single source of truth */
   --ps-4: 4px;
@@ -30,8 +20,8 @@
   --ps-48: 48px;
   --ps-radius-sm: 10px;
   --ps-radius: 12px;
-  --ps-radius-lg: 16px;
-  --ps-radius-xl: 18px;
+  --ps-radius-lg: 20px;
+  --ps-radius-xl: 20px;
   --ps-pad: 28px;
   --ps-gap: 24px;
   --settings-radius: var(--ps-radius-lg, 20px);
@@ -40,10 +30,10 @@
   --ps-shadow: 0 8px 24px rgb(15 23 42 / 06%), 0 1px 2px rgb(15 23 42 / 04%);
   --ps-shadow-hover:
     0 12px 32px rgb(15 23 42 / 08%), 0 4px 12px rgb(15 23 42 / 06%);
-  display: grid !important;
-  width: min(1200px, calc(100% - 48px)) !important;
-  margin-inline: auto !important;
-  gap: var(--ps-24) !important;
+  display: grid;
+  width: min(1200px, calc(100% - 48px));
+  margin-inline: auto;
+  gap: var(--ps-24);
   min-width: 0;
   padding-bottom: var(--ps-24);
   position: relative;
@@ -51,28 +41,28 @@
 
 @media (max-width: 720px) {
   .workspace .feature-page.settings-page.profile-v2 {
-    width: calc(100% - 32px) !important;
+    width: calc(100% - 32px);
   }
 }
 
 /* Settings Phase 2 — Essential accessibility & contrast corrections (feature-scoped) */
 .feature-page.settings-page :is(.btn-primary, .button-primary, .wb-button-primary, button[class*="primary"], button[type="submit"]:not(.btn-ghost):not(.wb-button-ghost)) {
-  background: #183C50 !important;
-  background-color: #183C50 !important;
-  border-color: #183C50 !important;
-  color: #FFFFFF !important;
+  background: var(--wb-action);
+  background-color: var(--wb-action);
+  border-color: var(--wb-action);
+  color: var(--paper);
 }
 [data-theme="dark"] .feature-page.settings-page :is(.btn-primary, .button-primary, .wb-button-primary, button[class*="primary"], button[type="submit"]:not(.btn-ghost):not(.wb-button-ghost)) {
-  background: #D6E6E9 !important;
-  background-color: #D6E6E9 !important;
-  border-color: #D6E6E9 !important;
-  color: #142A35 !important;
+  background: var(--wb-action);
+  background-color: var(--wb-action);
+  border-color: var(--wb-action);
+  color: var(--paper);
 }
 .feature-page.settings-page :is(.btn-primary, .button-primary, .wb-button-primary, button[class*="primary"]):disabled {
   opacity: 0.72;
 }
 .workspace .feature-page.settings-page .settings-card :is(input:not([type="checkbox"]), select, textarea) {
-  background-color: var(--surface, #FFFFFF);
+  background-color: var(--surface, var(--paper));
 }
 @media (max-width: 640px) {
   .workspace .feature-page.settings-page :is(button, a.btn, [role="tab"], input:not([type="checkbox"]), select) {
@@ -99,23 +89,28 @@
     ),
     radial-gradient(
       600px 400px at 90% 0%,
-      color-mix(in srgb, #10b981 05%, transparent),
+      color-mix(in srgb, var(--mint) 05%, transparent),
       transparent 60%
     );
 }
 
 /* —— Page heading — tight editorial —— */
 .workspace .feature-page.settings-page.profile-v2 > .page-heading {
-  display: grid !important;
-  gap: var(--ps-8) !important;
-  margin: 0 !important;
-  padding: var(--ps-8) 0 0 !important;
-  border: 0 !important;
-  max-width: none !important;
-  width: 100% !important;
+  display: grid;
+  gap: var(--ps-8);
+  margin: 0;
+  padding: 24px;
+  background: var(--violet);
+  border-radius: 20px;
+  --ps-text: var(--paper);
+  --ps-muted: var(--paper);
+  --ps-accent: var(--paper);
+  border: 0;
+  max-width: none;
+  width: 100%;
 }
 .workspace .feature-page.settings-page.profile-v2 > .page-heading::after {
-  display: none !important;
+  display: none;
 }
 .workspace .feature-page.settings-page.profile-v2 > .page-heading > div {
   display: grid;
@@ -123,47 +118,47 @@
   min-width: 0;
 }
 .workspace .feature-page.settings-page.profile-v2 > .page-heading .eyebrow {
-  margin: 0 !important;
+  margin: 0;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.11em;
   text-transform: uppercase;
-  color: var(--ps-accent) !important;
+  color: var(--ps-accent);
 }
 .workspace .feature-page.settings-page.profile-v2 > .page-heading h1 {
-  margin: 0 !important;
-  max-width: none !important;
-  font-family: "Instrument Serif", "Iowan Old Style", Georgia, serif !important;
-  font-size: clamp(2rem, 2.4vw + 1rem, 2.5rem) !important;
-  font-weight: 400 !important;
-  line-height: 1.06 !important;
-  letter-spacing: -0.015em !important;
-  color: var(--ps-text) !important;
+  margin: 0;
+  max-width: none;
+  font-family: var(--title-face);
+  font-size: clamp(2rem, 2.4vw + 1rem, 2.5rem);
+  font-weight: 750;
+  line-height: 1.06;
+  letter-spacing: -0.015em;
+  color: var(--ps-text);
   font-optical-sizing: auto;
 }
 @media (max-width: 720px) {
   .workspace .feature-page.settings-page.profile-v2 > .page-heading h1 {
-    font-size: clamp(1.75rem, 6vw, 2rem) !important;
-    line-height: 1.1 !important;
+    font-size: clamp(1.75rem, 6vw, 2rem);
+    line-height: 1.1;
   }
 }
 .workspace .feature-page.settings-page.profile-v2 > .page-heading p {
-  margin: 0 !important;
-  max-width: 58ch !important;
-  font-size: 0.95rem !important;
-  line-height: 1.6 !important;
-  color: var(--ps-muted) !important;
+  margin: 0;
+  max-width: 58ch;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--ps-muted);
 }
 
 /* —— Studio wrapper —— */
 .workspace .feature-page.settings-page.profile-v2 .profile-studio {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  gap: var(--ps-20) !important;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ps-20);
   width: 100%;
-  max-width: none !important;
-  margin: 0 !important;
-  background: transparent !important;
+  max-width: none;
+  margin: 0;
+  background: transparent;
   overflow-x: clip;
   min-width: 0;
 }
@@ -179,9 +174,9 @@
 
 /* —— Masthead — translucent material, signature —— */
 .workspace .feature-page.settings-page.profile-v2 .profile-masthead {
-  display: grid !important;
-  grid-template-columns: 80px minmax(0, 1fr) minmax(180px, 240px) !important;
-  gap: var(--ps-20) !important;
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr) minmax(180px, 240px);
+  gap: var(--ps-20);
   align-items: center;
   width: 100%;
   min-width: 0;
@@ -208,10 +203,10 @@
   min-width: 0;
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-avatar-preview {
-  width: 80px !important;
-  height: 80px !important;
-  border-radius: var(--ps-radius) !important;
-  border: 1px solid var(--ps-line) !important;
+  width: 80px;
+  height: 80px;
+  border-radius: var(--ps-radius);
+  border: 1px solid var(--ps-line);
   overflow: hidden;
   background: linear-gradient(135deg, var(--ps-accent-soft), var(--ps-panel));
   box-shadow: 0 2px 8px rgb(15 23 42 / 08%);
@@ -397,7 +392,7 @@
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-masthead.is-complete,
 .profile-v2 .profile-masthead.is-complete {
-  grid-template-columns: 80px minmax(0, 1fr) auto !important;
+  grid-template-columns: 80px minmax(0, 1fr) auto;
 }
 .workspace
   .feature-page.settings-page.profile-v2
@@ -478,8 +473,6 @@
   border: 1px solid var(--ps-line);
   border-radius: var(--ps-radius);
   background: color-mix(in srgb, var(--ps-panel) 94%, var(--background));
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 4px 16px rgb(15 23 42 / 06%), 0 1px 2px rgb(15 23 42 / 04%);
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-tabs-track {
@@ -546,19 +539,19 @@
 
 /* —— Editor sheet — single column, generous rhythm —— */
 .workspace .feature-page.settings-page.profile-v2 .profile-editor {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) !important;
-  gap: var(--ps-32) !important;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ps-32);
   min-width: 0;
   width: 100%;
-  padding: var(--ps-32) var(--ps-32) !important;
+  padding: var(--ps-32) var(--ps-32);
   border: 1px solid color-mix(in srgb, var(--ps-line) 85%, transparent);
   border-radius: var(--ps-radius-lg);
   background: var(--ps-panel);
   box-shadow: var(--ps-shadow);
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-editor > [hidden] {
-  display: none !important;
+  display: none;
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-editor > .panel:not(.profile-feedback-card),
 .workspace
@@ -573,14 +566,14 @@
   gap: var(--ps-24);
   min-width: 0;
   width: 100%;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   color: var(--ps-text);
-  transform: none !important;
+  transform: none;
 }
 
 /* —— Section head — clear hierarchy —— */
@@ -610,12 +603,12 @@
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-section-head h2,
 .workspace .feature-page.settings-page.profile-v2 .profile-editor h2 {
-  margin: 0 !important;
-  font-size: 1.22rem !important;
-  line-height: 1.2 !important;
-  letter-spacing: -0.03em !important;
-  color: var(--ps-text) !important;
-  font-weight: 700 !important;
+  margin: 0;
+  font-size: 1.22rem;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: var(--ps-text);
+  font-weight: 700;
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-section-lede {
   margin: 0;
@@ -661,14 +654,14 @@
   width: 100%;
   min-width: 0;
   min-height: 46px;
-  border-radius: var(--ps-radius-sm) !important;
-  border: 1px solid var(--ps-line) !important;
+  border-radius: var(--ps-radius-sm);
+  border: 1px solid var(--ps-line);
   background: color-mix(
     in srgb,
     var(--ps-soft) 55%,
     var(--ps-panel)
-  ) !important;
-  color: var(--ps-text) !important;
+  );
+  color: var(--ps-text);
   font-size: 0.92rem;
   font-weight: 450;
   transition:
@@ -681,7 +674,7 @@
   min-height: 104px;
   resize: vertical;
   line-height: 1.5;
-  padding: 12px 14px !important;
+  padding: 12px 14px;
 }
 .workspace
   .feature-page.settings-page.profile-v2
@@ -694,8 +687,8 @@
     in srgb,
     var(--ps-accent) 18%,
     var(--ps-line)
-  ) !important;
-  background: var(--ps-panel) !important;
+  );
+  background: var(--ps-panel);
 }
 .workspace
   .feature-page.settings-page.profile-v2
@@ -705,11 +698,11 @@
   .feature-page.settings-page.profile-v2
   textarea:focus,
 .workspace .feature-page.settings-page.profile-v2 .field:focus {
-  border-color: var(--ps-accent) !important;
-  background: var(--ps-panel) !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-accent) 35%, transparent) !important;
-  outline: 2px solid var(--focus, var(--primary-strong)) !important;
-  outline-offset: 1px !important;
+  border-color: var(--ps-accent);
+  background: var(--ps-panel);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ps-accent) 35%, transparent);
+  outline: 2px solid var(--focus, var(--primary-strong));
+  outline-offset: 1px;
 }
 .workspace .feature-page.settings-page.profile-v2 .phone-field {
   width: 100%;
@@ -745,16 +738,16 @@
   .feature-page.settings-page.profile-v2
   .profile-check-row
   input[type="checkbox"] {
-  width: 18px !important;
-  height: 18px !important;
-  min-width: 18px !important;
-  min-height: 18px !important;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  min-height: 18px;
   margin: 0;
-  flex: 0 0 auto !important;
-  padding: 0 !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  background: transparent !important;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
   accent-color: var(--ps-accent);
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-choice-group {
@@ -839,10 +832,10 @@
   .feature-page.settings-page.profile-v2
   .profile-editor
   .button-primary:hover {
-  background: var(--ps-text) !important;
-  color: var(--ps-panel) !important;
-  border-color: transparent !important;
-  border-radius: 999px !important;
+  background: var(--ps-text);
+  color: var(--ps-panel);
+  border-color: transparent;
+  border-radius: 999px;
   min-height: 42px;
   font-weight: 650;
   transition:
@@ -960,19 +953,19 @@
   border-color: color-mix(in srgb, var(--ps-accent) 30%, var(--ps-line));
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-resume-rename-form {
-  grid-column: 1 / -1 !important;
-  width: 100% !important;
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: var(--ps-8) !important;
-  align-items: center !important;
-  padding-top: var(--ps-12) !important;
-  margin-top: var(--ps-8) !important;
-  border-top: 1px solid color-mix(in srgb, var(--ps-line) 65%, transparent) !important;
+  grid-column: 1 / -1;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ps-8);
+  align-items: center;
+  padding-top: var(--ps-12);
+  margin-top: var(--ps-8);
+  border-top: 1px solid color-mix(in srgb, var(--ps-line) 65%, transparent);
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-resume-rename-form input {
-  flex: 1 1 200px !important;
-  min-width: 180px !important;
+  flex: 1 1 200px;
+  min-width: 180px;
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-resume-select {
   display: flex;
@@ -1081,15 +1074,15 @@
   gap: var(--ps-8);
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-feedback-card {
-  padding: var(--ps-16) !important;
-  border: 1px solid var(--ps-line) !important;
-  border-radius: var(--ps-radius) !important;
+  padding: var(--ps-16);
+  border: 1px solid var(--ps-line);
+  border-radius: var(--ps-radius);
   background: color-mix(
     in srgb,
     var(--warn-soft) 60%,
     var(--ps-panel)
-  ) !important;
-  box-shadow: none !important;
+  );
+  box-shadow: none;
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-hint,
 .workspace .feature-page.settings-page.profile-v2 .profile-empty {
@@ -1129,16 +1122,16 @@
   .feature-page.settings-page.profile-v2
   .profile-editor
   .button-primary {
-  background: var(--ps-accent) !important;
-  color: var(--text-on-primary, #000000) !important;
+  background: var(--ps-accent);
+  color: var(--text-on-primary, var(--night));
 }
 [data-theme="dark"]
   .workspace
   .feature-page.settings-page.profile-v2
   .profile-editor
   .button-primary:hover {
-  background: var(--primary-hover, var(--ps-accent)) !important;
-  color: var(--text-on-primary, #000000) !important;
+  background: var(--primary-hover, var(--ps-accent));
+  color: var(--text-on-primary, var(--night));
 }
 
 /* —— Reduced motion —— */
@@ -1172,11 +1165,11 @@
 /* —— Responsive —— */
 @media (max-width: 899px) {
   .workspace .feature-page.settings-page.profile-v2 .profile-masthead {
-    grid-template-columns: 64px minmax(0, 1fr) !important;
+    grid-template-columns: 64px minmax(0, 1fr);
   }
   .workspace .feature-page.settings-page.profile-v2 .profile-avatar-preview {
-    width: 64px !important;
-    height: 64px !important;
+    width: 64px;
+    height: 64px;
   }
   .workspace .feature-page.settings-page.profile-v2 .profile-masthead-meter {
     grid-column: 1 / -1;
@@ -1214,12 +1207,12 @@
     --ps-24: 20px;
     --ps-6: 6px;
     --ps-gap: 12px;
-    gap: 16px !important;
-    width: min(1080px, calc(100% - 20px)) !important;
+    gap: 16px;
+    width: min(1080px, calc(100% - 20px));
   }
   .workspace .feature-page.settings-page.profile-v2 .profile-masthead {
     padding: 16px;
-    gap: 12px !important;
+    gap: 12px;
   }
   .workspace .feature-page.settings-page.profile-v2 .profile-masthead-headline,
   .workspace .feature-page.settings-page.profile-v2 .profile-masthead-facts {
@@ -1248,69 +1241,69 @@
     flex-direction: column;
   }
   .workspace .feature-page.settings-page.profile-v2 .profile-editor {
-    padding: var(--ps-20) !important;
+    padding: var(--ps-20);
   }
 }
 
 /* —— Unified Settings Navigation —— */
 .workspace .feature-page.settings-page.profile-v2 .settings-nav {
-  display: flex !important;
-  gap: var(--ps-8) !important;
-  width: 100% !important;
-  padding: 6px !important;
-  border-radius: var(--ps-radius, 16px) !important;
-  border: 1px solid var(--ps-line) !important;
-  background: var(--ps-panel) !important;
-  box-shadow: 0 2px 12px rgb(15 23 42 / 05%) !important;
-  overflow-x: auto !important;
-  scrollbar-width: none !important;
+  display: flex;
+  gap: var(--ps-8);
+  width: 100%;
+  padding: 6px;
+  border-radius: var(--ps-radius, 16px);
+  border: 1px solid var(--ps-line);
+  background: var(--ps-panel);
+  box-shadow: 0 2px 12px rgb(15 23 42 / 05%);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-nav::-webkit-scrollbar {
-  display: none !important;
+  display: none;
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab {
-  display: inline-flex !important;
-  flex: 0 0 auto !important;
-  min-width: max-content !important;
-  touch-action: manipulation !important;
-  align-items: center !important;
-  gap: 8px !important;
-  min-height: 42px !important;
-  padding: 8px 18px !important;
-  border-radius: 12px !important;
-  border: 1px solid transparent !important;
-  background: transparent !important;
-  color: var(--ps-muted) !important;
-  font-size: 0.86rem !important;
-  font-weight: 650 !important;
-  line-height: 1 !important;
-  white-space: nowrap !important;
-  text-decoration: none !important;
-  position: relative !important;
-  transition: color 160ms ease, background 160ms ease !important;
+  display: inline-flex;
+  flex: 0 0 auto;
+  min-width: max-content;
+  touch-action: manipulation;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 18px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ps-muted);
+  font-size: 0.86rem;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  position: relative;
+  transition: color 160ms ease, background 160ms ease;
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab:hover {
-  color: var(--ps-text) !important;
-  background: color-mix(in srgb, var(--ps-text) 04%, transparent) !important;
+  color: var(--ps-text);
+  background: color-mix(in srgb, var(--ps-text) 04%, transparent);
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab.is-active {
-  color: var(--ps-text) !important;
-  font-weight: 700 !important;
+  color: var(--ps-text);
+  font-weight: 700;
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab:focus-visible {
-  outline: 2px solid var(--ps-accent) !important;
-  outline-offset: 2px !important;
+  outline: 2px solid var(--ps-accent);
+  outline-offset: 2px;
 }
 
 /* —— Settings Canvas & Cards in Profile-v2 Design Language —— */
 .workspace .feature-page.settings-page.profile-v2 .settings-canvas,
 .feature-page.settings-page .settings-canvas,
 .settings-canvas {
-  display: grid !important;
-  gap: var(--ps-24, 24px) !important;
-  width: 100% !important;
-  max-width: none !important;
-  min-width: 0 !important;
+  display: grid;
+  gap: var(--ps-24, 24px);
+  width: 100%;
+  max-width: none;
+  min-width: 0;
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-card,
 .feature-page.settings-page.profile-v2 .settings-card,
@@ -1319,21 +1312,21 @@
 .settings-canvas > .settings-card,
 .settings-canvas .settings-card,
 .settings-card {
-  padding: var(--ps-24, 24px) var(--ps-28, var(--ps-pad, 28px)) !important;
-  border-radius: var(--ps-radius-lg, 20px) !important;
-  border: 1px solid var(--ps-line, var(--border)) !important;
-  background: var(--ps-panel, var(--surface)) !important;
-  box-shadow: var(--ps-shadow, var(--shadow-sm)) !important;
-  transition: border-color 200ms ease, box-shadow 200ms ease !important;
-  box-sizing: border-box !important;
+  padding: var(--ps-24, 24px) var(--ps-28, var(--ps-pad, 28px));
+  border-radius: var(--ps-radius-lg, 20px);
+  border: 1px solid var(--ps-line, var(--border));
+  background: var(--ps-panel, var(--surface));
+  box-shadow: var(--ps-shadow, var(--shadow-sm));
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+  box-sizing: border-box;
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-card:hover,
 .feature-page.settings-page .settings-card:hover,
 .workspace .settings-canvas .settings-card:hover,
 .settings-canvas > .settings-card:hover,
 .settings-canvas .settings-card:hover {
-  border-color: color-mix(in srgb, var(--ps-accent, var(--primary-strong)) 25%, var(--ps-line, var(--border))) !important;
-  box-shadow: var(--ps-shadow-hover, var(--shadow-md)) !important;
+  border-color: color-mix(in srgb, var(--ps-accent, var(--primary-strong)) 25%, var(--ps-line, var(--border)));
+  box-shadow: var(--ps-shadow-hover, var(--shadow-md));
 }
 
 .workspace .feature-page.settings-page.profile-v2 .settings-card h2,
@@ -1341,23 +1334,23 @@
 .workspace .settings-canvas .settings-card h2,
 .settings-canvas > .settings-card h2,
 .settings-canvas .settings-card h2 {
-  margin: 0 0 var(--ps-6, 6px) !important;
-  color: var(--ps-text, var(--text)) !important;
-  font-size: 1.25rem !important;
-  font-weight: 650 !important;
-  letter-spacing: -0.025em !important;
-  line-height: 1.3 !important;
+  margin: 0 0 var(--ps-6, 6px);
+  color: var(--ps-text, var(--text));
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
 }
 
 .workspace .feature-page.settings-page.profile-v2 h3,
 .feature-page.settings-page h3,
 .workspace .feature-page.settings-page.profile-v2 .profile-resume-upload h3,
 .settings-card h3 {
-  margin: 0 0 var(--ps-6, 6px) !important;
-  color: var(--ps-text, var(--text)) !important;
-  font-size: 1.05rem !important;
-  font-weight: 650 !important;
-  line-height: 1.3 !important;
+  margin: 0 0 var(--ps-6, 6px);
+  color: var(--ps-text, var(--text));
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.3;
 }
 
 .workspace .feature-page.settings-page.profile-v2 .eyebrow,
@@ -1367,12 +1360,12 @@
 .workspace .settings-canvas .settings-card .eyebrow,
 .settings-canvas > .settings-card .eyebrow,
 .settings-canvas .settings-card .eyebrow {
-  margin: 0 0 var(--ps-6, 6px) !important;
-  color: var(--ps-muted, var(--muted)) !important;
-  font-size: 0.72rem !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.04em !important;
-  text-transform: uppercase !important;
+  margin: 0 0 var(--ps-6, 6px);
+  color: var(--ps-muted, var(--muted));
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .workspace .feature-page.settings-page.profile-v2 .settings-card p.muted,
@@ -1385,10 +1378,10 @@
 .settings-canvas > .settings-card .muted,
 .settings-canvas .settings-card p.muted,
 .settings-canvas .settings-card .muted {
-  margin: 0 0 var(--ps-12, 12px) !important;
-  color: var(--ps-muted, var(--muted)) !important;
-  font-size: 0.9rem !important;
-  line-height: 1.5 !important;
+  margin: 0 0 var(--ps-12, 12px);
+  color: var(--ps-muted, var(--muted));
+  font-size: 0.9rem;
+  line-height: 1.5;
 }
 
 @media (max-width: 720px) {
@@ -1399,7 +1392,7 @@
   .settings-canvas > .settings-card,
   .settings-canvas .settings-card,
   .settings-card {
-    padding: 20px 20px !important;
+    padding: 20px 20px;
   }
 }
 
@@ -1411,212 +1404,212 @@
   .settings-canvas > .settings-card,
   .settings-canvas .settings-card,
   .settings-card {
-    padding: 18px 16px !important;
+    padding: 18px 16px;
   }
 }
 
 /* —— Masthead Public Showcase Affordances —— */
 .workspace .feature-page.settings-page.profile-v2 .profile-masthead-showcase {
-  grid-column: 1 / -1 !important;
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: var(--ps-12) !important;
-  padding-top: var(--ps-16) !important;
-  border-top: 1px solid color-mix(in srgb, var(--ps-line) 75%, transparent) !important;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ps-12);
+  padding-top: var(--ps-16);
+  border-top: 1px solid color-mix(in srgb, var(--ps-line) 75%, transparent);
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-masthead-showcase-actions {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: var(--ps-8) !important;
-  align-items: center !important;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ps-8);
+  align-items: center;
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-showcase-btn {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  min-height: 36px !important;
-  padding: 0 16px !important;
-  border-radius: 999px !important;
-  font-size: 0.8rem !important;
-  font-weight: 650 !important;
-  text-decoration: none !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  text-decoration: none;
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-copy-btn {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  min-height: 36px !important;
-  padding: 0 14px !important;
-  border-radius: 999px !important;
-  font-size: 0.8rem !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 0.8rem;
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-claim-prompt {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: var(--ps-12) !important;
-  width: 100% !important;
-  padding: var(--ps-12) var(--ps-16) !important;
-  border-radius: var(--ps-radius-sm) !important;
-  background: color-mix(in srgb, var(--ps-accent) 06%, var(--ps-panel)) !important;
-  border: 1px dashed color-mix(in srgb, var(--ps-accent) 30%, var(--ps-line)) !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ps-12);
+  width: 100%;
+  padding: var(--ps-12) var(--ps-16);
+  border-radius: var(--ps-radius-sm);
+  background: color-mix(in srgb, var(--ps-accent) 06%, var(--ps-panel));
+  border: 1px dashed color-mix(in srgb, var(--ps-accent) 30%, var(--ps-line));
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-claim-text {
-  margin: 0 !important;
-  font-size: 0.82rem !important;
-  color: var(--ps-muted) !important;
-  line-height: 1.4 !important;
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ps-muted);
+  line-height: 1.4;
 }
 
 /* —— 100% Complete Badge —— */
 .workspace .feature-page.settings-page.profile-v2 .profile-complete-badge {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  padding: 5px 14px !important;
-  border-radius: 999px !important;
-  background: color-mix(in srgb, #10b981 12%, var(--ps-panel)) !important;
-  border: 1px solid color-mix(in srgb, #10b981 30%, transparent) !important;
-  color: #059669 !important;
-  font-size: 0.78rem !important;
-  font-weight: 700 !important;
-  letter-spacing: -0.01em !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mint) 12%, var(--ps-panel));
+  border: 1px solid color-mix(in srgb, var(--mint) 30%, transparent);
+  color: var(--wb-success);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 [data-theme="dark"] .workspace .feature-page.settings-page.profile-v2 .profile-complete-badge {
-  background: color-mix(in srgb, #10b981 18%, black) !important;
-  color: #34d399 !important;
-  border-color: color-mix(in srgb, #10b981 40%, transparent) !important;
+  background: color-mix(in srgb, var(--mint) 18%, black);
+  color: var(--wb-success);
+  border-color: color-mix(in srgb, var(--mint) 40%, transparent);
 }
 
 /* —— Settings Toggle Lists & Options —— */
 .workspace .feature-page.settings-page.profile-v2 .settings-toggle-list {
-  display: grid !important;
-  gap: 0 !important;
-  min-width: 0 !important;
-  width: 100% !important;
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  width: 100%;
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-toggle {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) auto !important;
-  gap: var(--ps-16) !important;
-  align-items: center !important;
-  min-height: 52px !important;
-  padding: var(--ps-12) 0 !important;
-  border-top: 1px solid color-mix(in srgb, var(--ps-line) 65%, transparent) !important;
-  cursor: pointer !important;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--ps-16);
+  align-items: center;
+  min-height: 52px;
+  padding: var(--ps-12) 0;
+  border-top: 1px solid color-mix(in srgb, var(--ps-line) 65%, transparent);
+  cursor: pointer;
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-toggle:first-child {
-  border-top: 0 !important;
-  padding-top: 4px !important;
+  border-top: 0;
+  padding-top: 4px;
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-toggle-copy {
-  display: grid !important;
-  gap: 2px !important;
-  min-width: 0 !important;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-toggle-copy strong {
-  font-size: 0.92rem !important;
-  font-weight: 650 !important;
-  color: var(--ps-text) !important;
+  font-size: 0.92rem;
+  font-weight: 650;
+  color: var(--ps-text);
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-toggle-copy small {
-  font-size: 0.78rem !important;
-  color: var(--ps-muted) !important;
-  line-height: 1.4 !important;
+  font-size: 0.78rem;
+  color: var(--ps-muted);
+  line-height: 1.4;
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-toggle input[type="checkbox"] {
-  width: 20px !important;
-  height: 20px !important;
-  min-width: 20px !important;
-  min-height: 20px !important;
-  accent-color: var(--ps-accent) !important;
-  cursor: pointer !important;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  accent-color: var(--ps-accent);
+  cursor: pointer;
 }
 
 /* —— Session & Danger Zone Cards —— */
 .workspace .feature-page.settings-page.profile-v2 .settings-session-identity {
-  display: flex !important;
-  align-items: center !important;
-  gap: var(--ps-16) !important;
-  padding: var(--ps-16) !important;
-  border-radius: var(--ps-radius) !important;
-  border: 1px solid var(--ps-line) !important;
-  background: color-mix(in srgb, var(--ps-soft) 45%, var(--ps-panel)) !important;
+  display: flex;
+  align-items: center;
+  gap: var(--ps-16);
+  padding: var(--ps-16);
+  border-radius: var(--ps-radius);
+  border: 1px solid var(--ps-line);
+  background: color-mix(in srgb, var(--ps-soft) 45%, var(--ps-panel));
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-session-mark {
-  display: grid !important;
-  place-items: center !important;
-  width: 48px !important;
-  height: 48px !important;
-  flex: 0 0 auto !important;
-  border-radius: 14px !important;
-  background: var(--ps-accent-soft) !important;
-  color: var(--ps-accent) !important;
-  font-size: 1rem !important;
-  font-weight: 700 !important;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  border-radius: 14px;
+  background: var(--ps-accent-soft);
+  color: var(--ps-accent);
+  font-size: 1rem;
+  font-weight: 700;
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-danger-card {
-  border-color: color-mix(in srgb, var(--danger) 30%, var(--ps-line)) !important;
-  background: color-mix(in srgb, var(--danger) 03%, var(--ps-panel)) !important;
+  border-color: color-mix(in srgb, var(--danger) 30%, var(--ps-line));
+  background: color-mix(in srgb, var(--danger) 03%, var(--ps-panel));
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-save-card {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  gap: var(--ps-16) !important;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ps-16);
 }
 
 
 /* —— Dedicated Settings Actions Bar —— */
 .workspace .feature-page.settings-page.profile-v2 .settings-actions-bar {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  gap: var(--ps-16) !important;
-  padding: var(--ps-4) 0 !important;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ps-16);
+  padding: var(--ps-4) 0;
 }
 
 /* —— Resume Library Row Elements —— */
 .workspace .feature-page.settings-page.profile-v2 .profile-resume-row-copy {
-  display: grid !important;
-  gap: 2px !important;
-  min-width: 0 !important;
-  flex: 1 1 auto !important;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-resume-row-copy strong {
-  font-size: 0.88rem !important;
-  font-weight: 650 !important;
-  color: var(--ps-text) !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: var(--ps-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-resume-row-copy small {
-  font-size: 0.74rem !important;
-  color: var(--ps-muted) !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
+  font-size: 0.74rem;
+  color: var(--ps-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-resume-active {
-  display: inline-flex !important;
-  align-items: center !important;
-  padding: 2px 8px !important;
-  border-radius: 999px !important;
-  background: color-mix(in srgb, #10b981 12%, var(--ps-panel)) !important;
-  border: 1px solid color-mix(in srgb, #10b981 30%, transparent) !important;
-  color: #059669 !important;
-  font-size: 0.68rem !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.02em !important;
-  text-transform: uppercase !important;
-  flex: 0 0 auto !important;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mint) 12%, var(--ps-panel));
+  border: 1px solid color-mix(in srgb, var(--mint) 30%, transparent);
+  color: var(--wb-success);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  flex: 0 0 auto;
 }
 [data-theme="dark"] .workspace .feature-page.settings-page.profile-v2 .profile-resume-active {
-  background: color-mix(in srgb, #10b981 18%, black) !important;
-  color: #34d399 !important;
+  background: color-mix(in srgb, var(--mint) 18%, black);
+  color: var(--wb-success);
 }
 
 /* ————————————————————————————————
@@ -1625,101 +1618,99 @@
    ———————————————————————————————— */
 
 .workspace .feature-page.settings-page.profile-v2 {
-  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
 .workspace .feature-page.settings-page.profile-v2 .profile-overhaul-view,
 .profile-overhaul-view {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: var(--ps-24) !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  margin: 0 !important;
-  position: relative !important;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ps-24);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  position: relative;
 }
 
 .workspace .feature-page.settings-page.profile-v2 .profile-tabpanel,
 .profile-tabpanel {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: var(--ps-24) !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  margin: 0 !important;
-  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ps-24);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
 }
 
 /* Secondary sticky section tabs: pill bar */
 .workspace .feature-page.settings-page.profile-v2 .profile-section-tabs,
 .profile-section-tabs {
-  display: flex !important;
-  align-items: center !important;
-  gap: var(--ps-8) !important;
-  width: 100% !important;
-  padding: 6px !important;
-  border-radius: var(--ps-radius, 16px) !important;
-  border: 1px solid var(--ps-line) !important;
-  background: color-mix(in srgb, var(--ps-panel) 94%, var(--ps-paper)) !important;
-  backdrop-filter: blur(16px) !important;
-  -webkit-backdrop-filter: blur(16px) !important;
-  box-shadow: 0 2px 10px rgb(15 23 42 / 04%) !important;
-  overflow-x: auto !important;
-  scrollbar-width: none !important;
-  position: sticky !important;
-  top: calc(var(--app-header-height, 64px) + 8px) !important;
-  z-index: 20 !important;
-  margin: 0 !important;
-  box-sizing: border-box !important;
+  display: flex;
+  align-items: center;
+  gap: var(--ps-8);
+  width: 100%;
+  padding: 6px;
+  border-radius: var(--ps-radius, 16px);
+  border: 1px solid var(--ps-line);
+  background: color-mix(in srgb, var(--ps-panel) 94%, var(--ps-paper));
+  box-shadow: 0 2px 10px rgb(15 23 42 / 04%);
+  overflow-x: auto;
+  scrollbar-width: none;
+  position: sticky;
+  top: calc(var(--app-header-height, 64px) + 8px);
+  z-index: 20;
+  margin: 0;
+  box-sizing: border-box;
 }
 
 .workspace .feature-page.settings-page.profile-v2 .profile-section-tabs::-webkit-scrollbar,
 .profile-section-tabs::-webkit-scrollbar {
-  display: none !important;
+  display: none;
 }
 
 .workspace .feature-page.settings-page.profile-v2 .profile-section-tab-item,
 .profile-section-tab-item {
-  display: inline-flex !important;
-  flex: 0 0 auto !important;
-  align-items: center !important;
-  justify-content: center !important;
-  min-height: 38px !important;
-  padding: 8px 16px !important;
-  border-radius: 12px !important;
-  border: 1px solid transparent !important;
-  background: transparent !important;
-  color: var(--ps-muted) !important;
-  font-family: var(--font-sans) !important;
-  font-size: 0.86rem !important;
-  font-weight: 600 !important;
-  line-height: 1 !important;
-  white-space: nowrap !important;
-  cursor: pointer !important;
-  text-decoration: none !important;
-  transition: all 160ms cubic-bezier(0.16, 1, 0.3, 1) !important;
-  touch-action: manipulation !important;
-  margin-bottom: 0 !important;
-  box-sizing: border-box !important;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ps-muted);
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  touch-action: manipulation;
+  margin-bottom: 0;
+  box-sizing: border-box;
 }
 
 .workspace .feature-page.settings-page.profile-v2 .profile-section-tab-item:hover,
 .profile-section-tab-item:hover {
-  color: var(--ps-text) !important;
-  background: color-mix(in srgb, var(--ps-text) 05%, transparent) !important;
+  color: var(--ps-text);
+  background: color-mix(in srgb, var(--ps-text) 05%, transparent);
 }
 
 .workspace .feature-page.settings-page.profile-v2 .profile-section-tab-item:active,
 .profile-section-tab-item:active {
-  transform: scale(0.985) !important;
+  transform: scale(0.985);
 }
 
 .workspace .feature-page.settings-page.profile-v2 .profile-section-tab-item.is-active,
 .profile-section-tab-item.is-active {
-  color: var(--ps-text) !important;
-  background: var(--ps-soft) !important;
-  border-color: var(--ps-line) !important;
-  box-shadow: 0 1px 4px rgb(15 23 42 / 08%) !important;
+  color: var(--ps-text);
+  background: var(--ps-soft);
+  border-color: var(--ps-line);
+  box-shadow: 0 1px 4px rgb(15 23 42 / 08%);
 }
 
 /* Scroll clearance so anchored sections never merge under the sticky tabs bar */
@@ -1729,18 +1720,18 @@
 #section-skills,
 #section-preferences,
 .profile-tabpanel > [id^="section-"] {
-  scroll-margin-top: calc(var(--app-header-height, 64px) + 68px) !important;
+  scroll-margin-top: calc(var(--app-header-height, 64px) + 68px);
 }
 
 /* Dirty Action Bar overlap prevention */
 .profile-dirty-action-bar {
   bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
-  z-index: 50 !important;
+  z-index: 50;
 }
 
 @media (max-width: 767px), (max-height: 479px) {
   .profile-dirty-action-bar {
-    bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -1751,19 +1742,19 @@
 .workspace .feature-page.settings-page.profile-v2 .profile-background-section,
 .workspace .feature-page.settings-page.profile-v2 .profile-skills-section,
 .workspace .feature-page.settings-page.profile-v2 .profile-preferences-section {
-  border-radius: var(--settings-radius, 20px) !important;
-  background: var(--app-panel, var(--surface)) !important;
-  border: 1px solid var(--app-line, var(--border)) !important;
-  box-shadow: var(--app-shadow-soft, var(--shadow-sm)) !important;
-  box-sizing: border-box !important;
-  margin: 0 !important;
+  border-radius: var(--settings-radius, 20px);
+  background: var(--app-panel, var(--surface));
+  border: 1px solid var(--app-line, var(--border));
+  box-shadow: var(--app-shadow-soft, var(--shadow-sm));
+  box-sizing: border-box;
+  margin: 0;
 }
 
 /* Standardized control curves */
 .workspace .feature-page.settings-page.profile-v2 input:not([type="checkbox"]):not([type="radio"]),
 .workspace .feature-page.settings-page.profile-v2 select,
 .workspace .feature-page.settings-page.profile-v2 textarea {
-  border-radius: var(--radius-md, 10px) !important;
+  border-radius: var(--radius-md, 10px);
 }
 
 /* ————————————————————————————————
@@ -1772,7 +1763,7 @@
    ———————————————————————————————— */
 
 .feature-page.settings-page.profile-v2 {
-  font-family: "Geist", "Outfit", var(--font-family) !important;
+  font-family: var(--body-face);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -1780,9 +1771,9 @@
 .feature-page.settings-page.profile-v2.settings-rail-focus > .page-heading,
 .feature-page.settings-page.profile-v2.settings-rail-focus > .settings-nav,
 .feature-page.settings-page.profile-v2.settings-rail-focus .settings-canvas {
-  width: 100% !important;
-  max-width: 880px !important;
-  margin-inline: auto !important;
+  width: 100%;
+  max-width: 880px;
+  margin-inline: auto;
 }
 .feature-page.settings-page.profile-v2.settings-rail-focus {
   justify-items: stretch;
@@ -1790,45 +1781,45 @@
 
 /* Compact section navigation: a quiet index, not an admin tab bar */
 .workspace .feature-page.settings-page.profile-v2 .settings-nav {
-  width: auto !important;
-  max-width: 100% !important;
-  padding: 4px !important;
-  gap: 2px !important;
-  border-radius: 999px !important;
-  background: color-mix(in srgb, var(--ps-panel) 70%, var(--ps-soft)) !important;
-  box-shadow: none !important;
-  justify-self: start !important;
+  width: auto;
+  max-width: 100%;
+  padding: 4px;
+  gap: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ps-panel) 70%, var(--ps-soft));
+  box-shadow: none;
+  justify-self: start;
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab {
-  min-height: 36px !important;
-  padding: 6px 14px !important;
-  border-radius: 999px !important;
-  font-family: "Geist", var(--font-family) !important;
-  font-size: 0.8rem !important;
-  font-weight: 500 !important;
-  letter-spacing: 0.005em !important;
-  color: var(--ps-muted) !important;
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-family: var(--body-face);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  color: var(--ps-muted);
 }
 .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab.is-active {
-  background: var(--ps-panel) !important;
-  border-color: var(--ps-line) !important;
-  color: var(--ps-text) !important;
-  font-weight: 600 !important;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 07%) !important;
+  background: var(--ps-panel);
+  border-color: var(--ps-line);
+  color: var(--ps-text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 07%);
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab:hover {
-  background: transparent !important;
+  background: transparent;
 }
 .workspace
   .feature-page.settings-page.profile-v2
   .settings-nav
   .settings-nav-tab.is-active:hover {
-  background: var(--ps-panel) !important;
+  background: var(--ps-panel);
 }
 
 /* Card composition */
 .feature-page.settings-page.profile-v2 .settings-canvas {
-  gap: 20px !important;
+  gap: 20px;
 }
 .feature-page.settings-page.profile-v2 .settings-card-head {
   display: grid;
@@ -1836,485 +1827,485 @@
   margin: 0 0 18px;
 }
 .feature-page.settings-page.profile-v2 .settings-card-head h2 {
-  font-family: "Geist", var(--font-family) !important;
-  font-size: 1.16rem !important;
-  font-weight: 600 !important;
-  letter-spacing: -0.012em !important;
-  line-height: 1.3 !important;
-  margin: 0 !important;
+  font-family: var(--body-face);
+  font-size: 1.16rem;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.3;
+  margin: 0;
 }
 .feature-page.settings-page.profile-v2 .settings-card-head > p:not(.eyebrow) {
-  margin: 0 !important;
-  font-size: 0.9rem !important;
-  line-height: 1.55 !important;
-  color: var(--ps-muted) !important;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--ps-muted);
   max-width: 68ch;
 }
 .feature-page.settings-page.profile-v2 .settings-card-head .eyebrow {
-  font-size: 0.69rem !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.14em !important;
-  text-transform: uppercase !important;
-  color: var(--ps-muted) !important;
-  margin: 0 !important;
+  font-size: 0.69rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ps-muted);
+  margin: 0;
 }
 
 /* Fields */
 .feature-page.settings-page.profile-v2 .settings-field {
-  display: grid !important;
-  gap: 6px !important;
-  font-size: 0.82rem !important;
-  font-weight: 500 !important;
-  color: var(--ps-text) !important;
-  max-width: 520px !important;
+  display: grid;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ps-text);
+  max-width: 520px;
 }
 .feature-page.settings-page.profile-v2 .settings-field-narrow {
-  max-width: 320px !important;
+  max-width: 320px;
 }
 .feature-page.settings-page.profile-v2 .settings-field-grid {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 16px !important;
-  margin-bottom: 8px !important;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 8px;
 }
 .feature-page.settings-page.profile-v2 .settings-inline-actions {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  gap: 10px !important;
-  margin-top: 4px !important;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
 }
 .feature-page.settings-page.profile-v2 .settings-inline-note {
-  margin: 12px 0 0 !important;
-  font-size: 0.86rem !important;
-  line-height: 1.5 !important;
-  color: var(--ps-muted) !important;
+  margin: 12px 0 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--ps-muted);
 }
 .feature-page.settings-page.profile-v2 .settings-limit-note {
-  margin: 14px 0 0 !important;
-  padding: 10px 12px !important;
-  border-left: 2px solid var(--ps-line) !important;
-  font-size: 0.8rem !important;
-  line-height: 1.55 !important;
-  color: var(--ps-muted) !important;
-  background: color-mix(in srgb, var(--ps-soft) 55%, transparent) !important;
-  border-radius: 0 8px 8px 0 !important;
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-left: 2px solid var(--ps-line);
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--ps-muted);
+  background: color-mix(in srgb, var(--ps-soft) 55%, transparent);
+  border-radius: 0 8px 8px 0;
 }
 .feature-page.settings-page.profile-v2 .settings-limit-note code {
-  font-family: var(--font-code, ui-monospace, monospace) !important;
-  font-size: 0.94em !important;
+  font-family: var(--font-code, ui-monospace, monospace);
+  font-size: 0.94em;
 }
 .feature-page.settings-page.profile-v2 .settings-value-line {
-  margin: 0 0 14px !important;
-  font-size: 0.88rem !important;
-  color: var(--ps-muted) !important;
+  margin: 0 0 14px;
+  font-size: 0.88rem;
+  color: var(--ps-muted);
 }
 .feature-page.settings-page.profile-v2 .settings-value-line a {
-  color: var(--ps-accent) !important;
-  font-weight: 500 !important;
-  text-decoration: none !important;
+  color: var(--ps-accent);
+  font-weight: 500;
+  text-decoration: none;
 }
 .feature-page.settings-page.profile-v2 .settings-value-empty {
-  color: var(--ps-text) !important;
-  font-weight: 500 !important;
+  color: var(--ps-text);
+  font-weight: 500;
 }
 
 /* Session identity */
 .feature-page.settings-page.profile-v2 .settings-session-identity {
-  display: flex !important;
-  align-items: center !important;
-  gap: 12px !important;
-  padding: 12px 0 4px !important;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0 4px;
 }
 .feature-page.settings-page.profile-v2 .settings-session-mark {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 38px !important;
-  height: 38px !important;
-  border-radius: 999px !important;
-  background: var(--ps-soft) !important;
-  border: 1px solid var(--ps-line) !important;
-  font-size: 0.8rem !important;
-  font-weight: 600 !important;
-  color: var(--ps-text) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: var(--ps-soft);
+  border: 1px solid var(--ps-line);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ps-text);
 }
 .feature-page.settings-page.profile-v2 .settings-session-identity strong {
-  display: block !important;
-  font-size: 0.9rem !important;
-  font-weight: 600 !important;
-  color: var(--ps-text) !important;
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ps-text);
 }
 .feature-page.settings-page.profile-v2 .settings-session-email {
-  margin: 2px 0 0 !important;
-  font-size: 0.86rem !important;
-  color: var(--ps-muted) !important;
-  overflow-wrap: anywhere !important;
+  margin: 2px 0 0;
+  font-size: 0.86rem;
+  color: var(--ps-muted);
+  overflow-wrap: anywhere;
 }
 
 /* Destructive controls: semantic emphasis without an alarm panel */
 .feature-page.settings-page.profile-v2 .settings-danger-card {
-  border-color: color-mix(in srgb, var(--danger) 26%, var(--ps-line)) !important;
+  border-color: color-mix(in srgb, var(--danger) 26%, var(--ps-line));
 }
 .feature-page.settings-page.profile-v2 .settings-danger-card .settings-card-head .eyebrow {
-  color: var(--danger) !important;
+  color: var(--danger);
 }
 .feature-page.settings-page.profile-v2 .settings-confirm-panel {
-  display: grid !important;
-  gap: 14px !important;
-  padding: 16px !important;
-  margin-top: 4px !important;
-  border: 1px solid color-mix(in srgb, var(--danger) 24%, var(--ps-line)) !important;
-  border-radius: 10px !important;
-  background: color-mix(in srgb, var(--danger) 4%, transparent) !important;
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  margin-top: 4px;
+  border: 1px solid color-mix(in srgb, var(--danger) 24%, var(--ps-line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--danger) 4%, transparent);
 }
 .feature-page.settings-page.profile-v2 .settings-confirm-copy {
-  margin: 0 !important;
-  font-size: 0.85rem !important;
-  line-height: 1.55 !important;
-  color: var(--ps-muted) !important;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--ps-muted);
 }
 .feature-page.settings-page.profile-v2 .settings-confirm-panel .settings-field {
-  max-width: 100% !important;
+  max-width: 100%;
 }
 
 /* Choice sets */
 .feature-page.settings-page.profile-v2 .settings-choice-set {
-  border: 0 !important;
-  padding: 0 !important;
-  margin: 0 0 18px !important;
-  min-width: 0 !important;
+  border: 0;
+  padding: 0;
+  margin: 0 0 18px;
+  min-width: 0;
 }
 .feature-page.settings-page.profile-v2 .settings-choice-set > legend {
-  padding: 0 !important;
-  margin: 0 0 8px !important;
-  font-size: 0.78rem !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.02em !important;
-  color: var(--ps-text) !important;
+  padding: 0;
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ps-text);
 }
 .feature-page.settings-page.profile-v2 .settings-segmented {
-  display: inline-flex !important;
-  gap: 2px !important;
-  padding: 3px !important;
-  border: 1px solid var(--ps-line) !important;
-  border-radius: 999px !important;
-  background: var(--ps-soft) !important;
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--ps-line);
+  border-radius: 999px;
+  background: var(--ps-soft);
 }
 .feature-page.settings-page.profile-v2 .settings-segment {
-  position: relative !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  min-height: 34px !important;
-  padding: 0 16px !important;
-  border-radius: 999px !important;
-  font-size: 0.82rem !important;
-  font-weight: 500 !important;
-  color: var(--ps-muted) !important;
-  cursor: pointer !important;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ps-muted);
+  cursor: pointer;
 }
 .feature-page.settings-page.profile-v2 .settings-segment input {
-  position: absolute !important;
-  opacity: 0 !important;
-  width: 1px !important;
-  height: 1px !important;
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
 }
 .feature-page.settings-page.profile-v2 .settings-segment.is-selected {
-  background: var(--ps-panel) !important;
-  color: var(--ps-text) !important;
-  font-weight: 600 !important;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 08%) !important;
+  background: var(--ps-panel);
+  color: var(--ps-text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 08%);
 }
 .feature-page.settings-page.profile-v2 .settings-segment:focus-within {
-  outline: 2px solid var(--focus, #32748F) !important;
-  outline-offset: 2px !important;
+  outline: 2px solid var(--focus, var(--wb-focus));
+  outline-offset: 2px;
 }
 .feature-page.settings-page.profile-v2 .settings-option-list {
-  display: grid !important;
-  gap: 8px !important;
+  display: grid;
+  gap: 8px;
 }
 .feature-page.settings-page.profile-v2 .settings-option {
-  display: flex !important;
-  align-items: flex-start !important;
-  gap: 12px !important;
-  padding: 12px 14px !important;
-  border: 1px solid var(--ps-line) !important;
-  border-radius: 10px !important;
-  background: var(--ps-panel) !important;
-  cursor: pointer !important;
-  transition: border-color 140ms ease, background 140ms ease !important;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--ps-line);
+  border-radius: 10px;
+  background: var(--ps-panel);
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
 }
 .feature-page.settings-page.profile-v2 .settings-option:hover {
-  border-color: color-mix(in srgb, var(--ps-accent) 34%, var(--ps-line)) !important;
+  border-color: color-mix(in srgb, var(--ps-accent) 34%, var(--ps-line));
 }
 .feature-page.settings-page.profile-v2 .settings-option.is-selected {
-  border-color: color-mix(in srgb, var(--ps-accent) 52%, var(--ps-line)) !important;
-  background: color-mix(in srgb, var(--ps-accent) 5%, var(--ps-panel)) !important;
+  border-color: color-mix(in srgb, var(--ps-accent) 52%, var(--ps-line));
+  background: color-mix(in srgb, var(--ps-accent) 5%, var(--ps-panel));
 }
 .feature-page.settings-page.profile-v2 .settings-option input {
-  margin-top: 2px !important;
-  accent-color: var(--ps-accent) !important;
-  width: 16px !important;
-  height: 16px !important;
-  flex-shrink: 0 !important;
+  margin-top: 2px;
+  accent-color: var(--ps-accent);
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
 }
 .feature-page.settings-page.profile-v2 .settings-option-copy {
-  display: grid !important;
-  gap: 2px !important;
-  min-width: 0 !important;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }
 .feature-page.settings-page.profile-v2 .settings-option-copy strong {
-  font-size: 0.88rem !important;
-  font-weight: 600 !important;
-  color: var(--ps-text) !important;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ps-text);
 }
 .feature-page.settings-page.profile-v2 .settings-option-copy small {
-  font-size: 0.79rem !important;
-  line-height: 1.5 !important;
-  color: var(--ps-muted) !important;
+  font-size: 0.79rem;
+  line-height: 1.5;
+  color: var(--ps-muted);
 }
 
 /* Publication status */
 .feature-page.settings-page.profile-v2 .settings-publication {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  gap: 10px !important;
-  padding: 12px 14px !important;
-  margin: 0 0 18px !important;
-  border: 1px solid var(--ps-line) !important;
-  border-radius: 10px !important;
-  background: var(--ps-soft) !important;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  margin: 0 0 18px;
+  border: 1px solid var(--ps-line);
+  border-radius: 10px;
+  background: var(--ps-soft);
 }
 .feature-page.settings-page.profile-v2 .settings-publication-chip {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  padding: 3px 10px !important;
-  border-radius: 999px !important;
-  border: 1px solid var(--ps-line) !important;
-  background: var(--ps-panel) !important;
-  font-size: 0.72rem !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.04em !important;
-  text-transform: uppercase !important;
-  color: var(--ps-muted) !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-panel);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ps-muted);
 }
 .feature-page.settings-page.profile-v2 .settings-publication.is-public {
-  border-color: color-mix(in srgb, var(--success) 34%, var(--ps-line)) !important;
-  background: color-mix(in srgb, var(--success) 7%, var(--ps-panel)) !important;
+  border-color: color-mix(in srgb, var(--success) 34%, var(--ps-line));
+  background: color-mix(in srgb, var(--success) 7%, var(--ps-panel));
 }
 .feature-page.settings-page.profile-v2 .settings-publication.is-public .settings-publication-chip {
-  color: color-mix(in srgb, var(--success) 72%, var(--ps-text)) !important;
-  border-color: color-mix(in srgb, var(--success) 38%, var(--ps-line)) !important;
+  color: color-mix(in srgb, var(--success) 72%, var(--ps-text));
+  border-color: color-mix(in srgb, var(--success) 38%, var(--ps-line));
 }
 .feature-page.settings-page.profile-v2 .settings-publication.is-blocked {
-  border-color: color-mix(in srgb, var(--warning) 34%, var(--ps-line)) !important;
+  border-color: color-mix(in srgb, var(--warning) 34%, var(--ps-line));
 }
 .feature-page.settings-page.profile-v2 .settings-publication-detail {
-  margin: 0 !important;
-  flex: 1 1 220px !important;
-  min-width: 0 !important;
-  font-size: 0.83rem !important;
-  line-height: 1.5 !important;
-  color: var(--ps-muted) !important;
+  margin: 0;
+  flex: 1 1 220px;
+  min-width: 0;
+  font-size: 0.83rem;
+  line-height: 1.5;
+  color: var(--ps-muted);
 }
 
 /* Toggle list (shared) */
 .feature-page.settings-page.profile-v2 .settings-toggle-list {
-  display: grid !important;
-  gap: 0 !important;
-  border-top: 1px solid var(--ps-line) !important;
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--ps-line);
 }
 .feature-page.settings-page.profile-v2 .settings-toggle {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 18px !important;
-  padding: 13px 0 !important;
-  border-bottom: 1px solid var(--ps-line) !important;
-  cursor: pointer !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--ps-line);
+  cursor: pointer;
 }
 .feature-page.settings-page.profile-v2 .settings-toggle-copy {
-  display: grid !important;
-  gap: 3px !important;
-  min-width: 0 !important;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
 }
 .feature-page.settings-page.profile-v2 .settings-toggle-copy strong {
-  font-size: 0.88rem !important;
-  font-weight: 600 !important;
-  color: var(--ps-text) !important;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ps-text);
 }
 .feature-page.settings-page.profile-v2 .settings-toggle-copy small {
-  font-size: 0.79rem !important;
-  line-height: 1.5 !important;
-  color: var(--ps-muted) !important;
+  font-size: 0.79rem;
+  line-height: 1.5;
+  color: var(--ps-muted);
 }
 .feature-page.settings-page.profile-v2 .settings-toggle input[type="checkbox"] {
-  width: 18px !important;
-  height: 18px !important;
-  flex-shrink: 0 !important;
-  accent-color: var(--ps-accent) !important;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--ps-accent);
 }
 
 /* Save / discard bar: in flow so it never covers content */
 .feature-page.settings-page.profile-v2 .settings-save-bar {
-  display: grid !important;
-  gap: 8px !important;
-  margin-top: 18px !important;
-  padding-top: 16px !important;
-  border-top: 1px solid var(--ps-line) !important;
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--ps-line);
 }
 .feature-page.settings-page.profile-v2 .settings-save-actions {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: center !important;
-  gap: 10px !important;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 .feature-page.settings-page.profile-v2 .settings-save-status {
-  margin: 0 !important;
-  font-size: 0.8rem !important;
-  line-height: 1.45 !important;
-  color: var(--ps-muted) !important;
-  min-height: 1.2em !important;
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--ps-muted);
+  min-height: 1.2em;
 }
 .feature-page.settings-page.profile-v2 .settings-save-error {
-  margin: 0 !important;
-  font-size: 0.82rem !important;
-  line-height: 1.5 !important;
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
 }
 
 /* Load failure / recovery */
 .feature-page.settings-page.profile-v2 .settings-state-card {
-  display: grid !important;
-  gap: 8px !important;
-  max-width: 640px !important;
+  display: grid;
+  gap: 8px;
+  max-width: 640px;
 }
 .feature-page.settings-page.profile-v2 .settings-state-title {
-  margin: 0 !important;
-  font-size: 1rem !important;
-  font-weight: 600 !important;
-  color: var(--ps-text) !important;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ps-text);
 }
 .feature-page.settings-page.profile-v2 .settings-state-copy {
-  margin: 0 !important;
-  font-size: 0.86rem !important;
-  line-height: 1.55 !important;
-  color: var(--ps-muted) !important;
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--ps-muted);
 }
 .feature-page.settings-page.profile-v2 .settings-state-actions {
-  display: flex !important;
-  gap: 8px !important;
-  margin-top: 6px !important;
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
 }
 
 /* Text link */
 .feature-page.settings-page.profile-v2 .settings-text-link {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  min-height: 40px !important;
-  font-size: 0.88rem !important;
-  font-weight: 600 !important;
-  color: var(--ps-accent) !important;
-  text-decoration: none !important;
-  border-bottom: 1px solid color-mix(in srgb, var(--ps-accent) 32%, transparent) !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ps-accent);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--ps-accent) 32%, transparent);
 }
 .feature-page.settings-page.profile-v2 .settings-text-link:hover {
-  border-bottom-color: var(--ps-accent) !important;
+  border-bottom-color: var(--ps-accent);
 }
 .feature-page.settings-page.profile-v2 .settings-text-link:focus-visible {
-  outline: 2px solid var(--focus, #32748F) !important;
-  outline-offset: 3px !important;
-  border-radius: 4px !important;
+  outline: 2px solid var(--focus, var(--wb-focus));
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 /* Profile identity strip — publication truth */
 .feature-page.settings-page.profile-v2 .profile-identity-strip {
-  display: grid !important;
-  gap: 16px !important;
+  display: grid;
+  gap: 16px;
 }
 .feature-page.settings-page.profile-v2 .settings-publication-badge {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  align-self: flex-start !important;
-  margin-top: 8px !important;
-  padding: 3px 9px !important;
-  border-radius: 999px !important;
-  border: 1px solid var(--ps-line) !important;
-  background: var(--ps-soft) !important;
-  font-size: 0.72rem !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.02em !important;
-  color: var(--ps-muted) !important;
-  text-decoration: none !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--ps-line);
+  background: var(--ps-soft);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ps-muted);
+  text-decoration: none;
 }
 .feature-page.settings-page.profile-v2 .settings-publication-badge.is-public {
-  border-color: color-mix(in srgb, var(--success) 38%, var(--ps-line)) !important;
-  color: color-mix(in srgb, var(--success) 74%, var(--ps-text)) !important;
+  border-color: color-mix(in srgb, var(--success) 38%, var(--ps-line));
+  color: color-mix(in srgb, var(--success) 74%, var(--ps-text));
 }
 
 /* 44px targets and 16px inputs on small screens */
 @media (max-width: 720px) {
   .feature-page.settings-page.profile-v2 .settings-field-grid {
-    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-columns: minmax(0, 1fr);
   }
   .workspace .feature-page.settings-page.profile-v2 .settings-nav {
-    width: 100% !important;
-    border-radius: 12px !important;
-    overflow-x: auto !important;
+    width: 100%;
+    border-radius: 12px;
+    overflow-x: auto;
   }
   .workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab {
-    min-height: 44px !important;
+    min-height: 44px;
   }
   .feature-page.settings-page.profile-v2 .settings-option {
-    min-height: 44px !important;
+    min-height: 44px;
   }
   .feature-page.settings-page.profile-v2 .settings-segment {
-    min-height: 44px !important;
-    padding: 0 18px !important;
+    min-height: 44px;
+    padding: 0 18px;
   }
   .feature-page.settings-page.profile-v2 .settings-toggle {
-    min-height: 44px !important;
+    min-height: 44px;
   }
   .feature-page.settings-page.profile-v2 .settings-publication-badge {
-    display: inline-flex !important;
-    align-items: center !important;
-    min-height: 44px !important;
-    padding: 0 14px !important;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
   }
   .workspace .feature-page.settings-page.profile-v2 .profile-tab,
   .workspace .feature-page.settings-page.profile-v2 .profile-section-tab-item,
   .profile-section-tab-item {
-    min-height: 44px !important;
-    display: inline-flex !important;
-    align-items: center !important;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
   }
   .feature-page.settings-page.profile-v2 .settings-text-link {
-    min-height: 44px !important;
-    padding: 0 2px !important;
+    min-height: 44px;
+    padding: 0 2px;
   }
   .feature-page.settings-page.profile-v2 .settings-value-line a {
-    display: inline-flex !important;
-    align-items: center !important;
-    min-height: 44px !important;
-    min-width: 44px !important;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
   }
   .profile-identity-strip :is(a, button) {
-    min-height: 44px !important;
+    min-height: 44px;
   }
   .workspace .feature-page.settings-page .wb-button {
-    min-height: 44px !important;
+    min-height: 44px;
   }
   .profile-identity-strip .wb-button,
   .profile-identity-strip a[href],
   .profile-identity-strip button {
-    display: inline-flex !important;
-    align-items: center !important;
+    display: inline-flex;
+    align-items: center;
   }
   .feature-page.settings-page.profile-v2 .settings-save-bar {
-    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -2322,7 +2313,7 @@
   .feature-page.settings-page.profile-v2 .settings-option,
   .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab,
   .feature-page.settings-page.profile-v2 .settings-text-link {
-    transition: none !important;
+    transition: none;
   }
 }
 

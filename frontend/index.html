@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" style="color-scheme: dark; background-color: #000000;">
+<html lang="en" style="color-scheme: dark; background-color: #100D20;">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#000000" />
+    <meta name="theme-color" content="#100D20" />
     <meta
       name="description"
       content="Career Copilot — private resume analysis, mock interviews, and job matching in one workspace."
@@ -35,17 +35,17 @@
         document.documentElement.dataset.theme = theme;
         document.documentElement.style.colorScheme = theme;
         const meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute("content", theme === "dark" ? "#000000" : "#f5faff");
+        if (meta) meta.setAttribute("content", theme === "dark" ? "#100D20" : "#F7F6FF");
       })();
     </script>
     <style>
       html[data-theme="light"] body:has(#root:empty) {
-        background-color: #f8f7f4 !important;
+        background-color: #F7F6FF;
       }
     </style>
     <title>Career Copilot</title>
   </head>
-  <body style="background-color: #000000;">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

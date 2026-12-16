@@ -3,32 +3,36 @@ import fs from "node:fs";
 import path from "node:path";
 import { applyThemeToDocument } from "../theme";
 
-describe("OLED dark theme tokens", () => {
+describe("Pop Path dark theme tokens", () => {
   const cssPath = path.resolve(__dirname, "../../globals.css");
   const cssContent = fs.readFileSync(cssPath, "utf8");
 
-  it("configures true OLED black background tokens in dark mode", () => {
-    expect(cssContent).toContain("--background: #000000;");
-    expect(cssContent).toContain("--background-subtle: #050505;");
-    expect(cssContent).toContain("--background-accent: #0a0a0a;");
+  const tokens = fs.readFileSync(path.resolve(__dirname, "../../styles/tokens.css"), "utf8");
+  const dark = tokens.split('[data-theme="dark"] {')[1].split("}")[0];
+
+  it("uses the dark canvas for the application background", () => {
+    expect(dark).toContain("--wb-canvas: #100D20;");
+    expect(cssContent).toContain("--background: var(--wb-canvas);");
+    expect(cssContent).toContain("--background-subtle: var(--wb-secondary);");
+    expect(cssContent).toContain("--background-accent: var(--wb-secondary);");
   });
 
-  it("configures neutral dark grey elevation surfaces in dark mode", () => {
-    expect(cssContent).toContain("--surface: #0a0a0a;");
-    expect(cssContent).toContain("--surface-raised: #121212;");
-    expect(cssContent).toContain("--surface-muted: #18181b;");
-    expect(cssContent).toContain("--surface-selected: #222226;");
+  it("distinguishes panels from inset controls", () => {
+    expect(dark).toContain("--wb-panel: #1B1733;");
+    expect(dark).toContain("--wb-secondary: #2B254A;");
+    expect(cssContent).toContain("--surface-raised: var(--wb-raised);");
+    expect(cssContent).toContain("--surface-selected: var(--wb-selected);");
   });
 
-  it("configures neutral dark border contrasts in dark mode", () => {
-    expect(cssContent).toContain("--border: #27272a;");
-    expect(cssContent).toContain("--border-strong: #3f3f46;");
-    expect(cssContent).toContain("--border-subtle: #18181b;");
+  it("provides distinct borders for controls and separators", () => {
+    expect(dark).toContain("--wb-divider: #423B60;");
+    expect(dark).toContain("--wb-control: #958BB6;");
+    expect(cssContent).toContain("--border-subtle: var(--wb-divider);");
   });
 
   it("does not use dark blue palette codes in [data-theme=\"dark\"] tokens", () => {
     // Extract [data-theme="dark"] token block
-    const darkBlockMatch = cssContent.match(/\[data-theme="dark"\]\s*\{([^}]+)\}/);
+    const darkBlockMatch = tokens.match(/\[data-theme="dark"\]\s*\{([^}]+)\}/);
     expect(darkBlockMatch).not.toBeNull();
     const darkBlock = darkBlockMatch![1];
 
@@ -47,23 +51,22 @@ describe("OLED dark theme tokens", () => {
     }
   });
 
-  it("sidebar gradient and sidebar background do not use blue palette in dark mode", () => {
-    const sidebarDarkMatch = cssContent.match(/\[data-theme="dark"\]\s+\.sidebar\s*\{([^}]+)\}/);
-    expect(sidebarDarkMatch).not.toBeNull();
-    const sidebarBlock = sidebarDarkMatch![1];
-    expect(sidebarBlock).not.toContain("#101c2d");
-    expect(sidebarBlock).not.toContain("#0b1220");
-    expect(sidebarBlock).toContain("#000000");
+  it("uses the themed panel for the sidebar", () => {
+    expect(tokens).toContain("--wb-sidebar: var(--wb-panel);");
+    expect(dark).not.toMatch(/#101c2d|#0b1220/i);
   });
 
-  it("configures workspace cards with elevated dark grey surface hierarchy in dark mode", () => {
+  it("uses panel surfaces for workspace cards", () => {
+    const workspace = fs.readFileSync(path.resolve(__dirname, "../../styles/workbench.css"), "utf8");
+    expect(workspace).toContain("--surface-1: var(--wb-panel);");
+    expect(workspace).toMatch(/\.wb-surface\s*\{\s*background-color: var\(--surface-1\);/);
     expect(cssContent).toContain("--app-panel: var(--surface-raised);");
-    expect(cssContent).toContain("--atlas-work-card: var(--surface-raised);");
-    expect(cssContent).toMatch(/\[data-theme="dark"\][\s\S]*?\.workspace[\s\S]*?\.metric-card[\s\S]*?background:\s*var\(--surface-raised\)\s*!important/);
   });
 
-  it("configures auth aurora and aside to pure OLED black in dark mode", () => {
-    expect(cssContent).toMatch(/\[data-theme="dark"\]\s+\.auth-shell\s+\.auth-aurora[\s\S]*?background:\s*#000000\s*!important/);
+  it("shares the same canvas with authentication", () => {
+    const auth = fs.readFileSync(path.resolve(__dirname, "../../features/auth/auth.css"), "utf8");
+    expect(auth).toContain("background: var(--auth-bg);");
+    expect(auth).toContain("--auth-bg: var(--wb-canvas);");
   });
 });
 
@@ -124,17 +127,17 @@ describe("applyThemeToDocument", () => {
     delete (globalThis as unknown as { document?: unknown }).document;
   });
 
-  it("applies dark theme, colorScheme, and #000000 meta theme-color", () => {
+  it("applies dark theme, colorScheme, and #100D20 meta theme-color", () => {
     applyThemeToDocument("dark");
     expect(docMock.documentElement.getAttribute("data-theme")).toBe("dark");
     expect(docMock.documentElement.style.colorScheme).toBe("dark");
-    expect(docMock.metaMock.getAttribute("content")).toBe("#000000");
+    expect(docMock.metaMock.getAttribute("content")).toBe("#100D20");
   });
 
   it("applies light theme, colorScheme, and light meta theme-color", () => {
     applyThemeToDocument("light");
     expect(docMock.documentElement.getAttribute("data-theme")).toBe("light");
     expect(docMock.documentElement.style.colorScheme).toBe("light");
-    expect(docMock.metaMock.getAttribute("content")).toBe("#f5faff");
+    expect(docMock.metaMock.getAttribute("content")).toBe("#F7F6FF");
   });
 });
