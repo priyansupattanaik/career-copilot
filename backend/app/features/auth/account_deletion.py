@@ -356,6 +356,14 @@ def delete_user_owned_records(client, user: CurrentUser) -> dict[str, int]:
     deleted: dict[str, int] = {}
     session_ids = _session_ids(client, uid)
     _erase_interview_assessments(client, session_ids)
+    # Break mutual/self foreign keys on resume_versions before deleting runs/versions.
+    if _table_exists(client, "resume_versions"):
+        try:
+            client.table("resume_versions").update(
+                {"improvement_run_id": None, "created_from_version_id": None}
+            ).eq("user_id", uid).execute()
+        except Exception:
+            logger.warning("account_delete_resume_version_unlink_warning user_id=%s", uid)
     # Reports must go before their evidence. A completed confirmed report rejects
     # a standalone evidence delete, and the analysis delete cascades evidence.
     owned = _owned_tables()
