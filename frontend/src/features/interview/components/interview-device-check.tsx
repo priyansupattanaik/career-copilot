@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/shared/ui/workbench";
 import { useInterviewDevice } from "@/features/interview/use-interview-device";
 import "@/features/interview/interview-phase-four.css";
@@ -12,6 +12,54 @@ const stateLabel = {
   disconnected: "Device disconnected",
   stopped: "Stopped",
 };
+
+function MicrophoneLevel({ stream }: { stream: MediaStream }) {
+  const [paused, setPaused] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (paused) return;
+    const view = canvas.current;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (view) view.hidden = true;
+      return;
+    }
+    const paint = view?.getContext("2d");
+    if (!view || !paint || !window.AudioContext || !window.MediaStream || !(stream instanceof MediaStream) || !stream.getAudioTracks().length) return;
+    const context = new AudioContext();
+    const source = context.createMediaStreamSource(stream);
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 512;
+    source.connect(analyser);
+    const samples = new Uint8Array(analyser.fftSize);
+    let frame = 0;
+    function draw() {
+      if (!paint || !view) return;
+      analyser.getByteTimeDomainData(samples);
+      paint.clearRect(0, 0, view.width, view.height);
+      paint.strokeStyle = getComputedStyle(view).color;
+      paint.lineWidth = 2;
+      paint.beginPath();
+      samples.forEach((sample, x) => paint.lineTo(x, sample * view.height / 256));
+      paint.stroke();
+      frame = requestAnimationFrame(draw);
+    }
+    draw();
+    return () => {
+      cancelAnimationFrame(frame);
+      source.disconnect();
+      analyser.disconnect();
+      void context.close();
+    };
+  }, [stream, paused]);
+  return (
+    <div className="mi-level">
+      <canvas className="mi-wave" aria-label="Live microphone waveform" width={512} height={64} ref={canvas} />
+      <Button type="button" variant="secondary" onClick={() => setPaused(!paused)}>
+        {paused ? "Resume waveform" : "Pause waveform"}
+      </Button>
+    </div>
+  );
+}
 
 export function InterviewDeviceCheck({ cameraOnly = false }: { cameraOnly?: boolean }) {
   const camera = useInterviewDevice("video");
@@ -48,6 +96,7 @@ export function InterviewDeviceCheck({ cameraOnly = false }: { cameraOnly?: bool
           <div className="mi-device-head">
             <span className="mi-device-state" role="status">Microphone: {stateLabel[microphone.state]}</span>
           </div>
+          {microphone.stream && <MicrophoneLevel stream={microphone.stream} />}
           <div className="mi-device-actions">
             <Button type="button" variant="secondary" onClick={() => {
               if (microphone.state === "active" || microphone.state === "requesting") microphone.stop();

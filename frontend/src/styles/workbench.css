@@ -832,7 +832,13 @@
   }
 }
 
+.wb-page-header-actions .wb-button-secondary {
+  background: var(--wb-panel);
+  color: var(--wb-text);
+}
 .wb-page-header-actions {
+  max-width: 100%;
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 12px;

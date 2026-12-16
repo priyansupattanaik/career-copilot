@@ -31,17 +31,17 @@
 .workbench-shell .mi-page .mi-dialog h2,
 .workbench-shell .mi-page .mi-state h2,
 .workbench-shell .mi-page .mi-history-head h2 {
-  font-family: var(--wb-display, "Instrument Serif", Georgia, serif) !important;
-  font-weight: 400;
+  font-family: var(--title-face);
+  font-weight: 700;
 }
 
 .workbench-shell .mi-page .wb-page-title {
-  max-width: none !important;
+  max-width: none;
 }
 
 .mi-page :is(h1, h2, h3) {
   margin: 0;
-  font-weight: 400;
+  font-weight: 700;
   color: var(--ink);
 }
 
@@ -99,6 +99,14 @@
 
 /* ---------- Cards -------------------------------------------------------- */
 
+@media (prefers-reduced-motion: reduce) { .mi-level { display: none; } }
+.mi-wave {
+  width: 100%;
+  max-height: 64px;
+  color: var(--wb-accent);
+  background: var(--surface-2);
+  border-radius: 12px;
+}
 .mi-card {
   position: relative;
   display: flex;
@@ -916,11 +924,11 @@
 }
 
 .mi-progress-rail li[data-state="done"] {
-  background: var(--accent);
+  background: var(--coral);
 }
 
 .mi-progress-rail li[data-state="current"] {
-  background: color-mix(in srgb, var(--accent) 55%, var(--surface-3));
+  background: var(--wb-accent);
 }
 
 .mi-progress-caption {
@@ -954,11 +962,11 @@
 
 .workbench-shell .mi-page .mi-question,
 .mi-question {
-  font-family: var(--wb-display, "Instrument Serif", Georgia, serif) !important;
+  font-family: var(--title-face);
   font-size: clamp(28px, 2.8vw, 34px);
   line-height: 1.18;
   letter-spacing: -0.02em;
-  max-width: 48ch !important;
+  max-width: 48ch;
   overflow-wrap: anywhere;
   margin: 0;
 }
@@ -1001,7 +1009,7 @@
 .mi-answer-count {
   font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 400;
+  font-weight: 700;
   color: var(--ink-3);
 }
 
@@ -1450,7 +1458,7 @@
 }
 
 .mi-improvement {
-  color: var(--ink) !important;
+  color: var(--ink);
 }
 
 .mi-improvement strong {
