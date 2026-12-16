@@ -338,7 +338,7 @@ def list_job_recommendations(
 
 
 @router.post("/job-recommendations/generate")
-def generate_job_recommendations(
+async def generate_job_recommendations(
     payload: JobRecommendationGenerate,
     user: CurrentUser = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
