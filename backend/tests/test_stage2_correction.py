@@ -43,6 +43,8 @@ def test_ats_brief_rejects_actual_failed_fresher_canary_recommendations() -> Non
             {"term": "terraform", "match_status": "missing"},
             {"term": "redis", "match_status": "missing"},
             {"term": "postgresql", "match_status": "partial"},
+            {"term": "docker", "match_status": "partial"},
+            {"term": "fastapi", "match_status": "matched"},
             {"term": "python", "match_status": "matched"},
         ],
         provider="groq",
