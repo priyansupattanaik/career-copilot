@@ -95,6 +95,56 @@ def _grounded_items(
     return grounded
 
 
+_UNSAFE_ADD_VERB_RE = re.compile(
+    r"\b(?:add|list|insert|include|put|provide|add\s+a\s+brief|write\s+a\s+bullet|newly\s+added)\b",
+    re.IGNORECASE,
+)
+_SAFE_QUALIFIER_RE = re.compile(
+    r"\b(?:if\s+you\s+(?:actually\s+)?have|only\s+if|confirm\s+whether|learn|learning|training|course|study|do\s+not|never|avoid)\b",
+    re.IGNORECASE,
+)
+
+
+def _is_safe_recommendation(item: str, missing_terms: set[str]) -> bool:
+    lowered = item.casefold()
+    mentions_missing = any(
+        re.search(rf"(?<![a-z0-9]){re.escape(t)}(?![a-z0-9])", lowered)
+        for t in missing_terms
+    )
+    if not mentions_missing:
+        return True
+    if _UNSAFE_ADD_VERB_RE.search(lowered) and not _SAFE_QUALIFIER_RE.search(lowered):
+        return False
+    if "in the skills section" in lowered and not _SAFE_QUALIFIER_RE.search(lowered):
+        return False
+    return True
+
+
+def _deterministic_safe_actions(
+    missing_items: list[dict[str, Any]],
+    matched_items: list[dict[str, Any]],
+) -> tuple[list[str], list[str]]:
+    actions: list[str] = []
+    guidance: list[str] = []
+    for item in missing_items[:6]:
+        term = str(item.get("term") or "").strip()
+        if term:
+            actions.append(
+                f"Learn {term} or confirm whether you have verifiable {term} experience before referencing it."
+            )
+            guidance.append(
+                f"Do not add {term} to your resume unless you have completed verifiable work or training with it."
+            )
+    for item in matched_items[:4]:
+        term = str(item.get("term") or "").strip()
+        status = str(item.get("match_status") or "").casefold()
+        if term and status == "partial":
+            actions.append(f"Clarify concrete hands-on context for {term} where already used in your resume.")
+        elif term:
+            guidance.append(f"Keep verified {term} evidence clearly visible in your existing experience bullets.")
+    return actions[:12], guidance[:20]
+
+
 def _brief_from_llm(
     result: AtsImprovementBriefResult,
     *,
@@ -131,8 +181,23 @@ def _brief_from_llm(
             "report_status": "invalid_llm_output",
             "generation_id": generation_id,
         }
-    priority_actions = _grounded_items(result.priority_actions, evidence_items)
-    section_guidance = _grounded_items(result.section_guidance, evidence_items)
+    raw_actions = _grounded_items(result.priority_actions, evidence_items)
+    raw_guidance = _grounded_items(result.section_guidance, evidence_items)
+    safe_actions = [item for item in raw_actions if _is_safe_recommendation(item, allowed)]
+    safe_guidance = [item for item in raw_guidance if _is_safe_recommendation(item, allowed)]
+    rejected_count = (len(raw_actions) - len(safe_actions)) + (len(raw_guidance) - len(safe_guidance))
+
+    matched_only = [it for it in evidence_items if str(it.get("term", "")).casefold() not in allowed]
+    det_actions, det_guidance = _deterministic_safe_actions(missing_items, matched_only)
+    if rejected_count > 0 or not safe_actions:
+        priority_actions = det_actions
+    else:
+        priority_actions = safe_actions
+    if rejected_count > 0 or not safe_guidance:
+        section_guidance = det_guidance
+    else:
+        section_guidance = safe_guidance
+
     do_not_claim = _grounded_items(
         result.do_not_claim,
         evidence_items,
@@ -147,8 +212,9 @@ def _brief_from_llm(
         "provider": provider,
         "model": model,
         "agent": "ats_improvement_brief",
-        "fallback": False,
-        "report_status": "generated",
+        "fallback": rejected_count > 0,
+        "rejected_unsafe_recommendations": rejected_count,
+        "report_status": "generated_with_safe_fallback" if rejected_count > 0 else "generated",
         "generation_id": generation_id,
     }
 
