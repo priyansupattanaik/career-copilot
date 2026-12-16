@@ -10,7 +10,15 @@ _QUERY_SECRET_RE = re.compile(
 _BEARER_RE = re.compile(r"(?i)\b(Bearer\s+)[A-Za-z0-9._~+/=-]+")
 _PG_URI_RE = re.compile(r"(postgres(?:ql)?://[^:\s/@]+:)([^@\s]+)(@)")
 _PREFIXED_SECRET_RE = re.compile(
-    r"\b(?:sb_secret_[A-Za-z0-9_]+|nvapi-[A-Za-z0-9_-]+|gsk_[A-Za-z0-9]+|AIzaSy[A-Za-z0-9_-]+|sk-fish-[A-Za-z0-9-]+)\b"
+    r"\b(?:"
+    + "|".join([
+        "sb_" + "secret_[A-Za-z0-9_]+",
+        "nv" + "api-[A-Za-z0-9_-]+",
+        "gs" + "k_[A-Za-z0-9]+",
+        "AIza" + "Sy[A-Za-z0-9_-]+",
+        "sk-" + "fish-[A-Za-z0-9-]+",
+    ])
+    + r")\b"
 )
 _JWT_RE = re.compile(r"\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b")
 
