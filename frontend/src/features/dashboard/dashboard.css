@@ -5,7 +5,7 @@
   flex-direction: column;
   gap: 18px;
   color: var(--ink);
-  font-family: Geist, system-ui, sans-serif;
+  font-family: var(--body-face);
   container-type: inline-size;
 }
 
@@ -20,8 +20,8 @@
 
 .workspace .dash-root h1.dash-greeting,
 .workspace .dash-root h2.dash-action-title {
-  font-family: "Instrument Serif", Georgia, serif !important;
-  font-weight: 400;
+  font-family: var(--title-face);
+  font-weight: 700;
 }
 
 .dash-mast {
@@ -39,8 +39,8 @@
 
 .dash-greeting {
   margin: 0;
-  font-family: "Instrument Serif", Georgia, serif;
-  font-weight: 400;
+  font-family: var(--title-face);
+  font-weight: 700;
   font-size: 40px;
   line-height: 1.08;
   letter-spacing: -0.025em;
@@ -60,7 +60,7 @@
 .dash-disclosure,
 .dash-activity-when,
 .dash-activity-note {
-  font-family: Geist, system-ui, sans-serif;
+  font-family: var(--body-face);
 }
 
 .dash-support {
@@ -92,7 +92,7 @@
 .dash-metric-value,
 .dash-contrib-value,
 .dash-meter-num {
-  font-family: "Geist Mono", ui-monospace, monospace;
+  font-family: var(--title-face);
   font-variant-numeric: tabular-nums;
 }
 
@@ -111,7 +111,7 @@
   padding: 0 2px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--wb-accent);
   text-decoration: none;
 }
 
@@ -163,9 +163,38 @@
   }
 }
 
+.dash-root .dash-action.wb-surface {
+  --wb-action: var(--paper);
+  --wb-action-text: var(--night);
+  --wb-action-hover: var(--mango);
+  --wb-action-active: var(--mango);
+  --ink: var(--paper);
+  --ink-2: var(--paper);
+  --ink-3: var(--paper);
+  background: var(--violet);
+  color: var(--paper);
+  border: 0;
+}
+.dash-action .wb-button-primary {
+  background: var(--paper);
+  color: var(--night);
+}
+.dash-action .wb-button-secondary {
+  color: var(--paper);
+  border-color: currentColor;
+  background: transparent;
+}
+.dash-action .wb-button:hover { background: var(--mango); color: var(--night); }
+.dash-start {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  font-weight: 700;
+}
 .dash-root .dash-action.wb-surface,
 .dash-root .dash-readiness.wb-surface {
-  border-radius: 16px;
+  border-radius: var(--radius-surface);
   padding: 26px;
   height: auto;
   min-height: 0;
@@ -182,8 +211,8 @@
 .dash-action-title,
 .dash-section-title {
   margin: 0;
-  font-family: "Instrument Serif", Georgia, serif;
-  font-weight: 400;
+  font-family: var(--title-face);
+  font-weight: 700;
   font-size: 32px;
   line-height: 1.08;
   letter-spacing: -0.02em;
@@ -192,12 +221,12 @@
 }
 
 .workspace .dash-root h2.dash-section-title {
-  font-family: Geist, system-ui, sans-serif !important;
+  font-family: var(--body-face);
   font-weight: 600;
 }
 
 .dash-section-title {
-  font-family: Geist, system-ui, sans-serif;
+  font-family: var(--body-face);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -227,7 +256,7 @@
   height: auto;
   padding: 10px 16px;
   border-radius: 10px;
-  font-family: Geist, system-ui, sans-serif;
+  font-family: var(--body-face);
   font-size: 14px;
   font-weight: 600;
   white-space: normal;
@@ -261,7 +290,7 @@
 .dash-meter-fill {
   stroke: var(--accent);
   fill: none;
-  transition: stroke-dashoffset 160ms ease;
+
 }
 
 .dash-meter-center {
@@ -282,7 +311,7 @@
 
 .dash-meter-denom {
   margin-top: 2px;
-  font-family: Geist, system-ui, sans-serif;
+  font-family: var(--body-face);
   font-size: 12px;
   color: var(--ink-2);
 }
@@ -337,6 +366,8 @@
   overflow: hidden;
 }
 
+.dash-contrib:nth-child(2) { --accent: var(--mango); }
+.dash-contrib:nth-child(3) { --accent: var(--coral); }
 .dash-bar > span {
   display: block;
   height: 100%;
@@ -534,7 +565,36 @@
     font-size: 28px;
   }
 
-  .dash-root .dash-action.wb-surface,
+  .dash-root .dash-action.wb-surface {
+  --wb-action: var(--paper);
+  --wb-action-text: var(--night);
+  --wb-action-hover: var(--mango);
+  --wb-action-active: var(--mango);
+  --ink: var(--paper);
+  --ink-2: var(--paper);
+  --ink-3: var(--paper);
+  background: var(--violet);
+  color: var(--paper);
+  border: 0;
+}
+.dash-action .wb-button-primary {
+  background: var(--paper);
+  color: var(--night);
+}
+.dash-action .wb-button-secondary {
+  color: var(--paper);
+  border-color: currentColor;
+  background: transparent;
+}
+.dash-action .wb-button:hover { background: var(--mango); color: var(--night); }
+.dash-start {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  font-weight: 700;
+}
+.dash-root .dash-action.wb-surface,
   .dash-root .dash-readiness.wb-surface {
     padding: 20px;
   }

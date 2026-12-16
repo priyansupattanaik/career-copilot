@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@/shared/ui/router-link";
 import { useWorkspaceBootstrap } from "@/features/workspace/bootstrap-context";
 import { buildDashboardView, type DashboardMetric } from "@/features/dashboard/model/dashboard-logic";
@@ -7,11 +7,23 @@ import { Button, InlineNotice, Skeleton, Surface } from "@/shared/ui/workbench";
 import "@/features/dashboard/dashboard.css";
 
 function ReadinessMeter({ score, tier }: { score: number; tier: string }) {
+  const [display, setDisplay] = useState(score);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const start = performance.now();
+    let frame = requestAnimationFrame(tick);
+    function tick(now: number) {
+      const progress = Math.max(0, Math.min(1, (now - start) / 360));
+      setDisplay(progress === 1 ? score : Math.round(score * (1 - (1 - progress) ** 3)));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    }
+    return () => cancelAnimationFrame(frame);
+  }, [score]);
   const size = 108;
   const stroke = 7;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (score / 100) * circumference;
+  const offset = circumference - (display / 100) * circumference;
   return (
     <div
       className="dash-meter"
@@ -36,7 +48,7 @@ function ReadinessMeter({ score, tier }: { score: number; tier: string }) {
         />
       </svg>
       <div className="dash-meter-center" aria-hidden="true">
-        <span className="dash-meter-num">{score}</span>
+        <span className="dash-meter-num">{display}</span>
         <span className="dash-meter-denom">/100</span>
       </div>
     </div>
@@ -189,6 +201,13 @@ export function Dashboard() {
       <div className="dash-board">
         <Surface className="dash-action">
           <p className="dash-kicker">{view.next.badge}</p>
+          {view.next.step === 1 && !view.activity.length && (
+            <ol className="dash-start" aria-label="Getting started">
+              <li>1. Add resume</li>
+              <li>2. Check match</li>
+              <li>3. Practice</li>
+            </ol>
+          )}
           <h2 className="dash-action-title">{view.next.title}</h2>
           <p className="dash-copy">{view.next.description}</p>
           <div className="dash-actions">
@@ -208,7 +227,7 @@ export function Dashboard() {
           {ready ? (
             <>
               <div className="dash-readiness-head">
-                <ReadinessMeter score={ready.total} tier={ready.tier} />
+                <ReadinessMeter key={ready.total} score={ready.total} tier={ready.tier} />
                 <div>
                   <p className="dash-tier">{ready.tier}</p>
                   <p className="dash-note">{ready.hint}</p>

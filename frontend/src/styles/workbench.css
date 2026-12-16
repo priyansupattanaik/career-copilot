@@ -759,6 +759,9 @@
 }
 
 .wb-page-header-main {
+  --text: var(--area-text);
+  --wb-text: var(--area-text);
+  --wb-text-secondary: var(--area-text);
   --ink: var(--area-text);
   --ink-2: var(--area-text);
   --ink-3: var(--area-text);
@@ -2031,15 +2034,15 @@
 }
 
 .workbench-shell .wb-page-title {
-  font: 400 36px/1.08 var(--wb-display);
+  font: 750 36px/1.08 var(--wb-display);
   letter-spacing: -.02em;
-  color: var(--wb-text);
+  color: var(--ink);
 }
 
 .workbench-shell .wb-stat-value { font-variant-numeric: tabular-nums; }
 
 :is(.workbench-shell, [data-workspace-overlay]) .wb-button {
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   font-weight: 600;
   transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
 }
