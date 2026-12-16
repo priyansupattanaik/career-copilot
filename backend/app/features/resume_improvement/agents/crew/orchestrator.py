@@ -92,8 +92,7 @@ async def run_resume_improvement_crew(
         context = {
             **context,
             "crew_gap_summary": {
-                "missing_keywords": gaps.get("missing_keywords") or [],
-                "missing": gaps.get("missing") or [],
+                "missing_keywords_do_not_invent": gaps.get("missing_keywords") or [],
                 "matched": gaps.get("matched") or [],
                 "selected_block_count": gaps.get("selected_block_count"),
             },
@@ -184,6 +183,7 @@ async def run_resume_improvement_crew(
                     "received": validated.get("received"),
                     "available": validated.get("available"),
                     "blocked": validated.get("blocked"),
+                    "issues": validated.get("issues") or [],
                 },
             )
         )
@@ -194,6 +194,7 @@ async def run_resume_improvement_crew(
                 "received": validated.get("received"),
                 "available": validated.get("available"),
                 "blocked": validated.get("blocked"),
+                "issues": validated.get("issues") or [],
             },
             "crew": {
                 "process": "sequential",

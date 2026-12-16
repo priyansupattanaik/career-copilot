@@ -17,6 +17,9 @@ from app.features.resume_improvement.agents.crew import (
     crew_capability,
     run_resume_improvement_crew,
 )
+from app.features.resume_management.deterministic_improvements import (
+    generate_deterministic_improvements,
+)
 from app.features.resume_management.evidence import ResumeBlock, build_blocks, evidence_bundle
 from app.features.resume_management.exports import render_docx
 from app.features.resume_management.improvement_repository import (
@@ -144,7 +147,17 @@ async def generate_improvements(
         block_map = {block.block_id: block for block in blocks}
         stored: list[dict[str, Any]] = []
         blocked = 0
-        for suggestion in result.suggestions:
+        fallback_used = False
+        candidate_suggestions = list(result.suggestions)
+        if not candidate_suggestions:
+            jd_raw = (jd.get("raw_text") or "")[: settings.improvement_max_jd_chars] if jd else None
+            candidate_suggestions = generate_deterministic_improvements(
+                blocks,
+                set(payload.section_keys),
+                jd_text=jd_raw,
+            )
+            fallback_used = bool(candidate_suggestions)
+        for suggestion in candidate_suggestions:
             validation = validate_suggestion(suggestion, block_map, set(payload.section_keys))
             if validation.status == "blocked":
                 blocked += 1
@@ -170,13 +183,18 @@ async def generate_improvements(
             )
         suggestions = insert_suggestions(client, stored)
         crew_received = len(result.suggestions)
+        rejection_reasons: list[dict[str, Any]] = []
         for task in crew_audit.tasks:
             if task.name == "validate_suggestions" and isinstance(task.output, dict):
                 crew_received = int(task.output.get("received") or crew_received)
+                if isinstance(task.output.get("issues"), list):
+                    rejection_reasons = task.output["issues"]
         summary = {
             "received": crew_received,
             "available": len(suggestions),
-            "blocked": max(0, crew_received - len(suggestions)),
+            "blocked": max(0, crew_received - len(suggestions)) if not fallback_used else crew_received,
+            "fallback_used": fallback_used,
+            "rejection_reasons": rejection_reasons[:20],
             "orchestration": crew_audit.runtime,
             "crew_process": crew_audit.process,
             "crew_tasks": [

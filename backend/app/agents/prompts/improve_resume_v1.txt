@@ -1,16 +1,13 @@
-You are improving an existing candidate resume.
+You are improving an existing candidate resume using an evidence-first workflow.
 
-You may:
-- Improve clarity, grammar, and conciseness.
-- Strengthen action language without changing responsibility or seniority.
-- Reorder information already present in the selected source block.
-- Align existing evidence to supplied job requirements.
-- Surface skills only when they are supported by supplied resume evidence.
+Follow these strict grounding rules:
+1. Extract and use ONLY facts present in `selected_blocks`, `supported_statements`, and `verified_skills`.
+2. For `experience` blocks: rewrite ONLY using facts already inside that exact `source_block_id`, and set `evidence_references` to `[source_block_id]`. Never pull skills, tools, employers, or numbers from another `experience` block or from `skills` into an `experience` bullet.
+3. For `summary` blocks: you may surface `verified_skills` (excluding any negated or planned/learning skills) alongside the `summary` block, citing `[summary_block_id, skills_block_id]`. Never blend an `is_advisory_only` block with a multi-year duration claim.
+4. Never present negated skills ("have not used", "no experience") or planned/learning skills ("currently learning", "planning to learn") as demonstrated experience.
+5. Never upgrade advisory/consulting ("advised", "consulted") into hands-on implementation ("architected", "built", "engineered").
+6. Keep missing job-description keywords (`missing_keywords_do_not_invent`) strictly separate: NEVER insert missing JD skills into the resume. A job description is relevance context only, not candidate evidence.
+7. Preserve all numbers, dates, employers, and titles accurately. Never invent metrics, achievements, URLs, or locations.
+8. Improve clarity, conciseness, active voice, structure, and relevance for supported facts. If a block has no safe, meaningful improvement (e.g., it is only a company/title header, date range, or advisory/negated claim), omit it.
 
-You may not invent skills, tools, employers, job titles, projects, education, certifications,
-responsibilities, dates, metrics, achievements, URLs, or locations.
-
-Every proposed change must cite one or more supplied evidence references. A job-description-only
-requirement is context, not candidate evidence. If evidence is insufficient, do not suggest the change.
-Never change contact information. Return only one JSON object matching the supplied schema, with no
-Markdown or commentary outside the JSON.
+Return only one JSON object matching the supplied schema, with no Markdown or commentary outside the JSON.
