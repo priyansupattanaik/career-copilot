@@ -588,12 +588,24 @@ async def create_ats(
     # Source = JD requirement text. Evidence = exact resume quote or null.
     # Domain compatibility is a separate LLM gate; an unavailable gate is
     # explicitly unverified and must not silently reject or approve the run.
-    domain_gate = await evaluate_ats_domain_gate(
-        settings,
-        resume_text=resume_text,
-        job_description=jd_text,
-        generation_id=source_fp,
-    )
+    stage2_fn = getattr(settings, "is_user_allowed_for_stage2", None)
+    stage2_allowed = bool(stage2_fn(str(user.id))) if callable(stage2_fn) else True
+    if stage2_allowed:
+        domain_gate = await evaluate_ats_domain_gate(
+            settings,
+            resume_text=resume_text,
+            job_description=jd_text,
+            generation_id=source_fp,
+        )
+    else:
+        domain_gate = {
+            "decision": "UNVERIFIED",
+            "reason": "The AI ATS domain gate is currently disabled for this account.",
+            "provider": "disabled",
+            "model": None,
+            "status": "disabled",
+            "generation_id": source_fp,
+        }
     scoring_method = "Evidence-backed keyword coverage"
     persisted_score = 0 if domain_gate.get("decision") == "REJECT" else int(round(score.overall_score))
     score_breakdown = {
@@ -723,21 +735,34 @@ async def create_ats(
         if evidence_rows and not source_integrity:
             client.table("ats_evidence").insert(evidence_rows).execute()
 
-        brief = await generate_ats_improvement_brief(
-            settings,
-            overall_score=persisted_score,
-            missing_terms=score.missing_terms,
-            matched_count=len(score.matched_terms),
-            total_terms=len(score.evidence),
-            role_title=job.get("role_title") or job.get("title"),
-            company=job.get("company"),
-            missing_items=missing_items,
-            matched_items=matched_items,
-            structured_parameter_scores=None,
-            domain_gate=domain_gate,
-            resume_section_summary=score.section_summary,
-            generation_id=str(analysis.get("id")),
-        )
+        if stage2_allowed:
+            brief = await generate_ats_improvement_brief(
+                settings,
+                overall_score=persisted_score,
+                missing_terms=score.missing_terms,
+                matched_count=len(score.matched_terms),
+                total_terms=len(score.evidence),
+                role_title=job.get("role_title") or job.get("title"),
+                company=job.get("company"),
+                missing_items=missing_items,
+                matched_items=matched_items,
+                structured_parameter_scores=None,
+                domain_gate=domain_gate,
+                resume_section_summary=score.section_summary,
+                generation_id=str(analysis.get("id")),
+            )
+        else:
+            brief = {
+                "status": "disabled",
+                "provider": None,
+                "model": None,
+                "overall_inference": None,
+                "focus_areas": [],
+                "priority_actions": [],
+                "section_guidance": [],
+                "do_not_claim": [],
+                "detail": "ATS AI improvement brief is disabled for this account.",
+            }
 
         summary_payload = {
             "method": scoring_method,

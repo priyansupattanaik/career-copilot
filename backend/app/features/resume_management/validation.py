@@ -23,6 +23,17 @@ COMMON_CAPITALIZED = {
     "Supported",
     "Used",
     "Worked",
+    "Experienced",
+    "Passionate",
+    "Senior",
+    "Junior",
+    "Staff",
+    "Principal",
+    "Software",
+    "Backend",
+    "Frontend",
+    "Full",
+    "Data",
 }
 @dataclass(frozen=True)
 class ValidationResult:
@@ -30,7 +41,42 @@ class ValidationResult:
     issues: list[str]
     source_hash: str
 def _tokens(value: str) -> set[str]:
-    return {token.casefold() for token in re.findall(r"[A-Za-z][A-Za-z0-9.+#-]*", value)}
+    return {token.strip(".").casefold() for token in re.findall(r"[A-Za-z][A-Za-z0-9.+#-]*", value) if token.strip(".")}
+_NEGATION_CLAUSE_RE = re.compile(
+    r"(?:have not|haven't|has not|hasn't|never|not yet|no experience(?:\s+with)?|without|not familiar(?:\s+with)?|do not|don't)\s+[^.;!\n]+",
+    re.IGNORECASE,
+)
+_PLANNED_CLAUSE_RE = re.compile(
+    r"(?:planning to learn|plan to learn|currently learning|learning|studying|exploring|want to learn|interested in learning|aspiring to)\s+[^.;!\n]+",
+    re.IGNORECASE,
+)
+_ADVISORY_RE = re.compile(r"\b(?:advis(?:ed|ing)|consult(?:ed|ing)|consultant|evaluat(?:ed|ing))\b", re.IGNORECASE)
+_HANDS_ON_RE = re.compile(r"\b(?:architected|built|implemented|engineered|developed|owned|operated)\b", re.IGNORECASE)
+_QUALIFIER_RE = re.compile(r"\b(?:advis(?:ed|ing)|consult(?:ed|ing)|consultant|evaluat(?:ed|ing)|not\s+used|never\s+used|no\s+experience|planning\s+to|learning|studying)\b", re.IGNORECASE)
+
+
+_CLAUSE_STOPWORDS = {
+    "a", "an", "and", "as", "at", "be", "but", "by", "currently", "do", "don't", "experience",
+    "exploring", "familiar", "for", "from", "has", "hasn't", "have", "haven't", "in", "interested",
+    "into", "is", "it", "learn", "learning", "never", "next", "no", "not", "of", "on", "or",
+    "plan", "planning", "production", "quarter", "studying", "that", "the", "to", "used", "want",
+    "with", "without", "yet", "aspiring",
+}
+
+
+def _clause_tokens(pattern: re.Pattern[str], text: str) -> set[str]:
+    tokens: set[str] = set()
+    for match in pattern.finditer(text or ""):
+        tokens.update(_tokens(match.group(0)))
+    return tokens - _CLAUSE_STOPWORDS
+
+
+def _affirmative_tokens(text: str) -> set[str]:
+    cleaned = _NEGATION_CLAUSE_RE.sub(" ", text or "")
+    cleaned = _PLANNED_CLAUSE_RE.sub(" ", cleaned)
+    return _tokens(cleaned)
+
+
 def validate_suggestion(
     suggestion: ProviderSuggestion,
     blocks: dict[str, ResumeBlock],
@@ -51,20 +97,48 @@ def validate_suggestion(
     if len(cited) != len(set(suggestion.evidence_references)) or not cited:
         issues.append("unsupported_evidence_reference")
     evidence_text = " ".join(item.text for item in cited)
-    evidence_numbers = set(NUMBER_PATTERN.findall(evidence_text))
-    unsupported_numbers = set(NUMBER_PATTERN.findall(suggestion.proposed_text)) - evidence_numbers
-    if unsupported_numbers:
-        issues.append("unsupported_number_or_date")
-    evidence_entities = set(PROPER_TOKEN_PATTERN.findall(evidence_text))
+
+    # Cross-employer isolation: an experience block rewrite cannot pull entities or numbers from other employers
+    scope_text = block.text if suggestion.section_key == "experience" else evidence_text
+    scope_numbers = set(NUMBER_PATTERN.findall(scope_text))
+    proposed_numbers = set(NUMBER_PATTERN.findall(suggestion.proposed_text))
+    if proposed_numbers - scope_numbers:
+        if suggestion.section_key == "experience" and (proposed_numbers - set(NUMBER_PATTERN.findall(block.text))) & set(NUMBER_PATTERN.findall(evidence_text)):
+            issues.append("cross_employer_attribution")
+        else:
+            issues.append("unsupported_number_or_date")
+
+    scope_entities = set(PROPER_TOKEN_PATTERN.findall(scope_text))
     proposed_entities = set(PROPER_TOKEN_PATTERN.findall(suggestion.proposed_text)) - COMMON_CAPITALIZED
-    first_word = re.match(r"\s*([A-Z][\w.+#-]*)", suggestion.proposed_text)
-    if first_word:
-        proposed_entities.discard(first_word.group(1))
-    if proposed_entities - evidence_entities:
-        issues.append("unsupported_entity_or_skill")
+    if proposed_entities - scope_entities:
+        if suggestion.section_key == "experience" and (proposed_entities - set(PROPER_TOKEN_PATTERN.findall(block.text))) & set(PROPER_TOKEN_PATTERN.findall(evidence_text)):
+            issues.append("cross_employer_attribution")
+        else:
+            issues.append("unsupported_entity_or_skill")
+
+    # Statement-level negation & planned-skill check:
+    # A skill appearing ONLY in negated or planned clauses cannot be presented affirmatively.
+    negated_toks = _clause_tokens(_NEGATION_CLAUSE_RE, evidence_text)
+    planned_toks = _clause_tokens(_PLANNED_CLAUSE_RE, evidence_text)
+    affirm_toks = _affirmative_tokens(evidence_text)
+    proposed_toks = _tokens(suggestion.proposed_text)
+    if (negated_toks - affirm_toks) & proposed_toks and not _NEGATION_CLAUSE_RE.search(suggestion.proposed_text):
+        issues.append("negated_skill_overstatement")
+    if (planned_toks - affirm_toks) & proposed_toks and not _PLANNED_CLAUSE_RE.search(suggestion.proposed_text):
+        issues.append("planned_skill_overstatement")
+
+    # Advisory / consulting overstatement check:
+    if _ADVISORY_RE.search(block.text) and not _HANDS_ON_RE.search(block.text):
+        if _HANDS_ON_RE.search(suggestion.proposed_text) and not _ADVISORY_RE.search(suggestion.proposed_text):
+            issues.append("advisory_overstatement")
+
+    # Multi-block summary blending: if summary cites a short/advisory block alongside a multi-year claim, require confirmation
+    if suggestion.section_key == "summary" and any(_ADVISORY_RE.search(b.text) for b in cited):
+        if NUMBER_PATTERN.search(suggestion.proposed_text) and not _ADVISORY_RE.search(suggestion.proposed_text):
+            issues.append("advisory_duration_blending")
+
     source_tokens = _tokens(block.text)
-    proposed_tokens = _tokens(suggestion.proposed_text)
-    overlap = len(source_tokens & proposed_tokens) / max(1, len(source_tokens))
+    overlap = len(source_tokens & proposed_toks) / max(1, len(source_tokens))
     if overlap < 0.2:
         issues.append("meaning_change_risk")
     if len(suggestion.proposed_text) > max(400, len(block.text) * 3):
@@ -76,6 +150,11 @@ def validate_suggestion(
         "unsupported_evidence_reference",
         "unsupported_number_or_date",
         "unsupported_entity_or_skill",
+        "cross_employer_attribution",
+        "negated_skill_overstatement",
+        "planned_skill_overstatement",
+        "advisory_overstatement",
+        "advisory_duration_blending",
         "meaning_change_risk",
         "excessive_rewrite",
     }

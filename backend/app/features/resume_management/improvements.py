@@ -71,7 +71,9 @@ def capabilities(settings: Settings) -> dict[str, Any]:
 async def generate_improvements(
     client, settings: Settings, user: CurrentUser, payload: ResumeImprovementCreate
 ) -> dict[str, Any]:
-    if not getattr(settings, "ai_resume_improvement_enabled", False):
+    stage2_fn = getattr(settings, "is_user_allowed_for_stage2", None)
+    stage2_allowed = bool(stage2_fn(str(user.id))) if callable(stage2_fn) else True
+    if not getattr(settings, "ai_resume_improvement_enabled", False) or not stage2_allowed:
         raise ApiError(
             503,
             "ai_feature_disabled",
@@ -102,6 +104,10 @@ async def generate_improvements(
             }
             for row in ats_rows
         ]
+    from app.agents.providers.routing import preferred_llm_provider
+
+    active_provider = preferred_llm_provider(settings)
+    active_model = (settings.groq_model if active_provider == "groq" else settings.nvidia_model) or "unconfigured"
     run = create_run(
         client,
         user,
@@ -110,8 +116,8 @@ async def generate_improvements(
             "job_description_id": str(payload.job_description_id) if payload.job_description_id else None,
             "ats_analysis_id": str(payload.ats_analysis_id) if payload.ats_analysis_id else None,
             "status": "pending",
-            "provider": "nvidia",
-            "model": settings.nvidia_model or "unconfigured",
+            "provider": active_provider,
+            "model": active_model,
             "prompt_version": settings.nvidia_prompt_version,
             "requested_sections": list(payload.section_keys),
         },

@@ -165,9 +165,20 @@ async def evaluate_ats_domain_gate(
     An unavailable provider is explicitly reported as UNVERIFIED. It must not
     silently become a hardcoded reject or allow decision.
     """
+    if not getattr(settings, "ai_ats_improvement_brief_enabled", False):
+        return {
+            "decision": "UNVERIFIED",
+            "reason": "The AI ATS domain gate is currently disabled.",
+            "provider": "disabled",
+            "model": None,
+            "status": "disabled",
+            "generation_id": generation_id,
+        }
+    import re
+    clean_resume = re.sub(r"https?://\S+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\+?\d[\d ()-]{7,}\d", "[redacted]", resume_text or "")
     payload = {
         "generation_id": generation_id,
-        "resume_text": resume_text,
+        "resume_text": clean_resume,
         "job_description": job_description,
     }
     for provider in preferred_llm_providers(settings):

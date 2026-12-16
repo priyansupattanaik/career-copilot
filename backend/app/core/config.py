@@ -60,9 +60,11 @@ class Settings(BaseSettings):
     ai_job_matching_enabled: bool = False
     ai_voice_tts_enabled: bool = False
     ai_voice_stt_enabled: bool = False
-    # Optional comma-separated user UUID allowlist for canary isolation.
-    # When non-empty, only listed user IDs can invoke AI features.
+    # Optional comma-separated user UUID allowlist for Stage 1 canary isolation.
+    # When non-empty, only listed user IDs can invoke Stage 1 AI features.
     ai_canary_allowed_user_ids: str = ""
+    # Feature-specific Stage 2 canary allowlist (does not interrupt Stage 1 users).
+    ai_stage2_canary_allowed_user_ids: str = ""
     strict_cors_origins: bool = False
     # Explicit PDF extractor policy. "auto" keeps the historic PyMuPDF → pdfplumber
     # → pypdf order; naming a backend pins it so a dependency cannot silently
@@ -246,6 +248,15 @@ class Settings(BaseSettings):
 
     def is_user_allowed_for_ai(self, user_id: str | None) -> bool:
         raw = (self.ai_canary_allowed_user_ids or "").strip()
+        if not raw:
+            return True
+        if not user_id:
+            return False
+        allowed = {part.strip() for part in raw.split(",") if part.strip()}
+        return str(user_id).strip() in allowed
+
+    def is_user_allowed_for_stage2(self, user_id: str | None) -> bool:
+        raw = (self.ai_stage2_canary_allowed_user_ids or "").strip()
         if not raw:
             return True
         if not user_id:
