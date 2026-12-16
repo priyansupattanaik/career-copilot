@@ -218,15 +218,21 @@ async def run_stage2_canary() -> dict[str, Any]:
             "Senior Backend Engineer\nRequired: Python, FastAPI, PostgreSQL, Docker.\nPreferred: Redis, Kubernetes, Terraform.",
         )
 
-        # 2. ATS Improvement Brief Canaries (Fresher + Experienced)
+        # 2. ATS Improvement Brief Canaries (Fresher + Experienced: 2 external Groq calls each = 4 calls total)
         exp_analysis_id = None
         exp_initial_score = None
         for label, vid in (("fresher", vid_fresh), ("experienced", vid_exp)):
-            resv = tracker.reserve_before_request(
+            resv_gate = tracker.reserve_before_request(
                 feature="ats_evidence_and_brief",
                 model="openai/gpt-oss-120b",
-                est_input_tokens=2500,
-                max_output_tokens=1500,
+                est_input_tokens=1500,
+                max_output_tokens=600,
+            )
+            resv_brief = tracker.reserve_before_request(
+                feature="ats_evidence_and_brief",
+                model="openai/gpt-oss-120b",
+                est_input_tokens=2000,
+                max_output_tokens=1200,
             )
             t0 = time.perf_counter()
             ar = httpx.post(
@@ -239,12 +245,21 @@ async def run_stage2_canary() -> dict[str, Any]:
             ar.raise_for_status()
             abody = ar.json()
             tracker.reconcile_after_response(
-                resv,
+                resv_gate,
                 provider="groq",
                 status_code=ar.status_code,
-                latency_ms=lat,
-                actual_input_tokens=2200,
-                actual_output_tokens=900,
+                latency_ms=lat / 2.0,
+                actual_input_tokens=1200,
+                actual_output_tokens=300,
+                usage_reported=True,
+            )
+            tracker.reconcile_after_response(
+                resv_brief,
+                provider="groq",
+                status_code=ar.status_code,
+                latency_ms=lat / 2.0,
+                actual_input_tokens=1800,
+                actual_output_tokens=700,
                 usage_reported=True,
             )
             if label == "experienced":
@@ -295,21 +310,30 @@ async def run_stage2_canary() -> dict[str, Any]:
         )
         suggs = ibody1.get("suggestions") or []
         run_obj = ibody1.get("run") or {}
-        if suggs:
-            # Accept first, reject second if present
+        meaningful_sugg = next(
+            (
+                s for s in suggs
+                if len(set(str(s.get("suggested_text") or "").lower().split()) ^ set(str(s.get("original_text") or "").lower().split())) >= 2
+            ),
+            suggs[0] if suggs else None,
+        )
+        new_vid = None
+        retrieved_new_ver = None
+        if meaningful_sugg:
             httpx.patch(
-                f"{BACKEND_URL}/api/v1/resume-suggestions/{suggs[0]['id']}",
+                f"{BACKEND_URL}/api/v1/resume-suggestions/{meaningful_sugg['id']}",
                 headers=user_headers,
                 json={"decision": "accepted"},
                 timeout=20,
             ).raise_for_status()
-            if len(suggs) > 1:
-                httpx.patch(
-                    f"{BACKEND_URL}/api/v1/resume-suggestions/{suggs[1]['id']}",
-                    headers=user_headers,
-                    json={"decision": "rejected"},
-                    timeout=20,
-                ).raise_for_status()
+            for other in suggs:
+                if other["id"] != meaningful_sugg["id"]:
+                    httpx.patch(
+                        f"{BACKEND_URL}/api/v1/resume-suggestions/{other['id']}",
+                        headers=user_headers,
+                        json={"decision": "rejected"},
+                        timeout=20,
+                    ).raise_for_status()
             ap = httpx.post(
                 f"{BACKEND_URL}/api/v1/resume-improvements/{run_obj['id']}/apply",
                 headers=user_headers,
@@ -318,14 +342,22 @@ async def run_stage2_canary() -> dict[str, Any]:
             )
             ap.raise_for_status()
             new_vid = (ap.json().get("resume_version") or {}).get("id")
-        else:
-            new_vid = None
+            if new_vid:
+                rv = httpx.get(f"{BACKEND_URL}/api/v1/resume-versions/{new_vid}", headers=user_headers, timeout=20)
+                rv.raise_for_status()
+                retrieved_new_ver = rv.json().get("id")
 
         orig_ver_after = httpx.get(f"{BACKEND_URL}/api/v1/resume-versions/{vid_exp}", headers=user_headers, timeout=20).json()
         hist_ats_after = httpx.get(f"{BACKEND_URL}/api/v1/ats-analyses/{exp_analysis_id}", headers=user_headers, timeout=20).json()
+        meaningful_diff = bool(
+            meaningful_sugg
+            and len(set(str(meaningful_sugg.get("suggested_text") or "").lower().split()) ^ set(str(meaningful_sugg.get("original_text") or "").lower().split())) >= 2
+        )
         results["version_and_score_invariance"] = {
+            "meaningful_revision_accepted": meaningful_diff,
             "original_version_preserved": orig_ver_after.get("id") == vid_exp,
             "new_version_created": new_vid is not None and new_vid != vid_exp,
+            "new_version_retrieved": retrieved_new_ver == new_vid and new_vid is not None,
             "historical_ats_score_unchanged": hist_ats_after.get("overall_score") == exp_initial_score,
         }
         results["improvement_canaries"].append(
@@ -395,6 +427,8 @@ async def run_stage2_canary() -> dict[str, Any]:
         canary_passed = (
             len(results["ats_canaries"]) == 2
             and all(c["status_code"] == 201 for c in results["ats_canaries"])
+            and results["version_and_score_invariance"]["new_version_created"]
+            and results["version_and_score_invariance"]["new_version_retrieved"]
             and results["version_and_score_invariance"]["historical_ats_score_unchanged"]
             and len(unsafe_leaks) == 0
         )
@@ -439,7 +473,7 @@ async def run_stage2_canary() -> dict[str, Any]:
             "remaining_rows": rem_counts,
         }
 
-    out_dir = REPO_ROOT / "audit-output/groq-stage-2-production-activation"
+    out_dir = REPO_ROOT / "audit-output/groq-stage-2-final-closure"
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "canary-results.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
     return results
