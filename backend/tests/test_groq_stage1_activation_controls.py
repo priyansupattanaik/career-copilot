@@ -244,3 +244,69 @@ def test_daily_usage_guard_persists_across_instances_and_enforces_ceilings(tmp_p
     with pytest.raises(ApiError) as exc_req:
         g2.check_before_request(max_requests=2, max_tokens=5000, estimated_tokens=10)
     assert exc_req.value.code == "ai_daily_request_limit"
+
+
+def test_daily_usage_guard_fails_closed_on_remote_error_and_preserves_concurrent_reservations(tmp_path) -> None:
+    import concurrent.futures
+    from unittest.mock import patch
+    from app.agents.providers.rate_limit import DailyUsageGuard
+
+    # 1. Fail-closed on remote persistence error
+    g_err = DailyUsageGuard(
+        state_path=tmp_path / "err.json",
+        supabase_url="https://example.supabase.co",
+        supabase_key="sb_test",
+        storage_bucket="career-copilot-files",
+    )
+    with patch("httpx.get", side_effect=RuntimeError("network down")):
+        with pytest.raises(ApiError) as exc:
+            g_err.reserve_before_request(max_requests=10, max_tokens=10000, estimated_tokens=500)
+        assert exc.value.code == "ai_usage_accounting_unavailable"
+
+    # 2. Concurrent reservations prevent lost updates & preserve across container replacement
+    remote_store: dict[str, str] = {}
+
+    def fake_get(url, **kwargs):
+        class Resp:
+            def __init__(self, code, txt=""):
+                self.status_code = code
+                self._txt = txt
+            def json(self):
+                return json.loads(self._txt)
+        if url in remote_store:
+            return Resp(200, remote_store[url])
+        return Resp(404)
+
+    def fake_post(url, content="", **kwargs):
+        class Resp:
+            status_code = 200
+        remote_store[url] = content
+        return Resp()
+
+    g_c1 = DailyUsageGuard(
+        state_path=tmp_path / "c1.json",
+        supabase_url="https://example.supabase.co",
+        supabase_key="sb_test",
+        storage_bucket="career-copilot-files",
+    )
+    with patch("httpx.get", side_effect=fake_get), patch("httpx.post", side_effect=fake_post):
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            futs = [
+                pool.submit(g_c1.reserve_before_request, max_requests=20, max_tokens=20000, estimated_tokens=500)
+                for _ in range(8)
+            ]
+            for f in futs:
+                f.result()
+
+        # Simulate container replacement: brand new local temp path, same remote Storage
+        g_c2 = DailyUsageGuard(
+            state_path=tmp_path / "c2_new_container.json",
+            supabase_url="https://example.supabase.co",
+            supabase_key="sb_test",
+            storage_bucket="career-copilot-files",
+        )
+        snap = g_c2.snapshot()
+        assert snap["requests"] == 8
+        assert snap["tokens"] == 4000
+        g_c2.reconcile_usage(reserved_tokens=500, actual_tokens=300)
+        assert g_c2.snapshot()["tokens"] == 3800

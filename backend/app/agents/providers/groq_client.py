@@ -284,7 +284,12 @@ class GroqClient:
         sem = provider_concurrency_semaphore(int(getattr(self.settings, "ai_max_concurrent_requests", 5) or 5))
         async with sem, httpx.AsyncClient(timeout=timeout, transport=self.transport) as client:
             for attempt in range(attempts):
-                daily_guard.check_before_request(max_requests=max_daily_reqs, max_tokens=max_daily_toks)
+                est_tokens = max(512, int(payload.get("max_tokens") or 2048) + len(json.dumps(payload)) // 4)
+                reserved = daily_guard.reserve_before_request(
+                    max_requests=max_daily_reqs,
+                    max_tokens=max_daily_toks,
+                    estimated_tokens=est_tokens,
+                )
                 await limiter.acquire()
                 try:
                     response = await client.post(
@@ -319,8 +324,8 @@ class GroqClient:
                 try:
                     body = response.json()
                     usage = body.get("usage") if isinstance(body, dict) else None
-                    used_tokens = int(usage.get("total_tokens") or 0) if isinstance(usage, dict) else 0
-                    daily_guard.record_usage(requests=1, tokens=used_tokens)
+                    used_tokens = int(usage.get("total_tokens") or reserved) if isinstance(usage, dict) else reserved
+                    daily_guard.reconcile_usage(reserved_tokens=reserved, actual_tokens=used_tokens)
                     content = extract_message_content(body)
                 except (ValueError, KeyError, IndexError, TypeError) as exc:
                     raise ApiError(

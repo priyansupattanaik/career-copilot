@@ -136,17 +136,24 @@ class DailyUsageGuard:
                 headers={"apikey": self._supabase_key, "Authorization": f"Bearer {self._supabase_key}"},
                 timeout=3.0,
             )
-            if r.status_code == 200:
-                data = r.json()
-                if isinstance(data, dict) and data.get("date") == today:
-                    return {
-                        "date": today,
-                        "requests": int(data.get("requests") or 0),
-                        "tokens": int(data.get("tokens") or 0),
-                    }
-        except Exception:
-            pass
-        return None
+            if r.status_code in (400, 404):
+                return None
+            if r.status_code != 200:
+                raise ApiError(503, "ai_usage_accounting_unavailable", "Durable AI usage accounting is unavailable.")
+            data = r.json()
+            if isinstance(data, dict) and data.get("date") == today:
+                return {
+                    "date": today,
+                    "requests": int(data.get("requests") or 0),
+                    "tokens": int(data.get("tokens") or 0),
+                }
+            return None
+        except ApiError:
+            raise
+        except Exception as exc:
+            raise ApiError(
+                503, "ai_usage_accounting_unavailable", "Durable AI usage accounting read failed."
+            ) from exc
 
     def _save_remote(self, state: dict[str, Any]) -> None:
         url = self._remote_object_url(str(state.get("date") or ""))
@@ -155,7 +162,7 @@ class DailyUsageGuard:
         try:
             import httpx
 
-            httpx.post(
+            r = httpx.post(
                 url,
                 headers={
                     "apikey": self._supabase_key,
@@ -166,8 +173,14 @@ class DailyUsageGuard:
                 content=json.dumps(state),
                 timeout=3.0,
             )
-        except Exception:
-            pass
+            if r.status_code not in (200, 201):
+                raise ApiError(503, "ai_usage_accounting_unavailable", "Durable AI usage accounting write failed.")
+        except ApiError:
+            raise
+        except Exception as exc:
+            raise ApiError(
+                503, "ai_usage_accounting_unavailable", "Durable AI usage accounting write failed."
+            ) from exc
 
     def _today_key(self) -> str:
         return datetime.now(UTC).strftime("%Y-%m-%d")
@@ -186,22 +199,37 @@ class DailyUsageGuard:
                     }
         except Exception:
             pass
-        if self._remote_loaded_date != today:
-            remote = self._load_remote(today)
-            self._remote_loaded_date = today
-            if remote is not None:
-                local_state["requests"] = max(local_state["requests"], remote["requests"])
-                local_state["tokens"] = max(local_state["tokens"], remote["tokens"])
-                self._save(local_state, sync_remote=False)
+        remote = self._load_remote(today)
+        if remote is not None:
+            local_state["requests"] = max(local_state["requests"], remote["requests"])
+            local_state["tokens"] = max(local_state["tokens"], remote["tokens"])
         return local_state
 
     def _save(self, state: dict[str, Any], *, sync_remote: bool = True) -> None:
-        try:
-            self._state_path.write_text(json.dumps(state), encoding="utf-8")
-        except Exception:
-            pass
+        self._state_path.write_text(json.dumps(state), encoding="utf-8")
         if sync_remote:
             self._save_remote(state)
+
+    def reserve_before_request(self, *, max_requests: int, max_tokens: int, estimated_tokens: int = 0) -> int:
+        est = max(0, int(estimated_tokens))
+        with self._lock:
+            state = self._load()
+            if state["requests"] + 1 > max_requests:
+                raise ApiError(429, "ai_daily_request_limit", "Daily AI request budget reached. Try again tomorrow.")
+            if state["tokens"] + est > max_tokens:
+                raise ApiError(429, "ai_daily_token_limit", "Daily AI token budget reached. Try again tomorrow.")
+            state["requests"] += 1
+            state["tokens"] += est
+            self._save(state, sync_remote=True)
+            return est
+
+    def reconcile_usage(self, *, reserved_tokens: int, actual_tokens: int) -> dict[str, Any]:
+        delta = int(actual_tokens) - int(reserved_tokens)
+        with self._lock:
+            state = self._load()
+            state["tokens"] = max(0, state["tokens"] + delta)
+            self._save(state, sync_remote=True)
+            return dict(state)
 
     def check_before_request(self, *, max_requests: int, max_tokens: int, estimated_tokens: int = 0) -> None:
         with self._lock:
