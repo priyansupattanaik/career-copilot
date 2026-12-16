@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
+import httpx
 import pytest
 
 from app.core.config import get_settings
@@ -240,3 +241,47 @@ def test_canary_budget_controller_enforces_ceilings_across_relaunches(tmp_path: 
 
     with pytest.raises(CanaryBudgetExceeded):
         c2.reserve("extra_call", estimated_requests=1, estimated_tokens=500)
+
+
+@pytest.mark.anyio
+async def test_server_side_groq_transport_enforces_canary_budget_and_terraform_independent(tmp_path: Path) -> None:
+    from app.agents.providers.groq_client import GroqClient
+    from app.agents.providers.rate_limit import CanaryBudgetGuard, DailyUsageGuard
+    from app.features.learning.taxonomy import SKILLS
+
+    assert SKILLS["terraform"].foundations == ()
+    assert SKILLS["kubernetes"].foundations == ("docker",)
+
+    settings = get_settings().model_copy(
+        update={
+            "llm_provider": "groq",
+            "groq_api_key": "gsk_canary_transport_test",
+            "groq_base_url": "https://api.groq.com/openai/v1",
+            "groq_model": "openai/gpt-oss-120b",
+            "ai_canary_budget_enabled": True,
+            "ai_canary_epoch": "test-epoch-1",
+            "ai_canary_max_requests": 1,
+            "ai_canary_max_tokens": 5000,
+            "ai_canary_max_usd": 0.015,
+            "supabase_url": "",
+            "supabase_secret_key": "",
+            "supabase_service_role_key": "",
+        }
+    )
+
+    async def ok_handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}], "usage": {"total_tokens": 120}})
+
+    daily_guard = DailyUsageGuard(state_path=tmp_path / "daily.json")
+    canary_guard = CanaryBudgetGuard("test-epoch-1", state_path=tmp_path / "canary.json")
+    with (
+        patch("app.agents.providers.groq_client.get_daily_usage_guard", return_value=daily_guard),
+        patch("app.agents.providers.groq_client.get_canary_budget_guard", return_value=canary_guard),
+    ):
+        client = GroqClient(settings, transport=httpx.MockTransport(ok_handler))
+        await client._request({"messages": [{"role": "user", "content": "hi"}], "max_tokens": 64})
+        from app.core.errors import ApiError
+
+        with pytest.raises(ApiError) as exc:
+            await client._request({"messages": [{"role": "user", "content": "hi2"}], "max_tokens": 64})
+        assert exc.value.code == "ai_canary_request_limit"

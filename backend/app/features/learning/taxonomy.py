@@ -89,7 +89,7 @@ SKILLS: dict[str, SkillSpec] = {
         domain="backend_engineering",
         aliases=("terraform", "tf", "iac"),
         description="Declarative infrastructure-as-code provisioning and state management.",
-        foundations=("docker",),
+        foundations=(),
         objectives=("Provision reproducible cloud resources using Terraform modules and state.",),
     ),
     "redis": SkillSpec(

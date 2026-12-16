@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import tempfile
 import threading
 import time
@@ -263,6 +264,58 @@ def get_daily_usage_guard() -> DailyUsageGuard:
         if _daily_guard is None:
             _daily_guard = DailyUsageGuard()
         return _daily_guard
+
+
+class CanaryBudgetGuard(DailyUsageGuard):
+    """Server-side persistent canary budget guard scoped to an authorization epoch."""
+
+    def __init__(self, epoch: str, state_path: Path | None = None) -> None:
+        safe_epoch = re.sub(r"[^a-zA-Z0-9_-]", "-", (epoch or "default").strip()) or "default"
+        super().__init__(
+            state_path=state_path or (Path(tempfile.gettempdir()) / f"career_copilot_canary_{safe_epoch}.json")
+        )
+        self._epoch = safe_epoch
+
+    def _remote_object_path(self, _today: str) -> str:
+        return f"_system/ai_canary_budget_{self._epoch}.json"
+
+    def reserve_before_request(
+        self,
+        *,
+        max_requests: int,
+        max_tokens: int,
+        estimated_tokens: int = 0,
+        max_usd: float | None = None,
+        usd_per_million_tokens: float = 0.50,
+    ) -> int:
+        est = max(0, int(estimated_tokens))
+        with self._lock:
+            state = self._load()
+            if state["requests"] + 1 > max_requests:
+                raise ApiError(429, "ai_canary_request_limit", "Canary request budget reached.")
+            if state["tokens"] + est > max_tokens:
+                raise ApiError(429, "ai_canary_token_limit", "Canary token budget reached.")
+            if max_usd is not None:
+                est_usd = ((state["tokens"] + est) * usd_per_million_tokens) / 1_000_000.0
+                if est_usd > max_usd:
+                    raise ApiError(429, "ai_canary_usd_limit", "Canary financial exposure ceiling reached.")
+            state["requests"] += 1
+            state["tokens"] += est
+            self._save(state, sync_remote=True)
+            return est
+
+
+_canary_guards: dict[str, CanaryBudgetGuard] = {}
+
+
+def get_canary_budget_guard(epoch: str) -> CanaryBudgetGuard:
+    key = (epoch or "default").strip() or "default"
+    with _daily_guard_lock:
+        guard = _canary_guards.get(key)
+        if guard is None:
+            guard = CanaryBudgetGuard(key)
+            _canary_guards[key] = guard
+        return guard
 
 
 def provider_concurrency_semaphore(max_concurrent: int) -> asyncio.Semaphore:

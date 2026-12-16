@@ -66,6 +66,11 @@ class Settings(BaseSettings):
     # Feature-specific Stage 2 canary allowlist (does not interrupt Stage 1 users).
     ai_stage2_canary_allowed_user_ids: str = ""
     ai_stage3_canary_allowed_user_ids: str = ""
+    ai_canary_budget_enabled: bool = False
+    ai_canary_epoch: str = ""
+    ai_canary_max_requests: int = 5
+    ai_canary_max_tokens: int = 20_000
+    ai_canary_max_usd: float = 0.015
     strict_cors_origins: bool = False
     # Explicit PDF extractor policy. "auto" keeps the historic PyMuPDF → pdfplumber
     # → pypdf order; naming a backend pins it so a dependency cannot silently
