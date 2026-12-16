@@ -2,6 +2,7 @@
 from datetime import datetime
 from math import isfinite
 import re
+from typing import Any
 from urllib.parse import urlsplit
 
 
@@ -75,6 +76,22 @@ def stored_listing(row):
     return job
 
 
+_MIN_YEARS_RE = re.compile(
+    r"(?:(?:minimum|at\s+least|min\.?)\s+(\d+(?:\.\d+)?)\+?\s+year(?:\(s\)|s)?\s+(?:of\s+)?experience(?:\s+is\s+required)?|(\d+(?:\.\d+)?)\+\s+years?\s+(?:of\s+)?experience)",
+    re.IGNORECASE,
+)
+
+
+def _extract_min_years_from_description(description: Any) -> tuple[float | None, str | None]:
+    if not isinstance(description, str) or not description.strip():
+        return None, None
+    match = _MIN_YEARS_RE.search(description)
+    if not match:
+        return None, None
+    raw_num = match.group(1) or match.group(2)
+    return nonnegative(raw_num), match.group(0).strip()
+
+
 def eligibility(job, *, relevant_years=None, sponsorship_required=None, required_location=None):
     """Compare explicit evidence only. Production has no verified candidate constraints yet."""
     evidence = job.get("eligibility_evidence")
@@ -84,6 +101,11 @@ def eligibility(job, *, relevant_years=None, sponsorship_required=None, required
     location = evidence.get("mandatory_location")
     authorization = evidence.get("work_authorization")
     source_text = evidence.get("source_text")
+    if mandatory_years is None:
+        extracted_years, extracted_src = _extract_min_years_from_description(job.get("description"))
+        if extracted_years is not None:
+            mandatory_years = extracted_years
+            source_text = source_text or extracted_src
     if sponsorship not in ("available", "unavailable"):
         sponsorship = "not_stated"
     location = location if isinstance(location, str) and location.strip() else None

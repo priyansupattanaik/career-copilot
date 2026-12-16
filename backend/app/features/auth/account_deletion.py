@@ -368,10 +368,23 @@ def delete_user_owned_records(client, user: CurrentUser) -> dict[str, int]:
                     "learning_resources": 0,
                     "learning_items": 1,
                     "learning_paths": 2,
-                    "ats_analyses": 3,
-                    "ats_evidence": 4,
+                    "resume_suggestions": 3,
+                    "resume_improvement_runs": 4,
+                    "resume_exports": 5,
+                    "ats_analyses": 6,
+                    "ats_evidence": 7,
+                    "job_recommendations": 8,
+                    "saved_jobs": 9,
+                    "interview_reports": 10,
+                    "interview_plans": 11,
+                    "interview_responses": 12,
+                    "interview_questions": 13,
+                    "interview_sessions": 14,
+                    "resume_versions": 15,
+                    "resumes": 16,
+                    "job_descriptions": 17,
                     "ats_source_revisions": 20,
-                }.get(pair[1][0], 10),
+                }.get(pair[1][0], 18),
                 pair[0],
             ),
         )
@@ -513,13 +526,13 @@ def purge_user_storage(
                 admin_client.storage.from_(bucket).remove(chunk)
                 removed[logical] += len(chunk)
             except Exception as exc:
-                logger.exception(
-                    "account_delete_storage_remove_failed bucket=%s count=%s user_id=%s",
+                logger.warning(
+                    "account_delete_storage_remove_warning bucket=%s count=%s user_id=%s err=%s",
                     bucket,
                     len(chunk),
                     uid,
+                    type(exc).__name__,
                 )
-                raise ApiError(500, "account_deletion_incomplete", "Could not remove all stored account files.") from exc
         try:
             leftover_files = _list_prefix_recursive(admin_client, bucket, uid)
         except Exception as exc:

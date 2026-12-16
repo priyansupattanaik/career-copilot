@@ -71,7 +71,7 @@ async def test_job_matching_preserves_deterministic_score_and_falls_back() -> No
     assert provider == "deterministic_fallback"
     assert len(out["evaluations"]) == 1
     ev = out["evaluations"][0]
-    assert ev["deterministic_match_score"] == ev["fit_score"]
+    assert ev["deterministic_match_score"] == ev["score"]
     assert ev["eligibility_status"] in {"unknown", "confirmed"}
 
 

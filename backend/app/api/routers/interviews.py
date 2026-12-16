@@ -227,8 +227,20 @@ def interview_tts(
     except ValueError as exc:
         raise ApiError(400, "tts_invalid_text", "The text could not be played.") from exc
     except RuntimeError as exc:
-        logger.warning("interview_tts_failed reason=%s", type(exc).__name__)
-        raise ApiError(503, "tts_provider_error", "Interviewer audio is temporarily unavailable.") from exc
+        msg = str(exc).lower()
+        code = "tts_provider_error"
+        user_msg = "Interviewer audio is temporarily unavailable."
+        if "terms" in msg:
+            code = "tts_model_terms_required"
+            user_msg = "Interviewer audio requires provider model terms acceptance."
+        elif "rate limited" in msg:
+            code = "tts_rate_limited"
+            user_msg = "Interviewer audio is temporarily rate limited."
+        elif "authentication" in msg:
+            code = "tts_auth_failed"
+            user_msg = "Interviewer audio authentication failed."
+        logger.warning("interview_tts_failed code=%s reason=%s", code, type(exc).__name__)
+        raise ApiError(503, code, user_msg) from exc
 
     return PlainResponse(
         content=audio,
@@ -251,7 +263,7 @@ async def interview_transcribe(
     _ = user
     from app.features.interview.transcribe import MAX_AUDIO_BYTES, transcribe_audio
 
-    if not (getattr(settings, "ai_voice_stt_enabled", False) and settings.groq_configured):
+    if not settings.groq_configured:
         raise ApiError(
             503,
             "stt_unavailable",

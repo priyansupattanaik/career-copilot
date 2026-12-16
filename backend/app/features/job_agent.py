@@ -120,20 +120,21 @@ async def rank_jobs_with_agent(
                 continue
             d = item.model_dump()
             meta = det_by_id.get(item.job_id, {})
-            d["deterministic_match_score"] = meta.get("deterministic_match_score", d["fit_score"])
+            d["deterministic_match_score"] = meta.get("deterministic_match_score", d.get("score"))
             d["eligibility_status"] = meta.get("eligibility_status", "unknown")
             evaluations.append(d)
         return {"evaluations": evaluations}, provider
-    except Exception:
+    except Exception as exc:
+        err_kind = type(exc).__name__
         fallback_evals = [
             {
                 "job_id": jid,
-                "fit_score": meta["deterministic_match_score"],
+                "score": meta["deterministic_match_score"],
                 "deterministic_match_score": meta["deterministic_match_score"],
                 "eligibility_status": meta["eligibility_status"],
                 "strengths": [],
                 "gaps": [],
-                "rationale": "Deterministic keyword match fallback (AI provider unavailable).",
+                "rationale": f"Deterministic keyword match fallback ({err_kind}).",
             }
             for jid, meta in det_by_id.items()
         ]

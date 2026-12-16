@@ -150,6 +150,7 @@ class DailyUsageGuard:
                     "tts_characters": int(data.get("tts_characters") or 0),
                     "stt_seconds": int(data.get("stt_seconds") or 0),
                     "youtube_quota_units": int(data.get("youtube_quota_units") or 0),
+                    "non_llm_usd": float(data.get("non_llm_usd") or 0.0),
                     "estimated_usd": float(data.get("estimated_usd") or 0.0),
                 }
             return None
@@ -199,6 +200,7 @@ class DailyUsageGuard:
             "tts_characters": 0,
             "stt_seconds": 0,
             "youtube_quota_units": 0,
+            "non_llm_usd": 0.0,
             "estimated_usd": 0.0,
         }
         try:
@@ -212,6 +214,7 @@ class DailyUsageGuard:
                         "tts_characters": int(data.get("tts_characters") or 0),
                         "stt_seconds": int(data.get("stt_seconds") or 0),
                         "youtube_quota_units": int(data.get("youtube_quota_units") or 0),
+                        "non_llm_usd": float(data.get("non_llm_usd") or 0.0),
                         "estimated_usd": float(data.get("estimated_usd") or 0.0),
                     }
         except Exception:
@@ -220,6 +223,7 @@ class DailyUsageGuard:
         if remote is not None:
             for k in ("requests", "tokens", "tts_characters", "stt_seconds", "youtube_quota_units"):
                 local_state[k] = max(int(local_state.get(k) or 0), int(remote.get(k) or 0))
+            local_state["non_llm_usd"] = max(float(local_state.get("non_llm_usd") or 0.0), float(remote.get("non_llm_usd") or 0.0))
             local_state["estimated_usd"] = max(float(local_state.get("estimated_usd") or 0.0), float(remote.get("estimated_usd") or 0.0))
         return local_state
 
@@ -298,6 +302,13 @@ class CanaryBudgetGuard(DailyUsageGuard):
             return None
         return f"{self._supabase_url}/storage/v1/object/{self._storage_bucket}/_system/ai_canary_budget_{self._epoch}.json"
 
+    def _recompute_usd(self, state: dict[str, Any], usd_per_million_tokens: float = 0.50) -> float:
+        llm_usd = (int(state.get("tokens") or 0) * usd_per_million_tokens) / 1_000_000.0
+        non_llm_usd = float(state.get("non_llm_usd") or 0.0)
+        total = round(llm_usd + non_llm_usd, 6)
+        state["estimated_usd"] = total
+        return total
+
     def reserve_before_request(
         self,
         *,
@@ -314,14 +325,23 @@ class CanaryBudgetGuard(DailyUsageGuard):
                 raise ApiError(429, "ai_canary_request_limit", "Canary request budget reached.")
             if state["tokens"] + est > max_tokens:
                 raise ApiError(429, "ai_canary_token_limit", "Canary token budget reached.")
-            if max_usd is not None:
-                est_usd = ((state["tokens"] + est) * usd_per_million_tokens) / 1_000_000.0
-                if est_usd > max_usd:
-                    raise ApiError(429, "ai_canary_usd_limit", "Canary financial exposure ceiling reached.")
+            projected_usd = ((state["tokens"] + est) * usd_per_million_tokens) / 1_000_000.0 + float(state.get("non_llm_usd") or 0.0)
+            if max_usd is not None and projected_usd > max_usd:
+                raise ApiError(429, "ai_canary_usd_limit", "Canary financial exposure ceiling reached.")
             state["requests"] += 1
             state["tokens"] += est
+            self._recompute_usd(state, usd_per_million_tokens)
             self._save(state, sync_remote=True)
             return est
+
+    def reconcile_usage(self, *, reserved_tokens: int, actual_tokens: int) -> dict[str, Any]:
+        delta = int(actual_tokens) - int(reserved_tokens)
+        with self._lock:
+            state = self._load()
+            state["tokens"] = max(0, state["tokens"] + delta)
+            self._recompute_usd(state)
+            self._save(state, sync_remote=True)
+            return dict(state)
 
     def reserve_stage4_metric(
         self,
@@ -339,11 +359,12 @@ class CanaryBudgetGuard(DailyUsageGuard):
             current = int(state.get(metric) or 0)
             if current + amt > max_amount:
                 raise ApiError(429, f"ai_canary_{metric}_limit", f"Canary {metric} ceiling reached.")
-            cur_usd = float(state.get("estimated_usd") or 0.0)
-            if max_usd is not None and (cur_usd + estimated_usd_delta) > max_usd:
+            cur_total = self._recompute_usd(state)
+            if max_usd is not None and (cur_total + estimated_usd_delta) > max_usd:
                 raise ApiError(429, "ai_canary_usd_limit", "Canary financial exposure ceiling reached.")
             state[metric] = current + amt
-            state["estimated_usd"] = round(cur_usd + estimated_usd_delta, 6)
+            state["non_llm_usd"] = round(float(state.get("non_llm_usd") or 0.0) + estimated_usd_delta, 6)
+            self._recompute_usd(state)
             self._save(state, sync_remote=True)
             return amt
 
