@@ -11,6 +11,7 @@ from app.core.config import Settings
 from app.core.errors import ApiError
 from app.features.learning.agents.crew.models import YoutubeLessonPlanResult
 from app.features.learning.article_catalog import build_reading_resources, is_allowed_article_url
+from app.features.learning.prerequisite_graph import validate_and_order_topic_graph
 from app.features.learning.taxonomy import SKILLS, resolve_skill
 from app.features.learning.youtube_api import search_youtube_videos
 from app.features.learning.youtube_catalog import (
@@ -30,26 +31,34 @@ _MAX_READING_RESOURCES = 2
 
 def tool_extract_ats_gaps(context: dict[str, Any]) -> dict[str, Any]:
     evidence = context.get("evidence_rows") or []
-    gaps: list[str] = []
+    required_gaps: list[str] = []
+    preferred_gaps: list[str] = []
+    demonstrated: list[str] = []
     seen: set[str] = set()
     for row in evidence:
         if not isinstance(row, dict):
             continue
         status = str(row.get("match_status") or "")
-        if status not in _GAP_STATUSES:
-            continue
         term = str(row.get("requirement_text") or "").strip()
         if not term:
+            continue
+        if status in {"strong_match", "matched"}:
+            demonstrated.append(term)
+            continue
+        if status not in _GAP_STATUSES:
             continue
         key = normal_skill(term)
         if key in seen:
             continue
         seen.add(key)
-        gaps.append(term)
-        if len(gaps) >= 10:
-            break
+        if str(row.get("requirement_type") or "").lower() == "preferred" or status == "partial_match":
+            preferred_gaps.append(term)
+        else:
+            required_gaps.append(term)
+    gaps = (required_gaps + preferred_gaps)[:10]
     return {
         "allowed_gaps": gaps,
+        "demonstrated_skills": demonstrated[:30],
         "gap_count": len(gaps),
         "source_analysis_id": context.get("source_analysis_id"),
         "role_title": context.get("role_title"),
@@ -297,9 +306,15 @@ async def tool_validate_and_materialize(settings: Settings, context: dict[str, A
         )
         used.add(key)
     difficulty_order = {"foundational": 0, "applied": 1, "advanced": 2}
-    # Order by actual taxonomy prerequisite dependencies first, then difficulty tier.
+    demonstrated_ids = {
+        spec.skill_id
+        for term in (context.get("demonstrated_skills") or [])
+        if (spec := resolve_skill(str(term))) is not None
+    }
+    # Build DAG over resolved taxonomy skills + fallback difficulty ordering for non-taxonomy gaps.
     skill_ids: dict[int, str | None] = {}
     id_to_indices: dict[str, list[int]] = {}
+    topic_graph: dict[str, list[str]] = {}
     for idx, item in enumerate(accepted):
         req = str((item.get("metadata") or {}).get("requirement") or "")
         spec = resolve_skill(req)
@@ -307,37 +322,38 @@ async def tool_validate_and_materialize(settings: Settings, context: dict[str, A
         skill_ids[idx] = sid
         if sid:
             id_to_indices.setdefault(sid, []).append(idx)
+            topic_graph.setdefault(
+                sid,
+                [
+                    dep
+                    for dep in SKILLS[sid].foundations
+                    if dep not in demonstrated_ids
+                ],
+            )
+    topo_rank: dict[str, int] = {}
+    if topic_graph:
+        topo_order = validate_and_order_topic_graph(topic_graph, known_skills=set(SKILLS.keys()))
+        topo_rank = {sid: pos for pos, sid in enumerate(topo_order)}
 
-    ordered: list[dict[str, Any]] = []
-    placed: set[int] = set()
-
-    def _place(idx: int, visiting: set[int]) -> None:
-        if idx in placed or idx in visiting:
-            return
-        visiting.add(idx)
+    for idx, item in enumerate(accepted):
         sid = skill_ids.get(idx)
         prereq_names: list[str] = []
         if sid and sid in SKILLS:
             for dep_id in SKILLS[sid].foundations:
-                if dep_id in SKILLS:
+                if dep_id in SKILLS and dep_id not in demonstrated_ids:
                     prereq_names.append(SKILLS[dep_id].canonical_name)
-                for dep_idx in id_to_indices.get(dep_id, []):
-                    _place(dep_idx, visiting)
-        visiting.remove(idx)
-        if idx not in placed:
-            placed.add(idx)
-            meta = accepted[idx].setdefault("metadata", {})
-            meta["prerequisites"] = prereq_names
-            ordered.append(accepted[idx])
+        item.setdefault("metadata", {})["prerequisites"] = prereq_names
 
-    by_diff = sorted(
+    ordered_indices = sorted(
         range(len(accepted)),
-        key=lambda i: difficulty_order.get(str(accepted[i].get("difficulty") or "foundational"), 0),
+        key=lambda i: (
+            0 if skill_ids.get(i) in topo_rank else 1,
+            topo_rank.get(skill_ids.get(i) or "", 999),
+            difficulty_order.get(str(accepted[i].get("difficulty") or "foundational"), 0),
+            i,
+        ),
     )
-    for idx in by_diff:
-        _place(idx, set())
-
-    accepted = ordered[:10]
+    accepted = [accepted[i] for i in ordered_indices][:10]
     for index, item in enumerate(accepted, start=1):
         item["position"] = index
     return {

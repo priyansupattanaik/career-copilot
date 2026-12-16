@@ -43,8 +43,8 @@ USER_OWNED_TABLES: list[tuple[str, str]] = [
     ("interview_sessions", "user_id"),
     ("ats_evidence", "user_id"),
     ("ats_analyses", "user_id"),
-    ("resume_improvement_runs", "user_id"),
     ("resume_suggestions", "user_id"),
+    ("resume_improvement_runs", "user_id"),
     ("resume_exports", "user_id"),
     ("resume_versions", "user_id"),
     ("resumes", "user_id"),
@@ -70,23 +70,20 @@ _DOCUMENT_PATH_QUERIES: list[tuple[str, str]] = [
 
 
 def _owned_tables() -> list[tuple[str, str]]:
+    """Return user-owned tables in strict children-first deletion order."""
+    ordered: list[tuple[str, str]] = list(USER_OWNED_TABLES)
+    seen: set[str] = {table for table, _ in ordered}
     try:
         from app.database.client import TABLE_COLUMNS
     except Exception:
-        return list(USER_OWNED_TABLES)
-    discovered: list[tuple[str, str]] = []
-    seen: set[str] = set()
+        return ordered
     for table, columns in TABLE_COLUMNS.items():
-        if table in _SHARED_TABLES or table in {"users", "profiles", "account_operations"}:
+        if table in _SHARED_TABLES or table in {"users", "profiles", "account_operations"} or table in seen:
             continue
-        if "user_id" not in columns:
-            continue
-        discovered.append((table, "user_id"))
-        seen.add(table)
-    for table, column in USER_OWNED_TABLES:
-        if table not in seen:
-            discovered.append((table, column))
-    return discovered
+        if "user_id" in columns:
+            ordered.append((table, "user_id"))
+            seen.add(table)
+    return ordered
 
 
 def confirmation_is_valid(phrase: str | None) -> bool:
@@ -361,10 +358,17 @@ def delete_user_owned_records(client, user: CurrentUser) -> dict[str, int]:
     _erase_interview_assessments(client, session_ids)
     # Reports must go before their evidence. A completed confirmed report rejects
     # a standalone evidence delete, and the analysis delete cascades evidence.
-    tables = sorted(
-        _owned_tables(),
-        key=lambda item: ({"ats_analyses": 0, "ats_evidence": 1, "ats_source_revisions": 20}.get(item[0], 10), item[0]),
-    )
+    owned = _owned_tables()
+    tables = [
+        item
+        for _, item in sorted(
+            enumerate(owned),
+            key=lambda pair: (
+                {"ats_analyses": 0, "ats_evidence": 1, "ats_source_revisions": 20}.get(pair[1][0], 10),
+                pair[0],
+            ),
+        )
+    ]
     tables = [(t, c) for (t, c) in tables if _table_exists(client, t)]
     for table, column in tables:
         try:

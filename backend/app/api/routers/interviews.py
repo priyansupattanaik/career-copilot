@@ -625,7 +625,7 @@ async def add_response(
     row = {
         "question_id": str(payload.question_id),
         "typed_response": payload.typed_response,
-        "transcript": payload.transcript,
+        "transcript": payload.transcript or payload.typed_response,
         "duration_seconds": payload.duration_seconds,
         "speech_metrics": client_speech,
         "session_id": str(session_id),
@@ -916,6 +916,16 @@ async def get_interview_report(
     responses = owned_rows_for_session(client, "interview_responses", session_id, user)
     question_ids = {str(question["id"]) for question in questions}
     body = report.get("report") or {}
+    assessment_enabled = bool(getattr(settings, "interview_assessment_enabled", False))
+    if isinstance(body, dict):
+        from app.features.interview.agent.safeguards import gate_numerical_scores
+
+        body = gate_numerical_scores(dict(body), assessment_enabled)
+        report = {**report, "report": body}
+    if not assessment_enabled:
+        for k in ("overall_score", "communication_score", "structure_score", "content_score"):
+            if k in report:
+                report[k] = None
     reviewed_ids = {str(review.get("question_id")) for review in body.get("question_reviews") or []}
     unlinked = []
     for response in responses:

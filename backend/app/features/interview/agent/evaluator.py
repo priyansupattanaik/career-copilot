@@ -605,8 +605,9 @@ def _deterministic_session_report(
             "model": None,
         }
 
-    scores = [int(t.get("evaluation", {}).get("score") or 0) for t in turns]
-    overall = int(round(sum(scores) / len(scores))) if scores else 0
+    raw_scores = [t.get("evaluation", {}).get("score") for t in turns if t.get("evaluation", {}).get("score") is not None]
+    scores = [int(s) for s in raw_scores]
+    overall = int(round(sum(scores) / len(scores))) if scores else None
     total_fillers = 0
     word_total = 0
     for turn in turns:
@@ -695,19 +696,37 @@ def _deterministic_session_report(
         }
         for turn in turns
     ]
-    readiness = practice_readiness_recommendation(
-        overall_score=overall,
-        communication_score=communication,
-        structure_score=structure,
-        content_score=content,
-        filler_rate=rate,
-        eye_contact_score=avg_eye,
+    readiness = (
+        practice_readiness_recommendation(
+            overall_score=overall,
+            communication_score=communication,
+            structure_score=structure if structure is not None else overall,
+            content_score=content if content is not None else overall,
+            filler_rate=rate,
+            eye_contact_score=avg_eye,
+        )
+        if overall is not None
+        else {
+            "readiness_band": "unavailable",
+            "composite_score": None,
+            "dimension_scores": {
+                "content": None,
+                "structure": None,
+                "communication": None,
+                "eye_contact": None,
+            },
+            "summary": "Numerical readiness scores are unavailable; review qualitative coaching and factual speaking metrics.",
+        }
     )
-    # Per-question scores for charts (UI only uses real measured values).
+    # Per-question scores for charts (UI only uses real measured values; never coerce None to 0).
     score_series = [
         {
             "position": turn.get("position"),
-            "score": int((turn.get("evaluation") or {}).get("score") or 0),
+            "score": (
+                int((turn.get("evaluation") or {}).get("score"))
+                if (turn.get("evaluation") or {}).get("score") is not None
+                else None
+            ),
             "label": f"Q{turn.get('position') or '?'}",
         }
         for turn in turns

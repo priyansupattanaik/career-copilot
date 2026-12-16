@@ -101,12 +101,30 @@ def deterministic_interview_questions(
 
 
 def gate_numerical_scores(payload: dict[str, Any], assessment_enabled: bool) -> dict[str, Any]:
-    """Strip LLM-generated numerical scores unless assessment scoring is explicitly enabled."""
+    """Strip LLM-generated numerical scores at every nesting level unless assessment scoring is enabled."""
     if assessment_enabled:
         payload["numerical_scores_enabled"] = True
         return payload
     for key in ("score", "overall_score", "communication_score", "structure_score", "content_score"):
         if key in payload:
             payload[key] = None
+    if isinstance(payload.get("score_series"), list):
+        for entry in payload["score_series"]:
+            if isinstance(entry, dict) and "score" in entry:
+                entry["score"] = None
+    if isinstance(payload.get("question_reviews"), list):
+        for rev in payload["question_reviews"]:
+            if isinstance(rev, dict) and "score" in rev:
+                rev["score"] = None
+    pr = payload.get("practice_readiness")
+    if isinstance(pr, dict):
+        pr["composite_score"] = None
+        dims = pr.get("dimension_scores")
+        if isinstance(dims, dict):
+            pr["dimension_scores"] = {k: None for k in dims}
+        pr["readiness_band"] = "unavailable"
+        pr["summary"] = (
+            "Numerical readiness scores are disabled; review qualitative coaching and factual speaking metrics."
+        )
     payload["numerical_scores_enabled"] = False
     return payload
