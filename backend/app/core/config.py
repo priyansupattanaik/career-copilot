@@ -120,6 +120,9 @@ class Settings(BaseSettings):
     youtube_search_max_results: int = Field(default=3, ge=1, le=5)
     youtube_timeout_seconds: float = Field(default=20.0, gt=0, le=60)
     llm_rpm_limit: float = Field(default=40.0, ge=1.0, le=600.0)
+    ai_daily_request_limit: int = Field(default=500, ge=1, le=50_000)
+    ai_daily_token_limit: int = Field(default=1_500_000, ge=1_000, le=50_000_000)
+    ai_max_concurrent_requests: int = Field(default=5, ge=1, le=50)
     freehire_enabled: bool = True
     freehire_api_url: str = "https://freehire.me"
     freehire_timeout_seconds: float = Field(default=15.0, gt=0, le=60)

@@ -211,3 +211,36 @@ def test_resume_improvement_evidence_filter_blocks_hallucinations() -> None:
         evidence_references=["exp_1"],
     )
     assert validate_suggestion(s_employer, blocks, requested).status == "blocked"
+
+
+def test_groq_strict_schema_omits_additional_properties_on_arrays() -> None:
+    from app.agents.providers.groq_client import _strict_schema
+    from app.features.document_parsing.parsing.llm_sections import LlmDocumentSections
+
+    strict = _strict_schema(LlmDocumentSections.model_json_schema())
+    assert strict["additionalProperties"] is False
+    for arr_prop in ("unclassified_line_numbers", "warnings"):
+        prop_schema = strict["properties"][arr_prop]
+        assert prop_schema["type"] == "array"
+        assert "additionalProperties" not in prop_schema
+
+
+def test_daily_usage_guard_persists_across_instances_and_enforces_ceilings(tmp_path) -> None:
+    from app.agents.providers.rate_limit import DailyUsageGuard
+
+    state_file = tmp_path / "daily_usage.json"
+    g1 = DailyUsageGuard(state_path=state_file)
+    g1.check_before_request(max_requests=2, max_tokens=1000, estimated_tokens=400)
+    g1.record_usage(requests=1, tokens=600)
+
+    # Simulate worker restart with new DailyUsageGuard pointing to same state file
+    g2 = DailyUsageGuard(state_path=state_file)
+    snap = g2.snapshot()
+    assert snap["requests"] == 1 and snap["tokens"] == 600
+    with pytest.raises(ApiError) as exc_tok:
+        g2.check_before_request(max_requests=2, max_tokens=1000, estimated_tokens=500)
+    assert exc_tok.value.code == "ai_daily_token_limit"
+    g2.record_usage(requests=1, tokens=100)
+    with pytest.raises(ApiError) as exc_req:
+        g2.check_before_request(max_requests=2, max_tokens=5000, estimated_tokens=10)
+    assert exc_req.value.code == "ai_daily_request_limit"

@@ -17,7 +17,11 @@ from app.agents.providers.common import (
     provider_error_detail,
     strip_json_fence,
 )
-from app.agents.providers.rate_limit import provider_rpm_limiter
+from app.agents.providers.rate_limit import (
+    get_daily_usage_guard,
+    provider_concurrency_semaphore,
+    provider_rpm_limiter,
+)
 from app.agents.providers.routing import provider_route
 from app.api.schemas import ProviderSuggestionResult
 from app.core.config import Settings
@@ -31,7 +35,10 @@ def _strict_schema(schema: dict[str, Any]) -> dict[str, Any]:
     result = dict(schema)
     result.pop("title", None)
     result.pop("default", None)
-    result["additionalProperties"] = False
+    if result.get("type") == "object" or isinstance(result.get("properties"), dict):
+        result["additionalProperties"] = False
+    else:
+        result.pop("additionalProperties", None)
     properties = result.get("properties")
     if isinstance(properties, dict):
         result["required"] = list(properties)
@@ -265,8 +272,13 @@ class GroqClient:
         timeout = httpx.Timeout(timeout_seconds or route["timeout_seconds"])
         attempts = (route["max_retries"] if max_retries is None else max_retries) + 1
         limiter = await provider_rpm_limiter(route["provider"], self.settings.llm_rpm_limit)
-        async with httpx.AsyncClient(timeout=timeout, transport=self.transport) as client:
+        daily_guard = get_daily_usage_guard()
+        max_daily_reqs = int(getattr(self.settings, "ai_daily_request_limit", 500) or 500)
+        max_daily_toks = int(getattr(self.settings, "ai_daily_token_limit", 1_500_000) or 1_500_000)
+        sem = provider_concurrency_semaphore(int(getattr(self.settings, "ai_max_concurrent_requests", 5) or 5))
+        async with sem, httpx.AsyncClient(timeout=timeout, transport=self.transport) as client:
             for attempt in range(attempts):
+                daily_guard.check_before_request(max_requests=max_daily_reqs, max_tokens=max_daily_toks)
                 await limiter.acquire()
                 try:
                     response = await client.post(
@@ -300,6 +312,9 @@ class GroqClient:
                     raise ApiError(502, "groq_request_rejected", message)
                 try:
                     body = response.json()
+                    usage = body.get("usage") if isinstance(body, dict) else None
+                    used_tokens = int(usage.get("total_tokens") or 0) if isinstance(usage, dict) else 0
+                    daily_guard.record_usage(requests=1, tokens=used_tokens)
                     content = extract_message_content(body)
                 except (ValueError, KeyError, IndexError, TypeError) as exc:
                     raise ApiError(

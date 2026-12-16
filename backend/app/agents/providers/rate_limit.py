@@ -1,10 +1,16 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+import tempfile
 import threading
 import time
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
+
+from app.core.errors import ApiError
 
 logger = logging.getLogger(__name__)
 
@@ -83,3 +89,77 @@ async def provider_rpm_limiter(name: str, rpm: float) -> AsyncRpmLimiter:
         elif abs(limiter.rpm - float(rpm)) > 1e-6:
             limiter.configure(rpm)
         return limiter
+
+
+class DailyUsageGuard:
+    """File-backed daily AI request & token ceiling (persists across worker restarts on the same container)."""
+
+    def __init__(self, state_path: Path | None = None) -> None:
+        self._state_path = state_path or (Path(tempfile.gettempdir()) / "career_copilot_ai_daily_usage.json")
+        self._lock = threading.Lock()
+
+    def _today_key(self) -> str:
+        return datetime.now(UTC).strftime("%Y-%m-%d")
+
+    def _load(self) -> dict[str, Any]:
+        today = self._today_key()
+        try:
+            if self._state_path.is_file():
+                data = json.loads(self._state_path.read_text(encoding="utf-8"))
+                if isinstance(data, dict) and data.get("date") == today:
+                    return {
+                        "date": today,
+                        "requests": int(data.get("requests") or 0),
+                        "tokens": int(data.get("tokens") or 0),
+                    }
+        except Exception:
+            pass
+        return {"date": today, "requests": 0, "tokens": 0}
+
+    def _save(self, state: dict[str, Any]) -> None:
+        try:
+            self._state_path.write_text(json.dumps(state), encoding="utf-8")
+        except Exception:
+            pass
+
+    def check_before_request(self, *, max_requests: int, max_tokens: int, estimated_tokens: int = 0) -> None:
+        with self._lock:
+            state = self._load()
+            if state["requests"] + 1 > max_requests:
+                raise ApiError(429, "ai_daily_request_limit", "Daily AI request budget reached. Try again tomorrow.")
+            if state["tokens"] + max(0, int(estimated_tokens)) > max_tokens:
+                raise ApiError(429, "ai_daily_token_limit", "Daily AI token budget reached. Try again tomorrow.")
+
+    def record_usage(self, *, requests: int = 1, tokens: int = 0) -> dict[str, Any]:
+        with self._lock:
+            state = self._load()
+            state["requests"] += max(0, int(requests))
+            state["tokens"] += max(0, int(tokens))
+            self._save(state)
+            return dict(state)
+
+    def snapshot(self) -> dict[str, Any]:
+        with self._lock:
+            return self._load()
+
+
+_daily_guard: DailyUsageGuard | None = None
+_daily_guard_lock = threading.Lock()
+_concurrency_semaphores: dict[int, asyncio.Semaphore] = {}
+
+
+def get_daily_usage_guard() -> DailyUsageGuard:
+    global _daily_guard
+    with _daily_guard_lock:
+        if _daily_guard is None:
+            _daily_guard = DailyUsageGuard()
+        return _daily_guard
+
+
+def provider_concurrency_semaphore(max_concurrent: int) -> asyncio.Semaphore:
+    limit = max(1, int(max_concurrent or 5))
+    sem = _concurrency_semaphores.get(limit)
+    if sem is None:
+        sem = asyncio.Semaphore(limit)
+        _concurrency_semaphores[limit] = sem
+    return sem
