@@ -42,11 +42,18 @@
    -------------------------------------------------------------------------- */
 
 .ra-masthead {
+  background: var(--mango);
+  --text: var(--night);
+  --ink-2: var(--night);
+
+  color: var(--night);
+  flex-wrap: wrap;
+  padding: 24px;
+  border-radius: 20px;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px 24px;
-  padding-bottom: 0;
   border-bottom: none;
 }
 
@@ -84,7 +91,7 @@
 .ra-sub {
   margin: 0;
   max-width: 54ch;
-  color: var(--muted);
+  color: var(--night);
   font-size: var(--text-md);
   line-height: 1.6;
 }
@@ -998,7 +1005,7 @@
 }
 
 .ra-page .wb-page-header h1 {
-  font: 400 40px/1.08 var(--font-display) !important;
+  font: 750 40px/1.08 var(--font-display);
   letter-spacing: -0.025em;
 }
 
@@ -1092,10 +1099,11 @@
   box-shadow: none;
 }
 
+.ra-page .ra-step.is-current .ra-step-dot,
 .ra-page .ra-step.is-done .ra-step-dot {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--wb-action-text);
+  background: var(--mango);
+  border-color: var(--night);
+  color: var(--night);
 }
 
 .ra-page .ra-block-head {
@@ -1448,7 +1456,7 @@
 
 @media (max-width: 460px) {
   .ra-page .wb-page-header h1 {
-    font-size: 33px !important;
+    font-size: 33px;
   }
 
   .ra-page :is(.ra-result-panel, .ra-intake-card, .ra-docpanel, .ra-evidence-row) {
@@ -1611,6 +1619,32 @@
 
 /* Loading shell */
 
+.ra-scanning {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  font-weight: 700;
+}
+.ra-scanning span {
+  width: 72px;
+  height: 88px;
+  padding: 10px 0;
+  border: 3px solid var(--wb-text);
+  border-radius: 12px;
+  background: repeating-linear-gradient(transparent 0 12px, var(--wb-divider) 12px 15px);
+}
+.ra-scanning span::after {
+  content: "";
+  display: block;
+  height: 5px;
+  background: var(--mango);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ra-scanning span::after { animation: scan-sheet 400ms ease-in-out 6 alternate; }
+  .ra-step.is-done .ra-step-dot { animation: step-done 320ms ease-out; }
+}
+@keyframes scan-sheet { to { transform: translateY(58px); } }
+@keyframes step-done { 55% { transform: scale(1.18); } }
 .ra-loading {
   display: grid;
   place-items: center;

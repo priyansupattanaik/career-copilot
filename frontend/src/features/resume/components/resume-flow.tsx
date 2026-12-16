@@ -1234,7 +1234,12 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
       {error ? <ErrorBanner>{error}</ErrorBanner> : null}
       {busy ? (
         <div className="ra-loading">
-          <BookLoader title={message || "Preparing your documents…"} />
+          {step === "upload" ? (
+            <div role="status" className="ra-scanning">
+              <span aria-hidden="true" />
+              {message || "Preparing your documents…"}
+            </div>
+          ) : <BookLoader title={message || "Comparing your documents…"} />}
         </div>
       ) : message ? (
         <StatusNote>{message}</StatusNote>
