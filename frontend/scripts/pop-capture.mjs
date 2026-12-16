@@ -2,10 +2,12 @@ import { chromium } from '@playwright/test'
 import { createServer } from 'vite'
 import { mkdirSync, appendFileSync, readFileSync } from 'node:fs'
 const stage = process.argv[2] || 'before'
+if (!/^[a-z0-9-]+$/.test(stage)) throw new Error('Use a simple capture name')
 const dir = '../audit-output/pop-' + stage
-mkdirSync(dir, {recursive:true})
+mkdirSync(dir)
 const routes = Array.from(readFileSync('src/App.tsx','utf8').matchAll(/path="([^"]+)"/g), m=>m[1])
-const ids = {username:'ada-lovelace',jobId:'demo-job-1',pathId:'demo-path-1',topicId:'demo-item-1',sessionId:'demo-interview-1',reportId:'demo-ats-1'}
+const publicFixture = stage.startsWith('after-public')
+const ids = {username:publicFixture?'sample_candidate':'ada-lovelace',jobId:'demo-job-1',pathId:'demo-path-1',topicId:'demo-item-1',sessionId:'demo-interview-1',reportId:'demo-ats-1'}
 const server = await createServer({server:{port:3176,host:'127.0.0.1',strictPort:true},logLevel:'silent'})
 await server.listen()
 const browser = await chromium.launch()
@@ -18,17 +20,28 @@ while(queue.length){
  if(process.argv[3] && !process.argv[3].split(',').includes(String(i))) continue
  const page=await browser.newPage({colorScheme:theme})
  const errors=[]
+ const blocked=new Set()
  page.on('pageerror',e=>errors.push(e.message))
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,150))})
- await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:3176/')?r.continue():r.abort())
+ await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:3176/')?r.continue():(blocked.add(new URL(r.request().url()).hostname),r.abort()))
+ if(publicFixture){
+   await page.route('**/api/backend/public/profiles/sample_candidate', route =>
+     route.fulfill({json:{profile:{username:'sample_candidate',full_name:'Sample Candidate'},sections:{}}}))
+ }
  await page.addInitScript(({theme,demo})=>{
+ window.captureShift = 0
+ new PerformanceObserver(list => {
+   for(const entry of list.getEntries()){
+     if(!entry.hadRecentInput)window.captureShift += entry.value
+   }
+ }).observe({type:'layout-shift',buffered:true})
  localStorage.setItem('career-copilot-theme',theme)
  if(demo)document.cookie='career_copilot_demo=1; path=/'
- },{theme,demo:i>=9})
+ },{theme,demo:i>=9 && !publicFixture})
  await page.setViewportSize({width:390,height:844})
  await page.goto('http://127.0.0.1:3176'+route,{waitUntil:'domcontentloaded'})
- await page.waitForTimeout(1400)
- for(const [width,height] of [[390,844],[768,1024],[1440,900],...(stage!=='after'?[]:[[320,568],[1366,768],[1920,1080]])]){
+ await page.waitForTimeout(1600)
+ for(const [width,height] of [[390,844],[768,1024],[1440,900],...(!stage.startsWith('after')?[]:[[320,568],[1366,768],[1920,1080]])]){
  await page.setViewportSize({width,height})
  await page.waitForTimeout(350)
  if(stage==='shell' && width===1440){
@@ -41,8 +54,37 @@ while(queue.length){
  }
  const file=[i,theme,width].join('-')+'.jpg'
  await page.screenshot({path:dir+'/'+file,quality:82,animations:'disabled',timeout:10000})
- const data=await page.evaluate(()=>({path:location.pathname,title:document.querySelector('h1')?.textContent,overflow:document.documentElement.scrollWidth-innerWidth,actual:document.documentElement.dataset.theme}))
- appendFileSync(dir+'/routes.jsonl',JSON.stringify({file,pattern,theme,width,...data,errors})+'\n')
+ const data=await page.evaluate(()=>{
+   const contrast=[], clipping=[]
+   const rgb=color=>color.match(/[0-9.]+/g)?.map(Number)
+   function luminance(values){
+     const channels=values.slice(0,3).map(value=>value/255)
+       .map(c=>c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4)
+     return channels[0]*.2126+channels[1]*.7152+channels[2]*.0722
+   }
+   for(const el of document.querySelectorAll('body *')){
+     if(!el.clientWidth || el.clientWidth<3 || !el.clientHeight || !el.checkVisibility({opacityProperty:true,visibilityProperty:true})) continue
+     const style=getComputedStyle(el)
+     const label=el.tagName+'.'+el.classList.value
+     if(el.scrollWidth>el.clientWidth+2 && style.overflowX==='hidden' && style.textOverflow!=='ellipsis') clipping.push(label)
+     if(![...el.childNodes].some(node=>node.nodeType===3 && node.textContent.trim()) || el.matches(':disabled'))continue
+     let background, parent=el
+     while(parent){
+       const layer=getComputedStyle(parent)
+       if(layer.backgroundImage!=='none'||!layer.backgroundColor.startsWith('rgb'))break
+       const color=rgb(layer.backgroundColor)
+       if(color.length===3){background=color;break}
+       if(color[3]>0)break
+       parent=parent.parentElement
+     }
+     if(!background || !style.color.startsWith('rgb('))continue
+     const fg=luminance(rgb(style.color)), bg=luminance(background)
+     const ratio=(Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05)
+     const large=parseFloat(style.fontSize)>=(Number(style.fontWeight)>=700?18.67:24)
+     if(ratio<(large?3:4.5))contrast.push([label,ratio.toFixed(2),style.color,background])
+   }
+   return {contrast,clipping,shift:window.captureShift,path:location.pathname,title:document.querySelector('h1')?.textContent,overflow:document.documentElement.scrollWidth-innerWidth,actual:document.documentElement.dataset.theme}})
+ appendFileSync(dir+'/routes.jsonl',JSON.stringify({file,pattern,theme,width,...data,errors,blocked:[...blocked]})+'\n')
  }
  await page.close()
 }

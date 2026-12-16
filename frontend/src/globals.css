@@ -8131,13 +8131,13 @@ body,
 }
 [data-theme="dark"] .workspace .button-primary,
 [data-theme="dark"] .workspace a.button-primary {
-  background: var(--accent);
-  color: #000000;
+  background: var(--wb-action);
+  color: var(--wb-action-text);
 }
 [data-theme="dark"] .workspace .button-primary:hover,
 [data-theme="dark"] .workspace a.button-primary:hover {
-  background: #8bc8ff;
-  color: #000000;
+  background: var(--wb-action-hover);
+  color: var(--wb-action-text);
 }
 
 @media (max-width: 768px) {

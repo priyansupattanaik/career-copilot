@@ -62,6 +62,7 @@
   line-height: 1.55;
 }
 
+.lp-masthead-actions .wb-button-destructive { background: var(--wb-panel); }
 .lp-masthead-actions {
   display: flex;
   flex-wrap: wrap;
@@ -217,13 +218,13 @@
   color: var(--ink-2, var(--muted));
 }
 
-.lp-confirm {
-  display: grid;
-  gap: 10px;
-  padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--danger) 30%, var(--border));
-  border-radius: 12px;
-  background: var(--surface-muted, var(--surface));
+.wb-sheet-content.lp-confirm {
+  width: min(100%, 480px);
+  margin-inline: auto;
+  padding: 24px;
+  overflow-wrap: anywhere;
+  background: var(--wb-panel);
+  color: var(--wb-text);
 }
 
 .lp-studio {
@@ -384,13 +385,24 @@
   border: 0;
 }
 
+.lp-video-intro {
+  display: grid;
+  min-height: 100%;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  padding: 16px;
+  gap: 12px;
+  color: var(--paper);
+  font: 700 clamp(16px, 2vw, 24px)/1.25 var(--title-face);
+  overflow-wrap: anywhere;
+}
 .lp-player-fallback {
-  position: absolute;
-  inset: 0;
+  min-height: 100%;
   display: grid;
   place-items: center;
   gap: 10px;
-  padding: 24px;
+  padding: 16px;
   background: var(--surface);
   color: var(--ink, var(--text));
   text-align: center;

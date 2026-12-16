@@ -317,7 +317,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--wb-accent);
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 500;
@@ -490,7 +490,7 @@
 }
 
 .cc-card:hover .cc-card-go {
-  color: var(--accent);
+  color: var(--wb-accent);
   transform: translateX(2px);
 }
 

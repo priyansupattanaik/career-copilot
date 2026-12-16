@@ -14,6 +14,10 @@ import {
 } from "../api";
 import LoadingState from "@/components/ui/loading-state";
 import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+  SheetClose,
   PageHeader,
   Surface,
   EmptyState,
@@ -207,6 +211,37 @@ function applyResourceToPath(
   };
 }
 
+function DeletePathDialog({ title, busy, onDelete, compact = false }: {
+  title: string;
+  busy: boolean;
+  onDelete: () => Promise<void>;
+  compact?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Sheet open={open} onOpenChange={(value) => { if (!busy) setOpen(value); }}>
+      <SheetTrigger asChild>
+        <Button variant="destructive" disabled={busy} aria-label={compact ? "Delete learning path " + title : "Delete path"}>
+          <CopilotIcon name="trash" size={17} />
+          {compact ? "Delete" : "Delete path"}
+        </Button>
+      </SheetTrigger>
+      <SheetContent className="lp-confirm" title="Delete this path?" aria-describedby={undefined} showHandle={false}>
+        <p>Deleting “{title}” permanently removes its steps, lessons and progress history.</p>
+        <div className="lp-chip-row">
+          <SheetClose asChild><Button disabled={busy}>Keep path</Button></SheetClose>
+          <Button variant="destructive" disabled={busy} onClick={async () => {
+            await onDelete();
+            setOpen(false);
+          }}>
+            {busy ? "Deleting…" : "Delete permanently"}
+          </Button>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 export function LearningHome() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -232,7 +267,6 @@ export function LearningHome() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -355,7 +389,6 @@ export function LearningHome() {
     try {
       await deleteLearningPath(path.id);
       setPaths((current) => current.filter((row) => row.id !== path.id));
-      setConfirmDeleteId(null);
     } catch (reason) {
       setError((reason as Error).message || "The learning path could not be deleted.");
     } finally {
@@ -476,35 +509,10 @@ export function LearningHome() {
                         </div>
 
                         <div className="lp-path-actions">
-                          {confirmDeleteId === path.id ? (
-                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                              <Button
-                                variant="destructive"
-                                disabled={deletingId === path.id}
-                                onClick={() => void deletePath(path)}
-                              >
-                                {deletingId === path.id ? "Deleting…" : "Confirm delete"}
-                              </Button>
-                              <Button variant="ghost" onClick={() => setConfirmDeleteId(null)}>
-                                Cancel
-                              </Button>
-                            </div>
-                          ) : (
-                            <>
-                              <Link className="wb-button wb-button-secondary" href={`/learning/${path.id}`}>
-                                {summary.isComplete ? "Review path" : summary.percent > 0 ? "Continue" : "Open path"}
-                              </Link>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(path.id)}
-                                className="lp-inline-link-btn"
-                                style={{ color: "var(--danger)", minHeight: 44 }}
-                                aria-label={`Delete learning path ${path.title}`}
-                              >
-                                Delete
-                              </button>
-                            </>
-                          )}
+                          <Link className="wb-button wb-button-secondary" href={`/learning/${path.id}`}>
+                            {summary.isComplete ? "Review path" : summary.percent > 0 ? "Continue" : "Open path"}
+                          </Link>
+                          <DeletePathDialog compact title={path.title} busy={deletingId === path.id} onDelete={() => deletePath(path)} />
                         </div>
                       </div>
                     </Surface>
@@ -804,8 +812,8 @@ export function LearningPath({ pathId }: { pathId: string }) {
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [playerError, setPlayerError] = useState("");
+  const [loadedVideo, setLoadedVideo] = useState<string | null>(null);
   const [mobileRoadmapOpen, setMobileRoadmapOpen] = useState(false);
   const roadmapTriggerRef = useRef<HTMLButtonElement | null>(null);
   const sheetPanelRef = useRef<HTMLDivElement | null>(null);
@@ -1149,6 +1157,7 @@ export function LearningPath({ pathId }: { pathId: string }) {
     if (resource?.id) next.set("resource", resource.id);
     setSearchParams(next, { replace: true });
     setPlayerError("");
+    setLoadedVideo(null);
     setMobileRoadmapOpen(false);
   }
 
@@ -1268,14 +1277,7 @@ export function LearningPath({ pathId }: { pathId: string }) {
             All paths
           </Link>
           {path ? (
-            <Button
-              variant="destructive"
-              disabled={deleting || Boolean(updatingId)}
-              onClick={() => setConfirmDelete(true)}
-            >
-              <CopilotIcon name="trash" size={17} />
-              {deleting ? "Deleting…" : "Delete path"}
-            </Button>
+            <DeletePathDialog title={path.title} busy={deleting || Boolean(updatingId)} onDelete={deletePath} />
           ) : null}
         </div>
       </header>
@@ -1290,20 +1292,6 @@ export function LearningPath({ pathId }: { pathId: string }) {
           </div>
         </div>
       )}
-
-      {confirmDelete ? (
-        <div className="lp-confirm">
-          <p>Delete this path permanently? Steps, lessons, and progress history will be removed.</p>
-          <div className="lp-chip-row">
-            <Button variant="destructive" disabled={deleting} onClick={() => void deletePath()}>
-              {deleting ? "Deleting…" : "Delete permanently"}
-            </Button>
-            <Button variant="ghost" onClick={() => setConfirmDelete(false)}>
-              Keep path
-            </Button>
-          </div>
-        </div>
-      ) : null}
 
       {!path && !error ? (
         <div className="lp-loading" aria-label="Loading learning path">
@@ -1365,7 +1353,14 @@ export function LearningPath({ pathId }: { pathId: string }) {
               {videoId && selectedResource ? (
                 <div className="lp-player-shell">
                   <div className="lp-player-frame">
-                    {playerError ? (
+                    {loadedVideo !== videoId ? (
+                      <div className="lp-video-intro">
+                        <span>{selectedResource.title}</span>
+                        <Button variant="primary" onClick={() => setLoadedVideo(videoId)}>
+                          <CopilotIcon name="play" size={16} /> Load YouTube player
+                        </Button>
+                      </div>
+                    ) : playerError ? (
                       <div className="lp-player-fallback">
                         <p>{playerError}</p>
                         {selectedResource.url ? (

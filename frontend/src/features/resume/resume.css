@@ -88,10 +88,11 @@
   text-wrap: balance;
 }
 
+.ra-masthead .ra-sub { color: var(--night); }
 .ra-sub {
   margin: 0;
   max-width: 54ch;
-  color: var(--night);
+  color: var(--wb-text-secondary);
   font-size: var(--text-md);
   line-height: 1.6;
 }
@@ -1094,7 +1095,7 @@
 
 .ra-page :is(.ra-intake-icon, .ra-doctile, .ra-step.is-current .ra-step-dot) {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--wb-accent);
   border-color: var(--hairline);
   box-shadow: none;
 }
@@ -1409,7 +1410,7 @@
   width: fit-content;
   min-height: 44px;
   align-content: center;
-  color: var(--accent);
+  color: var(--wb-accent);
 }
 
 .ra-page .ra-source-details[open] summary {

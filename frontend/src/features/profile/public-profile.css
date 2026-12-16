@@ -131,7 +131,7 @@
 .pp-button-quiet,
 .pp-text-link {
   background: transparent;
-  color: var(--pp-primary);
+  color: var(--wb-accent);
 }
 
 .pp-identity {
@@ -156,7 +156,7 @@
   overflow: hidden;
   background: var(--pp-surface);
   border: 1px solid var(--pp-line);
-  color: var(--pp-primary);
+  color: var(--wb-accent);
   font: 400 28px/1 var(--pp-serif);
 }
 

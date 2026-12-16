@@ -711,8 +711,10 @@
   }
 
   .workbench-tab-slot:is([aria-current], .is-active) {
-    box-shadow: inset 0 2px var(--wb-accent);
-    background: var(--wb-accent-surface);
+    --wb-selected-text: var(--area-text);
+    --wb-accent: var(--area-text);
+    background: var(--area);
+    border-radius: 16px;
   }
 
   .workspace .workbench-tab-slot:focus-visible,
