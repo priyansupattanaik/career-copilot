@@ -110,7 +110,7 @@ jobs:
             postgres:16-alpine
 
           for i in $(seq 1 30); do
-            if docker exec rc-pg pg_isready -U postgres; then break; fi
+            if docker exec rc-pg pg_isready -h 127.0.0.1 -U postgres && docker exec rc-pg psql -h 127.0.0.1 -U postgres -c "SELECT 1" >/dev/null 2>&1; then break; fi
             sleep 1
           done
 

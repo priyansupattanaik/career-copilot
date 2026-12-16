@@ -123,6 +123,12 @@ def gate_numerical_scores(payload: dict[str, Any], assessment_enabled: bool) -> 
         if isinstance(dims, dict):
             pr["dimension_scores"] = {k: None for k in dims}
         pr["readiness_band"] = "unavailable"
+        if "band" in pr:
+            pr["band"] = "unavailable"
+        if "label" in pr:
+            pr["label"] = "Qualitative coaching only"
+        if "next_step" in pr:
+            pr["next_step"] = "Review the qualitative coaching and speaking metrics for each answer."
         pr["summary"] = (
             "Numerical readiness scores are disabled; review qualitative coaching and factual speaking metrics."
         )

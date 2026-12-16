@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import re
+import time
 from typing import Any
 from urllib.parse import urlencode
 
@@ -12,6 +13,9 @@ from app.core.config import Settings
 
 logger = logging.getLogger(__name__)
 _VIDEO_ID_RE = re.compile(r"^[\w-]{6,}$")
+_YOUTUBE_CACHE: dict[tuple[str, int], tuple[float, list[dict[str, Any]]]] = {}
+_YOUTUBE_CACHE_TTL_SECONDS = 900.0
+_YOUTUBE_SEARCH_QUOTA_UNITS = 100
 def youtube_watch_url(video_id: str) -> str:
     cleaned = (video_id or "").strip()
     if not _VIDEO_ID_RE.fullmatch(cleaned):
@@ -41,6 +45,27 @@ async def search_youtube_videos(
     limit = max_results if max_results is not None else settings.youtube_search_max_results
     limit = max(1, min(5, int(limit)))
     cleaned = _clean_query(query, gap)
+    cache_key = (cleaned.casefold(), limit)
+    cached = _YOUTUBE_CACHE.get(cache_key)
+    if cached and (time.monotonic() - cached[0]) < _YOUTUBE_CACHE_TTL_SECONDS:
+        return [dict(item) for item in cached[1]]
+
+    if getattr(settings, "ai_canary_budget_enabled", False):
+        from app.agents.providers.rate_limit import get_canary_budget_guard
+
+        guard = get_canary_budget_guard(str(getattr(settings, "ai_canary_epoch", "") or "default"))
+        if getattr(settings, "supabase_storage_configured", False):
+            guard.configure_remote(
+                supabase_url=settings.resolved_supabase_url,
+                supabase_key=settings.supabase_server_key,
+                storage_bucket=settings.supabase_storage_bucket,
+            )
+        guard.reserve_stage4_metric(
+            metric="youtube_quota_units",
+            amount=_YOUTUBE_SEARCH_QUOTA_UNITS,
+            max_amount=int(getattr(settings, "ai_canary_max_youtube_quota_units", 500) or 500),
+        )
+
     params = {
         "part": "snippet",
         "type": "video",
@@ -110,6 +135,8 @@ async def search_youtube_videos(
                 "thumbnail_url": thumb,
                 "description_snippet": description,
                 "search_query": cleaned,
+                "verification_status": "verified_youtube_api",
             }
         )
+    _YOUTUBE_CACHE[cache_key] = (time.monotonic(), [dict(item) for item in videos])
     return videos

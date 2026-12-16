@@ -71,6 +71,9 @@ class Settings(BaseSettings):
     ai_canary_max_requests: int = 5
     ai_canary_max_tokens: int = 20_000
     ai_canary_max_usd: float = 0.015
+    ai_canary_max_tts_chars: int = 1_200
+    ai_canary_max_stt_seconds: int = 120
+    ai_canary_max_youtube_quota_units: int = 500
     strict_cors_origins: bool = False
     # Explicit PDF extractor policy. "auto" keeps the historic PyMuPDF → pdfplumber
     # → pypdf order; naming a backend pins it so a dependency cannot silently

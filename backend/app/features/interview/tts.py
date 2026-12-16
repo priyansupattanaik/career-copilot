@@ -205,6 +205,24 @@ def _synthesize_groq(settings: Settings, text: str) -> tuple[bytes, str]:
     chunks = _split_for_orpheus(text)
     if not chunks:
         raise ValueError("TTS text is required")
+    if getattr(settings, "ai_canary_budget_enabled", False):
+        from app.agents.providers.rate_limit import get_canary_budget_guard
+
+        guard = get_canary_budget_guard(str(getattr(settings, "ai_canary_epoch", "") or "default"))
+        if getattr(settings, "supabase_storage_configured", False):
+            guard.configure_remote(
+                supabase_url=settings.resolved_supabase_url,
+                supabase_key=settings.supabase_server_key,
+                storage_bucket=settings.supabase_storage_bucket,
+            )
+        total_chars = sum(len(c) for c in chunks)
+        guard.reserve_stage4_metric(
+            metric="tts_characters",
+            amount=total_chars,
+            max_amount=int(getattr(settings, "ai_canary_max_tts_chars", 1_200) or 1_200),
+            estimated_usd_delta=(total_chars / 1_000_000.0) * 22.0,
+            max_usd=float(getattr(settings, "ai_canary_max_usd", 0.015) or 0.015),
+        )
     audio_parts = [
         _synthesize_groq_chunk(settings, chunk, model=model, voice=voice, timeout=timeout)
         for chunk in chunks

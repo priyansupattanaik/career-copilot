@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 
 GROQ_STT_MODEL = "whisper-large-v3-turbo"
 MAX_AUDIO_BYTES = 8 * 1024 * 1024
+ALLOWED_AUDIO_EXTENSIONS = {"flac", "mp3", "mpga", "m4a", "mpeg", "ogg", "wav", "webm"}
 VERBATIM_PROMPT = (
     "This is a spoken mock job interview. Transcribe the candidate verbatim, "
     "including filler words such as um, uh, uhm, er, ah, like, you know, I mean, "
@@ -37,15 +38,37 @@ def transcribe_audio(
     *,
     filename: str = "answer.webm",
     content_type: str = "audio/webm",
+    duration_seconds: int = 10,
 ) -> str:
-    """Return a verbatim transcript. Raises RuntimeError on provider failure."""
+    """Return a verbatim transcript. Raises RuntimeError or ValueError on invalid input/provider failure."""
     payload = audio_bytes or b""
     if len(payload) < 32:
         raise ValueError("Audio is empty")
     if len(payload) > MAX_AUDIO_BYTES:
         raise ValueError("Audio is too large to transcribe")
+    ext = (filename or "answer.webm").rsplit(".", 1)[-1].casefold()
+    if ext not in ALLOWED_AUDIO_EXTENSIONS:
+        raise ValueError(f"Unsupported audio format: .{ext}")
     if not groq_stt_configured(settings):
         raise RuntimeError("Speech transcription is not configured")
+    if getattr(settings, "ai_canary_budget_enabled", False):
+        from app.agents.providers.rate_limit import get_canary_budget_guard
+
+        guard = get_canary_budget_guard(str(getattr(settings, "ai_canary_epoch", "") or "default"))
+        if getattr(settings, "supabase_storage_configured", False):
+            guard.configure_remote(
+                supabase_url=settings.resolved_supabase_url,
+                supabase_key=settings.supabase_server_key,
+                storage_bucket=settings.supabase_storage_bucket,
+            )
+        billable_secs = max(10, int(duration_seconds or 10))
+        guard.reserve_stage4_metric(
+            metric="stt_seconds",
+            amount=billable_secs,
+            max_amount=int(getattr(settings, "ai_canary_max_stt_seconds", 120) or 120),
+            estimated_usd_delta=(billable_secs / 3600.0) * 0.04,
+            max_usd=float(getattr(settings, "ai_canary_max_usd", 0.015) or 0.015),
+        )
 
     base = (settings.groq_base_url or "").rstrip("/")
     url = f"{base}/audio/transcriptions"

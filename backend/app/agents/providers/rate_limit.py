@@ -147,6 +147,10 @@ class DailyUsageGuard:
                     "date": today,
                     "requests": int(data.get("requests") or 0),
                     "tokens": int(data.get("tokens") or 0),
+                    "tts_characters": int(data.get("tts_characters") or 0),
+                    "stt_seconds": int(data.get("stt_seconds") or 0),
+                    "youtube_quota_units": int(data.get("youtube_quota_units") or 0),
+                    "estimated_usd": float(data.get("estimated_usd") or 0.0),
                 }
             return None
         except ApiError:
@@ -188,7 +192,15 @@ class DailyUsageGuard:
 
     def _load(self) -> dict[str, Any]:
         today = self._today_key()
-        local_state = {"date": today, "requests": 0, "tokens": 0}
+        local_state: dict[str, Any] = {
+            "date": today,
+            "requests": 0,
+            "tokens": 0,
+            "tts_characters": 0,
+            "stt_seconds": 0,
+            "youtube_quota_units": 0,
+            "estimated_usd": 0.0,
+        }
         try:
             if self._state_path.is_file():
                 data = json.loads(self._state_path.read_text(encoding="utf-8"))
@@ -197,13 +209,18 @@ class DailyUsageGuard:
                         "date": today,
                         "requests": int(data.get("requests") or 0),
                         "tokens": int(data.get("tokens") or 0),
+                        "tts_characters": int(data.get("tts_characters") or 0),
+                        "stt_seconds": int(data.get("stt_seconds") or 0),
+                        "youtube_quota_units": int(data.get("youtube_quota_units") or 0),
+                        "estimated_usd": float(data.get("estimated_usd") or 0.0),
                     }
         except Exception:
             pass
         remote = self._load_remote(today)
         if remote is not None:
-            local_state["requests"] = max(local_state["requests"], remote["requests"])
-            local_state["tokens"] = max(local_state["tokens"], remote["tokens"])
+            for k in ("requests", "tokens", "tts_characters", "stt_seconds", "youtube_quota_units"):
+                local_state[k] = max(int(local_state.get(k) or 0), int(remote.get(k) or 0))
+            local_state["estimated_usd"] = max(float(local_state.get("estimated_usd") or 0.0), float(remote.get("estimated_usd") or 0.0))
         return local_state
 
     def _save(self, state: dict[str, Any], *, sync_remote: bool = True) -> None:
@@ -305,6 +322,30 @@ class CanaryBudgetGuard(DailyUsageGuard):
             state["tokens"] += est
             self._save(state, sync_remote=True)
             return est
+
+    def reserve_stage4_metric(
+        self,
+        *,
+        metric: str,
+        amount: int,
+        max_amount: int,
+        estimated_usd_delta: float = 0.0,
+        max_usd: float | None = None,
+    ) -> int:
+        """Reserve Stage 4 non-LLM usage (tts_characters, stt_seconds, youtube_quota_units) before dispatch."""
+        amt = max(0, int(amount))
+        with self._lock:
+            state = self._load()
+            current = int(state.get(metric) or 0)
+            if current + amt > max_amount:
+                raise ApiError(429, f"ai_canary_{metric}_limit", f"Canary {metric} ceiling reached.")
+            cur_usd = float(state.get("estimated_usd") or 0.0)
+            if max_usd is not None and (cur_usd + estimated_usd_delta) > max_usd:
+                raise ApiError(429, "ai_canary_usd_limit", "Canary financial exposure ceiling reached.")
+            state[metric] = current + amt
+            state["estimated_usd"] = round(cur_usd + estimated_usd_delta, 6)
+            self._save(state, sync_remote=True)
+            return amt
 
 
 _canary_guards: dict[str, CanaryBudgetGuard] = {}
