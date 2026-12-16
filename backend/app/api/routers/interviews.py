@@ -50,6 +50,12 @@ router = APIRouter()
 logger = logging.getLogger(__name__)
 
 
+def _stage3_interview_settings(settings: Settings, user: CurrentUser) -> Settings:
+    if settings.is_user_allowed_for_stage3(str(user.id)):
+        return settings
+    return settings.model_copy(update={"ai_interview_enabled": False})
+
+
 @router.get("/interviews/capabilities")
 def interview_capabilities(
     user: CurrentUser = Depends(get_current_user),
@@ -448,7 +454,7 @@ async def start_interview(
 
         try:
             questions_payload = await generate_interview_questions(
-                settings,
+                _stage3_interview_settings(settings, user),
                 mode=str(session.get("mode") or "mixed"),
                 count=count,
                 target_role=session.get("target_role"),
@@ -592,7 +598,7 @@ async def add_response(
         1 for item in existing_questions if is_follow_up_question(item.get("source_context"))
     )
     evaluation = await evaluate_interview_answer(
-        settings,
+        _stage3_interview_settings(settings, user),
         question=str(question.get("question") or ""),
         answer=answer_text,
         question_type=question.get("question_type"),
@@ -762,7 +768,7 @@ async def _create_interview_report(
         evaluation = response.get("evaluation") or {}
         if not evaluation and answer:
             evaluation = await evaluate_interview_answer(
-                settings,
+                _stage3_interview_settings(settings, user),
                 question=str(question.get("question") or ""),
                 answer=answer,
                 question_type=question.get("question_type"),
@@ -789,7 +795,7 @@ async def _create_interview_report(
         )
 
     report_body = await generate_interview_session_report(
-        settings,
+        _stage3_interview_settings(settings, user),
         turns=turns,
         target_role=session.get("target_role"),
         mode=session.get("mode"),

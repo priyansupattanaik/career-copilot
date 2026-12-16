@@ -65,6 +65,7 @@ class Settings(BaseSettings):
     ai_canary_allowed_user_ids: str = ""
     # Feature-specific Stage 2 canary allowlist (does not interrupt Stage 1 users).
     ai_stage2_canary_allowed_user_ids: str = ""
+    ai_stage3_canary_allowed_user_ids: str = ""
     strict_cors_origins: bool = False
     # Explicit PDF extractor policy. "auto" keeps the historic PyMuPDF → pdfplumber
     # → pypdf order; naming a backend pins it so a dependency cannot silently
@@ -257,6 +258,15 @@ class Settings(BaseSettings):
 
     def is_user_allowed_for_stage2(self, user_id: str | None) -> bool:
         raw = (self.ai_stage2_canary_allowed_user_ids or "").strip()
+        if not raw:
+            return True
+        if not user_id:
+            return False
+        allowed = {part.strip() for part in raw.split(",") if part.strip()}
+        return str(user_id).strip() in allowed
+
+    def is_user_allowed_for_stage3(self, user_id: str | None) -> bool:
+        raw = (self.ai_stage3_canary_allowed_user_ids or "").strip()
         if not raw:
             return True
         if not user_id:

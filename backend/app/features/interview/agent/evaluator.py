@@ -10,6 +10,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.agents.providers.reliable import generate_structured_with_failover
 from app.core.config import Settings
 from app.core.errors import ApiError
+from app.features.interview.agent.safeguards import (
+    gate_numerical_scores,
+    sanitize_untrusted_interview_text,
+)
 from app.features.interview.follow_up import decide_interviewer_turn, merge_interviewer_turn
 
 logger = logging.getLogger(__name__)
@@ -493,12 +497,13 @@ async def evaluate_interview_answer(
         )
     prompt_path = Path(__file__).resolve().parents[3] / "agents" / "prompts" / "interview_answer_eval_v1.txt"
     system_prompt = prompt_path.read_text(encoding="utf-8")
+    safe_answer = sanitize_untrusted_interview_text(answer, max_chars=8_000) or ""
     result, provider = await generate_structured_with_failover(
         settings,
         system_prompt=system_prompt,
         user_payload={
             "question": question,
-            "answer": (answer or "")[:8000],
+            "answer": safe_answer,
             "question_type": question_type,
             "target_role": target_role,
             "mode": mode,
@@ -531,24 +536,28 @@ async def evaluate_interview_answer(
         heuristic_turn,
         already_followed_up=already_followed_up,
     )
-    return {
-        "verdict": result.verdict.strip()[:40],
-        "score": int(result.score),
-        "interviewer_feedback": result.interviewer_feedback.strip()[:2000],
-        "strengths": [str(item).strip() for item in result.strengths[:8]],
-        "improvements": [str(item).strip() for item in result.improvements[:8]],
-        "better_approach": result.better_approach.strip()[:2000],
-        "filler_notes": result.filler_notes.strip()[:600],
-        "spoken_reply": turn["spoken_reply"],
-        "should_follow_up": turn["should_follow_up"],
-        "follow_up_question": turn["follow_up_question"],
-        "filler_analysis": fillers,
-        "speaking_delivery": delivery,
-        "gaze_metrics": gaze,
-        "provider": provider,
-        "model": getattr(settings, f"{provider}_model", None),
-        "agent": "interview_evaluation",
-    }
+    assessment_enabled = bool(getattr(settings, "interview_assessment_enabled", False))
+    return gate_numerical_scores(
+        {
+            "verdict": result.verdict.strip()[:40],
+            "score": int(result.score),
+            "interviewer_feedback": result.interviewer_feedback.strip()[:2000],
+            "strengths": [str(item).strip() for item in result.strengths[:8]],
+            "improvements": [str(item).strip() for item in result.improvements[:8]],
+            "better_approach": result.better_approach.strip()[:2000],
+            "filler_notes": result.filler_notes.strip()[:600],
+            "spoken_reply": turn["spoken_reply"],
+            "should_follow_up": turn["should_follow_up"],
+            "follow_up_question": turn["follow_up_question"],
+            "filler_analysis": fillers,
+            "speaking_delivery": delivery,
+            "gaze_metrics": gaze,
+            "provider": provider,
+            "model": getattr(settings, f"{provider}_model", None),
+            "agent": "interview_evaluation",
+        },
+        assessment_enabled,
+    )
 
 
 def _deterministic_session_report(
@@ -829,27 +838,31 @@ async def generate_interview_session_report(
         plan = list(result.practice_plan) if result.practice_plan is not None else list(base["practice_plan"])
         summary = (result.overall_summary or base["overall_summary"]).strip()[:3000]
         filler_sum = (result.filler_summary or base["filler_summary"]).strip()[:1000]
-        return {
-            "overall_summary": summary,
-            "overall_score": overall,
-            "communication_score": communication,
-            "structure_score": structure,
-            "content_score": content,
-            "strengths": strengths[:10],
-            "improvements": improvements[:10],
-            "practice_plan": plan[:10],
-            "filler_summary": filler_sum,
-            "speaking_summary": speaking,
-            "gaze_summary": gaze_summary,
-            "practice_readiness": readiness,
-            "score_series": base.get("score_series") or [],
-            "question_reviews": base["question_reviews"],
-            "provider": provider,
-            "model": getattr(settings, f"{provider}_model", None),
-            "agent": "interview_evaluation",
-            "report_version": INTERVIEW_REPORT_VERSION,
-            "generation_status": "ai_generated",
-        }
+        assessment_enabled = bool(getattr(settings, "interview_assessment_enabled", False))
+        return gate_numerical_scores(
+            {
+                "overall_summary": summary,
+                "overall_score": overall,
+                "communication_score": communication,
+                "structure_score": structure,
+                "content_score": content,
+                "strengths": strengths[:10],
+                "improvements": improvements[:10],
+                "practice_plan": plan[:10],
+                "filler_summary": filler_sum,
+                "speaking_summary": speaking,
+                "gaze_summary": gaze_summary,
+                "practice_readiness": readiness,
+                "score_series": base.get("score_series") or [],
+                "question_reviews": base["question_reviews"],
+                "provider": provider,
+                "model": getattr(settings, f"{provider}_model", None),
+                "agent": "interview_evaluation",
+                "report_version": INTERVIEW_REPORT_VERSION,
+                "generation_status": "ai_generated",
+            },
+            assessment_enabled,
+        )
     except ApiError:
         raise
     except Exception as exc:

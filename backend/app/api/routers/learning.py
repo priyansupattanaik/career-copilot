@@ -589,8 +589,13 @@ async def generate_learning_path(
             jd = None
             role_title = None
     evidence = load_owned_ats_evidence(client, analysis_id=analysis["id"], user=user)
+    effective_settings = (
+        settings
+        if settings.is_user_allowed_for_stage3(str(user.id))
+        else settings.model_copy(update={"ai_learning_planner_enabled": False})
+    )
     generated = await generate_learning_path_from_ats(
-        settings,
+        effective_settings,
         evidence_rows=evidence,
         source_analysis_id=str(analysis["id"]),
         role_title=role_title,

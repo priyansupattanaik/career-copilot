@@ -10,6 +10,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.agents.providers.reliable import generate_structured_with_failover
 from app.core.config import Settings
 from app.core.errors import ApiError
+from app.features.interview.agent.safeguards import (
+    deduplicate_and_bound_questions,
+    deterministic_interview_questions,
+    sanitize_untrusted_interview_text,
+)
 
 logger = logging.getLogger(__name__)
 _PROMPT_PATH = Path(__file__).resolve().parents[3] / "agents" / "prompts" / "interview_questions_v1.txt"
@@ -41,46 +46,69 @@ async def generate_interview_questions(
         )
     count = max(1, min(int(count or 3), 20))
     mode = (mode or "mixed").strip().lower()
-    jd_text = (job_description_text or "").strip()[:12_000] or None
-    res_text = (resume_text or "").strip()[:8_000] or None
-    skills = [s.strip() for s in (candidate_skills or []) if str(s).strip()][:20] or None
+    jd_text = sanitize_untrusted_interview_text(job_description_text, max_chars=12_000)
+    res_text = sanitize_untrusted_interview_text(resume_text, max_chars=8_000)
+    skills = [
+        cleaned
+        for s in (candidate_skills or [])
+        if (cleaned := sanitize_untrusted_interview_text(str(s), max_chars=80))
+    ][:20] or None
     prompt = _PROMPT_PATH.read_text(encoding="utf-8")
-    result, provider = await generate_structured_with_failover(
-        settings,
-        system_prompt=prompt,
-        user_payload={
-            "mode": mode,
-            "question_count": count,
-            "target_role": target_role,
-            "target_company": target_company,
-            "difficulty": difficulty,
-            "topic": topic,
-            # Only user-pasted JD text — never invent requirements.
-            "job_description_text": jd_text,
-            "resume_summary": res_text,
-            "candidate_skills": skills,
-        },
-        schema_model=InterviewQuestionsResult,
-    )
     try:
-        result = InterviewQuestionsResult.model_validate(result)
-        questions = [
-            {
-                "question": item.question.strip(),
-                "question_type": (item.question_type or mode)[:80],
-            }
-            for item in result.questions[:count]
-            if item.question.strip()
-        ]
-    except Exception as exc:
-        # Enrich low-level validation for telemetry: type, truncated payload.
-        raise ApiError(502, "llm_returned_no_questions", f"LLM validation failed: type={type(exc).__name__}, value={str(exc)[:120]}") from exc
-    if not questions:
-        raise ApiError(
-            502,
-            "llm_returned_no_questions",
-            "The LLM returned no usable interview questions. Retry the request.",
+        result, provider = await generate_structured_with_failover(
+            settings,
+            system_prompt=prompt,
+            user_payload={
+                "mode": mode,
+                "question_count": count,
+                "target_role": target_role,
+                "target_company": target_company,
+                "difficulty": difficulty,
+                "topic": topic,
+                # Only user-pasted JD text — never invent requirements.
+                "job_description_text": jd_text,
+                "resume_summary": res_text,
+                "candidate_skills": skills,
+            },
+            schema_model=InterviewQuestionsResult,
         )
+        result = InterviewQuestionsResult.model_validate(result)
+        questions = deduplicate_and_bound_questions(
+            [{"question": item.question, "question_type": item.question_type} for item in result.questions],
+            count=count,
+            fallback_mode=mode,
+        )
+    except Exception as exc:
+        logger.warning("interview_questions_fallback reason=%s", type(exc).__name__)
+        questions = deterministic_interview_questions(
+            mode=mode,
+            count=count,
+            target_role=target_role,
+            difficulty=difficulty,
+            topic=topic,
+        )
+        return {
+            "questions": questions,
+            "provider": "deterministic_fallback",
+            "model": None,
+            "agent": "interview_questions",
+            "fallback": True,
+        }
+    if not questions:
+        questions = deterministic_interview_questions(
+            mode=mode,
+            count=count,
+            target_role=target_role,
+            difficulty=difficulty,
+            topic=topic,
+        )
+        return {
+            "questions": questions,
+            "provider": "deterministic_fallback",
+            "model": None,
+            "agent": "interview_questions",
+            "fallback": True,
+        }
     return {
         "questions": questions,
         "provider": provider,

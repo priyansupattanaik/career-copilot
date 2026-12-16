@@ -6,6 +6,7 @@ from typing import Any
 
 from app.core.config import Settings
 from app.features.learning.agents.crew.tools import (
+    _deterministic_lesson_plan,
     tool_extract_ats_gaps,
     tool_plan_youtube_lessons,
     tool_validate_and_materialize,
@@ -175,6 +176,15 @@ async def run_learning_youtube_crew(
     try:
         final = await tool_validate_and_materialize(settings, context)
         items = list(final.get("items") or [])
+        if not items and context.get("allowed_gaps"):
+            fallback_plan = _deterministic_lesson_plan(
+                list(context.get("allowed_gaps") or []),
+                role_title,
+            )
+            context["plan"] = fallback_plan.model_dump()
+            context["planner_provider"] = "deterministic_ats_gaps_fallback"
+            final = await tool_validate_and_materialize(settings, context)
+            items = list(final.get("items") or [])
         audit.tasks.append(
             CrewTaskResult(
                 name="validate_and_materialize",

@@ -11,6 +11,7 @@ from app.core.config import Settings
 from app.core.errors import ApiError
 from app.features.learning.agents.crew.models import YoutubeLessonPlanResult
 from app.features.learning.article_catalog import build_reading_resources, is_allowed_article_url
+from app.features.learning.taxonomy import SKILLS, resolve_skill
 from app.features.learning.youtube_api import search_youtube_videos
 from app.features.learning.youtube_catalog import (
     ALGORITHM_VERSION,
@@ -193,6 +194,11 @@ def _build_item(
             "resource_kinds": kinds,
             "has_video_resources": has_video,
             "has_reading_resources": has_reading,
+            "resource_verification": (
+                "verified_api"
+                if any(r.get("resource_type") == "youtube_video" for r in resources)
+                else "search_link_only"
+            ),
             "grounding": "ats_evidence_only",
         },
         "resources": resources,
@@ -290,7 +296,48 @@ async def tool_validate_and_materialize(settings: Settings, context: dict[str, A
             )
         )
         used.add(key)
-    accepted = accepted[:10]
+    difficulty_order = {"foundational": 0, "applied": 1, "advanced": 2}
+    # Order by actual taxonomy prerequisite dependencies first, then difficulty tier.
+    skill_ids: dict[int, str | None] = {}
+    id_to_indices: dict[str, list[int]] = {}
+    for idx, item in enumerate(accepted):
+        req = str((item.get("metadata") or {}).get("requirement") or "")
+        spec = resolve_skill(req)
+        sid = spec.skill_id if spec else None
+        skill_ids[idx] = sid
+        if sid:
+            id_to_indices.setdefault(sid, []).append(idx)
+
+    ordered: list[dict[str, Any]] = []
+    placed: set[int] = set()
+
+    def _place(idx: int, visiting: set[int]) -> None:
+        if idx in placed or idx in visiting:
+            return
+        visiting.add(idx)
+        sid = skill_ids.get(idx)
+        prereq_names: list[str] = []
+        if sid and sid in SKILLS:
+            for dep_id in SKILLS[sid].foundations:
+                if dep_id in SKILLS:
+                    prereq_names.append(SKILLS[dep_id].canonical_name)
+                for dep_idx in id_to_indices.get(dep_id, []):
+                    _place(dep_idx, visiting)
+        visiting.remove(idx)
+        if idx not in placed:
+            placed.add(idx)
+            meta = accepted[idx].setdefault("metadata", {})
+            meta["prerequisites"] = prereq_names
+            ordered.append(accepted[idx])
+
+    by_diff = sorted(
+        range(len(accepted)),
+        key=lambda i: difficulty_order.get(str(accepted[i].get("difficulty") or "foundational"), 0),
+    )
+    for idx in by_diff:
+        _place(idx, set())
+
+    accepted = ordered[:10]
     for index, item in enumerate(accepted, start=1):
         item["position"] = index
     return {
