@@ -401,15 +401,41 @@ def generate_job_recommendations(
     ]
     stored = client.table("job_recommendations").upsert(records).execute().data if records else []
     by_job_id = {str(row["job_id"]): row for row in stored or []}
+    ai_by_job_id: dict[str, dict[str, Any]] = {}
+    agent_meta: dict[str, Any] = {"mode": "evidence", "provider": None}
+    if getattr(settings, "ai_job_matching_enabled", False) and page:
+        from app.features.job_agent import rank_jobs_with_agent
+
+        profile_rows = client.table("profiles").select("*").eq("id", str(user.id)).limit(1).execute().data or []
+        pref_rows = client.table("job_discovery_preferences").select("*").eq("user_id", str(user.id)).limit(1).execute().data or []
+        ranked_out, rank_provider = await rank_jobs_with_agent(
+            settings,
+            candidate={
+                "profile": profile_rows[0] if profile_rows else {},
+                "preferences": pref_rows[0] if pref_rows else {},
+                "skills": sorted(skills),
+                "confirmed_evidence": evidence_text,
+            },
+            jobs=[row["job"] for row in page],
+        )
+        for ev in ranked_out.get("evaluations") or []:
+            ai_by_job_id[str(ev.get("job_id") or "")] = ev
+        agent_meta = {"mode": "ai_assisted" if rank_provider != "deterministic_fallback" else "evidence", "provider": rank_provider}
+
     return {
         "resume_version_id": version["id"],
         "source_revision_id": version.get("confirmed_source_revision_id"),
         "algorithm_version": CAREER_MATCH_ALGORITHM_VERSION,
         "recommendations": [
-            {**by_job_id[str(row["job"]["id"])], "job": row["job"], "eligibility": eligibility(row["job"])}
+            {
+                **by_job_id[str(row["job"]["id"])],
+                "job": row["job"],
+                "eligibility": eligibility(row["job"]),
+                **({"ai_evaluation": ai_by_job_id[str(row["job"]["id"])]} if str(row["job"]["id"]) in ai_by_job_id else {}),
+            }
             for row in page
         ],
-        "agent": {"mode": "evidence", "provider": None},
+        "agent": agent_meta,
     }
 
 

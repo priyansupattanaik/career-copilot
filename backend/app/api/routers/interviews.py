@@ -251,7 +251,7 @@ async def interview_transcribe(
     _ = user
     from app.features.interview.transcribe import MAX_AUDIO_BYTES, transcribe_audio
 
-    if not settings.groq_configured:
+    if not (getattr(settings, "ai_voice_stt_enabled", False) and settings.groq_configured):
         raise ApiError(
             503,
             "stt_unavailable",
