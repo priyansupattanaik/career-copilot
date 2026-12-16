@@ -282,6 +282,7 @@ class GroqClient:
             )
         max_daily_reqs = int(getattr(self.settings, "ai_daily_request_limit", 500) or 500)
         max_daily_toks = int(getattr(self.settings, "ai_daily_token_limit", 1_500_000) or 1_500_000)
+        max_daily_usd = float(getattr(self.settings, "ai_daily_usd_limit", 1.00) or 1.00)
         canary_guard = None
         if getattr(self.settings, "ai_canary_budget_enabled", False):
             canary_guard = get_canary_budget_guard(str(getattr(self.settings, "ai_canary_epoch", "") or "default"))
@@ -310,6 +311,7 @@ class GroqClient:
                     max_requests=max_daily_reqs,
                     max_tokens=max_daily_toks,
                     estimated_tokens=est_tokens,
+                    max_usd=max_daily_usd,
                 )
                 await limiter.acquire()
                 try:

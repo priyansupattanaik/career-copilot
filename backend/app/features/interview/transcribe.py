@@ -51,9 +51,24 @@ def transcribe_audio(
         raise ValueError(f"Unsupported audio format: .{ext}")
     if not groq_stt_configured(settings):
         raise RuntimeError("Speech transcription is not configured")
-    if getattr(settings, "ai_canary_budget_enabled", False):
-        from app.agents.providers.rate_limit import get_canary_budget_guard
+    from app.agents.providers.rate_limit import get_canary_budget_guard, get_daily_usage_guard
 
+    billable_secs = max(10, int(duration_seconds or 10))
+    daily_guard = get_daily_usage_guard()
+    if getattr(settings, "supabase_storage_configured", False):
+        daily_guard.configure_remote(
+            supabase_url=settings.resolved_supabase_url,
+            supabase_key=settings.supabase_server_key,
+            storage_bucket=settings.supabase_storage_bucket,
+        )
+    daily_guard.reserve_stage4_metric(
+        metric="stt_seconds",
+        amount=billable_secs,
+        max_amount=int(getattr(settings, "ai_daily_stt_seconds_limit", 1_800) or 1_800),
+        estimated_usd_delta=(billable_secs / 3600.0) * 0.04,
+        max_usd=float(getattr(settings, "ai_daily_usd_limit", 1.00) or 1.00),
+    )
+    if getattr(settings, "ai_canary_budget_enabled", False):
         guard = get_canary_budget_guard(str(getattr(settings, "ai_canary_epoch", "") or "default"))
         if getattr(settings, "supabase_storage_configured", False):
             guard.configure_remote(
@@ -61,7 +76,6 @@ def transcribe_audio(
                 supabase_key=settings.supabase_server_key,
                 storage_bucket=settings.supabase_storage_bucket,
             )
-        billable_secs = max(10, int(duration_seconds or 10))
         guard.reserve_stage4_metric(
             metric="stt_seconds",
             amount=billable_secs,

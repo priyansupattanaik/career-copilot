@@ -152,6 +152,7 @@ class DailyUsageGuard:
                     "youtube_quota_units": int(data.get("youtube_quota_units") or 0),
                     "non_llm_usd": float(data.get("non_llm_usd") or 0.0),
                     "estimated_usd": float(data.get("estimated_usd") or 0.0),
+                    "users": dict(data.get("users") or {}),
                 }
             return None
         except ApiError:
@@ -202,6 +203,7 @@ class DailyUsageGuard:
             "youtube_quota_units": 0,
             "non_llm_usd": 0.0,
             "estimated_usd": 0.0,
+            "users": {},
         }
         try:
             if self._state_path.is_file():
@@ -216,6 +218,7 @@ class DailyUsageGuard:
                         "youtube_quota_units": int(data.get("youtube_quota_units") or 0),
                         "non_llm_usd": float(data.get("non_llm_usd") or 0.0),
                         "estimated_usd": float(data.get("estimated_usd") or 0.0),
+                        "users": dict(data.get("users") or {}),
                     }
         except Exception:
             pass
@@ -225,6 +228,16 @@ class DailyUsageGuard:
                 local_state[k] = max(int(local_state.get(k) or 0), int(remote.get(k) or 0))
             local_state["non_llm_usd"] = max(float(local_state.get("non_llm_usd") or 0.0), float(remote.get("non_llm_usd") or 0.0))
             local_state["estimated_usd"] = max(float(local_state.get("estimated_usd") or 0.0), float(remote.get("estimated_usd") or 0.0))
+            remote_users = remote.get("users") if isinstance(remote.get("users"), dict) else {}
+            merged_users = dict(local_state.get("users") or {})
+            for uid_key, u_vals in remote_users.items():
+                if not isinstance(u_vals, dict):
+                    continue
+                cur = dict(merged_users.get(uid_key) or {})
+                for mk in ("requests", "tts_characters", "stt_seconds"):
+                    cur[mk] = max(int(cur.get(mk) or 0), int(u_vals.get(mk) or 0))
+                merged_users[uid_key] = cur
+            local_state["users"] = merged_users
         return local_state
 
     def _save(self, state: dict[str, Any], *, sync_remote: bool = True) -> None:
@@ -232,7 +245,24 @@ class DailyUsageGuard:
         if sync_remote:
             self._save_remote(state)
 
-    def reserve_before_request(self, *, max_requests: int, max_tokens: int, estimated_tokens: int = 0) -> int:
+    def _recompute_usd(self, state: dict[str, Any], usd_per_million_tokens: float = 0.60) -> float:
+        llm_usd = (int(state.get("tokens") or 0) * usd_per_million_tokens) / 1_000_000.0
+        non_llm_usd = float(state.get("non_llm_usd") or 0.0)
+        total = round(llm_usd + non_llm_usd, 6)
+        state["estimated_usd"] = total
+        return total
+
+    def reserve_before_request(
+        self,
+        *,
+        max_requests: int,
+        max_tokens: int,
+        estimated_tokens: int = 0,
+        max_usd: float | None = None,
+        usd_per_million_tokens: float = 0.60,
+        user_id: str | None = None,
+        per_user_max_requests: int | None = None,
+    ) -> int:
         est = max(0, int(estimated_tokens))
         with self._lock:
             state = self._load()
@@ -240,8 +270,19 @@ class DailyUsageGuard:
                 raise ApiError(429, "ai_daily_request_limit", "Daily AI request budget reached. Try again tomorrow.")
             if state["tokens"] + est > max_tokens:
                 raise ApiError(429, "ai_daily_token_limit", "Daily AI token budget reached. Try again tomorrow.")
+            projected_usd = ((state["tokens"] + est) * usd_per_million_tokens) / 1_000_000.0 + float(state.get("non_llm_usd") or 0.0)
+            if max_usd is not None and projected_usd > max_usd:
+                raise ApiError(429, "ai_daily_usd_limit", "Daily AI financial exposure ceiling reached. Try again tomorrow.")
+            if user_id and per_user_max_requests is not None:
+                users = state.setdefault("users", {})
+                u_rec = users.setdefault(str(user_id), {})
+                u_reqs = int(u_rec.get("requests") or 0)
+                if u_reqs + 1 > per_user_max_requests:
+                    raise ApiError(429, "ai_user_daily_request_limit", "Per-user daily AI request limit reached. Try again tomorrow.")
+                u_rec["requests"] = u_reqs + 1
             state["requests"] += 1
             state["tokens"] += est
+            self._recompute_usd(state, usd_per_million_tokens)
             self._save(state, sync_remote=True)
             return est
 
@@ -250,8 +291,43 @@ class DailyUsageGuard:
         with self._lock:
             state = self._load()
             state["tokens"] = max(0, state["tokens"] + delta)
+            self._recompute_usd(state)
             self._save(state, sync_remote=True)
             return dict(state)
+
+    def reserve_stage4_metric(
+        self,
+        *,
+        metric: str,
+        amount: int,
+        max_amount: int,
+        estimated_usd_delta: float = 0.0,
+        max_usd: float | None = None,
+        user_id: str | None = None,
+        per_user_max_amount: int | None = None,
+    ) -> int:
+        """Reserve non-LLM usage (tts_characters, stt_seconds, youtube_quota_units) before dispatch."""
+        amt = max(0, int(amount))
+        with self._lock:
+            state = self._load()
+            current = int(state.get(metric) or 0)
+            if current + amt > max_amount:
+                raise ApiError(429, f"ai_daily_{metric}_limit", f"Daily {metric} ceiling reached. Try again tomorrow.")
+            cur_total = self._recompute_usd(state)
+            if max_usd is not None and (cur_total + estimated_usd_delta) > max_usd:
+                raise ApiError(429, "ai_daily_usd_limit", "Daily AI financial exposure ceiling reached. Try again tomorrow.")
+            if user_id and per_user_max_amount is not None:
+                users = state.setdefault("users", {})
+                u_rec = users.setdefault(str(user_id), {})
+                u_val = int(u_rec.get(metric) or 0)
+                if u_val + amt > per_user_max_amount:
+                    raise ApiError(429, f"ai_user_daily_{metric}_limit", f"Per-user daily {metric} limit reached. Try again tomorrow.")
+                u_rec[metric] = u_val + amt
+            state[metric] = current + amt
+            state["non_llm_usd"] = round(float(state.get("non_llm_usd") or 0.0) + estimated_usd_delta, 6)
+            self._recompute_usd(state)
+            self._save(state, sync_remote=True)
+            return amt
 
     def check_before_request(self, *, max_requests: int, max_tokens: int, estimated_tokens: int = 0) -> None:
         with self._lock:

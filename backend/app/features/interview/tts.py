@@ -205,9 +205,24 @@ def _synthesize_groq(settings: Settings, text: str) -> tuple[bytes, str]:
     chunks = _split_for_orpheus(text)
     if not chunks:
         raise ValueError("TTS text is required")
-    if getattr(settings, "ai_canary_budget_enabled", False):
-        from app.agents.providers.rate_limit import get_canary_budget_guard
+    total_chars = sum(len(c) for c in chunks)
+    from app.agents.providers.rate_limit import get_canary_budget_guard, get_daily_usage_guard
 
+    daily_guard = get_daily_usage_guard()
+    if getattr(settings, "supabase_storage_configured", False):
+        daily_guard.configure_remote(
+            supabase_url=settings.resolved_supabase_url,
+            supabase_key=settings.supabase_server_key,
+            storage_bucket=settings.supabase_storage_bucket,
+        )
+    daily_guard.reserve_stage4_metric(
+        metric="tts_characters",
+        amount=total_chars,
+        max_amount=int(getattr(settings, "ai_daily_tts_chars_limit", 10_000) or 10_000),
+        estimated_usd_delta=(total_chars / 1_000_000.0) * 22.0,
+        max_usd=float(getattr(settings, "ai_daily_usd_limit", 1.00) or 1.00),
+    )
+    if getattr(settings, "ai_canary_budget_enabled", False):
         guard = get_canary_budget_guard(str(getattr(settings, "ai_canary_epoch", "") or "default"))
         if getattr(settings, "supabase_storage_configured", False):
             guard.configure_remote(
@@ -215,7 +230,6 @@ def _synthesize_groq(settings: Settings, text: str) -> tuple[bytes, str]:
                 supabase_key=settings.supabase_server_key,
                 storage_bucket=settings.supabase_storage_bucket,
             )
-        total_chars = sum(len(c) for c in chunks)
         guard.reserve_stage4_metric(
             metric="tts_characters",
             amount=total_chars,

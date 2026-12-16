@@ -133,6 +133,13 @@ class Settings(BaseSettings):
     llm_rpm_limit: float = Field(default=40.0, ge=1.0, le=600.0)
     ai_daily_request_limit: int = Field(default=500, ge=1, le=50_000)
     ai_daily_token_limit: int = Field(default=1_500_000, ge=1_000, le=50_000_000)
+    ai_daily_tts_chars_limit: int = Field(default=10_000, ge=1, le=500_000)
+    ai_daily_stt_seconds_limit: int = Field(default=1_800, ge=10, le=86_400)
+    ai_daily_youtube_quota_limit: int = Field(default=2_000, ge=100, le=10_000)
+    ai_daily_usd_limit: float = Field(default=1.00, gt=0.0, le=100.0)
+    ai_per_user_daily_request_limit: int = Field(default=60, ge=1, le=5_000)
+    ai_per_user_daily_tts_chars_limit: int = Field(default=3_000, ge=1, le=100_000)
+    ai_per_user_daily_stt_seconds_limit: int = Field(default=600, ge=10, le=10_000)
     ai_max_concurrent_requests: int = Field(default=5, ge=1, le=50)
     freehire_enabled: bool = True
     freehire_api_url: str = "https://freehire.me"

@@ -50,9 +50,26 @@ async def search_youtube_videos(
     if cached and (time.monotonic() - cached[0]) < _YOUTUBE_CACHE_TTL_SECONDS:
         return [dict(item) for item in cached[1]]
 
-    if getattr(settings, "ai_canary_budget_enabled", False):
-        from app.agents.providers.rate_limit import get_canary_budget_guard
+    from app.agents.providers.rate_limit import get_canary_budget_guard, get_daily_usage_guard
 
+    daily_guard = get_daily_usage_guard()
+    if getattr(settings, "supabase_storage_configured", False):
+        daily_guard.configure_remote(
+            supabase_url=settings.resolved_supabase_url,
+            supabase_key=settings.supabase_server_key,
+            storage_bucket=settings.supabase_storage_bucket,
+        )
+    try:
+        daily_guard.reserve_stage4_metric(
+            metric="youtube_quota_units",
+            amount=_YOUTUBE_SEARCH_QUOTA_UNITS,
+            max_amount=int(getattr(settings, "ai_daily_youtube_quota_limit", 2_000) or 2_000),
+            max_usd=float(getattr(settings, "ai_daily_usd_limit", 1.00) or 1.00),
+        )
+    except Exception:
+        return []
+
+    if getattr(settings, "ai_canary_budget_enabled", False):
         guard = get_canary_budget_guard(str(getattr(settings, "ai_canary_epoch", "") or "default"))
         if getattr(settings, "supabase_storage_configured", False):
             guard.configure_remote(
