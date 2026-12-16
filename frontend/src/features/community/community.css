@@ -11,9 +11,9 @@
 .community-page {
   --cc-rail: 1200px;
   --cc-gutter: 24px;
-  --cc-radius-card: 12px;
-  --cc-radius-surface: 16px;
-  --cc-radius-control: 10px;
+  --cc-radius-card: 20px;
+  --cc-radius-surface: 20px;
+  --cc-radius-control: 12px;
   --cc-control-h: 40px;
   --cc-ease: cubic-bezier(0.2, 0, 0, 1);
   width: 100%;
@@ -52,7 +52,13 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding-block: 4px 0;
+  padding: clamp(16px, 3vw, 32px);
+  background: var(--pink);
+  border-radius: 20px;
+  --ink: var(--night);
+  --ink-2: var(--night);
+  --ink-3: var(--night);
+  --border-control: var(--night);
 }
 
 .cc-eyebrow {
@@ -70,7 +76,7 @@
 .cc-title {
   margin: 0;
   font-family: var(--font-display);
-  font-weight: 400;
+  font-weight: 700;
   font-size: clamp(1.75rem, 3.4vw, 2.5rem);
   line-height: 1.08;
   letter-spacing: -0.01em;
@@ -250,7 +256,7 @@
 
 .cc-button-primary {
   background: var(--accent);
-  color: var(--accent-ink, #fff);
+  color: var(--paper);
 }
 
 .cc-button-primary:hover:not(:disabled) {

@@ -1,16 +1,16 @@
 /* Public profile portfolio. Feature-owned tokens. Do not import from other surfaces. */
 
 .pp-page {
-  --pp-canvas: #f8f7f4;
-  --pp-surface: #ffffff;
-  --pp-text: #18272d;
-  --pp-muted: #52616b;
-  --pp-line: #dfe3e2;
-  --pp-primary: #183c50;
-  --pp-primary-fg: #ffffff;
-  --pp-accent: #28566b;
-  --pp-serif: "Instrument Serif", Georgia, serif;
-  --pp-sans: "Geist", "Segoe UI", sans-serif;
+  --pp-canvas: var(--wb-canvas);
+  --pp-surface: var(--wb-panel);
+  --pp-text: var(--wb-text);
+  --pp-muted: var(--wb-text-secondary);
+  --pp-line: var(--wb-divider);
+  --pp-primary: var(--wb-action);
+  --pp-primary-fg: var(--wb-action-text);
+  --pp-accent: var(--wb-accent);
+  --pp-serif: var(--title-face);
+  --pp-sans: var(--body-face);
   min-height: 100vh;
   min-height: 100dvh;
   background: var(--pp-canvas);
@@ -20,16 +20,7 @@
   line-height: 1.6;
 }
 
-html[data-theme="dark"] .pp-page {
-  --pp-canvas: #101413;
-  --pp-surface: #1c2323;
-  --pp-text: #f1f1ea;
-  --pp-muted: #a7b1ad;
-  --pp-line: #333d3c;
-  --pp-primary: #d6e6e9;
-  --pp-primary-fg: #142a35;
-  --pp-accent: #a5cdda;
-}
+
 
 .pp-page,
 .pp-page * {
@@ -147,7 +138,13 @@ html[data-theme="dark"] .pp-page {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 16px 20px;
-  padding: 28px 0 8px;
+  padding: 20px;
+  background: var(--pink);
+  --pp-text: var(--night);
+  --pp-muted: var(--night);
+  --pp-accent: var(--night);
+  color: var(--night);
+  border-radius: 20px;
   align-items: start;
 }
 
@@ -182,7 +179,7 @@ html[data-theme="dark"] .pp-page {
   margin: 0;
   font-family: var(--pp-serif);
   font-size: 34px;
-  font-weight: 400;
+  font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -280,7 +277,7 @@ html[data-theme="dark"] .pp-page {
   margin: 0 0 12px;
   font-family: var(--pp-serif);
   font-size: 26px;
-  font-weight: 400;
+  font-weight: 700;
   line-height: 1.15;
 }
 
@@ -373,7 +370,7 @@ html[data-theme="dark"] .pp-page {
   margin: 0;
   font-family: var(--pp-serif);
   font-size: 34px;
-  font-weight: 400;
+  font-weight: 700;
   line-height: 1.12;
 }
 
