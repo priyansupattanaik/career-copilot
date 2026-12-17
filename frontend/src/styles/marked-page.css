@@ -1,47 +1,31 @@
-/* Shared document and annotation palette */
-.landing-page, .workbench-shell[data-marked], [data-workspace-overlay] {
-  --sheet: #fff;
-  --pen: #101114;
-  --pencil: #525660;
-  --rule: #d9dae0;
-  --cobalt: #2436e0;
-  --link-ink: #2436e0;
-  --marker: #e4f222;
-  --red-pen: #d92d20;
-  --confirmed: #087f5b;
-  --document: "Source Serif 4 Variable", Georgia, serif;
-  --wb-panel: var(--sheet);
-  --wb-canvas: var(--sheet);
-  --wb-text: var(--pen);
-  --wb-text-secondary: var(--pencil);
-  --wb-divider: var(--rule);
-  --wb-header: var(--sheet);
-  --wb-action: var(--cobalt);
-  --wb-accent: var(--link-ink);
-  --wb-focus: var(--link-ink);
-  --wb-secondary: color-mix(in srgb, var(--pen) 5%, var(--sheet));
+/* Semantic aliases used by feature components */
+:root, [data-theme] {
+  --sheet:var(--wb-panel);
+  --pen:var(--wb-text);
+  --pencil:var(--wb-text-secondary);
+  --rule:var(--wb-divider);
+  --cobalt:var(--wb-action);
+  --link-ink:var(--wb-accent);
+  --marker:#c9f53b;
+  --red-pen:var(--wb-error);
+  --confirmed:var(--wb-success);
+  --document:var(--body-face);
+  --hero:#0d1017;
+  --track:#e6e9f0;
 }
-[data-theme="dark"] :is(.landing-page, .workbench-shell[data-marked], [data-workspace-overlay]) {
-  --sheet: #191a1c;
-  --pen: #f6f6f4;
-  --pencil: #b6bbc4;
-  --rule: #42454c;
-  --link-ink: #9aaaff;
-  --red-pen: #ff857a;
-  --confirmed: #62dbab;
-}
+[data-theme=dark] { --hero:#070910; --track:#373e50; }
 .workspace.workbench-shell[data-marked] {
   --wb-rail: 1312px;
   --wb-gutter: clamp(20px, 4vw, 60px);
   --ink: var(--pen);
   --text: var(--pen);
-  --background: var(--sheet);
+  --background: var(--wb-canvas);
   --app-text: var(--pen);
-  --radius-control: 6px;
+  --radius-control: 14px;
   display: block;
-  background: var(--sheet);
+  background: var(--wb-canvas);
   color: var(--pen);
-  font: 400 16px/1.5 var(--body-face);
+  font: 400 15px/1.45 var(--body-face);
 }
 [data-marked] .workbench-mobile-brand { display: flex; }
 [data-marked] .workbench-topbar { height: 68px; border-color: var(--rule); }
@@ -102,7 +86,7 @@
     border-radius: 0;
     box-shadow: inset 0 2px var(--link-ink);
   }
-  [data-marked] .workbench-bottom-bar { background: var(--sheet); }
+  [data-marked] .workbench-bottom-bar { background: var(--wb-canvas); }
   .workbench-shell[data-marked] .workbench-content { padding-block: 22px calc(158px + env(safe-area-inset-bottom)); }
   [data-marked] .workbench-content a.marked-action {
     position: fixed;
@@ -126,21 +110,3 @@
   --radius-panel:0;
 }
 [data-marked] .workbench-avatar-btn > span { color:var(--pen); background:var(--wb-secondary); border-color:var(--rule); }
-[data-marked] .wb-surface, [data-marked] .wb-empty-state { border:0; box-shadow:none; border-radius:0; }
-[data-marked] .wb-page-header { padding-inline:0; background:transparent; border-bottom:1px solid var(--rule); }
-[data-marked] .wb-chip { background:transparent; color:var(--pen); border:0; border-radius:0; padding-inline:0; }
-[data-marked] :is(button,input,textarea,select):not([role=switch],.workbench-avatar-btn), [data-workspace-overlay] button { border-radius:6px; }
-[data-workspace-overlay].wb-sheet-content { border-radius:0; border:1px solid var(--rule); }
-[data-marked] .workbench-content a.wb-button-primary { color:white; }
-@media(max-width:767px) { .workbench-shell[data-marked] .workbench-content h1 { font-size:28px; } }
-
-.workspace-palette.wb-sheet-content input { margin-top:20px; min-height:48px; padding:10px 14px; border:1px solid var(--wb-control); border-radius:6px; }
-.workspace-palette nav a::after { content:"→"; float:right; color:var(--wb-accent); }
-[data-marked] .workbench-content a.wb-button-ghost { color:var(--link-ink); }
-@media(max-width:767px){[data-marked] .workbench-content a.marked-action { outline-width:12px; }}
-
-[data-marked] .workbench-content .wb-page-header { padding:0 0 14px; margin:0; border-radius:0; }
-[data-marked] .workbench-content .button { border-radius:6px; box-shadow:none; }
-[data-marked] .workbench-content .button-primary:not(:disabled),
-[data-marked] .workbench-content .wb-button-primary:not(:disabled) { color:white; background:var(--cobalt); }
-[data-marked] .workbench-content button:disabled { background:var(--wb-secondary); color:var(--pencil); cursor:not-allowed; }

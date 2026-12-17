@@ -488,7 +488,7 @@ html[data-theme="dark"] .pp-page {
 .pp-name,
 .pp-section h2,
 .pp-record h3 {
-  font-family: "Archivo Variable", system-ui, sans-serif;
+  font-family: "Onest Variable", system-ui, sans-serif;
   font-weight: 750;
   text-align: start;
 }
@@ -499,7 +499,7 @@ html[data-theme="dark"] .pp-page {
 .pp-body,
 .pp-record p,
 .pp-highlights {
-  font-family: "Source Serif 4", Georgia, serif;
+  font-family: var(--body-face);
 }
 .pp-avatar {
   width: 64px;

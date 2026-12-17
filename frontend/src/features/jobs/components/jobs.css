@@ -496,7 +496,7 @@
 .jobs-radar-page .jobs-listing { grid-template-columns: minmax(0, 1fr) auto; }
 .jobs-result-count, html[data-theme="dark"] .jobs-radar-page .jobs-result-count { display: inline; width: auto; background: none; color: #525660; padding: 0; }
 html[data-theme="dark"] .jobs-radar-page .jobs-result-count { color: #b6bbc4; }
-.jobs-radar-page .jobs-status, .jobs-dialog .jobs-status { background: none; border: 0; padding: 0; text-transform: capitalize; font-family: "Archivo Variable", system-ui, sans-serif; }
+.jobs-radar-page .jobs-status, .jobs-dialog .jobs-status { background: none; border: 0; padding: 0; text-transform: capitalize; font-family: "Onest Variable", system-ui, sans-serif; }
 .jobs-status[data-status="saved"] { color: #087f5b; }
 .jobs-status[data-status="applied"], .jobs-status[data-status="interviewing"], .jobs-status[data-status="offer"] { color: #2436e0; }
 .jobs-status[data-status="rejected"], .jobs-status[data-status="dismissed"] { color: #d92d20; }
@@ -538,5 +538,5 @@ html[data-theme="dark"] .jobs-radar-page .jobs-tabs > [aria-current] {
   box-shadow: inset 0 -3px #f6f6f4;
 }
 .jobs-dialog-header h2, .jobs-radar-page h1, .jobs-radar-page h2, .jobs-radar-page button, .jobs-radar-page a, .jobs-radar-page label {
-  font-family: "Archivo Variable", system-ui, sans-serif;
+  font-family: "Onest Variable", system-ui, sans-serif;
 }

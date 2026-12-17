@@ -6,7 +6,8 @@ if (!/^[a-z0-9-]+$/.test(stage)) throw new Error('Use a simple capture name')
 const dir = '../audit-output/pop-' + stage
 mkdirSync(dir)
 const routes = Array.from(readFileSync('src/App.tsx','utf8').matchAll(/path="([^"]+)"/g), m=>m[1])
-const publicFixture = stage.startsWith('after-public') || stage.startsWith('loop')
+const modern = stage.startsWith("modern")
+const publicFixture = modern || stage.startsWith('after-public') || stage.startsWith('loop')
 const ids = {username:publicFixture?'sample_candidate':'ada-lovelace',jobId:'demo-job-1',pathId:'demo-path-1',topicId:'demo-item-1',sessionId:'demo-interview-1',reportId:'demo-ats-1'}
 const server = await createServer({server:{port:3176,host:'127.0.0.1',strictPort:true},logLevel:'silent'})
 await server.listen()
@@ -39,7 +40,7 @@ while(queue.length){
  if(demo)document.cookie='career_copilot_demo=1; path=/'
  },{theme,demo:i>=9 && i<33 && !stage.startsWith("after-public")})
  await page.setViewportSize({width:390,height:844})
- if(i===21 && stage.startsWith('loop')){
+ if(i===21 && (modern || stage.startsWith('loop'))){
    const id='local-33333333-3333-3333-3333-333333333333'
    route='/mock-interview/session/'+id
    await page.addInitScript(id=>{
@@ -54,11 +55,12 @@ while(queue.length){
    const heading = document.querySelector('h1')
    return Boolean(heading && !/loading/i.test(heading.textContent || ''))
  }, { timeout: 15000 }).catch(() => {})
- if(stage.startsWith('loop') && i>=18 && i<=22) await page.locator(i===21 ? '.mi-answer-form' : i===20 ? '.mi-report-grid' : '.mi-page h1').first().waitFor({timeout:12000})
+ if((modern || stage.startsWith('loop')) && i>=18 && i<=22) await page.locator(i===21 ? '.mi-answer-form' : i===20 ? '.mi-report-grid' : '.mi-page h1').first().waitFor({timeout:12000})
  await page.waitForTimeout(1600)
- for(const [width,height] of [[390,844],[768,1024],[1440,900],...(!stage.startsWith('after') && !stage.startsWith('loop')?[]:[[320,568],[1920,1080]])]){
+ if(modern) await page.evaluate(()=>document.fonts.ready)
+ for(const [width,height] of modern ? (process.argv[3] ? [[390,844],[1440,900]] : [[390,844],[1440,900],[320,568],[768,1024]]) : [[390,844],[768,1024],[1440,900],...(!stage.startsWith('after') && !stage.startsWith('loop')?[]:[[320,568],[1920,1080]])]){
  await page.setViewportSize({width,height})
- await page.waitForTimeout(220)
+ await page.waitForTimeout(modern ? 700 : 220)
  if((stage==='shell' || stage.startsWith('loop2')) && i===10 && width===1440){
    await page.keyboard.press('Control+k')
    const search=page.getByRole('textbox',{name:'Find a page or action'})
@@ -115,6 +117,16 @@ while(queue.length){
  await page.close()
 }
 }))
+if(modern && process.argv[3]){
+ const sheet=await browser.newPage({viewport:{width:1140,height:360}})
+ for(const id of process.argv[3].split(',')){
+   const ref=['11','12','13'].includes(id)?'jobs':'today'
+   const files=[...['390','1440'].map(w=>'../audit-output/modern/reference/'+ref+'-'+w+'.png'), ...['390','1440'].map(w=>dir+'/'+id+'-light-'+w+'.jpg')]
+   const tags=files.map((f,i)=>'<img style="width:'+(i%2?407:156)+'px" src="data:image/'+(i<2?'png':'jpeg')+';base64,'+readFileSync(f).toString('base64')+'">')
+   await sheet.setContent('<body style="margin:0;background:#999;display:flex;gap:4px;align-items:flex-start">'+tags.join('')+'</body>')
+   await sheet.screenshot({path:dir+'/'+id+'.jpg'})
+ }
+}
 if(stage.startsWith('loop') && process.argv[3]){
  const sheet=await browser.newPage({viewport:{width:1200,height:850}})
  for(const id of process.argv[3].split(',')){

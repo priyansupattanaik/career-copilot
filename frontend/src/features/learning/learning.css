@@ -669,5 +669,5 @@ html[data-theme="dark"] .lp-step.is-done .lp-step-watch { color: #62dbab; }
 html[data-theme="dark"] .lp-step.is-current .lp-step-watch { color: #101114; }
 .lp-path-actions { display: flex; gap: 8px; align-items: center; }
 .lp-step.is-active { background: transparent; color: inherit; }
-.lp-step-watch { font-family: "Archivo Variable", system-ui, sans-serif; white-space: nowrap; }
+.lp-step-watch { font-family: "Onest Variable", system-ui, sans-serif; white-space: nowrap; }
 .lp-step.is-current .lp-step-watch { display: inline-block; padding: 0 4px; }

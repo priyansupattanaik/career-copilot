@@ -1721,7 +1721,7 @@
   padding-inline: 0;
 }
 .workbench-shell .mi-page :is(.mi-review-index, .mi-review-state, .mi-criterion-source, .mi-field-label, dt, dd, .mi-tag, .mi-score-row dd, summary) {
-  font-family: "Archivo Variable", system-ui, sans-serif;
+  font-family: "Onest Variable", system-ui, sans-serif;
 }
 .workbench-shell .mi-page .mi-review-index { background: none; color: #525660; }
 .workbench-shell .mi-page .wb-page-header,

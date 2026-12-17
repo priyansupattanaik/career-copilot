@@ -69,8 +69,8 @@
 
 .workspace.workbench-shell,
 [data-workspace-overlay] {
-  --radius-control: 12px;
-  --radius-surface: 20px;
+  --radius-control: 14px;
+  --radius-surface: 24px;
   --canvas: var(--wb-canvas);
   --bg: var(--wb-canvas);
   --surface-1: var(--wb-panel);
@@ -335,7 +335,7 @@
   justify-content: center;
   min-height: 44px;
   padding-inline: 12px;
-  border-radius: 6px;
+  border-radius: 14px;
   background: var(--wb-secondary);
   color: var(--wb-text);
   font: 700 14px/1.4 var(--body-face);
@@ -353,7 +353,7 @@
 .workspace-palette nav { display: grid; overflow-y: auto; }
 .workspace-palette a {
   color: var(--wb-text);
-  border-radius: 6px;
+  border-radius: 14px;
   padding: 12px;
 }
 .workspace-palette a:is(:hover, :focus-visible) { background: var(--wb-secondary); }
@@ -439,7 +439,7 @@
 .workbench-route-loading {
   padding: 18px 20px;
   border: 1px solid var(--wb-divider);
-  border-radius: 6px;
+  border-radius: 14px;
   background: var(--wb-secondary);
   color: var(--wb-text-secondary);
 }
@@ -1394,7 +1394,7 @@
   max-width: calc(100vw - 24px);
   padding: 6px;
   border-color: var(--wb-divider);
-  border-radius: 6px;
+  border-radius: 14px;
   background: var(--wb-raised);
   box-shadow: var(--wb-shadow);
 }
@@ -1883,7 +1883,7 @@
 
 .workbench-shell .wb-toast-root {
   border-color: var(--wb-control);
-  border-radius: 6px;
+  border-radius: 14px;
   background: var(--wb-raised);
 }
 

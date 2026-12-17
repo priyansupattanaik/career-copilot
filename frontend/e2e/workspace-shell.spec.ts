@@ -51,7 +51,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
       await expect(page.locator(".workbench-shell")).toHaveCSS("background-color", light ? "rgb(255, 255, 255)" : "rgb(25, 26, 28)");
       await expect(page.locator(".workbench-shell")).toHaveCSS("color", light ? "rgb(16, 17, 20)" : "rgb(246, 246, 244)");
-      await expect(page.locator(".workbench-shell")).toHaveCSS("font-family", /Archivo/);
+      await expect(page.locator(".workbench-shell")).toHaveCSS("font-family", /Onest/);
       await expect(page.locator(".workbench-topbar")).toHaveCSS("background-color", light ? "rgb(255, 255, 255)" : "rgb(25, 26, 28)");
       const account = page.getByRole("button", { name: /Account menu for/ });
       expect(await account.boundingBox()).toMatchObject({ width: 44, height: 44 });

@@ -1,47 +1,14 @@
-# Marked-Up Page UI spec
+# Career Copilot modern interface
+Source of truth is [reference.html](reference.html). Onest variable is served locally. Body 15px/1.45, headings 800 at 28–40px with −.035em tracking, hero 32–58px, secondary titles 18px. Numeric highlights 48px desktop and 40px mobile.
 
-One system. Screens use these parts. A screen does not invent a second header, button, tab, or empty state.
+## Surfaces
+Canvas #eef0f4, cards #fff, ink #0d1017, secondary #5d6575, primary #3157ff, lime #c9f53b, coral #ff6a4d, mint #14c99a. Use the reference shadow 0 1px 2px #0d10170a, 0 12px 32px -16px #0d101726. Dark mode uses a deeper canvas, raised graphite cards, light text and the same lime action. Use 24px cards, 20px job rows, 14px controls and 22px docks. Visible 3px focus.
 
-## Colour
+## Composition
+Desktop uses a sticky 232px rail. Content starts 28px from the top, has 16–40px side gutters and caps at 1280px. Twelve columns with 16px gaps. Today pairs an eight-column dark action with a four-column readiness card, then a full-width four-part path and three four-column metrics. Use a 176px ring and 54px number. Jobs pairs seven columns of selectable listings with five of sticky detail. Use a 48px monogram, 12px row gap, 2px selected border. These specific reference compositions take precedence over a generic hero.
+At 860px and below use a single column, 20px card padding, 12px inset floating dark dock with four destinations and More. Job detail fills the mobile screen. Mobile dialogs rise from the bottom.
 
-Light paper `#FFFFFF`, ink `#101114`, pencil `#525660`, rule `#D9DAE0`.
-Dark paper `#191A1C`, ink `#F6F6F4`, pencil `#B6BBC4`, rule `#42454C`.
-
-Use the marks where they mean something, large enough to see:
-
-- Cobalt `#2436E0` is the action and the current location. Dark theme keeps this fill on buttons. Links may use `#9AAAFF`.
-- Highlighter `#E4F222` is evidence, selection, and "you are here". Text on highlighter is `#101114`.
-- Red pen `#D92D20` is a gap or a destructive action. Dark theme `#FF857A`.
-- Green `#087F5B` is confirmed or done. Dark theme `#62DBAB`.
-
-No purple, lavender, gradients, glass, or a second accent.
-
-## Type
-
-Archivo for every heading and every control. Source Serif 4 only for the user's document text (resume body, job description). No monospace labels.
-
-## Parts
-
-- PageHeader: one size, title and actions on the same row from 768px up, stacked underneath on smaller screens. No eyebrow, no slogan.
-- Button: primary, secondary, quiet, danger. 6px corners. One primary button in a view.
-- Field: label above the control, 6px corners, 44px target.
-- Tabs: a row of labels. The current tab is highlighter or a cobalt underline. Tabs do not wrap into a broken cluster, do not use arrows, and scroll sideways when they do not fit.
-- StatusMark: word plus colour. Not a pill.
-- ListRow: a rule, the label, one action. No avatar letter.
-- EmptyState, ErrorState, Loading skeleton.
-- Dialog and sheet: square, paper, one title, one primary action.
-- Toast: one line, ink on paper, a colour only for success or failure.
-
-## Frame
-
-Desktop top bar. Mobile bottom bar. Content width 1120px. Gutters 24px, 16px under 400px. The same header alignment on every page.
-
-Auth and onboarding sit on the paper in that column. They are not a floating card.
-
-## Banned
-
-Title banners, cards inside cards, floating centred form cards, pills, uppercase labels, eyebrow labels, slogan headings, decorative numbers, arrows on tabs.
-
+## Applications
+Resume pairs real match coverage and evidence with a large upload target. Practice uses a focused dark session and real input only. Learning shows ordered progress and only marks locked nodes where access is restricted. Community uses profile cards, profiles use a cover and clear sections. Settings uses grouped controls without a hero. Authentication and onboarding use a split preview on desktop and focused steps on mobile. Landing introduces the four steps through scroll. Keep actual app data, disclosures, validation and recovery paths.
 ## Motion
-
-Only a highlight sweep, an underline, a count to a real value, a path advance, or a real microphone waveform. Reduced motion removes them. Nothing moves while the person is typing or answering.
+Press .97 scale over 150ms, hover lift 2–3px over 200ms, enter 12px over 500ms, stagger words and animate actual ring/progress values up to 600ms. Respect reduced motion and stop decorative movement during input and answers.

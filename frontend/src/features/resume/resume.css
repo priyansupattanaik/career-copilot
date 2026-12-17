@@ -1473,7 +1473,7 @@
 .ra-page .ra-hub-tabs .wb-tab-item { background:none; min-height:44px; border-radius:0; }
 .ra-page .ra-hub-tabs [aria-selected=true] { color:var(--link-ink); box-shadow:inset 0 -3px currentColor; }
 
-.ra-page .ra-stamp[data-tone] { background:none; border:none; padding:0; color:var(--pencil); font-family: "Archivo Variable", system-ui, sans-serif; }
+.ra-page .ra-stamp[data-tone] { background:none; border:none; padding:0; color:var(--pencil); font-family: "Onest Variable", system-ui, sans-serif; }
 .ra-page .ra-stamp[data-tone=done] { color:#087f5b; }
 .ra-page .ra-stamp[data-tone=failed] { color:#d92d20; }
 .ra-page .ra-step.is-current .ra-step-dot { background:#e4f222; color:#101114; border-color:#101114; }

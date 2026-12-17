@@ -1,142 +1,48 @@
-/* Marked-Up Page parts. Feature styles that disagree are overridden at the end of that feature file. */
-.ui-page-header, .page-heading, .wb-page-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 12px 24px;
-  margin: 0;
-  padding: 0 0 14px;
-  border: 0;
-  border-bottom: 1px solid var(--rule, #d9dae0);
-  border-radius: 0;
-  background: transparent;
+/* Reference components */
+.ui-card, .workbench-shell .wb-surface, .workbench-shell .wb-empty-state {
+  background:var(--wb-panel); color:var(--wb-text);
+  border:0; border-radius:24px; box-shadow:var(--wb-shadow);
+  padding:24px; min-width:0;
 }
-.ui-page-header h1, .page-heading h1, .wb-page-title, .teams-heading, .origin-title, .auth-page .auth-heading h1, .cc-title {
-  margin: 0;
-  font-family: "Archivo Variable", system-ui, sans-serif;
-  font-weight: 750;
-  font-size: clamp(28px, 3vw, 40px);
-  letter-spacing: -0.04em;
-  line-height: 1.05;
+.ui-grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:16px; }
+.ui-hero { background:var(--hero); color:white; display:flex; flex-direction:column; align-items:start; justify-content:space-between; gap:28px; min-height:300px; }
+.ui-hero :is(h1,h2) { color:white; font:800 clamp(32px,4.4vw,58px)/1.05 var(--body-face); letter-spacing:-.035em; }
+.ui-hero p { color:#b9c0ce; margin-top:12px; max-width:46ch; }
+.ui-button, .workbench-shell .wb-button, .workbench-shell .button, [data-workspace-overlay] .wb-button {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:44px; padding:12px 18px; border-radius:14px; font: 600 15px/1.45 var(--body-face);
+  transition:transform .15s, background-color .2s; cursor:pointer;
 }
-.ui-button, .wb-button, .auth-action, .origin-primary {
-  border-radius: 6px;
-  font-family: "Archivo Variable", system-ui, sans-serif;
+.ui-button, .workbench-shell :is(.button-primary,.wb-button-primary),[data-workspace-overlay] .wb-button-primary {
+  background:var(--wb-action); color:white; font-weight:800; border:none;
 }
-.ui-button-primary, .wb-button-primary, .auth-page .auth-action:not(.auth-action-secondary) {
-  background: #2436e0;
-  color: white;
+.ui-hero .ui-button,.ui-button.lime { padding:14px 22px; background:var(--marker); color:#0d1017; }
+.ui-button:disabled, .workbench-shell button:disabled { opacity:.6; cursor:not-allowed; }
+.ui-page-header, .workbench-shell .wb-page-header, .page-heading {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:0; margin:0 0 20px; border:0; background:none;
 }
-.ui-tabs, .settings-nav, .jobs-pipeline {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 8px;
-  overflow-x: auto;
-  border-bottom: 1px solid var(--rule, #d9dae0);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+.workbench-shell .wb-page-title,.page-heading h1 { font:800 clamp(28px,3.2vw,40px)/1.05 var(--body-face); letter-spacing:-.035em; }
+.workbench-shell .wb-page-description { margin-top:8px; color:var(--pencil); }
+.workbench-shell :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea) { border-radius:14px; font-family:var(--body-face); }
+.wb-sheet-content[data-workspace-overlay], .wb-dropdown-content { border:0; border-radius:24px; background:var(--sheet); color:var(--pen); box-shadow:var(--wb-shadow); }
+.ui-ring { --value:0; width:176px; aspect-ratio:1; border-radius:50%; display:grid; place-items:center; font:800 54px/1 var(--body-face); letter-spacing:-.05em; background:radial-gradient(closest-side,var(--sheet) 76%,transparent 77%),conic-gradient(var(--cobalt) calc(var(--value)*1%),var(--track) 0); }
+.ui-word { display:inline-block; }
+@keyframes ui-enter { from { opacity:0;transform:translateY(12px); } }
+@keyframes ui-up { from { opacity:0;transform:translateY(.6em); } }
+@keyframes ui-fill { from { transform:scaleX(0); } }
+@media(prefers-reduced-motion:no-preference) {
+  .ui-enter { animation:ui-enter .5s cubic-bezier(.2,.8,.2,1) both; }
+  .ui-word { animation:ui-up .5s cubic-bezier(.2,.8,.2,1) both; }
+  .ui-fill { transform-origin:left; animation:ui-fill .6s .15s both; }
+  @media(hover:hover){ :is(.ui-button,.wb-button,.button):not(:disabled):hover {transform:translateY(-2px);} }
+  :is(.ui-button,.wb-button,.button):not(:disabled):active {transform:scale(.97);}
 }
-.ui-status-current, .settings-nav-tab.is-active, .jobs-tabs > [aria-pressed="true"] {
-  background: #e4f222;
-  color: #101114;
+@media(max-width:860px) {
+  .ui-card,.workbench-shell .wb-surface {padding:20px;}
+  .ui-grid > * {grid-column:1/-1;}
+  .ui-hero {min-height:0;}
+  .ui-hero .ui-button {width:100%;}
+  .wb-sheet-content[data-workspace-overlay] { border-radius:24px 24px 0 0; inset:auto 0 0; width:100%; }
 }
-.ui-status-gap { color: #d92d20; }
-.ui-status-done { color: #087f5b; }
-.ui-status-action { color: #2436e0; }
-.ui-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: center;
-  padding: 14px 0;
-  border-top: 1px solid var(--rule, #d9dae0);
-}
-.eyebrow, .auth-eyebrow, .origin-eyebrow, .cc-eyebrow, .wb-stat-overline, .lp-continue-eyebrow {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* One header: title and description start at the left edge at every width. */
-.workbench-shell .wb-page-header,
-.workbench-shell .page-heading,
-.workspace .wb-page-header,
-.workspace .page-heading,
-.ui-page-header {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: flex-start;
-  text-align: start;
-  width: 100%;
-}
-.workbench-shell .wb-page-header-main,
-.workbench-shell .wb-page-title,
-.workbench-shell .wb-page-description,
-.workspace .page-heading h1,
-.workspace .page-heading p,
-.ui-page-header h1,
-.ui-page-header p,
-.origin-title,
-.origin-lead,
-.teams-heading,
-.teams-lede {
-  text-align: start;
-  margin-left: 0;
-  margin-right: auto;
-}
-@media (max-width: 767px) {
-  .workbench-shell .wb-page-header,
-  .workspace .wb-page-header,
-  .workspace .page-heading,
-  .ui-page-header {
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-  }
-  .workbench-shell .wb-page-title,
-  .workbench-shell .wb-page-description,
-  .workspace .page-heading h1,
-  .workspace .page-heading p {
-    text-align: start;
-    width: 100%;
-  }
-}
-
-/* One content width and left edge for the signed-in workspace. */
-.workbench-shell .workbench-content {
-  width: min(1120px, 100%);
-  max-width: 1120px;
-  margin-inline: auto;
-  padding-inline: 24px;
-}
-@media (max-width: 399px) {
-  .workbench-shell .workbench-content { padding-inline: 16px; }
-}
-.workbench-shell :is(.mi-page, .ra-page, .jobs-radar-page, .lp-page, .cc-page) {
-  width: 100%;
-  max-width: none;
-  margin-inline: 0;
-}
-@media (max-width: 767px) {
-  .workbench-shell .wb-page-header-actions {
-    width: auto;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-start;
-  }
-  .workbench-shell .wb-page-header-actions :is(.wb-button, a.wb-button, button.wb-button) {
-    width: auto;
-    justify-content: flex-start;
-  }
-}
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
+body:has(:is(input,textarea,[contenteditable=true]):focus) :is(.ui-enter,.ui-word,.ui-fill) { animation:none; }

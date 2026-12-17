@@ -265,7 +265,7 @@ html[data-theme="dark"] .home-page.teams-page {
 .teams-photo-frame { border-radius: 0; border-bottom: 0; }
 .teams-card:hover .teams-photo, .teams-card:focus-within .teams-photo { filter: grayscale(1); }
 .home-page.teams-page .teams-heading,
-.home-page.teams-page .teams-name { font-family: "Archivo Variable", system-ui, sans-serif; font-weight: 750; }
+.home-page.teams-page .teams-name { font-family: "Onest Variable", system-ui, sans-serif; font-weight: 750; }
 @media (max-width: 719px) {
   .home-page.teams-page .teams-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .home-page.teams-page .teams-card:last-child:nth-child(odd) {
