@@ -89,9 +89,14 @@ test("Phase 3 prepared plan and assessment through real local persistence", asyn
     await expect(page.getByRole("heading", { name: "Practice assessment" })).toBeVisible({ timeout: 20_000 });
     await page.getByRole("checkbox", { name: /Allow AI processing/ }).check();
     await page.getByRole("button", { name: "Request assessment" }).click();
-    await expect(page.getByText("Assessment available", { exact: true })).toBeVisible({ timeout: 15_000 });
+    const available = page.getByText("Assessment available", { exact: true });
+    await expect(available).toHaveCount(2, { timeout: 15_000 });
+    await expect(available.nth(0)).toBeVisible();
+    await expect(available.nth(1)).toBeVisible();
     await page.reload();
-    await expect(page.getByText("Assessment available", { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(available).toHaveCount(2, { timeout: 20_000 });
+    await expect(available.nth(0)).toBeVisible();
+    await expect(available.nth(1)).toBeVisible();
     expect(await page.evaluate(() => window.interviewMediaHarness.requests)).toEqual([]);
     await scene("assessment");
     if (proof) {
