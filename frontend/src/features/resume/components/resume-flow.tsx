@@ -1,4 +1,4 @@
-
+import { ScoreMeter } from "@/shared/ui/score-meter";
 import { Link } from "@/shared/ui/router-link";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
@@ -1743,6 +1743,7 @@ function ReportReader({ reportId }: { reportId: string }) {
   const { analysis } = state;
   const evidence = state.evidence ?? [];
   const metrics = reportMetrics(analysis, evidence, state.evidence !== null);
+  const ringValue = metrics.stored ?? metrics.coverage;
   const domain = analysis.score_breakdown?.domain_gate ?? analysis.summary?.domain_gate;
   const decision = domain?.decision;
   const overallInference = typeof analysis.summary?.overall_inference === "string" ? analysis.summary.overall_inference : "";
@@ -1797,10 +1798,9 @@ function ReportReader({ reportId }: { reportId: string }) {
       </header>
       <aside className="report-meter ui-card ui-enter">
         <h2>{metrics.stored !== null ? "Resume match" : "Requirement coverage"}</h2>
-        {metrics.stored !== null || metrics.coverage !== null ?
-          <div className="ui-ring" style={{ "--value": metrics.stored ?? metrics.coverage } as React.CSSProperties}>
-            {metrics.stored ?? metrics.coverage}%
-          </div> : <p>No analysis score was saved with this report. Evidence counts are separate from a score.</p>}
+        {ringValue !== null ?
+          <ScoreMeter key={ringValue} score={ringValue} unit="%"
+            label={metrics.stored !== null ? "Resume match" : "Requirement coverage"} /> : <p>No analysis score was saved with this report. Evidence counts are separate from a score.</p>}
         <small>This comparison is not a hiring prediction.</small>
       </aside>
       </div>

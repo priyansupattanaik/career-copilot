@@ -345,7 +345,7 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
           </div>
           {preview && <aside className="jobs-preview ui-card ui-enter" aria-label="Job details">
             <h2>{preview.title}</h2>
-            <JobFacts key={preview.id} job={preview}
+            <JobFacts preview={!activeJob} key={preview.id} job={preview}
               recommendation={recommendations.find(row => row.job.id === preview.id)}
               status={statusFor(saved, preview.id)}
               busy={mutations.pending.includes(preview.id)}

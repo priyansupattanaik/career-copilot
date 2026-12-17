@@ -10,7 +10,8 @@ import { applicationDestination, evidenceLabel, formatDisplayDate, recommendatio
 
 export type JobAction = "toggle-save" | "applied" | "rejected" | "dismissed";
 
-export function JobFacts({ job, recommendation, status, busy, error, onAction }: {
+export function JobFacts({ preview = false, job, recommendation, status, busy, error, onAction }: {
+  preview?: boolean;
   job: Job;
   recommendation?: Recommendation;
   status?: SavedJobStatus;
@@ -91,7 +92,7 @@ export function JobFacts({ job, recommendation, status, busy, error, onAction }:
             <h2 className="jobs-section-title">Resume evidence</h2>
             {strength ? (
               <p className={`jobs-chip ${strength.tone === "ok" ? "jobs-chip-ok" : strength.tone === "warn" ? "jobs-chip-warn" : "jobs-chip-neutral"}`}>
-                {strength.label}: {strength.explanation}
+                {!preview && `${strength.label}: `}{strength.explanation}
               </p>
             ) : null}
             {evidence ? <p>{evidence}. Resume wording is evidence of a mention. Eligibility is evaluated separately.</p> : null}

@@ -1,38 +1,11 @@
-import { useEffect, useState } from "react";
+import { ScoreMeter } from "@/shared/ui/score-meter";
+import { useState } from "react";
 import { Link } from "@/shared/ui/router-link";
 import { useWorkspaceBootstrap } from "@/features/workspace/bootstrap-context";
 import { buildDashboardView, type DashboardMetric } from "@/features/dashboard/model/dashboard-logic";
 import { CopilotIcon, type CopilotIconName } from "@/components/ui/copilot-icons";
 import { Button, InlineNotice, Skeleton } from "@/shared/ui/workbench";
 import "@/features/dashboard/dashboard.css";
-
-function ReadinessMeter({ score, tier }: { score: number; tier: string }) {
-  const [display, setDisplay] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches ? score : 0);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const start = performance.now();
-    let frame = requestAnimationFrame(tick);
-    function tick(now: number) {
-      const progress = Math.max(0, Math.min(1, (now - start) / 600));
-      setDisplay(progress === 1 ? score : Math.round(score * (1 - (1 - progress) ** 3)));
-      if (progress < 1) frame = requestAnimationFrame(tick);
-    }
-    return () => cancelAnimationFrame(frame);
-  }, [score]);
-  return (
-    <div
-      className="ui-ring" style={{ "--value": display } as React.CSSProperties}
-      role="meter"
-      aria-label="Career readiness"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={score}
-      aria-valuetext={`${score} out of 100. ${tier}. Preparation summary.`}
-    >
-      <strong aria-hidden="true">{display}</strong>
-    </div>
-  );
-}
 
 function PreparationPath({ step }: { step: number }) {
   const current = step >= 4 ? "Interview" : step > 0 ? "Resume" : null;
@@ -182,7 +155,12 @@ export function Dashboard() {
         <aside className="dash-readiness ui-card" aria-label="Career readiness">
           <h2>Career readiness</h2>
           {ready ? <>
-            <ReadinessMeter key={ready.total} score={ready.total} tier={ready.tier} />
+            <ScoreMeter
+              key={ready.total}
+              score={ready.total}
+              label="Career readiness"
+              description={`${ready.total} out of 100. ${ready.tier}. Preparation summary.`}
+            />
             <small>A preparation summary, not a chance of being hired</small>
           </> : <p>{view.readiness.status === "unavailable" ? view.readiness.reason : "Unavailable"}</p>}
         </aside>
