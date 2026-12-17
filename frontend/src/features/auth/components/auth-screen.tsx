@@ -607,10 +607,11 @@ export function AuthRedirectRoute() {
             setResendStatus(resendErr ? resendErr.message : "If an unconfirmed account exists for that email, a fresh verification link has been sent.");
           }}
         >
-          <div className="field">
+          <div className="auth-field">
             <label htmlFor="resend-confirm-email">Email address</label>
             <input
               id="resend-confirm-email"
+              className="auth-input"
               type="email"
               required
               value={resendEmail}

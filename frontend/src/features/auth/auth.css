@@ -323,16 +323,31 @@ html[data-theme="dark"] .auth-page {
   --sheet: #191a1c;
   --pen: #f6f6f4;
 }
-.auth-page .auth-rail { justify-items: start; width: min(1120px, calc(100% - 48px)); margin-inline: auto; padding-inline: 0; }
+.auth-page .auth-rail {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  width: min(32rem, calc(100% - 32px));
+  margin-inline: auto;
+  padding-inline: 0;
+}
 .auth-page .auth-surface, .auth-page .auth-surface-wide {
-  width: min(100%, 32rem);
-  margin: 0;
+  width: 100%;
+  max-width: 32rem;
+  margin-inline: auto;
   padding: 0;
   border: 0;
   border-radius: 0;
   box-shadow: none;
   animation: none;
   background: transparent;
+}
+.auth-page .auth-heading,
+.auth-page .auth-heading h1,
+.auth-page .auth-description,
+.auth-page .auth-status-copy {
+  text-align: start;
+  width: 100%;
 }
 .auth-page .auth-eyebrow {
   display: block;
