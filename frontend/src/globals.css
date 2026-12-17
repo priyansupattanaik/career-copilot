@@ -1248,77 +1248,7 @@ p {
 }
 
 /* Workspace shell Ã¢â‚¬â€ left sidebar + header */
-.workspace {
-  --sidebar-width: 272px;
-  min-height: 100dvh;
-  display: grid;
-  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-  transition: grid-template-columns 240ms var(--ease-out);
-  background: var(--background);
-}
-.sidebar {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  height: 100dvh;
-  padding: 18px 14px 16px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 20px;
-  overflow: visible;
-  background: linear-gradient(
-    180deg,
-    #ffffff 0%,
-    color-mix(in srgb, var(--surface-blue) 70%, #ffffff) 100%
-  );
-  color: var(--text);
-  border-right: 1px solid var(--border-subtle);
-  box-shadow: 1px 0 0 color-mix(in srgb, var(--primary-strong) 4%, transparent);
-}
 /* In-flow account menu (above profile button) Ã¢â‚¬â€ never clipped by absolute/overflow bugs */
-.sidebar-account-menu {
-  display: grid;
-  gap: 12px;
-  width: 100%;
-  padding: 12px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-subtle);
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
-}
-.sidebar-account-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 40px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 0.88rem;
-  font-weight: 600;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background 150ms var(--ease-out);
-}
-.sidebar-account-menu-item:hover {
-  background: color-mix(in srgb, var(--primary-strong) 10%, transparent);
-}
-.sidebar-account-menu-item.is-danger {
-  color: var(--danger);
-}
-.sidebar-account-menu-item.is-danger:hover {
-  background: color-mix(in srgb, var(--danger) 10%, transparent);
-}
-.sidebar-account-menu-item:disabled {
-  opacity: 0.65;
-  cursor: progress;
-}
 /* Collapsed rail: keep account menu readable over content */
 
 /* ==========================================================================
@@ -1328,38 +1258,6 @@ p {
 /* Dark Theme Overrides for Frost Mesh */
 
 /* Modern top chrome shell */
-.sidebar-header {
-  min-height: 44px;
-  align-items: center;
-  gap: 8px;
-}
-.sidebar .brand {
-  color: var(--text);
-  font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-.sidebar .icon-button {
-  width: 36px;
-  height: 36px;
-  color: var(--text);
-  background: color-mix(in srgb, var(--text) 4%, transparent);
-  border-color: transparent;
-  box-shadow: none;
-  border-radius: 10px;
-}
-.sidebar .icon-button:hover {
-  background: color-mix(in srgb, var(--primary-strong) 12%, transparent);
-  border-color: transparent;
-  box-shadow: none;
-  transform: none;
-}
-
-.sidebar-nav {
-  display: grid;
-  gap: 4px;
-  align-content: start;
-}
 .icon-button {
   width: 44px;
   height: 44px;
@@ -1671,9 +1569,6 @@ td {
   .nav-links {
     display: none;
   }
-  .workspace {
-    display: block;
-  }
   .journey {
     grid-template-columns: 1fr;
     gap: 10px;
@@ -1703,21 +1598,6 @@ td {
   }
   .auth-shell {
     grid-template-columns: 1fr;
-  }
-  .sidebar {
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 60;
-    width: min(310px, 88vw);
-    transform: translateX(-110%);
-    transition: transform 220ms ease;
-  }
-  .sidebar.open {
-    transform: translateX(0);
-  }
-  .sidebar {
-    transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-    will-change: transform;
   }
   .page-heading {
     align-items: start;
@@ -1805,12 +1685,8 @@ html {
   text-rendering: optimizeLegibility;
 }
 @media print {
-  .sidebar,
   .button {
     display: none;
-  }
-  .workspace {
-    display: block;
   }
   .panel {
     box-shadow: none;
@@ -1961,20 +1837,9 @@ html {
   --text-on-danger: #2b0d12;
   --accent-text: #ffffff;
 }
-
-[data-theme="dark"] .sidebar {
-  background: linear-gradient(
-    180deg,
-    #0a0a0a 0%,
-    #000000 100%
-  );
-}
 [data-theme="dark"] .auth-shell .field {
   background: color-mix(in srgb, var(--surface-raised) 92%, var(--background));
   color: var(--text);
-}
-[data-theme="dark"] .workspace .sidebar-account-menu {
-  background: color-mix(in srgb, var(--surface-raised) 96%, transparent);
 }
 
 .theme-toggle {
@@ -2729,7 +2594,6 @@ select option {
    overrides here. Variables cascade only under .workspace and .auth-shell.
    ========================================================================== */
 
-.workspace,
 .auth-shell {
   /* Inherit unified product tokens; only polish material feel here */
   color: var(--text);
@@ -2821,10 +2685,6 @@ select option {
   transform: none;
   box-shadow: none;
   opacity: 0.92;
-}
-.workspace .sidebar-account-menu {
-  background: var(--surface);
-  border-color: var(--border-subtle);
 }
 @keyframes apple-sheet-in {
   from {
@@ -3054,15 +2914,11 @@ select option {
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .workspace .sidebar,
   .workspace .panel,
   .workspace .metric-card {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     background: var(--surface);
-  }
-  .workspace .sidebar {
-    background: var(--surface-muted);
   }
 }
 @media (prefers-contrast: more) {
@@ -3078,15 +2934,6 @@ select option {
 }
 
 /* Mobile sidebar sheet feel */
-@media (max-width: 800px) {
-  .workspace .sidebar {
-    box-shadow: var(--shadow-lg);
-    background: color-mix(in srgb, #f2f2f7 94%, transparent);
-  }
-  .workspace .sidebar.open {
-    animation: apple-sheet-in var(--duration-ui) var(--ease-enter);
-  }
-}
 
 /* ==========================================================================
    CAREER NAVIGATION SYSTEM Ã¢â‚¬â€ LANDING PAGE DESIGN SYSTEM & TOKENS
@@ -3163,22 +3010,6 @@ select option {
   border-bottom-color: var(--border-subtle);
 }
 
-.workspace:has(.dashboard-page) .sidebar {
-  background: var(--surface-1);
-  border-right-color: var(--hairline);
-}
-
-.workspace:has(.dashboard-page) .sidebar-link.active,
-.workspace:has(.dashboard-page) .sidebar-link.active:hover {
-  background: transparent;
-  border-color: transparent;
-  color: var(--atlas-work-text);
-}
-
-.workspace:has(.dashboard-page) .sidebar-link.active svg {
-  color: var(--accent);
-}
-
 .dashboard-page .metric-card:nth-child(1) {
   --metric-accent: var(--dashboard-accent);
 }
@@ -3204,22 +3035,6 @@ select option {
 [data-theme="dark"] .workspace:has(.dashboard-page) .app-header {
   background: #000000;
   border-bottom-color: var(--border, rgba(255, 255, 255, 0.08));
-}
-
-[data-theme="dark"] .workspace:has(.dashboard-page) .sidebar {
-  background: var(--surface);
-  border-right-color: var(--border);
-}
-
-[data-theme="dark"] .workspace:has(.dashboard-page) .sidebar-link.active,
-[data-theme="dark"] .workspace:has(.dashboard-page) .sidebar-link.active:hover {
-  background: transparent;
-  border-color: transparent;
-  color: var(--text);
-}
-
-[data-theme="dark"] .workspace:has(.dashboard-page) .sidebar-link.active svg {
-  color: var(--accent);
 }
 
 /* Candidate profile redesign: a quiet overview followed by a focused editing rail. */
@@ -3274,21 +3089,6 @@ select option {
    their existing data/actions; this layer makes their surfaces read as one
    plotted career instrument, matching the landing page's paper/text language.
    ========================================================================== */
-.workspace {
-  --atlas-work-text: var(--text);
-  --atlas-work-text-soft: var(--muted);
-  --atlas-work-paper: var(--background);
-  --atlas-work-card: var(--surface);
-  --atlas-work-soft: var(--surface-muted);
-  --atlas-work-line: var(--border);
-  --atlas-work-coral: var(--primary-strong);
-  --atlas-work-coral-dark: var(--primary-hover);
-  --atlas-work-blue: var(--accent);
-  --atlas-work-mint: var(--primary);
-  --atlas-work-yellow: var(--warning);
-  background: var(--atlas-work-paper);
-  color: var(--atlas-work-text);
-}
 
 .workspace .page-heading h1,
 .workspace .panel h1,
@@ -3502,16 +3302,10 @@ select option {
   color: var(--atlas-work-coral);
 }
 
-.workspace .sidebar {
-  background: var(--atlas-work-soft);
-  border-right: 1px solid var(--atlas-work-line);
-}
-
 .workspace .brand {
   color: var(--atlas-work-text-soft);
 }
 
-.workspace .sidebar-account-menu,
 .workspace .modal-panel {
   border: 1px solid var(--atlas-work-line);
   border-radius: var(--radius-xl);
@@ -3535,24 +3329,6 @@ select option {
     var(--atlas-work-coral) 6%,
     var(--atlas-work-card)
   );
-}
-
-[data-theme="dark"] .workspace {
-  --atlas-work-text: var(--text);
-  --atlas-work-text-soft: var(--muted);
-  --atlas-work-paper: var(--background);
-  --atlas-work-card: var(--surface-raised);
-  --atlas-work-soft: var(--surface-muted);
-  --atlas-work-line: var(--border);
-  --atlas-work-coral: var(--primary-strong);
-  --atlas-work-coral-dark: var(--primary-hover);
-  --atlas-work-blue: var(--accent);
-  --atlas-work-mint: var(--primary);
-  --atlas-work-yellow: var(--warning);
-}
-
-[data-theme="dark"] .workspace .sidebar {
-  background: #0a0a0a;
 }
 
 [data-theme="dark"] .workspace .button-primary,
@@ -3636,11 +3412,6 @@ select option {
 .brand-mark-compact .brand-mark-image {
   width: 100%;
   height: 100%;
-}
-.sidebar-header .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
 }
 [data-theme="dark"] .brand-mark-image-light {
   display: none;
@@ -4466,38 +4237,6 @@ select option {
 }
 
 /* Workspace chrome */
-.workspace {
-  min-height: 100vh;
-  min-height: 100dvh;
-  background: var(--app-paper);
-  color: var(--app-text);
-  font-family: var(--font-ui);
-}
-.workspace .sidebar {
-  background: var(--app-paper);
-  border-right: 1px solid var(--app-line);
-  box-shadow: 8px 0 30px rgb(30 35 23 / 4%);
-}
-.workspace .sidebar .brand {
-  color: var(--app-text);
-}
-.workspace .sidebar-nav {
-  gap: 6px;
-}
-.workspace .sidebar-account-menu {
-  background: var(--app-panel);
-  border: 1px solid var(--app-line);
-  border-radius: 18px;
-  box-shadow: var(--app-shadow);
-  color: var(--app-text);
-}
-.workspace .sidebar-account-menu-item {
-  color: var(--app-text);
-  border-radius: 11px;
-}
-.workspace .sidebar-account-menu-item:hover {
-  background: var(--app-panel-soft);
-}
 
 /* Shared feature pages and primitives */
 .workspace .feature-page {
@@ -4740,38 +4479,6 @@ select option {
     padding: 16px 18px;
   }
 }
-
-.workspace {
-  --workspace-paper: var(--app-paper);
-  --workspace-panel: var(--app-panel);
-  --workspace-soft: var(--app-panel-soft);
-  --workspace-text: var(--app-text);
-  --workspace-muted: var(--app-muted);
-  --workspace-line: var(--app-line);
-  background: var(--workspace-paper);
-  color: var(--workspace-text);
-}
-.workspace .sidebar {
-  width: 248px;
-  background: color-mix(
-    in srgb,
-    var(--workspace-paper) 92%,
-    transparent
-  );
-  border-right: 1px solid var(--workspace-line);
-  box-shadow: 10px 0 32px rgb(30 35 23 / 4%);
-}
-.workspace .sidebar-header {
-  min-height: 76px;
-  padding: 18px 16px;
-  border-bottom: 0;
-}
-.workspace .sidebar-header .brand {
-  font-size: 0.9rem;
-}
-.workspace .sidebar-nav {
-  padding: 12px;
-}
 .workspace .feature-page {
   max-width: 1180px;
 }
@@ -4796,9 +4503,6 @@ select option {
   .auth-shell {
     grid-template-columns: 1fr;
   }
-  .workspace .sidebar {
-    width: 280px;
-  }
 }
 
 /* Allow the frost mesh background to show through seamlessly across all workspace pages */
@@ -4821,11 +4525,6 @@ select option {
 [data-theme="dark"] .workspace:has(.dashboard-page) .workspace-content,
 [data-theme="dark"] .workspace:has(.dashboard-page) .dashboard-page {
   background: transparent;
-}
-[data-theme="dark"] .workspace .sidebar,
-[data-theme="dark"] .workspace:has(.dashboard-page) .sidebar {
-  background: #090d16;
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
 }
 [data-theme="dark"]
   .workspace:has(.dashboard-page)
@@ -5051,51 +4750,6 @@ select option {
 
 /* Sidebar geometry and motion contract. Keep the layout track and painted rail
    aligned, with one transform path for the responsive drawer. */
-.workspace {
-  --workspace-sidebar-expanded: 248px;
-  --workspace-sidebar-collapsed: 78px;
-  --workspace-sidebar-width: var(--workspace-sidebar-expanded);
-  grid-template-columns: var(--workspace-sidebar-width) minmax(0, 1fr);
-  transition: grid-template-columns 240ms var(--ease-out);
-}
-.workspace > .sidebar {
-  width: auto;
-  min-width: 0;
-}
-
-@media (min-width: 901px) {
-  .workspace {
-    display: grid;
-  }
-}
-
-@media (max-width: 900px) {
-  .workspace {
-    display: block;
-    min-height: 100dvh;
-  }
-  .workspace > .sidebar {
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 60;
-    width: min(280px, calc(100vw - 24px));
-    height: 100dvh;
-    transform: translate3d(-105%, 0, 0);
-    transition: transform 240ms cubic-bezier(0.22, 0.8, 0.24, 1);
-    will-change: transform;
-    animation: none;
-  }
-  .workspace > .sidebar.open {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .workspace,
-  .workspace > .sidebar {
-    transition-duration: 1ms !important;
-  }
-}
 
 /* Landing CTAs use a light surface in dark mode, so their labels must switch to dark text. */
 
@@ -5144,10 +4798,6 @@ select option {
 
 [data-theme="dark"] .workspace .feature-page {
   background: transparent;
-}
-[data-theme="dark"] .workspace .sidebar {
-  background: #090d16;
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
 }
 [data-theme="dark"] .workspace .feature-page .panel-blue,
 [data-theme="dark"] .workspace .feature-page .job-card,
@@ -5651,15 +5301,6 @@ select option {
 }
 
 /* Final collapsed-rail override: keep the narrow rail icon-first and centered. */
-@media (min-width: 901px) {
-  .workspace {
-    display: grid;
-  }
-  .workspace > .sidebar {
-    position: sticky;
-    transform: none;
-  }
-}
 
 /* Settings page visual contract: quiet segmented navigation, no offset/mint
    shadow, and a consistent content column in both themes. */
@@ -6186,18 +5827,6 @@ select option {
    The retraction feature is removed. The rail is always expanded on desktop;
    below 900px the rail is replaced by a fixed bottom navigation bar. This
    block intentionally overrides every earlier collapsed/drawer rule. ====== */
-
-@media (max-width: 900px) {
-  .workspace {
-    display: block;
-  }
-  .workspace > .sidebar {
-    display: none;
-  }
-  .workspace > .sidebar.open {
-    display: none;
-  }
-}
 
 /* ==========================================================================
    Settings Ã¢â‚¬â€ Apple-style grouped lists on the product paper-blue palette.
@@ -7224,13 +6853,11 @@ select option {
    ========================================================================== */
 html,
 body,
-.workspace,
 .auth-shell,
 .home-page {
   font-family: var(--font-ui);
 }
 
-.workspace,
 .auth-shell,
 .home-page,
 .workspace h1,
@@ -7848,32 +7475,6 @@ main.error-6-screen { min-height:100dvh; }
 
 /* Ethereal Glass workspace chrome. Ice-blue + Outfit. CSS-only hairlines.
    Layouts, form fields, nav labels, interview studio, and ATS internals stay. */
-.workspace {
-  background:
-    radial-gradient(
-      ellipse 70% 42% at 0% 0%,
-      color-mix(in srgb, var(--accent) 14%, transparent),
-      transparent 52%
-    ),
-    radial-gradient(
-      ellipse 46% 32% at 100% 0%,
-      color-mix(in srgb, var(--primary-strong) 8%, transparent),
-      transparent 48%
-    ),
-    var(--background);
-}
-
-.workspace .sidebar {
-  border-right: 1px solid var(--border);
-  background: var(--surface);
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-.workspace .sidebar-account-menu {
-  border: 1px solid var(--border);
-  box-shadow: none;
-}
 
 .workspace .metric-card,
 .workspace .jobs-radar-page .job-card,
@@ -7911,18 +7512,6 @@ main.error-6-screen { min-height:100dvh; }
   background: transparent;
   border-bottom-color: var(--border-subtle);
   box-shadow: none;
-}
-.workspace:has(.dashboard-page) .sidebar {
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
-  border-right-color: var(--border);
-  box-shadow: none;
-}
-.workspace:has(.dashboard-page) .sidebar-link.active,
-.workspace:has(.dashboard-page) .sidebar-link.active:hover {
-  border-color: transparent;
-}
-.workspace:has(.dashboard-page) .sidebar-link.active svg {
-  color: var(--accent);
 }
 
 .workspace .jobs-radar-page .job-card {
@@ -8021,12 +7610,6 @@ main.error-6-screen { min-height:100dvh; }
   border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.08));
   box-shadow: none;
 }
-[data-theme="dark"] .workspace .sidebar,
-[data-theme="dark"] .workspace:has(.dashboard-page) .sidebar {
-  background: var(--surface);
-  border-right-color: var(--border);
-  box-shadow: none;
-}
 [data-theme="dark"] .workspace .metric-card,
 [data-theme="dark"] .workspace .dashboard-panel,
 [data-theme="dark"] .workspace .activity-feed,
@@ -8105,9 +7688,7 @@ main.error-6-screen { min-height:100dvh; }
 @media (prefers-reduced-transparency: reduce) {
   .auth-bezel,
   .auth-bezel > .auth-card,
-  .workspace .sidebar,
   .workspace .app-header,
-  .workspace:has(.dashboard-page) .sidebar,
   .workspace:has(.dashboard-page) .app-header {
     background: var(--surface);
     backdrop-filter: none;
@@ -8228,8 +7809,7 @@ main.error-6-screen { min-height:100dvh; }
 /* Shared floating menus: select, country picker, account menus */
 .menu-surface,
 .cc-select-menu,
-.phone-country-pop,
-.sidebar-account-menu {
+.phone-country-pop {
   background: var(--app-panel);
   color: var(--app-text);
   border: 1px solid var(--app-line);
@@ -8240,8 +7820,7 @@ main.error-6-screen { min-height:100dvh; }
 }
 [data-theme="dark"] .menu-surface,
 [data-theme="dark"] .cc-select-menu,
-[data-theme="dark"] .phone-country-pop,
-[data-theme="dark"] .sidebar-account-menu {
+[data-theme="dark"] .phone-country-pop {
   box-shadow:
     0 1px 0 color-mix(in srgb, #fff 10%, transparent) inset,
     0 18px 40px rgb(0 0 0 / 42%);
@@ -8367,10 +7946,6 @@ select.field {
 }
 .phone-country-trigger {
   border-radius: var(--radius-md);
-}
-
-.sidebar-account-menu-item {
-  border-radius: 11px;
 }
 
 @media (prefers-reduced-motion: reduce) {

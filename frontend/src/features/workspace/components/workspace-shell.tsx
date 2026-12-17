@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { matchPath, useLocation, useNavigate } from "react-router-dom";
-import { BrandMark } from "@/components/ui/brand-mark";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { createClient } from "@/features/auth/api/client";
 import { isDemoSession } from "@/features/auth/demo-session";
@@ -39,7 +38,7 @@ const destinations = {
 const { dashboard, resume, interview, learning, jobs, community, settings } = destinations;
 const primary = [dashboard, resume, interview, learning, jobs, community];
 const mobile = [
-  { destination: dashboard, shortLabel: "Home" },
+  { destination: dashboard, shortLabel: "Today" },
   { destination: resume, shortLabel: "Resume" },
   { destination: interview, shortLabel: "Interview" },
   { destination: jobs, shortLabel: "Jobs" },
@@ -77,7 +76,7 @@ function WorkspaceLogo({ onNavigate }: { onNavigate: (event: MouseEvent<HTMLAnch
       onClick={(event) => onNavigate(event, routes.dashboard)}
       aria-label="Career Copilot dashboard"
     >
-      <span className="workbench-logo-mark"><BrandMark compact /></span>
+
       <span className="workbench-logo-text">Career Copilot</span>
     </Link>
   );
@@ -175,7 +174,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
 
   useEffect(() => {
     if (!moreOpen) return;
-    const desktop = window.matchMedia("(min-width: 768px) and (min-height: 480px)");
+    const desktop = window.matchMedia("(min-width: 861px) and (min-height: 480px)");
     function closeAtDesktop() {
       if (desktop.matches) setMoreForPath(null);
     }
@@ -258,19 +257,24 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
           }}>
             Skip to content
           </a>
-          <div className="workbench-main">
-            <header className={`workbench-topbar${isScrolled ? " is-scrolled" : ""}`}>
-              <div className="workbench-topbar-inner">
+          <aside className="modern-rail">
                 <div className="workbench-mobile-brand"><WorkspaceLogo onNavigate={markNavigation} /></div>
                   <nav className="marked-nav" aria-label="Primary">
-                    {[resume, interview, jobs, learning, community].map((item, index) => (
+                    {[dashboard, resume, interview, jobs, learning, community, settings].map((item, index) => (
                       <Link key={item.href} href={item.href} aria-current={currentLocation(pathname, item)}
                         onClick={event => markNavigation(event, item.href)}
                         onFocus={() => prefetchRoute(item.href)} onMouseEnter={() => prefetchRoute(item.href)}>
-                        {["Resume", "Interview", "Jobs", "Learn", "Community"][index]}
+                        {["Today", "Resume", "Interview", "Jobs", "Learn", "Community", "Settings"][index]}
                       </Link>
                     ))}
                   </nav>
+          </aside>
+          <div className="workbench-main">
+            <header className={`workbench-topbar${isScrolled ? " is-scrolled" : ""}`}>
+              <div className="workbench-topbar-inner">
+                <span className="workspace-context">{pathname === routes.dashboard
+                  ? bootstrap?.profile?.full_name?.trim() ? "Good to see you, " + fullName.split(/\s+/)[0] : "Today"
+                  : pathname === routes.jobs ? "Jobs" : "Career Copilot"}</span>
                 <div className="workbench-topbar-actions">
                   <WorkspaceSearch />
                   {isDemoSession() ? <span className="workbench-demo-badge">Demo workspace</span> : null}
@@ -334,7 +338,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                   onClick={(event) => markNavigation(event, destination.href)}
                   className="workbench-tab-slot" data-area={destination.icon}
                 >
-                  <CopilotIcon name={destination.icon} size={20} />
+
                   <span className="workbench-tab-label">{shortLabel}</span>
                 </Link>
               ))}
@@ -345,7 +349,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                   className={`workbench-tab-slot${more.some((item) => currentLocation(pathname, item)) ? " is-active" : ""}`}
                   aria-label="More navigation options"
                 >
-                  <CopilotIcon name="menu" size={20} />
+
                   <span className="workbench-tab-label">More</span>
                 </button>
               </SheetTrigger>

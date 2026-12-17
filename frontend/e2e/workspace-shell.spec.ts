@@ -33,9 +33,11 @@ test("names every destination in desktop, tablet and short modes", async ({ page
   await expect(page.getByRole("main", { name: "Saved jobs" })).toBeVisible();
   await expect(primary.getByRole("link", { name: "Jobs" })).toHaveAttribute("href", "/jobs");
   await expect(page.getByRole("link", { name: "Career Copilot dashboard" })).toHaveAttribute("href", "/dashboard");
-  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.setViewportSize({ width: 900, height: 1180 });
   for (const name of desktopNames) await expect(primary.getByRole("link", { name, exact: true })).toBeVisible();
   expect((await page.getByRole("link", { name: "Career Copilot dashboard" }).boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await page.setViewportSize({ width: 820, height: 1180 });
+  for (const name of mobileNames) await expect(mobile.getByRole("link", { name, exact: true })).toBeVisible();
   await page.setViewportSize({ width: 900, height: 450 });
   await expect(primary).toBeHidden();
   for (const name of mobileNames) await expect(mobile.getByRole("link", { name, exact: true })).toBeVisible();
@@ -49,16 +51,16 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.goto("/settings/account");
       const light = colorScheme === "light";
       await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
-      await expect(page.locator(".workbench-shell")).toHaveCSS("background-color", light ? "rgb(255, 255, 255)" : "rgb(25, 26, 28)");
-      await expect(page.locator(".workbench-shell")).toHaveCSS("color", light ? "rgb(16, 17, 20)" : "rgb(246, 246, 244)");
+      await expect(page.locator(".workbench-shell")).toHaveCSS("background-color", light ? "rgb(238, 240, 244)" : "rgb(16, 19, 27)");
+      await expect(page.locator(".workbench-shell")).toHaveCSS("color", light ? "rgb(13, 16, 23)" : "rgb(245, 247, 252)");
       await expect(page.locator(".workbench-shell")).toHaveCSS("font-family", /Onest/);
-      await expect(page.locator(".workbench-topbar")).toHaveCSS("background-color", light ? "rgb(255, 255, 255)" : "rgb(25, 26, 28)");
+      await expect(page.locator(".workbench-topbar")).toHaveCSS("background-color", light ? "rgb(238, 240, 244)" : "rgb(16, 19, 27)");
       const account = page.getByRole("button", { name: /Account menu for/ });
       expect(await account.boundingBox()).toMatchObject({ width: 44, height: 44 });
       const avatar = await center(account);
       await page.touchscreen.tap(avatar.x, avatar.y);
       const menu = page.getByRole("menu");
-      await expect(menu).toHaveCSS("background-color", light ? "rgb(255, 255, 255)" : "rgb(25, 26, 28)");
+      await expect(menu).toHaveCSS("background-color", light ? "rgb(255, 255, 255)" : "rgb(28, 33, 48)");
       await expect(menu.getByText("Demo Candidate")).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(account).toBeFocused();
@@ -69,7 +71,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       const trigger = page.getByRole("button", { name: "More navigation options" });
       await trigger.click();
       const dialog = page.getByRole("dialog", { name: "More workspace pages" });
-      await expect(dialog).toHaveCSS("background-color", light ? "rgb(255, 255, 255)" : "rgb(25, 26, 28)");
+      await expect(dialog).toHaveCSS("background-color", light ? "rgb(255, 255, 255)" : "rgb(28, 33, 48)");
       await expect(dialog.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
     });
 
