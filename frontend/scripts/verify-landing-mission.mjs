@@ -36,7 +36,7 @@ await page.setViewportSize({ width: 1440, height: 900 });
 await page.reload({ waitUntil: "networkidle" });
 await page.screenshot({ path: "test-results/landing-1440x900.png", fullPage: false });
 const canvas = await page.locator(".landing-dot-pattern").count();
-if (canvas !== 1) throw new Error(`expected one landing dot canvas, found ${canvas}`);
+if (canvas !== 0) throw new Error(`decorative dot canvas should stay off the page, found ${canvas}`);
 const beforeClock = await page.locator(".home-window-top").innerText();
 await page.waitForTimeout(1200);
 const afterClock = await page.locator(".home-window-top").innerText();
@@ -47,8 +47,6 @@ if (!hasAnswer) throw new Error("simulator did not advance into the typing/answe
 await page.evaluate(() => { document.documentElement.setAttribute("data-theme", "light"); });
 await page.setViewportSize({ width: 390, height: 844 });
 await page.screenshot({ path: "test-results/landing-390x844.png", fullPage: false });
-const theme = await page.locator(".landing-dot-pattern").evaluate((node) => getComputedStyle(node).zIndex);
-if (theme !== "0") throw new Error(`dot canvas stacking is ${theme}, expected 0`);
 if (errors.length) throw new Error(`console errors: ${errors.slice(0, 5).join(" | ")}`);
-console.log(`PASS mission smoke: ${routes.length} routes, ${viewports.length} viewports, clock, simulator phase, canvas, and console clean`);
+console.log(`PASS mission smoke: ${routes.length} routes, ${viewports.length} viewports, clock, simulator phase, and console clean`);
 await browser.close();

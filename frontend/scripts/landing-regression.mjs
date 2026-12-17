@@ -169,12 +169,24 @@ async function verifyDesktop(browser, url, colorScheme) {
   }
 }
 
+async function revealDemo(page) {
+  await page.locator(".lp-demo").evaluate((element) => element.scrollIntoView({ block: "center", inline: "nearest" }));
+  await page.waitForFunction(() => {
+    const demo = document.querySelector(".lp-demo");
+    if (!demo) return false;
+    const rect = demo.getBoundingClientRect();
+    const visible = Math.min(rect.bottom, innerHeight) - Math.max(rect.top, 0);
+    return rect.height > 0 && visible / rect.height >= 0.2;
+  });
+}
+
 async function verifyMotion(browser, url, input) {
   const touch = input === "touch";
   const context = await browser.newContext({ viewport: touch ? { width: 390, height: 844 } : { width: 1440, height: 900 }, hasTouch: touch, isMobile: touch });
   try {
     const page = await context.newPage();
     await page.goto(url, { waitUntil: "domcontentloaded" });
+    await revealDemo(page);
     const button = page.locator(".lp-demo-toggle");
     const activate = () => touch ? tapControl(page, button) : input === "keyboard" ? button.press("Space") : button.click();
     const rect = await button.boundingBox();
@@ -210,6 +222,7 @@ async function verifyReduced(browser, url) {
   try {
     const page = await context.newPage();
     await page.goto(url, { waitUntil: "domcontentloaded" });
+    await revealDemo(page);
     await page.getByRole("button", { name: "Play demo" }).waitFor();
     const initial = await state(page);
     await page.waitForTimeout(1100);
@@ -227,7 +240,7 @@ async function verifyReduced(browser, url) {
     await page.waitForFunction(() => !document.querySelector(".lp-demo video").paused);
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
     await page.waitForFunction(() => document.querySelector(".lp-demo video").paused);
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await revealDemo(page);
     await page.waitForFunction(() => !document.querySelector(".lp-demo video").paused);
     await page.getByRole("button", { name: "Pause demo" }).click();
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
