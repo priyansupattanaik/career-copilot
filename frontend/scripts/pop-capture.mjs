@@ -64,6 +64,15 @@ while(queue.length){
    await page.goto('http://127.0.0.1:3176/dashboard')
    await page.locator('.dash-root').waitFor()
  }
+ if(stage.startsWith('loop5') && i===11){
+   const trigger=page.locator('.jobs-title-trigger').first()
+   await trigger.click({timeout:8000})
+   await page.locator('.jobs-dialog').waitFor()
+   await page.screenshot({path:dir+'/split-'+theme+'-'+width+'.jpg'})
+   await page.keyboard.press('Escape')
+   await page.locator('.jobs-dialog').waitFor({state:'hidden'})
+   await page.evaluate(()=>window.scrollTo(0,0))
+ }
  const file=[i,theme,width].join('-')+'.jpg'
  await page.screenshot({path:dir+'/'+file,quality:82,animations:'disabled',timeout:10000})
  const data=await page.evaluate(()=>{

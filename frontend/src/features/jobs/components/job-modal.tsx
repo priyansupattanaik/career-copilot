@@ -32,7 +32,7 @@ export function JobFacts({ job, recommendation, status, busy, error, onAction }:
       <div className="jobs-detail-summary">
         <div className="jobs-detail-meta-row">
           {[job.location, job.work_mode, job.employment_type].filter(Boolean).length ? (
-            <p className="jobs-detail-meta">{[job.location, job.work_mode, job.employment_type].filter(Boolean).join(" · ")}</p>
+            <p className="jobs-detail-meta">{[job.location, job.work_mode, job.employment_type].filter(Boolean).join(" / ")}</p>
           ) : null}
           <p className="jobs-detail-salary jobs-tabular">{salary.label}</p>
         </div>
@@ -140,13 +140,13 @@ export function JobFacts({ job, recommendation, status, busy, error, onAction }:
           observed ? `Last observed ${observed}` : null,
           expires ? `Source expiration ${expires}` : null,
           job.availability === "catalog_unavailable"
-            ? "Saved snapshot · catalog listing unavailable"
+            ? "Saved snapshot / catalog listing unavailable"
             : job.availability === "source_reports_unavailable"
             ? "Source reports unavailable"
             : job.availability === "source_reports_active"
             ? "Source reports active"
             : "Current availability unknown",
-        ].filter(Boolean).join(" · ")}
+        ].filter(Boolean).join(" / ")}
       </footer>
     </div>
   );
@@ -228,16 +228,16 @@ export function JobActions({ job, status, busy, onAction }: {
   const canRecord = editable && !["applied", "interviewing", "offer"].includes(status ?? "");
   return (
     <div className="jobs-actions">
-      {destination ? (
-        <a className="wb-button wb-button-primary" href={destination.href} target="_blank" rel="noopener noreferrer">
-          {job.destination_kind === "provider_listing" ? "Open provider listing" : "Open application site"} · {destination.hostname}
-        </a>
-      ) : <span className="jobs-chip jobs-chip-neutral">Application destination unavailable.</span>}
       {!tracked && (editable || status === "saved") ? (
-        <button type="button" className="wb-button wb-button-secondary" disabled={busy} onClick={() => onAction("toggle-save")}>
+        <button type="button" className={`wb-button ${status === "saved" ? "wb-button-secondary" : "wb-button-primary"}`} disabled={busy} onClick={() => onAction("toggle-save")}>
           {status === "saved" ? "Unsave" : "Save"}
         </button>
       ) : null}
+      {destination ? (
+        <a className={`wb-button ${!tracked && status !== "saved" ? "wb-button-secondary" : "wb-button-primary"}`} href={destination.href} target="_blank" rel="noopener noreferrer">
+          {job.destination_kind === "provider_listing" ? "Open provider listing" : "Open application site"} / {destination.hostname}
+        </a>
+      ) : <span className="jobs-chip jobs-chip-neutral">Application destination unavailable.</span>}
       {canRecord ? (
         <button type="button" className="wb-button wb-button-ghost" disabled={busy} onClick={() => onAction("applied")}>Mark applied</button>
       ) : null}
@@ -257,14 +257,24 @@ export function JobModal({ job, recommendation, status, busy, error, onAction, o
   job: Job; recommendation?: Recommendation; status?: SavedJobStatus; busy: boolean; error: string;
   onAction: (action: JobAction) => void; onClose: () => void; trigger: HTMLButtonElement | null;
 }) {
+  const [split, setSplit] = useState(() => window.matchMedia("(min-width: 1100px)").matches);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1100px)");
+    const update = () => setSplit(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   return (
-    <Dialog.Root open onOpenChange={open => { if (!open) onClose(); }}>
+    <Dialog.Root modal={!split} open onOpenChange={open => { if (!open) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="jobs-dialog-overlay" />
         <Dialog.Content
           data-workspace-overlay=""
           className="jobs-dialog"
           aria-describedby={undefined}
+          onInteractOutside={event => {
+            if (split && event.target instanceof Element && event.target.closest(".jobs-listing")) event.preventDefault();
+          }}
           onCloseAutoFocus={event => {
             event.preventDefault();
             if (trigger?.isConnected) trigger.focus();

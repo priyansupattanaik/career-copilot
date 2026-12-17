@@ -261,7 +261,7 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
       />
 
       {savedOnly ? (
-        <nav className="jobs-tabs" aria-label="Job pipeline">
+        <nav className="jobs-tabs jobs-pipeline" aria-label="Job pipeline">
           <Button variant="ghost" aria-pressed={tab === "all"} onClick={() => setParams({})}>All tracked</Button>
           {pipeline.map(([value, label]) => (
             <Button key={value} variant="ghost" aria-pressed={tab === value} onClick={() => setParams({ status: value })}>
@@ -271,12 +271,10 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
         </nav>
       ) : (
         <section className="jobs-toolbar" aria-label="Job discovery controls">
-          <nav className="jobs-tabs" aria-label="Job discovery mode">
+          {session !== "demo" && <nav className="jobs-tabs" aria-label="Job discovery mode">
             <Button variant="ghost" aria-pressed={!personalized} onClick={() => changeMode("explore")}>Explore</Button>
-            {session !== "demo" ? (
-              <Button variant="ghost" aria-pressed={personalized} onClick={() => changeMode("recommended")}>Recommendations</Button>
-            ) : null}
-          </nav>
+            <Button variant="ghost" aria-pressed={personalized} onClick={() => changeMode("recommended")}>Recommendations</Button>
+          </nav>}
           <DiscoveryControls state={query} onChange={changeSearch} />
           {personalized && session !== "demo" ? (
             <div className="jobs-rec-controls">
@@ -311,6 +309,7 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
         </div>
       ) : list.length === 0 ? (
         <EmptyState
+          cta={savedOnly ? <Link className="wb-button wb-button-primary" href="/jobs">Browse jobs</Link> : undefined}
           headline={savedOnly ? "No jobs in this view" : "No matching listings"}
           description={savedOnly ? "Save or track a job to see it here." : "Change the filters or refresh the listing source."}
         />
@@ -319,12 +318,12 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
           <p role="status" className="jobs-result-count jobs-tabular">
             {savedOnly ? list.length : current.total} {savedOnly ? "tracked jobs" : personalized ? "recommendations in this shortlist" : "stored listings found"}
             {current.catalogTotal && current.shortlistLimit && current.catalogTotal > current.shortlistLimit
-              ? ` · ${current.catalogTotal} catalog matches before shortlisting`
+              ? ` / ${current.catalogTotal} catalog matches before shortlisting`
               : ""}
           </p>
           <div className="jobs-grid" role="list" aria-label={savedOnly ? "Saved jobs" : "Job matches"}>
             {list.map(job => (
-              <div key={job.id} role="listitem">
+              <div key={job.id} role="listitem" data-selected={job.id === activeJob?.id}>
                 <JobCard
                   job={job}
                   recommendation={recommendations.find(row => row.job.id === job.id)}
@@ -403,7 +402,7 @@ function OwnedJobDetail({ session, jobId }: { session: string; jobId: string }) 
           <Button variant="secondary" onClick={() => { setError(""); setAttempt(value => value + 1); }}>Retry</Button>
         </Card>
       ) : job ? (
-        <Card className="stack jobs-direct">
+        <section className="stack jobs-direct">
           <JobFacts
             job={job}
             status={status}
@@ -411,7 +410,7 @@ function OwnedJobDetail({ session, jobId }: { session: string; jobId: string }) 
             error={mutations.error}
             onAction={action => void mutations.run(jobId, action, status)}
           />
-        </Card>
+        </section>
       ) : <div role="status">Loading job details…</div>}
     </div>
   );
