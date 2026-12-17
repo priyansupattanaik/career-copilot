@@ -79,7 +79,12 @@
 .annotated-line summary { flex-wrap:wrap; min-height:44px; }
 .report-verdict { display:flex; align-items:center; flex-wrap:wrap; gap:12px 24px; margin:18px 0; font-weight:750; font-size:clamp(21px,3vw,46px); letter-spacing:-.04em; }
 .report-verdict p { font: 500 18px/1.5 var(--body-face); letter-spacing:normal; max-width:62ch; }
-.report-verdict strong { color:var(--red-pen); text-decoration:underline wavy; text-decoration-thickness:2px; }
+.report-verdict mark { background: none; color: #087f5b; }
+.report-verdict strong { color: #d92d20; text-decoration: none; }
+html[data-theme="dark"] .report-verdict mark { color: #62dbab; }
+html[data-theme="dark"] .report-verdict strong { color: #ff857a; }
+.gap-term { color: #d92d20; text-decoration: none; }
+html[data-theme="dark"] .gap-term { color: #ff857a; }
 .report-margin:only-child { grid-column:1/-1; }
 
 .report-verdict a { text-decoration:none; }

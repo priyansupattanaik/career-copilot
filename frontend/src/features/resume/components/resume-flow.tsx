@@ -775,7 +775,7 @@ function AtsHistoryList() {
                     {stamp.label}
                   </span>
                   {analysis.status === "completed" ? (
-                    <Link className="button button-secondary" href={`/resume-analysis/report/${analysis.id}`}>
+                    <Link className="button button-primary" href={`/resume-analysis/report/${analysis.id}`}>
                       Report
                     </Link>
                   ) : null}
@@ -794,7 +794,7 @@ function AtsHistoryList() {
                     Select
                   </label>
                   <Button
-                    variant="destructive"
+                    variant="quiet"
                     disabled={deletingIds.has(analysis.id)}
                     onClick={() => void deleteAnalyses([analysis.id])}
                   >
