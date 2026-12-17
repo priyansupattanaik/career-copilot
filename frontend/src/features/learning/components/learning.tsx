@@ -26,8 +26,6 @@ import {
 } from "@/shared/ui/workbench";
 import { Badge, Progress } from "@/shared/ui/primitives";
 
-import { motion, useReducedMotion } from "motion/react";
-import { FLUID_SPRING_TRANSITION } from "@/components/ui/motion-system";
 import type {
   AtsAnalysis,
   LearningCatalog,
@@ -92,7 +90,7 @@ function pathCreationLabel(path: Path): string {
   if (mode === "prepare_role") return "Role preparation";
   if (mode === "job_handoff") return "Job-context learning";
   if (mode === "ats_report") return "From resume check";
-  if (path.source_snapshot?.role_title) return `From resume check · ${path.source_snapshot.role_title}`;
+  if (path.source_snapshot?.role_title) return `From resume check / ${path.source_snapshot.role_title}`;
   return "Study plan";
 }
 
@@ -146,7 +144,7 @@ function analysisLabel(analysis: AtsAnalysis): string {
     analysis.job_description?.title ||
     "Job description";
   const company = analysis.job_description?.company;
-  return company ? `${role} · ${company}` : role;
+  return company ? `${role} / ${company}` : role;
 }
 
 function pathForAnalysis(paths: Path[], analysisId: string): Path | undefined {
@@ -440,19 +438,19 @@ export function LearningHome() {
         <>
           {continuePath && continueSummary ? (
             <section aria-labelledby="lp-continue-heading">
-              <div className="lp-continue-card">
-                <div style={{ minWidth: 0, flex: "1 1 320px" }}>
+              <div className="lp-continue-card ui-card ui-hero ui-enter">
+                <div style={{ minWidth: 0 }}>
                   <p id="lp-continue-heading" className="lp-continue-eyebrow">
-                    {continueSummary.isComplete ? "Completed path" : "Continue learning"} · {pathCreationLabel(continuePath)}
+                    {continueSummary.isComplete ? "Completed path" : "Continue learning"} / {pathCreationLabel(continuePath)}
                   </p>
                   <h2 className="lp-continue-title">{continuePath.title}</h2>
                   <p className="lp-continue-meta">
                     {continueSummary.label}
-                    {continueNextItem ? ` · Next topic: ${continueNextItem.title}` : ""}
+                    {continueNextItem ? ` / Next topic: ${continueNextItem.title}` : ""}
                   </p>
                 </div>
                 <div className="lp-continue-actions">
-                  <Link className="wb-button wb-button-primary" href={`/learning/${continuePath.id}`}>
+                  <Link className="ui-button" href={`/learning/${continuePath.id}`}>
                     {continueSummary.isComplete ? "Review path" : "Continue learning"}
                   </Link>
                 </div>
@@ -467,7 +465,7 @@ export function LearningHome() {
                 Your saved learning paths
               </h2>
               <span className="lp-section-meta">
-                {activePaths.length} active · {completedPaths.length} completed
+                {activePaths.length} active / {completedPaths.length} completed
               </span>
             </div>
 
@@ -490,13 +488,13 @@ export function LearningHome() {
                             <span
                               className={`lp-path-progress-pill ${summary.isComplete ? "lp-path-progress-pill--done" : ""}`}
                             >
-                              {summary.isComplete ? "Completed · 100%" : `${summary.percent}%`}
+                              {summary.isComplete ? "Completed / 100%" : `${summary.percent}%`}
                             </span>
                           </div>
                           <p style={{ fontSize: 13.5, color: "var(--ink-2)", margin: "0 0 8px 0" }}>
                             {pathCreationLabel(path)}
                             {path.source_snapshot?.role_title && path.creation_mode === "ats_report"
-                              ? ` · ${path.source_snapshot.role_title}`
+                              ? ` / ${path.source_snapshot.role_title}`
                               : ""}
                           </p>
                           <div className="lp-path-meta">
@@ -684,7 +682,7 @@ export function LearningHome() {
                               <div className="lp-preview-meta">
                                 {topic.objective}
                                 {topic.prerequisite_keys.length
-                                  ? ` · Suggested foundation: ${topic.prerequisite_keys.join(", ")}`
+                                  ? ` / Suggested foundation: ${topic.prerequisite_keys.join(", ")}`
                                   : ""}
                               </div>
                             </div>
@@ -775,7 +773,7 @@ export function LearningHome() {
                               {analysisLabel(analysis)}
                             </div>
                             <div className="lp-ats-meta">
-                              {(analysis.resume?.title || "Resume") + " · " + gapCount(analysis) + " missing terms · " + formatDate(analysis.completed_at || analysis.created_at)}
+                              {(analysis.resume?.title || "Resume") + " / " + gapCount(analysis) + " missing terms / " + formatDate(analysis.completed_at || analysis.created_at)}
                             </div>
                           </div>
                         </div>
@@ -805,7 +803,6 @@ export function LearningHome() {
 }
 
 export function LearningPath({ pathId }: { pathId: string }) {
-  const reduceMotion = useReducedMotion();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [path, setPath] = useState<Path | null>(null);
@@ -1169,7 +1166,7 @@ export function LearningPath({ pathId }: { pathId: string }) {
   const overall = pathSummary?.percent ?? path?.progress_percentage ?? 0;
   const watchPercent = selectedResource ? resourceWatchPercent(selectedResource) : 0;
 
-  function renderRoadmapContent(isMobileSheet: boolean) {
+  function renderRoadmapContent() {
     if (!path) return null;
     return (
       <>
@@ -1191,8 +1188,8 @@ export function LearningPath({ pathId }: { pathId: string }) {
             <strong>{path.source_snapshot.role_title || path.source_snapshot.job_title || path.title}</strong>
             <p style={{ margin: "4px 0 0 0", fontSize: 13, color: "var(--ink-2)" }}>
               {path.source_snapshot.overall_score != null ? `Score ${path.source_snapshot.overall_score}%` : "Deterministic plan"}
-              {path.source_snapshot.missing_count ? ` · ${path.source_snapshot.missing_count} missing` : ""}
-              {path.source_snapshot.resume_title ? ` · ${path.source_snapshot.resume_title}` : ""}
+              {path.source_snapshot.missing_count ? ` / ${path.source_snapshot.missing_count} missing` : ""}
+              {path.source_snapshot.resume_title ? ` / ${path.source_snapshot.resume_title}` : ""}
             </p>
           </div>
         ) : null}
@@ -1205,31 +1202,18 @@ export function LearningPath({ pathId }: { pathId: string }) {
           </div>
         ) : (
           <ol className="lp-step-list">
-            {items.map((item) => {
+            {items.map((item, index) => {
               const percent = itemWatchPercent(item);
               const isSelected = item.id === selectedItem?.id;
               return (
-                <li key={item.id}>
+                <li key={item.id} data-current={isSelected} data-finished={item.status === "completed"}>
                   <button
                     type="button"
                     className={`lp-step${isSelected ? " is-active" : ""}${percent >= 90 || item.status === "completed" ? " is-done" : percent > 0 || item.status === "in_progress" ? " is-current" : ""}`}
+                    aria-current={isSelected ? "step" : undefined}
                     onClick={() => selectLesson(item)}
                     style={{ position: "relative" }}
                   >
-                    {isSelected && !isMobileSheet ? (
-                      <motion.span
-                        layoutId="learning-active-step-pill"
-                        transition={reduceMotion ? { duration: 0 } : FLUID_SPRING_TRANSITION}
-                        style={{
-                          position: "absolute",
-                          inset: 0,
-                          borderRadius: "inherit",
-                          background: "color-mix(in srgb, var(--primary-strong) 10%, transparent)",
-                          border: "1px solid color-mix(in srgb, var(--primary-strong) 20%, transparent)",
-                          zIndex: 0,
-                        }}
-                      />
-                    ) : null}
                     <span className="lp-step-top" style={{ position: "relative", zIndex: 1 }}>
                       <span className="lp-chip-row">
                         {percent >= 90 || item.status === "completed" ? (
@@ -1239,10 +1223,11 @@ export function LearningPath({ pathId }: { pathId: string }) {
                         ) : (
                           <CopilotIcon name="idle" size={17} />
                         )}
-                        <span className="lp-step-title">{item.title}</span>
+                        <span className="lp-step-title">{index + 1}. {item.title}</span>
                       </span>
                       <span className="lp-step-watch">{percent}%</span>
                     </span>
+                    {isSelected && item.prerequisite_keys?.length ? <span>Builds on {item.prerequisite_keys.join(", ")}</span> : null}
                     <span className="lp-mini-bar" style={{ position: "relative", zIndex: 1 }} aria-hidden>
                       <span style={{ width: `${percent}%` }} />
                     </span>
@@ -1339,13 +1324,13 @@ export function LearningPath({ pathId }: { pathId: string }) {
                     Close
                   </Button>
                 </div>
-                {renderRoadmapContent(true)}
+                {renderRoadmapContent()}
               </div>
             </div>
           ) : null}
 
           <aside className="lp-curriculum">
-            {renderRoadmapContent(false)}
+            {renderRoadmapContent()}
           </aside>
 
           {selectedItem ? (
