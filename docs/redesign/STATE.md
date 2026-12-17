@@ -95,4 +95,4 @@ A14. Deleted unused files after search found no imports: components/landing Auro
 
 Capture pass 1 is `audit-output/pop-loopfinal` (360 viewport shots). The public-profile stub now includes a sample CV so the next shoot shows the paper layout. Verify-email failure (`8-*-*.jpg`) shows the label above the placeholder.
 
-Pass 1 review: the empty-library heading underline is gone. Selected settings tabs and the jobs filter no longer use a yellow fill. The current learning step keeps yellow on the percent only. Private publication text is red and public is green. The narrow jobs search button keeps a visible icon. Header actions stay left under the title.
+Pass 1 review: the empty-library heading underline is gone. Selected settings tabs and the jobs filter no longer use a yellow fill. The current learning step keeps yellow on the percent only. Private publication text is red and public is green. The narrow jobs search button keeps a visible icon. The icon lives in a span, so the clip now skips `.copilot-icon`. Header actions stay left under the title.
