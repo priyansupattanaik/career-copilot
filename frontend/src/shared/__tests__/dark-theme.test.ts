@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { applyThemeToDocument } from "../theme";
 
-describe("Pop Path dark theme tokens", () => {
+describe("Marked page dark theme tokens", () => {
   const cssPath = path.resolve(__dirname, "../../globals.css");
   const cssContent = fs.readFileSync(cssPath, "utf8");
 
@@ -11,22 +11,22 @@ describe("Pop Path dark theme tokens", () => {
   const dark = tokens.split('[data-theme="dark"] {')[1].split("}")[0];
 
   it("uses the dark canvas for the application background", () => {
-    expect(dark).toContain("--wb-canvas: #100D20;");
+    expect(dark).toContain("--wb-canvas: #191A1C;");
     expect(cssContent).toContain("--background: var(--wb-canvas);");
     expect(cssContent).toContain("--background-subtle: var(--wb-secondary);");
     expect(cssContent).toContain("--background-accent: var(--wb-secondary);");
   });
 
   it("distinguishes panels from inset controls", () => {
-    expect(dark).toContain("--wb-panel: #1B1733;");
-    expect(dark).toContain("--wb-secondary: #2B254A;");
+    expect(dark).toContain("--wb-panel: #191A1C;");
+    expect(dark).toContain("--wb-secondary: #28292C;");
     expect(cssContent).toContain("--surface-raised: var(--wb-raised);");
     expect(cssContent).toContain("--surface-selected: var(--wb-selected);");
   });
 
   it("provides distinct borders for controls and separators", () => {
-    expect(dark).toContain("--wb-divider: #423B60;");
-    expect(dark).toContain("--wb-control: #958BB6;");
+    expect(dark).toContain("--wb-divider: #42454C;");
+    expect(dark).toContain("--wb-control: #9599A2;");
     expect(cssContent).toContain("--border-subtle: var(--wb-divider);");
   });
 
@@ -127,17 +127,17 @@ describe("applyThemeToDocument", () => {
     delete (globalThis as unknown as { document?: unknown }).document;
   });
 
-  it("applies dark theme, colorScheme, and #100D20 meta theme-color", () => {
+  it("applies dark theme, colorScheme, and #191A1C meta theme-color", () => {
     applyThemeToDocument("dark");
     expect(docMock.documentElement.getAttribute("data-theme")).toBe("dark");
     expect(docMock.documentElement.style.colorScheme).toBe("dark");
-    expect(docMock.metaMock.getAttribute("content")).toBe("#100D20");
+    expect(docMock.metaMock.getAttribute("content")).toBe("#191A1C");
   });
 
   it("applies light theme, colorScheme, and light meta theme-color", () => {
     applyThemeToDocument("light");
     expect(docMock.documentElement.getAttribute("data-theme")).toBe("light");
     expect(docMock.documentElement.style.colorScheme).toBe("light");
-    expect(docMock.metaMock.getAttribute("content")).toBe("#F7F6FF");
+    expect(docMock.metaMock.getAttribute("content")).toBe("#FFFFFF");
   });
 });

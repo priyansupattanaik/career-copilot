@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "@/shared/ui/router-link";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
-import { Card } from "@/shared/ui/primitives";
 import { cn } from "@/shared/utils";
 
 export interface ErrorHeroProps {
@@ -18,43 +17,6 @@ export interface ErrorHeroProps {
   onSecondaryAction?: () => void;
   icon?: ReactNode;
   className?: string;
-}
-
-function BackgroundGrid() {
-  return (
-    <div
-      className="error-6-grid-mask absolute inset-0 z-0 overflow-hidden rounded-3xl pointer-events-none"
-      style={{
-        maskImage:
-          "radial-gradient(circle at center, rgba(0,0,0,0.85) 20%, rgba(0,0,0,0.2) 60%, transparent 85%)",
-        WebkitMaskImage:
-          "radial-gradient(circle at center, rgba(0,0,0,0.85) 20%, rgba(0,0,0,0.2) 60%, transparent 85%)",
-      }}
-      aria-hidden="true"
-    >
-      <div className="grid h-full w-full grid-cols-12 grid-rows-6 pointer-events-auto">
-        {Array.from({ length: 72 }).map((_, index) => (
-          <div
-            key={index}
-            className="border transition-colors duration-300"
-            style={{
-              borderColor: "color-mix(in srgb, var(--border) 45%, transparent)",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor =
-                "color-mix(in srgb, var(--primary) 22%, transparent)";
-              e.currentTarget.style.borderColor = "var(--primary-strong)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = "transparent";
-              e.currentTarget.style.borderColor =
-                "color-mix(in srgb, var(--border) 45%, transparent)";
-            }}
-          />
-        ))}
-      </div>
-    </div>
-  );
 }
 
 function ErrorContent({
@@ -75,7 +37,7 @@ function ErrorContent({
     <div className="relative z-10 flex max-w-lg flex-col items-center justify-center gap-6 text-center sm:items-start sm:text-start">
       <div className="space-y-2">
         {eyebrow ? (
-          <span className="badge badge-info text-xs font-semibold uppercase tracking-wider">
+          <span className="text-sm font-semibold">
             {eyebrow}
           </span>
         ) : null}
@@ -93,7 +55,7 @@ function ErrorContent({
         {buttonHref ? (
           <Link
             href={buttonHref}
-            className="button button-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold shadow-sm"
+            className="button button-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold"
           >
             <span>{buttonLabel}</span>
             <CopilotIcon name={isRetry ? "refresh" : "go"} size={16} />
@@ -102,7 +64,7 @@ function ErrorContent({
           <button
             type="button"
             onClick={onAction}
-            className="button button-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold shadow-sm"
+            className="button button-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold"
           >
             <span>{buttonLabel}</span>
             <CopilotIcon name={isRetry ? "refresh" : "go"} size={16} />
@@ -130,32 +92,6 @@ function ErrorContent({
   );
 }
 
-function ErrorCode({ code }: { code: string }) {
-  return (
-    <div
-      className="relative z-10 flex items-center justify-center select-none pointer-events-none"
-      aria-hidden="true"
-    >
-      <span
-        className="font-extralight tracking-tighter leading-none"
-        style={{
-          fontSize: "clamp(6.5rem, 16vw, 12.5rem)",
-          color:
-            "color-mix(in srgb, var(--primary-strong) 38%, var(--text-muted))",
-          textShadow:
-            "0 10px 30px color-mix(in srgb, var(--primary-strong) 15%, transparent)",
-        }}
-      >
-        {code}
-      </span>
-    </div>
-  );
-}
-
-/**
- * SystemErrorPanel / Error-6
- * Modern, hero-style error panel with interactive background grid and visual consistency.
- */
 export function SystemErrorPanel({
   as: Container = "main",
   code = "404",
@@ -186,22 +122,11 @@ export function SystemErrorPanel({
   return (
     <Container
       className={cn(
-        "error-6-screen relative flex min-h-[calc(100vh-140px)] w-full items-center justify-center p-4 sm:p-6 lg:p-10",
+        "error-6-screen relative flex min-h-[68vh] w-full items-center justify-center p-4 sm:p-6 lg:p-10",
         className,
       )}
       aria-label={`${code} ${title}`}
     >
-      <Card
-        className="relative mx-auto w-full max-w-5xl overflow-hidden rounded-3xl border shadow-lg"
-        style={{
-          backgroundColor: "var(--surface)",
-          borderColor: "var(--border)",
-          boxShadow:
-            "0 20px 50px color-mix(in srgb, var(--text) 6%, transparent)",
-        }}
-      >
-        <BackgroundGrid />
-
         <div className="relative z-10 grid min-h-[460px] grid-cols-1 items-center gap-8 px-6 py-12 sm:grid-cols-2 sm:px-10 lg:px-14 lg:py-16">
           <div className="order-2 sm:order-1">
             <ErrorContent
@@ -219,10 +144,10 @@ export function SystemErrorPanel({
           </div>
 
           <div className="order-1 sm:order-2">
-            <ErrorCode code={code} />
+            <span className="error-number" aria-hidden="true">{code}</span>
           </div>
         </div>
-      </Card>
+      
     </Container>
   );
 }

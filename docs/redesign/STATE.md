@@ -32,3 +32,5 @@ Each entry starts pending, round 0, unscored and untested until superseded below
 1. R1 inventory and sketches recorded. Next build.
 1 R1 checks typecheck clean, lint 41 warnings, 189 passed, 30 views clean. Reviewer Landing 454344 Today 454444 legacy 333434 populated 544545. R2 fix legacy copy, missing links, sample contrast. Keep current marker per brief.
 1 R2 complete. Landing 454445 Today 454444 legacy 454445 populated 545545. 30 clean views plus fixture; typecheck lint (41 warnings) test (189) pass. Missing count links to gaps. Follow up dock seam. Exhaustive controls unverified. 2 R1 build shared shell.
+2 R1 typecheck and lint clean of errors. 3 stale palette test failures. 17 browser tests passed. Review 444343. R2 replace grid error, search spacing, palette and root background, repeat checks.
+2 R2 complete. Reviewer 555544. Typecheck, lint 41 warnings, 189 tests, 20 views clean. 17 targeted Playwright passed R1; Ctrl+K and enter passed both themes R2. All dialogs/states not exhaustively checked. Next 3 R1 resume.

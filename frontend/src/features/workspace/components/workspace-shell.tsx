@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { matchPath, useLocation, useNavigate } from "react-router-dom";
-import { buildDashboardView } from "@/features/dashboard";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { createClient } from "@/features/auth/api/client";
@@ -24,10 +23,7 @@ import {
   SheetContent,
   SheetTrigger,
   ToastProvider,
-  Tooltip,
-  TooltipContent,
   TooltipProvider,
-  TooltipTrigger,
 } from "@/shared/ui/workbench";
 
 const destinations = {
@@ -138,31 +134,12 @@ function WorkspaceSearch() {
   );
 }
 
-const visitedTitles = new Set<string>();
 
 export function WorkspaceShell({ children, rail = "standard" }: { children: ReactNode; rail?: "standard" | "wide" }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { data: bootstrap } = useWorkspaceBootstrap();
   const main = useRef<HTMLElement>(null);
-  const next = bootstrap ? buildDashboardView(bootstrap).next : null;
-  const markedPage = pathname === routes.dashboard || Boolean(matchPath("/resume-analysis/report/:reportId", pathname));
-  const focusMode = pathname.startsWith("/mock-interview/session/");
-  useEffect(() => {
-    if (markedPage || focusMode || visitedTitles.has(pathname) || !main.current) return;
-    const container = main.current;
-    function reveal() {
-      const title = container.querySelector("h1");
-      if (!title) return;
-      visitedTitles.add(pathname);
-      title.classList.add("workspace-title-enter");
-      observer.disconnect();
-    }
-    const observer = new MutationObserver(reveal);
-    observer.observe(container, { subtree: true, childList: true });
-    reveal();
-    return () => observer.disconnect();
-  }, [focusMode, markedPage, pathname]);
   const moreContent = useRef<HTMLDivElement>(null);
   const moreTrigger = useRef<HTMLButtonElement>(null);
   const accountTrigger = useRef<HTMLButtonElement>(null);
@@ -271,7 +248,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className="workspace workbench-shell" data-marked={markedPage || undefined} data-workspace-rail={rail} data-area={category?.icon}>
+      <div className="workspace workbench-shell" data-marked="" data-workspace-rail={rail} data-area={category?.icon}>
         <ToastProvider>
           <a href="#main" className="wb-skip-link" onClick={(event) => {
             if (!main.current) return;
@@ -281,36 +258,10 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
           }}>
             Skip to content
           </a>
-          {!markedPage && <aside className="workbench-sidebar" aria-label="Workspace navigation">
-            <div className="workbench-sidebar-header"><WorkspaceLogo onNavigate={markNavigation} /></div>
-            <nav className="workbench-sidebar-nav" aria-label="Primary">
-              <span className="workbench-nav-group" aria-hidden="true">Workspace</span>
-              {[...primary, settings].map((item) => (
-                <Tooltip key={item.href}>
-                  <TooltipTrigger asChild>
-                    <Link
-                      href={item.href}
-                      aria-label={item.label}
-                      aria-current={currentLocation(pathname, item)}
-                      className="workbench-nav-item" data-area={item.icon}
-                      onClick={(event) => markNavigation(event, item.href)}
-                      onMouseEnter={() => prefetchRoute(item.href)}
-                      onFocus={() => prefetchRoute(item.href)}
-                    >
-                      <span className="workbench-nav-icon"><CopilotIcon name={item.icon} size={18} /></span>
-                      <span className="workbench-nav-label">{item.label}</span>
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent side="right">{item.label}</TooltipContent>
-                </Tooltip>
-              ))}
-            </nav>
-          </aside>}
           <div className="workbench-main">
             <header className={`workbench-topbar${isScrolled ? " is-scrolled" : ""}`}>
               <div className="workbench-topbar-inner">
                 <div className="workbench-mobile-brand"><WorkspaceLogo onNavigate={markNavigation} /></div>
-                {markedPage ? (
                   <nav className="marked-nav" aria-label="Primary">
                     {[resume, interview, jobs, learning, community].map((item, index) => (
                       <Link key={item.href} href={item.href} aria-current={currentLocation(pathname, item)}
@@ -320,15 +271,6 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                       </Link>
                     ))}
                   </nav>
-                ) : <nav className="workbench-breadcrumb" aria-label="Breadcrumb">
-                  <ol>
-                    <li><Link href={routes.dashboard} onClick={(event) => markNavigation(event, routes.dashboard)}>Workspace</Link></li>
-                    {detail && category ? (
-                      <li><Link href={category === settings ? "/settings" : category.href} onClick={(event) => markNavigation(event, category.href)}>{category.label}</Link></li>
-                    ) : null}
-                    <li aria-current="page" title={currentTitle}>{currentTitle}</li>
-                  </ol>
-                </nav>}
                 <div className="workbench-topbar-actions">
                   <WorkspaceSearch />
                   {isDemoSession() ? <span className="workbench-demo-badge">Demo workspace</span> : null}
@@ -375,9 +317,6 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
               </div>
             </header>
             <main id="main" ref={main} tabIndex={-1} aria-label={currentTitle} className="workbench-content">
-              {!markedPage && next && !focusMode && pathname !== routes.dashboard && pathname !== next.actionHref && (
-                <Link className="workspace-next" href={next.actionHref}>Next step · {next.actionLabel} →</Link>
-              )}
               <div key={pathname} className="workbench-route-content">{children}</div>
             </main>
           </div>

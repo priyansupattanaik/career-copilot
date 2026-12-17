@@ -44,13 +44,15 @@ while(queue.length){
  for(const [width,height] of [[390,844],[768,1024],[1440,900],...(!stage.startsWith('after') && !stage.startsWith('loop')?[]:[[320,568],[1920,1080]])]){
  await page.setViewportSize({width,height})
  await page.waitForTimeout(220)
- if((stage==='shell' || stage==='loop2') && i===10 && width===1440){
+ if((stage==='shell' || stage.startsWith('loop2')) && i===10 && width===1440){
    await page.keyboard.press('Control+k')
    const search=page.getByRole('textbox',{name:'Find a page or action'})
    await search.fill('saved jobs',{timeout:5000})
    await page.screenshot({path:dir+'/search-'+theme+'.jpg'})
    await page.keyboard.press('Enter')
    await page.waitForURL('**/jobs/saved',{timeout:5000})
+   await page.goto('http://127.0.0.1:3176/dashboard')
+   await page.locator('.dash-root').waitFor()
  }
  const file=[i,theme,width].join('-')+'.jpg'
  await page.screenshot({path:dir+'/'+file,quality:82,animations:'disabled',timeout:10000})

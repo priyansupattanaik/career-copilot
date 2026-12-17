@@ -7728,9 +7728,12 @@ body,
   box-sizing: border-box;
 }
 
-.error-6-grid-mask {
-  background-size: 100% 100%;
-}
+.error-number { font: 800 clamp(78px,14vw,180px)/1 var(--body-face); letter-spacing:-.065em; color:var(--wb-text); text-decoration:underline wavy var(--wb-error) 4px; }
+.error-6-screen { color:var(--wb-text); background:var(--wb-canvas); }
+main.error-6-screen { min-height:100dvh; }
+.error-6-screen .button { border-radius:6px; box-shadow:none; }
+.error-6-screen .button-primary { background:var(--wb-action); color:white; }
+@media(max-width:639px){.error-6-screen .error-number {display:block;text-align:center;} .error-6-screen h1{font-size:28px;}}
 
 /* ===== Team 5 (watermelon registry) =======================================
    Accordion portrait strip. Hover/focus expands a member on pointer devices;
