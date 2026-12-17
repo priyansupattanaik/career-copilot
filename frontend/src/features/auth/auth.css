@@ -300,3 +300,38 @@ html[data-theme="dark"] .auth-page { color-scheme: dark; }
   .auth-page :is(.auth-surface, .auth-spinner) { animation: none; }
   .auth-page :is(.auth-action, .auth-input, .auth-password, .phone-national, .phone-country-trigger) { transition: none; }
 }
+.auth-page {
+  --auth-bg: #fff;
+  --auth-surface: #fff;
+  --auth-text: #101114;
+  --auth-copy: #525660;
+  --auth-border: #d9dae0;
+  --auth-action: #2436e0;
+  --auth-accent: #2436e0;
+  --auth-shadow: none;
+  --sheet: #fff;
+  --pen: #101114;
+}
+html[data-theme="dark"] .auth-page {
+  --auth-bg: #191a1c;
+  --auth-surface: #191a1c;
+  --auth-text: #f6f6f4;
+  --auth-copy: #b6bbc4;
+  --auth-border: #42454c;
+  --auth-accent: #9aaaff;
+  --auth-action: #2436e0;
+  --sheet: #191a1c;
+  --pen: #f6f6f4;
+}
+.auth-page .auth-surface { border-radius: 0; box-shadow: none; animation: none; background: var(--auth-surface); }
+.auth-page .auth-eyebrow {
+  display: block;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 14px;
+  color: var(--auth-copy);
+}
+.auth-page .auth-action { border-radius: 6px; }

@@ -408,7 +408,7 @@ export function LearningHome() {
   return (
     <div className="lp-page">
       <PageHeader
-        title="Build your *next skill*."
+        title="Build your next skill."
         description="Structured study plans, curated official references, and self-guided practice."
         actions={
           !continuePath ? (

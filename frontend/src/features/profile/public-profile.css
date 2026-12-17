@@ -457,3 +457,21 @@
     scroll-behavior: auto !important;
   }
 }
+.pp-page {
+  --pp-canvas: #fff;
+  --pp-surface: #fff;
+  --pp-text: #101114;
+  --pp-muted: #525660;
+  --pp-line: #d9dae0;
+  --pp-primary: #2436e0;
+  background: var(--pp-canvas);
+}
+html[data-theme="dark"] .pp-page {
+  --pp-canvas: #191a1c;
+  --pp-surface: #191a1c;
+  --pp-text: #f6f6f4;
+  --pp-muted: #b6bbc4;
+  --pp-line: #42454c;
+  --pp-primary: #9aaaff;
+}
+.pp-page :is(.pp-section, .pp-card, article) { border-radius: 0; box-shadow: none; }

@@ -2317,5 +2317,89 @@
   }
 }
 
+/* Marked-Up Page: paper settings, no violet banner, glass, or pill bar. */
+.workspace .feature-page.settings-page.profile-v2::before { content: none; }
+.workspace .feature-page.settings-page.profile-v2 > .page-heading {
+  background: transparent;
+  border-radius: 0;
+  border-bottom: 1px solid var(--rule);
+  padding: 0 0 14px;
+  --ps-text: var(--pen);
+  --ps-muted: var(--pencil);
+  --ps-accent: var(--link-ink);
+}
+.workspace .feature-page.settings-page.profile-v2 > .page-heading .eyebrow,
+.workspace .feature-page.settings-page.profile-v2 .eyebrow {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+.workspace .feature-page.settings-page.profile-v2 .profile-masthead,
+.workspace .feature-page.settings-page.profile-v2 .settings-card {
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.workspace .feature-page.settings-page.profile-v2 .profile-masthead::after { content: none; }
+.workspace .feature-page.settings-page.profile-v2 .profile-avatar-preview {
+  background: var(--sheet);
+  border-radius: 6px;
+  box-shadow: none;
+}
+.workspace .feature-page.settings-page.profile-v2 .profile-section-tabs,
+.profile-section-tabs {
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+.workspace .feature-page.settings-page.profile-v2 .profile-section-tab-item,
+.profile-section-tab-item { border-radius: 6px; transition: none; }
+.workspace .feature-page.settings-page.profile-v2 .profile-section-tab-item:active,
+.profile-section-tab-item:active { transform: none; }
+.workspace .feature-page.settings-page.profile-v2 .profile-section-tab-item.is-active,
+.profile-section-tab-item.is-active {
+  background: var(--marker);
+  color: #101114;
+  border-radius: 6px;
+}
+.workspace .feature-page.settings-page.profile-v2 .settings-nav {
+  width: 100%;
+  padding: 0;
+  gap: 8px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab,
+.workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab.is-active {
+  border-radius: 6px;
+  box-shadow: none;
+  background: transparent;
+}
+.workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab.is-active {
+  background: var(--marker);
+  color: #101114;
+}
+.workspace .feature-page.settings-page.profile-v2 .profile-identity-strip,
+.workspace .feature-page.settings-page.profile-v2 .profile-resume-section,
+.workspace .feature-page.settings-page.profile-v2 .profile-about-section,
+.workspace .feature-page.settings-page.profile-v2 .profile-background-section,
+.workspace .feature-page.settings-page.profile-v2 .profile-skills-section,
+.workspace .feature-page.settings-page.profile-v2 .profile-preferences-section {
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+.workspace .feature-page.settings-page.profile-v2 :is(input, select, textarea) { border-radius: 6px; }
+.feature-page.settings-page.profile-v2 .settings-publication-badge { border-radius: 6px; }
+
 
 

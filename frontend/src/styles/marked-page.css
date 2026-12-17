@@ -54,6 +54,7 @@
 .workbench-shell[data-marked] .workbench-content { padding-block: 42px 72px; }
 [data-marked] .workbench-content :is(h1,h2,h3,p,ul,ol,dl) { margin: 0; }
 [data-marked] .workbench-content :is(h1,h2,h3) { font-family: var(--title-face); color: var(--pen); letter-spacing: -.04em; line-height: 1.12; }
+[data-marked] .workbench-content :is(h1,h2,h3) em { font-style: normal; font-weight: inherit; color: inherit; }
 [data-marked] .workbench-content :is(h1,h2,h3,span,p,dd) { overflow-wrap: anywhere; }
 [data-marked] .workbench-content p { color: var(--pencil); }
 [data-marked] .workbench-content a { color: var(--link-ink); text-underline-offset: 4px; }
@@ -140,5 +141,6 @@
 
 [data-marked] .workbench-content .wb-page-header { padding:0 0 14px; margin:0; border-radius:0; }
 [data-marked] .workbench-content .button { border-radius:6px; box-shadow:none; }
-[data-marked] .workbench-content .button-primary:not(:disabled) { color:white; background:var(--cobalt); }
+[data-marked] .workbench-content .button-primary:not(:disabled),
+[data-marked] .workbench-content .wb-button-primary:not(:disabled) { color:white; background:var(--cobalt); }
 [data-marked] .workbench-content button:disabled { background:var(--wb-secondary); color:var(--pencil); cursor:not-allowed; }

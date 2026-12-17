@@ -245,3 +245,37 @@
 .teams-page[data-motion="paused"] .teams-photo {
   transition: none;
 }
+.home-page.teams-page {
+  --teams-canvas: #fff;
+  --teams-surface: #fff;
+  --teams-text: #101114;
+  --teams-secondary: #525660;
+  --teams-line: #d9dae0;
+  --teams-control: #2436e0;
+  background: var(--teams-canvas);
+}
+html[data-theme="dark"] .home-page.teams-page {
+  --teams-canvas: #191a1c;
+  --teams-surface: #191a1c;
+  --teams-text: #f6f6f4;
+  --teams-secondary: #b6bbc4;
+  --teams-line: #42454c;
+}
+.teams-kicker { text-transform: none; letter-spacing: 0; }
+.teams-photo-frame { border-radius: 0; border-bottom: 0; }
+.teams-card:hover .teams-photo, .teams-card:focus-within .teams-photo { filter: grayscale(1); }
+.teams-grid { grid-template-columns: 1fr; gap: 0; }
+.teams-card {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  border: 0;
+  border-top: 1px solid var(--teams-line);
+  border-radius: 0;
+  background: transparent;
+  padding: 16px 0;
+}
+@media (min-width: 900px) {
+  .teams-grid { grid-template-columns: 1fr 1fr; }
+}

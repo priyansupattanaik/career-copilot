@@ -333,7 +333,7 @@ export function CommunityProfiles() {
       <header className="cc-header">
         <p className="cc-eyebrow">The Career Commons</p>
         <h1 className="cc-title">
-          Careers grow better <em>together</em>.
+          Careers grow better together.
         </h1>
         <p className="cc-lede">
           Discover professionals through the information they choose to share.

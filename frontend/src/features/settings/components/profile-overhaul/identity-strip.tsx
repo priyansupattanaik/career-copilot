@@ -118,10 +118,6 @@ export function IdentityStrip({
       className="profile-identity-strip settings-card"
       style={{
         padding: "24px var(--settings-pad, 28px)",
-        borderRadius: "var(--settings-radius, 20px)",
-        background: "var(--app-panel, var(--surface))",
-        border: "1px solid var(--app-line, var(--border))",
-        boxShadow: "var(--app-shadow-soft, var(--shadow-sm))",
         position: "relative",
         boxSizing: "border-box",
       }}

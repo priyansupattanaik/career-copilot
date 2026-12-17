@@ -585,3 +585,25 @@
     transition: none;
   }
 }
+
+/* Marked-Up Page: the path is the page. No mint banner, pills, or card grid. */
+.lp-page { color: var(--pen); }
+.lp-masthead, .lp-continue-card, .lp-path-card, .lp-progress-card, .lp-source-card, .lp-empty {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.lp-masthead, .lp-continue-card { border-bottom: 1px solid var(--rule); padding-inline: 0; }
+.lp-path-list { display: grid; gap: 0; }
+.lp-path-card { border-top: 1px solid var(--rule); padding: 16px 0; }
+.lp-summary-line, .lp-continue-eyebrow { text-transform: none; letter-spacing: 0; font-family: var(--body-face); font-size: 14px; }
+.lp-path-progress-pill { background: transparent; border-radius: 0; padding: 0; color: var(--pencil); }
+.lp-path-progress-pill--done { color: var(--confirmed); }
+.lp-step.is-active { background: var(--marker); color: #101114; border-radius: 0; }
+.lp-step > span[style*="position: absolute"] { display: none; }
+.lp-step.is-active .lp-step-title, .lp-step.is-active .lp-step-watch { color: #101114; }
+.lp-mini-bar { background: var(--rule); border-radius: 0; }
+.lp-mini-bar > span { background: var(--cobalt); }
+.lp-page .wb-surface { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.lp-sheet-panel { border-radius: 0; }
