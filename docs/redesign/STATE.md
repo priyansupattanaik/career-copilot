@@ -34,3 +34,7 @@ Each entry starts pending, round 0, unscored and untested until superseded below
 1 R2 complete. Landing 454445 Today 454444 legacy 454445 populated 545545. 30 clean views plus fixture; typecheck lint (41 warnings) test (189) pass. Missing count links to gaps. Follow up dock seam. Exhaustive controls unverified. 2 R1 build shared shell.
 2 R1 typecheck and lint clean of errors. 3 stale palette test failures. 17 browser tests passed. Review 444343. R2 replace grid error, search spacing, palette and root background, repeat checks.
 2 R2 complete. Reviewer 555544. Typecheck, lint 41 warnings, 189 tests, 20 views clean. 17 targeted Playwright passed R1; Ctrl+K and enter passed both themes R2. All dialogs/states not exhaustively checked. Next 3 R1 resume.
+3 R1 10 browser tests pass, 189 tests and types/lint pass, 10 views stamp contrast. Runs 343424 standalone 443423 tabbed 444434. R2 streamline actions, compact headers, capture library.
+3 R2 failed TS parsing at line 888 after changing separators. R3 corrected prefix regex. Retest with isolated server.
+3 R3 40 clean views, 10 browser and 189 unit pass, typecheck and lint 0 errors. Runs 444445 standalone 455555 library 354555 tabbed 454545. R4 revise empty sheet and tab spacing.
+3 R4 done. Runs 444445 standalone 455555 library 454555 upload 454545. Typecheck lint 41 warnings, 189 tests clean, 40 views zero flags. 320 tabbed Choose file below fold; populated Library and review screenshots unverified. Next 4 interview.

@@ -16,7 +16,7 @@ const queue = routes.flatMap((pattern,i)=>['light','dark'].map(theme=>({pattern,
 await Promise.all(Array.from({length:4},async()=>{
 while(queue.length){
  const {pattern,i,theme}=queue.shift()
- const route=pattern==='*'?'/missing/page':pattern.replace(/:(\w+)/g,(_,key)=>ids[key])
+ const route=stage.startsWith('loop') && i===26 ? '/resume-analysis?tab=resumes' : pattern==='*'?'/missing/page':pattern.replace(/:(\w+)/g,(_,key)=>ids[key])
  if(process.argv[3] && !process.argv[3].split(',').includes(String(i))) continue
  const page=await browser.newPage({colorScheme:theme})
  const errors=[]

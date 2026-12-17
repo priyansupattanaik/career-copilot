@@ -326,8 +326,6 @@ export function AnalysisHistory() {
     <div className="ra-page">
       <PageHeader
         title="Resume analysis"
-        description="Compare your resume with the requirements of a role and review the evidence behind your result."
-        actions={tab === "ats" ? <Link className="wb-button wb-button-primary" href="/resume-analysis?tab=upload">New upload</Link> : undefined}
       />
       <div role="tablist" className="wb-tabs ra-hub-tabs" aria-label="Resume analysis sections"
         onBlur={event => {
@@ -488,15 +486,13 @@ function ResumeLibrary() {
       {error ? <InlineNotice tone="error" message={error} /> : null}
       {message ? <StatusNote>{message}</StatusNote> : null}
       {!resumes.length && !error ? (
-        <EmptyState
-          headline="No resumes yet"
-          description="Upload a resume once and reuse it for every analysis. Saved files appear here."
-          cta={
-            <Link className="wb-button wb-button-primary" href="/resume-analysis?tab=upload">
-              New upload
-            </Link>
-          }
-        />
+        <section className="library-start">
+          <h2>No resumes yet</h2>
+          <p>Upload a resume once and reuse it for every analysis. Saved files appear here.</p>
+          <Link className="wb-button wb-button-primary" href="/resume-analysis?tab=upload">
+            New upload
+          </Link>
+        </section>
       ) : null}
       {!resumes.length && error ? (
         <InlineNotice
@@ -537,11 +533,11 @@ function ResumeLibrary() {
                   <p className="ra-doc-meta">
                     {resume.latest_version?.original_filename || "Filename unavailable"}
                     {resume.latest_version?.version_number != null
-                      ? ` · v${resume.latest_version.version_number}`
+                      ? ` / v${resume.latest_version.version_number}`
                       : ""}
-                    {" · "}
+                    {" / "}
                     {formatDate(resume.latest_version?.created_at || resume.created_at)}
-                    {" · "}
+                    {" / "}
                     {resume.latest_version?.extraction_status === "confirmed" ? "Confirmed"
                       : resume.latest_version?.extraction_status === "review_required" ? "Review required"
                         : resume.latest_version?.extraction_status?.replaceAll("_", " ") || "Source status unavailable"}
@@ -590,7 +586,7 @@ function ResumeLibrary() {
                 <h2>{preview.resume.title}</h2>
                 <p className="ra-doc-meta">
                   {preview.version.original_filename || "Stored file"}
-                  {preview.version.version_number != null ? ` · v${preview.version.version_number}` : ""}
+                  {preview.version.version_number != null ? ` / v${preview.version.version_number}` : ""}
                 </p>
               </div>
               <Button variant="secondary" onClick={closePreview}>
@@ -709,7 +705,7 @@ function AtsHistoryList() {
       {analyses.length ? (
         <div className="ra-section-head">
           <p className="ra-summary-line" aria-label="Resume check summary">
-            <strong>{analyses.length}</strong> runs · <strong>{completedCount}</strong> completed ·{" "}
+            <strong>{analyses.length}</strong> {analyses.length === 1 ? "run" : "runs"}, <strong>{completedCount}</strong> completed,{" "}
             <strong>{otherCount}</strong> need attention
           </p>
           <div className="ra-head-actions">
@@ -722,14 +718,14 @@ function AtsHistoryList() {
               />
               Select all
             </label>
-            <Button
+            {selectedIds.size > 0 && <Button
               variant="destructive"
               disabled={!selectedIds.size || [...selectedIds].some((id) => deletingIds.has(id))}
               onClick={() => void deleteAnalyses([...selectedIds])}
             >
               <CopilotIcon name="trash" size={15} />
-              Delete selected{selectedIds.size ? ` (${selectedIds.size})` : ""}
-            </Button>
+              Delete selected ({selectedIds.size})
+            </Button>}
           </div>
         </div>
       ) : null}
@@ -771,8 +767,8 @@ function AtsHistoryList() {
                   <small>Analysis score</small>
                 </div>
                 <div className="ra-run-main">
-                  <h3 className="ra-run-title">{jdLabel(analysis)}</h3>
-                  <p className="ra-run-time">{resumeLabel(analysis)} · {formatDate(analysis.created_at)}</p>
+                  <h3 className="ra-run-title">{analysis.status === "completed" ? <Link href={`/resume-analysis/report/${analysis.id}`}>{jdLabel(analysis)}</Link> : jdLabel(analysis)}</h3>
+                  <p className="ra-run-time">{resumeLabel(analysis)} / {formatDate(analysis.created_at)}</p>
                 </div>
                 <div className="ra-run-side">
                   <span className="ra-stamp" data-tone={stamp.tone}>
@@ -887,7 +883,7 @@ function ExtractionPanel({
           </span>
           <div>
             <p className="ra-docpanel-kicker">{isResume ? "Parsed resume" : "Parsed job description"}</p>
-            <h2>{title.replace(/^Resume · |^Job description · /, "")}</h2>
+            <h2>{title.replace(/^(Resume|Job description) [·\\/] /, "")}</h2>
           </div>
         </div>
         <span className="ra-stamp" data-tone={status === "confirmed" ? "done" : "wait"}>
@@ -1196,11 +1192,7 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
       {!embedded && (
         <header className="ra-masthead">
           <div>
-            <h1 className="ra-title">Resume and JD analysis</h1>
-            <p className="ra-sub">
-              Reuse a stored resume or upload a new one, add the job description, then confirm the
-              extraction before anything is scored.
-            </p>
+            <h1 className="ra-title">New analysis</h1>
           </div>
           <nav className="ra-segnav" aria-label="Back to overview">
             <Link className="ra-segnav-item" href="/resume-analysis">
@@ -1248,12 +1240,9 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
 
       {step === "upload" && !busy && (
         <section className="ra-section" aria-label="Choose source files">
+          <p className="ra-hint">Confirm both documents before scoring.</p>
           <div className="ra-intake">
-            <motion.article
-              className="ra-intake-card"
-              whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-              transition={FLUID_SPRING_TRANSITION}
-            >
+            <article className="ra-intake-card">
               <div className="ra-intake-head">
                 <span className="ra-intake-icon" aria-hidden="true">
                   <CopilotIcon name="resume" size={19} />
@@ -1347,10 +1336,10 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                                   {row.title}
                                   {row.is_active ? " (active)" : ""}
                                   {row.latest_version?.original_filename
-                                    ? ` · ${row.latest_version.original_filename}`
+                                    ? ` / ${row.latest_version.original_filename}`
                                     : ""}
                                   {row.latest_version?.extraction_status
-                                    ? ` · ${row.latest_version.extraction_status}`
+                                    ? ` / ${row.latest_version.extraction_status}`
                                     : ""}
                                 </option>
                               ))}
@@ -1378,20 +1367,16 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                             onChange={event => { changeSource("resume"); setFile(event.target.files?.[0] ?? null); }}
                           />
                         </span>
-                        {file && <p className="ra-hint">Selected: {file.name} · {Math.ceil(file.size / 1024)} KB</p>}
+                        {file && <p className="ra-hint">Selected: {file.name} / {Math.ceil(file.size / 1024)} KB</p>}
                         {file && !hasUsableFile(file) && <ErrorBanner>Choose a nonempty PDF or DOCX no larger than 10 MiB.</ErrorBanner>}
                       </>
                     )}
                   </div>
                 </>
               )}
-            </motion.article>
+            </article>
 
-            <motion.article
-              className="ra-intake-card"
-              whileHover={shouldReduceMotion ? undefined : { y: -2 }}
-              transition={FLUID_SPRING_TRANSITION}
-            >
+            <article className="ra-intake-card">
               <div className="ra-intake-head">
                 <span className="ra-intake-icon" aria-hidden="true">
                   <CopilotIcon name="work" size={19} />
@@ -1479,12 +1464,12 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                         onChange={event => { changeSource("jd"); setJdFile(event.target.files?.[0] ?? null); }}
                       />
                     </span>
-                    {jdFile && <p className="ra-hint">Selected: {jdFile.name} · {Math.ceil(jdFile.size / 1024)} KB</p>}
+                    {jdFile && <p className="ra-hint">Selected: {jdFile.name} / {Math.ceil(jdFile.size / 1024)} KB</p>}
                     {jdFile && !hasUsableFile(jdFile) && <ErrorBanner>Choose a nonempty PDF or DOCX no larger than 10 MiB.</ErrorBanner>}
                   </>
                 )}
               </div>
-            </motion.article>
+            </article>
           </div>
 
           <div className="ra-ready">
@@ -1557,7 +1542,7 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
 
           <div className="ra-docs">
             <ExtractionPanel
-              title={`Resume · ${resume?.title || "Uploaded resume"}`}
+              title={`Resume / ${resume?.title || "Uploaded resume"}`}
               status={resumeVersion.extraction_status}
               sections={resumeSections}
               editable
@@ -1577,7 +1562,7 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
             />
             <ExtractionPanel
               note="Requirements come from the job-description text shown below. Use Change sources to replace the file or correct pasted text."
-              title={`Job description · ${job.role_title || job.title}${job.company ? ` · ${job.company}` : ""}`}
+              title={`Job description / ${job.role_title || job.title}${job.company ? ` / ${job.company}` : ""}`}
               status={job.extraction_status}
               sections={jobSections}
               fallbackText={job.raw_text}

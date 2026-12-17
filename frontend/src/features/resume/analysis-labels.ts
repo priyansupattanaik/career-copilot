@@ -31,7 +31,7 @@ export function resumeLabel(analysis: AnalysisSourceRefs): string {
   const file = (resume.original_filename || resume.title || "").trim();
   const version =
     resume.version_number != null && resume.version_number !== undefined
-      ? ` · v${resume.version_number}`
+      ? ` / v${resume.version_number}`
       : "";
   if (file) {
     const suffix = resume.unavailable && !/unavailable/i.test(file) ? " (unavailable)" : "";
@@ -49,11 +49,11 @@ export function jdLabel(analysis: AnalysisSourceRefs): string {
       : "Job description unavailable";
   }
   const title = (job.title || job.role_title || "").trim() || "Job description";
-  const company = job.company ? ` · ${job.company}` : "";
+  const company = job.company ? ` / ${job.company}` : "";
   const source = job.original_filename
-    ? ` · ${job.original_filename}`
+    ? ` / ${job.original_filename}`
     : job.input_type
-      ? ` · ${job.input_type}`
+      ? ` / ${job.input_type}`
       : "";
   const suffix = job.unavailable && !/unavailable/i.test(title) ? " (unavailable)" : "";
   return `${title}${company}${source}${suffix}`;

@@ -137,3 +137,8 @@
 .workspace-palette nav a::after { content:"→"; float:right; color:var(--wb-accent); }
 [data-marked] .workbench-content a.wb-button-ghost { color:var(--link-ink); }
 @media(max-width:767px){[data-marked] .workbench-content a.marked-action { outline-width:12px; }}
+
+[data-marked] .workbench-content .wb-page-header { padding:0 0 14px; margin:0; border-radius:0; }
+[data-marked] .workbench-content .button { border-radius:6px; box-shadow:none; }
+[data-marked] .workbench-content .button-primary:not(:disabled) { color:white; background:var(--cobalt); }
+[data-marked] .workbench-content button:disabled { background:var(--wb-secondary); color:var(--pencil); cursor:not-allowed; }
