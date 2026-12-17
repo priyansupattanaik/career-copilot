@@ -1077,30 +1077,6 @@ p {
 .footer a:hover {
   color: var(--primary-strong);
 }
-
-.auth-shell {
-  min-height: 100dvh;
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  background: var(--background);
-}
-.auth-divider {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  color: var(--muted);
-  font-size: 0.78rem;
-  font-family: var(--font-code);
-  letter-spacing: 0.06em;
-  text-transform: lowercase;
-}
-.auth-divider::before,
-.auth-divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--border), transparent);
-}
 .google-mark {
   width: 18px;
   height: 18px;
@@ -1118,17 +1094,6 @@ p {
 @keyframes publicProfilePulse {
   0%, 100% { opacity: 0.45; }
   50% { opacity: 0.9; }
-}
-
-.auth-switch {
-  margin: 0;
-  text-align: center;
-  font-size: var(--text-sm);
-
-  color: var(--muted);
-}
-.auth-switch a {
-  font-weight: 600;
 }
 
 /* Workspace shell Ã¢â‚¬â€ left sidebar + header */
@@ -1421,9 +1386,6 @@ td {
   .module-stripe:nth-child(even) {
     grid-template-columns: 1fr;
   }
-  .auth-shell {
-    grid-template-columns: 1fr;
-  }
   .page-heading {
     align-items: start;
     flex-direction: column;
@@ -1650,10 +1612,6 @@ html {
   --text-on-success: #071f12;
   --text-on-danger: #2b0d12;
   --accent-text: #ffffff;
-}
-[data-theme="dark"] .auth-shell .field {
-  background: color-mix(in srgb, var(--surface-raised) 92%, var(--background));
-  color: var(--text);
 }
 
 .theme-toggle {
@@ -2144,14 +2102,6 @@ select option {
    overrides here. Variables cascade only under .workspace and .auth-shell.
    ========================================================================== */
 
-.auth-shell {
-  /* Inherit unified product tokens; only polish material feel here */
-  color: var(--text);
-  font-family: var(--font-ui);
-  font-optical-sizing: auto;
-  -webkit-font-smoothing: antialiased;
-}
-
 /* Workspace shell polish */
 .workspace .brand {
   font-family: var(--font-heading);
@@ -2160,51 +2110,42 @@ select option {
 }
 
 /* App chrome controls */
-.workspace .button,
-.auth-shell .button {
+.workspace .button {
   border-radius: var(--radius-full);
   letter-spacing: -0.01em;
   font-weight: 600;
   box-shadow: none;
   border-color: transparent;
 }
-.workspace .button-primary,
-.auth-shell .button-primary {
+.workspace .button-primary {
   background: var(--primary-strong);
   color: var(--primary-contrast);
   box-shadow: 0 1px 0 color-mix(in srgb, #fff 22%, transparent) inset;
 }
-.workspace .button-primary:hover,
-.auth-shell .button-primary:hover {
+.workspace .button-primary:hover {
   background: var(--primary-hover);
   border-color: transparent;
   box-shadow: 0 1px 0 color-mix(in srgb, #fff 18%, transparent) inset;
 }
-.workspace .button-secondary,
-.auth-shell .button-secondary {
+.workspace .button-secondary {
   background: color-mix(in srgb, var(--text) 6%, transparent);
   color: var(--text);
   border-color: transparent;
 }
-.workspace .button-secondary:hover,
-.auth-shell .button-secondary:hover {
+.workspace .button-secondary:hover {
   background: color-mix(in srgb, var(--text) 10%, transparent);
   border-color: transparent;
 }
-.workspace .button-quiet,
-.auth-shell .button-quiet {
+.workspace .button-quiet {
   background: transparent;
 }
-.workspace .button-danger,
-.auth-shell .button-danger {
+.workspace .button-danger {
   background: color-mix(in srgb, var(--danger) 12%, transparent);
   color: var(--danger);
   border-color: transparent;
 }
 .workspace .button:active,
-.auth-shell .button:active,
 .workspace .icon-button:active,
-.auth-shell .icon-button:active,
 .workspace .avatar:active {
   transform: scale(0.985);
 }
@@ -2248,8 +2189,7 @@ select option {
 }
 
 /* Panels / cards as elevated material */
-.workspace .panel,
-.auth-shell .panel {
+.workspace .panel {
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-subtle);
   background: var(--surface);
@@ -2270,8 +2210,7 @@ select option {
     box-shadow var(--duration-ui) var(--ease-out),
     background var(--duration-ui) var(--ease-out);
 }
-.workspace .field:focus,
-.auth-shell .field:focus {
+.workspace .field:focus {
   border-color: var(--primary-strong);
   box-shadow: 0 0 0 4px
     color-mix(in srgb, var(--primary-strong) 18%, transparent);
@@ -2279,8 +2218,7 @@ select option {
 .workspace .page-heading {
   border-bottom-color: var(--border-subtle);
 }
-.workspace .page-heading h1,
-.auth-shell h1 {
+.workspace .page-heading h1 {
   font-family: var(--font-heading);
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -2292,7 +2230,6 @@ select option {
   color: var(--muted);
 }
 .workspace .eyebrow,
-.auth-shell .eyebrow,
 .workspace .mono {
   font-family: var(--font-ui);
   font-weight: 600;
@@ -2363,25 +2300,6 @@ select option {
 }
 
 /* Auth: frosted form, soft system material aside */
-.auth-shell {
-  background: var(--background);
-  min-height: 100dvh;
-}
-.auth-shell .field {
-  border-radius: 12px;
-  border-color: var(--border);
-  background: color-mix(in srgb, #fff 90%, var(--background));
-  min-height: 48px;
-}
-.auth-shell .auth-divider {
-  font-family: var(--font-ui);
-  letter-spacing: 0.02em;
-  text-transform: none;
-  color: var(--muted);
-}
-.auth-shell .auth-switch a {
-  color: var(--primary-strong);
-}
 
 /* Page enter Ã¢â‚¬â€ cross-fade (interruptible; reduced motion stays opacity-only) */
 @keyframes page-enter-fade {
@@ -2398,7 +2316,6 @@ select option {
 /* Accessibility defaults */
 @media (prefers-reduced-motion: reduce) {
   .workspace .button,
-  .auth-shell .button,
   .workspace .icon-button,
   .workspace .avatar {
     transition:
@@ -2406,8 +2323,7 @@ select option {
       background 200ms ease,
       border-color 200ms ease !important;
   }
-  .workspace .button:active,
-  .auth-shell .button:active {
+  .workspace .button:active {
     transform: none !important;
   }
   .workspace .modal-panel {
@@ -2426,8 +2342,7 @@ select option {
     border: 1px solid var(--text);
     background: var(--surface);
   }
-  .workspace .button-primary,
-  .auth-shell .button-primary {
+  .workspace .button-primary {
     outline: 1px solid var(--text);
   }
 }
@@ -3622,37 +3537,6 @@ select option {
 }
 
 /* Auth surfaces */
-.auth-shell {
-  min-height: 100vh;
-  min-height: 100dvh;
-  background: var(--app-paper);
-  color: var(--app-text);
-  font-family: var(--font-ui);
-}
-.auth-shell .field {
-  background: var(--app-panel);
-  border: 1px solid var(--app-line);
-  border-radius: var(--radius-md);
-  color: var(--app-text);
-}
-.auth-shell .field:focus {
-  border-color: var(--app-blue);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-blue) 18%, transparent);
-}
-.auth-shell .button-primary {
-  background: var(--app-text);
-  color: #fff;
-  border-radius: 999px;
-}
-.auth-shell .button-primary:hover {
-  background: #30302e;
-}
-.auth-shell .button-secondary {
-  background: transparent;
-  border-color: var(--app-line);
-  color: var(--app-text);
-  border-radius: 999px;
-}
 
 /* Workspace chrome */
 
@@ -3810,7 +3694,6 @@ select option {
 
 @media (prefers-reduced-motion: reduce) {
   .workspace *,
-  .auth-shell *,
   .home-page * {
     scroll-behavior: auto !important;
     transition-duration: 1ms !important;
@@ -3820,40 +3703,6 @@ select option {
 }
 
 /* Auth + dashboard refresh: the same calm paper / deep text / lime language as the landing page. */
-.auth-shell {
-  grid-template-columns: minmax(360px, 0.82fr) minmax(480px, 1.18fr);
-  background: var(--app-paper);
-}
-.auth-shell .field-label {
-  color: var(--app-text);
-  font-size: 0.78rem;
-  font-weight: 650;
-}
-.auth-shell .field {
-  min-height: 48px;
-  padding-inline: 15px;
-}
-.auth-shell .auth-divider {
-  color: var(--app-muted);
-}
-.auth-shell .auth-card .button-primary,
-.auth-shell .auth-card .button:not(.button-secondary) {
-  min-height: 48px;
-  box-shadow: none;
-}
-.auth-shell .auth-card .button-primary:active,
-.auth-shell .auth-card .button:not(.button-secondary):active {
-  transform: scale(0.98);
-}
-.auth-shell .auth-switch {
-  color: var(--app-muted);
-}
-.auth-shell .field-error {
-  color: #b42318;
-}
-[data-theme="dark"] .auth-shell .field-error {
-  color: #ff9b91;
-}
 
 /* Auth primary actions must keep a measured contrast in both themes. The
    dark paper/text system uses a lime action surface so labels never disappear
@@ -3861,19 +3710,6 @@ select option {
 
 /* Create-account is a five-field form: keep its complete first-paint surface
    inside a laptop viewport while preserving the shared auth scale elsewhere. */
-
-@media (max-width: 900px) {
-  .auth-shell[data-auth-active="signup"] .aurora-background-content {
-    justify-content: center;
-    padding: 18px 24px;
-  }
-}
-
-@media (max-width: 560px) {
-  .auth-shell[data-auth-active="signup"] .aurora-background-content {
-    padding: 16px 18px;
-  }
-}
 .workspace .feature-page {
   max-width: 1180px;
 }
@@ -3893,12 +3729,6 @@ select option {
 }
 
 /* Dashboard: data stays prominent, but the old colored control-room treatment is gone. */
-
-@media (max-width: 900px) {
-  .auth-shell {
-    grid-template-columns: 1fr;
-  }
-}
 
 /* Allow the frost mesh background to show through seamlessly across all workspace pages */
 .workspace .workspace-main,
@@ -4508,96 +4338,12 @@ select option {
 
 /* Auth aurora: a restrained landing-palette light field behind the introduction copy. */
 
-.auth-shell .auth-aurora {
-  position: absolute;
-  inset: 0;
-  min-height: 100%;
-  overflow: hidden;
-  background: #111;
-  color: #f5f5f0;
-}
-
-.auth-shell .aurora-background-field {
-  position: absolute;
-  inset: -20%;
-  opacity: 0.72;
-  filter: blur(34px) saturate(112%);
-  transform: translate3d(0, 0, 0);
-  will-change: transform;
-  background:
-    radial-gradient(
-      ellipse at 74% 20%,
-      rgb(231 255 98 / 30%) 0%,
-      transparent 35%
-    ),
-    radial-gradient(
-      ellipse at 28% 84%,
-      rgb(168 207 226 / 18%) 0%,
-      transparent 38%
-    ),
-    repeating-linear-gradient(
-      116deg,
-      transparent 0 12%,
-      rgb(231 255 98 / 7%) 16%,
-      transparent 24% 38%
-    );
-  animation: auth-aurora-drift 18s ease-in-out infinite alternate;
-}
-
-.auth-shell .aurora-background-radial .aurora-background-field::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-  background: radial-gradient(ellipse at 100% 0%, transparent 12%, #111 72%);
-}
-
-.auth-shell .aurora-background-content {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  min-height: 100%;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 36px;
-  padding: clamp(28px, 5vw, 72px) clamp(24px, 5vw, 76px);
-}
-
-.auth-shell .auth-aurora .auth-aside-copy > p:not(.eyebrow) {
-  color: #a2a39d;
-}
-
 @keyframes auth-aurora-drift {
   from {
     transform: translate3d(-2%, 1%, 0) scale(1);
   }
   to {
     transform: translate3d(3%, -2%, 0) scale(1.06);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .auth-shell .aurora-background-field {
-    animation: none;
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .auth-shell .aurora-background-field {
-    filter: none;
-    opacity: 0.5;
-  }
-}
-
-@media (max-width: 900px) {
-  .auth-shell .aurora-background-content {
-    padding: 32px 24px;
-  }
-}
-
-@media (max-width: 600px) {
-  .auth-shell .atlas-auth-signup-card .field-hint:not(.field-hint-success),
-  .auth-shell .atlas-auth-signup-card .phone-hint {
-    display: none;
   }
 }
 
@@ -4850,22 +4596,18 @@ select option {
   font-size: var(--text-sm);
   line-height: 1.2;
 }
-.auth-shell .phone-country-trigger,
 .workspace .phone-country-trigger {
   background: var(--app-panel);
   border: 1px solid var(--app-line);
   border-radius: 14px;
 }
-.auth-shell .phone-country-trigger:hover,
 .workspace .phone-country-trigger:hover {
   border-color: var(--app-blue);
 }
-.auth-shell .phone-country-trigger:focus-visible,
 .workspace .phone-country-trigger:focus-visible {
   border-color: var(--app-blue);
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-blue) 18%, transparent);
 }
-.auth-shell .field.phone-national,
 .workspace .field.phone-national {
   border-radius: 14px;
 }
@@ -4875,13 +4617,11 @@ select option {
    are near-white in dark mode, so text sitting directly on them flips to the
    existing dark accent text (#171817). Hover states return to dark-grey
    backgrounds and take the light text again. ================================ */
-[data-theme="dark"] .auth-shell .button-primary,
 [data-theme="dark"] .workspace .button-primary,
 [data-theme="dark"] .workspace a.button-primary,
 [data-theme="dark"] .workspace .button-primary:active {
   color: #171817;
 }
-[data-theme="dark"] .auth-shell .button-primary:hover,
 [data-theme="dark"] .workspace .button-primary:hover,
 [data-theme="dark"] .workspace a.button-primary:hover {
   color: #f5f5f0;
@@ -5248,19 +4988,14 @@ select option {
    ========================================================================== */
 html,
 body,
-.auth-shell,
 .home-page {
   font-family: var(--font-ui);
 }
 
-.auth-shell,
 .home-page,
 .workspace h1,
 .workspace h2,
 .workspace h3,
-.auth-shell h1,
-.auth-shell h2,
-.auth-shell h3,
 .home-page h1,
 .home-page h2,
 .home-page h3,
@@ -5491,9 +5226,6 @@ main.error-6-screen { min-height:100dvh; }
 /* ===== Ethereal Glass (ice-blue + Outfit) ================================
    Auth is an editorial split. Workspace chrome uses the same hairline glass
    language without changing product IA or form fields. ===================== */
-.auth-shell {
-  min-height: 100dvh;
-}
 
 /* Both forms stay mounted on one track. The track slides; the card never unmounts. */
 @keyframes auth-pair-settle {
@@ -5509,133 +5241,6 @@ main.error-6-screen { min-height:100dvh; }
     opacity: 1;
     transform: none;
   }
-}
-
-.auth-shell .auth-aurora {
-  background: #071635;
-  color: #f5faff;
-}
-.auth-shell .aurora-background-field {
-  background:
-    radial-gradient(
-      ellipse at 74% 18%,
-      rgb(61 162 255 / 34%) 0%,
-      transparent 36%
-    ),
-    radial-gradient(
-      ellipse at 22% 86%,
-      rgb(139 200 255 / 20%) 0%,
-      transparent 40%
-    ),
-    repeating-linear-gradient(
-      118deg,
-      transparent 0 12%,
-      rgb(61 162 255 / 8%) 16%,
-      transparent 24% 38%
-    );
-}
-.auth-shell .aurora-background-radial .aurora-background-field::after {
-  background: radial-gradient(
-    ellipse at 100% 0%,
-    transparent 12%,
-    #071635 74%
-  );
-}
-.auth-shell .auth-aurora::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  opacity: 0.045;
-  background-image: radial-gradient(
-    rgb(255 255 255 / 0.55) 0.6px,
-    transparent 0.7px
-  );
-  background-size: 3px 3px;
-}
-.auth-shell .auth-aurora .auth-aside-copy > p:not(.eyebrow) {
-  color: color-mix(in srgb, #f5faff 72%, transparent);
-}
-[data-theme="dark"] .auth-shell .auth-aurora {
-  background: #000000;
-}
-.auth-shell:has(.auth-ribbon) {
-  background: var(--background);
-}
-.auth-shell:has(.auth-ribbon) .auth-aside {
-  background: var(--background);
-  overflow: visible;
-}
-.auth-shell:has(.auth-ribbon) .auth-aurora.auth-ribbon {
-  background: var(--background);
-  overflow: visible;
-}
-:root:not([data-theme="dark"]) .auth-shell .auth-aurora.auth-ribbon .atlas-auth-brand,
-:root:not([data-theme="dark"]) .auth-shell .auth-aurora.auth-ribbon .auth-aside-copy,
-:root:not([data-theme="dark"]) .auth-shell .auth-aurora.auth-ribbon .auth-aside-copy h1 {
-  color: var(--text);
-}
-:root:not([data-theme="dark"]) .auth-shell .auth-aurora.auth-ribbon .auth-aside-copy p {
-  color: color-mix(in srgb, var(--text) 78%, transparent);
-}
-.auth-shell:has(.auth-ribbon) .auth-aurora.auth-ribbon > div:first-child {
-  inset: 0 -22vw 0 0;
-  width: auto;
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    #000000 0%,
-    #000000 46%,
-    rgb(0 0 0 / 0.72) 66%,
-    rgb(0 0 0 / 0.24) 84%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    90deg,
-    #000000 0%,
-    #000000 46%,
-    rgb(0 0 0 / 0.72) 66%,
-    rgb(0 0 0 / 0.24) 84%,
-    transparent 100%
-  );
-}
-.auth-shell:has(.auth-ribbon) .auth-main {
-  background: transparent;
-  position: relative;
-  z-index: 2;
-}
-@media (max-width: 768px) {
-  .auth-shell:has(.auth-ribbon) .auth-aside,
-  .auth-shell:has(.auth-ribbon) .auth-aurora.auth-ribbon {
-    overflow: hidden;
-  }
-  .auth-shell:has(.auth-ribbon) .auth-aurora.auth-ribbon > div:first-child {
-    inset: 0;
-    width: 100%;
-    -webkit-mask-image: linear-gradient(
-      180deg,
-      #000000 0%,
-      #000000 62%,
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      180deg,
-      #000000 0%,
-      #000000 62%,
-      transparent 100%
-    );
-  }
-}
-[data-theme="dark"] .auth-shell .aurora-background-field {
-  background: none;
-  animation: none;
-}
-[data-theme="dark"] .auth-shell .aurora-background-radial .aurora-background-field::after {
-  background: radial-gradient(
-    ellipse at 100% 0%,
-    transparent 12%,
-    var(--background) 74%
-  );
 }
 
 /* Ethereal Glass workspace chrome. Ice-blue + Outfit. CSS-only hairlines.
@@ -5730,12 +5335,6 @@ main.error-6-screen { min-height:100dvh; }
   color: var(--wb-action-text);
 }
 
-@media (max-width: 768px) {
-  .auth-shell {
-    grid-template-columns: 1fr;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .workspace .button,
   .workspace a.button {
@@ -5746,8 +5345,6 @@ main.error-6-screen { min-height:100dvh; }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .auth-bezel,
-  .auth-bezel > .auth-card,
   .workspace .app-header {
     background: var(--surface);
     backdrop-filter: none;

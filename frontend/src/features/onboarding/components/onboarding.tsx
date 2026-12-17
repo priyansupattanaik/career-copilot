@@ -1,3 +1,4 @@
+import { EntryPreview } from "@/shared/ui/entry-preview";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -188,7 +189,8 @@ export function Onboarding() {
   const dirty = loaded && originIsDirty(baseline, draft);
 
   return (
-    <main id="main-content" className="origin">
+    <main id="main-content" className="origin entry-layout">
+        <EntryPreview />
       <div className="origin-card">
         <h1 className="origin-title">Set up your profile</h1>
         <p className="origin-lead">

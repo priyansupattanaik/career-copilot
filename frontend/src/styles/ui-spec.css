@@ -46,3 +46,19 @@
 }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
 body:has(:is(input,textarea,[contenteditable=true]):focus) :is(.ui-enter,.ui-word,.ui-fill) { animation:none; }
+
+.entry-preview.ui-hero { display: none; }
+@media (min-width: 1000px) {
+  :is(.auth-page .auth-rail.entry-layout, .origin.entry-layout) {
+    display: grid;
+    grid-template-columns: minmax(0, 500px) minmax(0, 600px);
+    justify-content: center;
+    align-items: start;
+    gap: 24px;
+    padding: 40px;
+  }
+  .entry-preview.ui-hero { display: grid; gap: 12px; align-content: center; padding: 36px; min-height: 520px; }
+  .entry-preview strong { font-size: clamp(42px,4vw,64px); letter-spacing: -.055em; line-height: 1; margin-bottom: 24px; }
+  .entry-preview div { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 16px; background: #20242d; font-weight: 650; }
+  .entry-preview span { color: var(--marker); font-variant-numeric: tabular-nums; }
+}

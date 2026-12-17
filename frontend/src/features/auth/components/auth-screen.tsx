@@ -1,3 +1,4 @@
+import { EntryPreview } from "@/shared/ui/entry-preview";
 import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { BrandMark } from "@/components/ui/brand-mark";
@@ -27,7 +28,8 @@ function Shell({ children, wide = false, status = false }: { children: ReactNode
           <ThemeToggle compact />
         </div>
       </header>
-      <main id="main-content" className="auth-rail">
+      <main id="main-content" className="auth-rail entry-layout">
+        <EntryPreview />
         <div className={"auth-surface" + (wide ? " auth-surface-wide" : "") + (status ? " auth-status" : "")}>
           {children}
         </div>
