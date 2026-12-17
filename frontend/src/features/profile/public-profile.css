@@ -457,6 +457,60 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* One-page CV on the shared paper. No pink identity banner. */
+.pp-page {
+  --pp-canvas: #fff;
+  --pp-surface: #fff;
+  --pp-text: #101114;
+  --pp-muted: #525660;
+  --pp-line: #d9dae0;
+  background: var(--pp-canvas);
+  color: var(--pp-text);
+}
+html[data-theme="dark"] .pp-page {
+  --pp-canvas: #191a1c;
+  --pp-surface: #191a1c;
+  --pp-text: #f6f6f4;
+  --pp-muted: #b6bbc4;
+  --pp-line: #42454c;
+}
+.pp-identity {
+  display: block;
+  padding: 0 0 8px;
+  background: transparent;
+  color: var(--pp-text);
+  border: 0;
+  border-radius: 0;
+  --pp-text: inherit;
+  --pp-muted: var(--pp-muted);
+}
+.pp-name,
+.pp-section h2,
+.pp-record h3 {
+  font-family: "Archivo Variable", system-ui, sans-serif;
+  font-weight: 750;
+  text-align: start;
+}
+.pp-kicker {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.pp-body,
+.pp-record p,
+.pp-highlights {
+  font-family: "Source Serif 4", Georgia, serif;
+}
+.pp-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 0;
+  margin-bottom: 12px;
+}
+.pp-link,
+.pp-chip {
+  border-radius: 6px;
+}
 .pp-page {
   --pp-canvas: #fff;
   --pp-surface: #fff;
