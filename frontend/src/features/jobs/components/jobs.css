@@ -505,7 +505,7 @@ html[data-theme="dark"] .jobs-status[data-status="applied"], html[data-theme="da
 html[data-theme="dark"] .jobs-status[data-status="rejected"], html[data-theme="dark"] .jobs-status[data-status="dismissed"] { color: #ff857a; }
 .workspace .jobs-radar-page .wb-page-header, .workspace .jobs-radar-page .wb-page-header-main, .workspace .jobs-radar-page .wb-page-title, .workspace .jobs-radar-page .wb-page-description { align-items: flex-start; justify-content: flex-start; text-align: start; margin-left: 0; margin-right: auto; }
 @media (max-width: 640px) {
-  .jobs-radar-page .jobs-search-submit span {
+  .jobs-radar-page .jobs-search-submit > span:not(.copilot-icon) {
     position: absolute;
     width: 1px;
     height: 1px;
