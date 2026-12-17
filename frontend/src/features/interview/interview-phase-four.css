@@ -1720,3 +1720,19 @@
   border-top: 1px solid var(--rule, #d9dae0);
   padding-inline: 0;
 }
+.workbench-shell .mi-page :is(.mi-review-index, .mi-review-state, .mi-criterion-source, .mi-field-label, dt, dd, .mi-tag, .mi-score-row dd, summary) {
+  font-family: "Archivo Variable", system-ui, sans-serif;
+}
+.workbench-shell .mi-page .mi-review-index { background: none; color: #525660; }
+.workbench-shell .mi-page .wb-page-header,
+.workbench-shell .mi-page .wb-page-title,
+.workbench-shell .mi-page .wb-page-description {
+  text-align: start;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+.workbench-shell .mi-page .mi-tag[data-tone="accent"] { color: #087f5b; background: none; border: 0; }
+.workbench-shell .mi-page .mi-tag[data-tone="warning"] { color: #d92d20; background: none; border: 0; }
+html[data-theme="dark"] .workbench-shell .mi-page .mi-tag[data-tone="accent"] { color: #62dbab; }
+html[data-theme="dark"] .workbench-shell .mi-page .mi-tag[data-tone="warning"] { color: #ff857a; }
+.workbench-shell:has(.mi-room .mi-answer-form) .workbench-content { max-width: 1120px; }

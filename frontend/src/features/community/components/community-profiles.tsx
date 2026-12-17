@@ -347,7 +347,7 @@ export function CommunityProfiles() {
         </h2>
         <form className="cc-search-form" role="search" onSubmit={onSubmit} noValidate>
           <label className="cc-search-label" htmlFor="cc-search-input">
-            Search published profiles
+            Search <span className="cc-state-public">published</span> profiles
           </label>
           <div className="cc-search-field">
             <SearchIcon />
@@ -372,7 +372,7 @@ export function CommunityProfiles() {
             </button>
           </div>
           <p className="cc-search-hint" id="cc-search-hint">
-            Matches name, username, target role and location. Private and limited profiles are never
+            Matches name, username, target role and location. <span className="cc-state-private">Private</span> and limited profiles are never
             included.
           </p>
         </form>

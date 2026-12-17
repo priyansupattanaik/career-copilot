@@ -1212,7 +1212,7 @@ export function LearningPath({ pathId }: { pathId: string }) {
                 <li key={item.id}>
                   <button
                     type="button"
-                    className={`lp-step${isSelected ? " is-active" : ""}`}
+                    className={`lp-step${isSelected ? " is-active" : ""}${percent >= 90 || item.status === "completed" ? " is-done" : percent > 0 || item.status === "in_progress" ? " is-current" : ""}`}
                     onClick={() => selectLesson(item)}
                     style={{ position: "relative" }}
                   >

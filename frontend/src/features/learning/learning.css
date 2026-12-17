@@ -660,4 +660,11 @@ html[data-theme="dark"] .lp-page .lp-chip-row .button { color: #f6f6f4; }
 html[data-theme="dark"] .lp-page .badge { color: #f6f6f4; background: transparent; }
 .lp-page .panel { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .lp-path-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.lp-page .wb-page-header, .lp-page .wb-page-title, .lp-page .wb-page-description { text-align: start; align-items: flex-start; }
+.lp-step.is-done .lp-step-watch { color: #087f5b; background: none; }
+.lp-step.is-current .lp-step-watch { color: #101114; background: #e4f222; }
+.lp-step.is-done .lp-mini-bar > span { background: #087f5b; }
+.lp-step.is-current .lp-mini-bar > span, .lp-step.is-active .lp-mini-bar > span { background: #e4f222; }
+html[data-theme="dark"] .lp-step.is-done .lp-step-watch { color: #62dbab; }
+html[data-theme="dark"] .lp-step.is-current .lp-step-watch { color: #101114; }
 .lp-path-actions { display: flex; gap: 8px; align-items: center; }

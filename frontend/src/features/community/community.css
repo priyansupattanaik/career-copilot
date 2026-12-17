@@ -897,3 +897,9 @@ html[data-theme="dark"] .community-page {
   border-top: 1px solid var(--rule, #d9dae0);
 }
 html[data-theme="dark"] .community-page .cc-chip { color: #9aaaff; }
+.community-page { width: 100%; max-width: none; margin-inline: 0; }
+.community-page .cc-title, .community-page .cc-lede, .community-page .ui-page-header, .community-page .ui-page-header h1, .community-page .ui-page-header p { text-align: start; }
+.cc-state-public { color: #087f5b; font-weight: 650; }
+.cc-state-private { color: #d92d20; font-weight: 650; }
+html[data-theme="dark"] .cc-state-public { color: #62dbab; }
+html[data-theme="dark"] .cc-state-private { color: #ff857a; }
