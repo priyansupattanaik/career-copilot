@@ -34,7 +34,7 @@ export function resumeLabel(analysis: AnalysisSourceRefs): string {
       ? ` · v${resume.version_number}`
       : "";
   if (file) {
-    const suffix = resume.unavailable ? " (unavailable)" : "";
+    const suffix = resume.unavailable && !/unavailable/i.test(file) ? " (unavailable)" : "";
     return `${file}${version}${suffix}`;
   }
   if (resume.unavailable) return `Resume unavailable${version}`;
@@ -55,6 +55,6 @@ export function jdLabel(analysis: AnalysisSourceRefs): string {
     : job.input_type
       ? ` · ${job.input_type}`
       : "";
-  const suffix = job.unavailable ? " (unavailable)" : "";
+  const suffix = job.unavailable && !/unavailable/i.test(title) ? " (unavailable)" : "";
   return `${title}${company}${source}${suffix}`;
 }

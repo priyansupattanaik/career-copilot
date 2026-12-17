@@ -6,7 +6,7 @@ if (!/^[a-z0-9-]+$/.test(stage)) throw new Error('Use a simple capture name')
 const dir = '../audit-output/pop-' + stage
 mkdirSync(dir)
 const routes = Array.from(readFileSync('src/App.tsx','utf8').matchAll(/path="([^"]+)"/g), m=>m[1])
-const publicFixture = stage.startsWith('after-public')
+const publicFixture = stage.startsWith('after-public') || stage.startsWith('loop')
 const ids = {username:publicFixture?'sample_candidate':'ada-lovelace',jobId:'demo-job-1',pathId:'demo-path-1',topicId:'demo-item-1',sessionId:'demo-interview-1',reportId:'demo-ats-1'}
 const server = await createServer({server:{port:3176,host:'127.0.0.1',strictPort:true},logLevel:'silent'})
 await server.listen()
@@ -37,14 +37,14 @@ while(queue.length){
  }).observe({type:'layout-shift',buffered:true})
  localStorage.setItem('career-copilot-theme',theme)
  if(demo)document.cookie='career_copilot_demo=1; path=/'
- },{theme,demo:i>=9 && !publicFixture})
+ },{theme,demo:i>=9 && i<33 && !stage.startsWith("after-public")})
  await page.setViewportSize({width:390,height:844})
  await page.goto('http://127.0.0.1:3176'+route,{waitUntil:'domcontentloaded'})
  await page.waitForTimeout(1600)
- for(const [width,height] of [[390,844],[768,1024],[1440,900],...(!stage.startsWith('after')?[]:[[320,568],[1366,768],[1920,1080]])]){
+ for(const [width,height] of [[390,844],[768,1024],[1440,900],...(!stage.startsWith('after') && !stage.startsWith('loop')?[]:[[320,568],[1920,1080]])]){
  await page.setViewportSize({width,height})
- await page.waitForTimeout(350)
- if(stage==='shell' && width===1440){
+ await page.waitForTimeout(220)
+ if((stage==='shell' || stage==='loop2') && i===10 && width===1440){
    await page.keyboard.press('Control+k')
    const search=page.getByRole('textbox',{name:'Find a page or action'})
    await search.fill('saved jobs',{timeout:5000})
@@ -89,4 +89,16 @@ while(queue.length){
  await page.close()
 }
 }))
+if(stage.startsWith('loop')){
+ const sheet=await browser.newPage({viewport:{width:1200,height:850}})
+ for(const id of process.argv[3].split(',')){
+ const tiles=[]
+ for(const theme of ['light','dark']) for(const width of [320,390,768,1440,1920]){
+ const data=readFileSync(dir+'/'+[id,theme,width].join('-')+'.jpg').toString('base64')
+ tiles.push('<img width="'+(width<400?146:width===768?208:350)+'" src="data:image/jpeg;base64,'+data+'">')
+ }
+ await sheet.setContent('<style>body{margin:0;background:#999;display:grid;grid-template-columns:146px 146px 208px 350px 350px}</style>'+tiles.join(''))
+ await sheet.locator('body').screenshot({path:dir+'/'+id+'.jpg'})
+ }
+}
 } finally {await browser.close();await server.close()}

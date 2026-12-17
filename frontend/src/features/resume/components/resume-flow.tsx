@@ -1670,7 +1670,7 @@ function ResumePage({ analysis, evidence }: { analysis: Analysis; evidence: Evid
   }
   return (
     <article className="resume-paper" aria-labelledby="resume-paper-heading">
-      <h2 id="resume-paper-heading">{resumeLabel(analysis) || "Resume"}</h2>
+      <h2 id="resume-paper-heading">{content.length ? resumeLabel(analysis) : "Resume text not saved"}</h2>
       {content.length ? content.map(([name, lines]) => (
         <section key={name}>
           {name && <h3>{name.replaceAll("_", " ")}</h3>}
@@ -1682,7 +1682,7 @@ function ResumePage({ analysis, evidence }: { analysis: Analysis; evidence: Evid
               <div key={index} className="annotated-line">
                 <MarkedLine line={line} matches={matches} />
                 <details>
-                  <summary>{labels.join(", ")}</summary>
+                  <summary><span>Show evidence</span><span>Hide evidence</span> for {labels.join(", ")}</summary>
                   {matches.map(row => (
                     <p key={row.id}>{evidenceStatus(row.match_status)}: {evidenceOrigin(row, analysis.source_integrity)}</p>
                   ))}
@@ -1691,8 +1691,8 @@ function ResumePage({ analysis, evidence }: { analysis: Analysis; evidence: Evid
             );
           })}
         </section>
-      )) : <p className="paper-empty">This report has no resume text to display. You can still review the recorded requirements below.</p>}
-      {!analysis.source_integrity && <p className="paper-caution">Source details may have changed since the analysis.</p>}
+      )) : <p className="paper-empty">This older analysis kept the result without the original lines. Start a new analysis with your resume and job post to see highlighted matches.</p>}
+      {content.length > 0 && !analysis.source_integrity && <p className="paper-caution">Source details may have changed since the analysis.</p>}
     </article>
   );
 }
@@ -1795,8 +1795,18 @@ function ReportReader({ reportId }: { reportId: string }) {
         </div>
         <Link className="marked-action" href="/resume-analysis?tab=upload">New analysis</Link>
       </header>
+      <div className="report-verdict">
+        {evidence.length > 0 ? <>
+          {metrics.counts.strong ? <mark>{metrics.counts.strong} matched</mark> : <span>0 matched</span>}
+          {metrics.counts.partial > 0 && <span>{metrics.counts.partial} partial</span>}
+          {metrics.counts.missing ? <a href="#report-gaps"><strong>{metrics.counts.missing} missing</strong></a> : <span>0 missing</span>}
+        </> : !analysis.parsed_inputs?.resume && state.evidence !== null ? (
+          <p>This saved report has no resume lines to compare. Start a new analysis with your resume and the job post to see the evidence.</p>
+        ) : null}
+      </div>
+
       <div className="report-spread">
-        <ResumePage analysis={analysis} evidence={evidence} />
+        {(analysis.parsed_inputs?.resume || evidence.length > 0) && <ResumePage analysis={analysis} evidence={evidence} />}
         <aside className="report-margin" aria-label="Review notes">
       <section className="ra-result-panel" aria-labelledby="report-gaps">
         <h2 id="report-gaps">Gaps to review</h2>
@@ -1805,12 +1815,10 @@ function ReportReader({ reportId }: { reportId: string }) {
           <dl className="ra-gap-summary">{gapGroups.filter(group => group.terms.length > 0).map(group =>
             <div key={group.label}><dt>{group.label}</dt><dd>{group.terms.map(term => <span className="gap-term" key={term}>{term}</span>)}</dd></div>)}</dl>
           <a href="#requirement-evidence">Review requirement evidence</a></>
-        ) : <p>{metrics.complete ? "No gaps were recorded in the scored requirements." : "Gap information is unavailable."}</p>}
+        ) : <p>{metrics.complete ? "No gaps were recorded in the scored requirements." : "No gap list was saved."}</p>}
       </section>
         <section className="ra-result-panel" aria-label="Score summary">
-          {metrics.coverage === null ? (
-            <div><h2>Requirement coverage</h2><p>Unavailable for this report.</p></div>
-          ) : (
+          {metrics.coverage !== null && (
             <div className="ra-coverage">
               <div className="report-percent" aria-hidden="true">
                 <span>{metrics.coverage}%</span>
@@ -1819,7 +1827,8 @@ function ReportReader({ reportId }: { reportId: string }) {
                 <p>Weighted credit for the job requirements in this analysis.</p></div>
             </div>
           )}
-          <p className="ra-final-score"><span>Stored analysis score</span><strong>{metrics.stored === null ? "Unavailable" : `${metrics.stored} / 100`}</strong></p>
+          {metrics.stored === null && <p>No analysis score was saved with this report. Evidence counts are separate from a score.</p>}
+          {metrics.stored !== null && <p className="ra-final-score"><span>Stored analysis score</span><strong>{metrics.stored} / 100</strong></p>}
           <p className="ra-sub">This comparison is not a hiring prediction.</p>
         </section>
         </aside>
@@ -1852,14 +1861,14 @@ function ReportReader({ reportId }: { reportId: string }) {
           {typeof domain?.reason === "string" && domain.reason && <p className="ra-sub">{domain.reason}</p>}
         </section>
       )}
-      <section className="ra-result-panel" aria-labelledby="report-breakdown">
+      {(metrics.required !== null || metrics.preferred !== null) && <section className="ra-result-panel" aria-labelledby="report-breakdown">
         <h2 id="report-breakdown">Coverage by requirement type</h2>
         <div className="ra-breakdown">
           <CoverageBucket label="Required" value={metrics.required} count={metrics.requiredCount} />
           <CoverageBucket label="Preferred" value={metrics.preferred} count={metrics.preferredCount} />
         </div>
         {metrics.knownAlgorithm && <p className="ra-sub">Required terms weigh twice as much as preferred terms. Strong matches earn full credit and partial matches earn half.</p>}
-      </section>
+      </section>}
       <section className="ra-report-evidence" id="requirement-evidence" aria-labelledby="report-evidence-title">
         <h2 id="report-evidence-title">Requirement evidence</h2>
         <p className="ra-sub">{analysis.source_integrity
@@ -1909,7 +1918,7 @@ function ReportReader({ reportId }: { reportId: string }) {
           <span className="ra-stamp" data-tone={overallReportStatus === "generated" ? "done" : "stored"}>
             {overallReportStatus === "generated"
               ? `Generated${analysis.summary?.inference_provider ? ` by ${analysis.summary.inference_provider}` : ""}`
-              : "Unavailable"}
+              : null}
           </span>
         </div>
         {overallReportStatus === "generated" && <p className="ra-sub">Optional model-generated guidance. Check suggested edits against your experience and the evidence above.</p>}
@@ -2007,7 +2016,7 @@ function SourceFact({ label, id, available }: { label: string; id?: string; avai
 }
 
 function CoverageBucket({ label, value, count }: { label: string; value: number | null; count: number | null }) {
-  const display = count === 0 ? `No ${label.toLowerCase()} terms` : value === null ? "Unavailable" : `${value}%`;
+  const display = count === 0 ? `No ${label.toLowerCase()} terms` : value === null ? "Not scored" : `${value}%`;
   return (
     <div className="ra-coverage-bucket">
       <p><strong>{label}</strong><span>{display}</span></p>

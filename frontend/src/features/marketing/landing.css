@@ -1,7 +1,7 @@
 .landing-page {
   --lp-bg: var(--sheet);
   --lp-surface: var(--wb-panel);
-  --lp-surface-raised: var(--wb-raised);
+  --lp-surface-raised: var(--sheet);
   --lp-surface-muted: var(--wb-secondary);
   --lp-surface-tertiary: var(--wb-secondary);
   --lp-text: var(--pen);
@@ -14,7 +14,7 @@
   --lp-primary-hover: var(--wb-action-hover);
   --lp-primary-active: var(--wb-action-active);
   --lp-accent: var(--wb-accent);
-  --lp-accent-surface: var(--wb-accent-surface);
+  --lp-accent-surface: var(--wb-secondary);
   --lp-accent-graphic: var(--wb-graphic);
   --lp-success: var(--wb-success);
   --lp-success-surface: var(--wb-success-surface);
@@ -714,3 +714,6 @@
   .match-note { margin-top: 14px; font-size: 15px; }
   .match-foot .lp-text-action { margin-top: 8px; }
 }
+
+.match-demo h3 { text-decoration: underline 4px var(--link-ink); text-underline-offset: 5px; }
+.match-demo .sample-gap { text-decoration-skip-ink: none; }

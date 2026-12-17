@@ -1,0 +1,34 @@
+# Marked-Up Page • local UI queue
+Base preview committed 66473b6. Resume from the last entry. No push, deployment, real credentials, API, scoring, backend or database changes. Preserve behavior, routes, validation and honesty. White paper/charcoal, ink, Archivo, Source Serif 4 only on document text. Cobalt action, yellow evidence/current, red gaps, green confirmed. Square sheets, 6px controls. Desktop top navigation, mobile bottom navigation. No title banners, lavender, cream, purple, gradients, glass, card grids/nesting, pills, uppercase eyebrows, styled headline words, introductory walls of text or decorative animation. Only meaningful motion with reduced motion, none during answers/typing.
+For each group inventory and sketch → implement and remove replaced CSS → typecheck/lint/tests → browser, controls, keyboard, loading/empty/error/long text and screenshots at 320/390/768/1440/1920 both themes → fresh reviewer → repeat failures up to four rounds → local commit. Score 0–5 in order originality, obvious action, hierarchy, colour, mobile, consistency. Minimum 4 each and no bans. Final fresher journey mobile then desktop up to three passes, all checks and gallery. Block only affected items. No silent approvals or inferred verification.
+## Queue and sketches
+Each entry starts pending, round 0, unscored and untested until superseded below. Shared states include pending, empty, error, ready, keyboard, reduced motion, long content and dark mode.
+
+1. First fixes — /, /dashboard, /resume-analysis/report/:reportId. sample clear/checked, next step, disclosure, scored/legacy, inline evidence. 390 action → stages → readiness / results → quotes. 1440 hero over path / marked sheet | gaps.
+
+2. Shell — all routes. search results/no match, account, More, dialog, toast, fallback. 390 bottom four + More, sheet. 1440 top links + search, modal.
+
+3. Resume — /resume-analysis, /resume-analysis/new, /resume-studio, /resume-analysis/review. runs/library/upload, file, paste, parsed review, confirm, retry, remove. 390 drop → job → confirm. 1440 drop sheet | job and review.
+
+4. Interview — /mock-interview, /mock-interview/setup, /mock-interview/preparation, /mock-interview/session/:sessionId, /mock-interview/report/:sessionId. setup, preparation, active, mic, text, end, report. 390 question → response → submit. 1440 focus question, transcript | coaching.
+
+5. Jobs — /jobs, /jobs/:jobId, /jobs/saved. filters, results, details, save, stages. 390 list → detail. 1440 rows | detail.
+
+6. Learning — /learning, /learning/:pathId, /learning/topic/:topicId. path, topics, player, fallback, complete. 390 vertical route → player. 1440 route | current topic.
+
+7. Community — /community, /u/:username, /:username. directory, search, private, public CV. 390 directory → CV. 1440 index | profile sections.
+
+8. Settings — /settings, /settings/profile, /settings/account, /settings/preferences, /settings/privacy. profile, account, preferences, privacy, avatar, autofill, deletion. 390 tabs → fields → save. 1440 sections | form rows.
+
+9. Access — /sign-in, /sign-up, /forgot-password, /reset-password, /verify-email, /auth/callback, /auth/confirm, /onboarding. credentials, verification, recovery, callback, confirm, onboarding. 390 question → field → action. 1440 aligned question and form.
+
+10. Public — /, /teams, *. sample, navigation, practice, FAQ, team, missing. 390 sample → steps → FAQ. 1440 sample spread, ruled sections.
+
+11. Cleanup — all routes. all inherited. 390 retain designs. 1440 retain designs.
+
+12. Audit — all routes. first-time fixture journey. 390 390 first. 1440 1440 second.
+
+## Execution log
+1. R1 inventory and sketches recorded. Next build.
+1 R1 checks typecheck clean, lint 41 warnings, 189 passed, 30 views clean. Reviewer Landing 454344 Today 454444 legacy 333434 populated 544545. R2 fix legacy copy, missing links, sample contrast. Keep current marker per brief.
+1 R2 complete. Landing 454445 Today 454444 legacy 454445 populated 545545. 30 clean views plus fixture; typecheck lint (41 warnings) test (189) pass. Missing count links to gaps. Follow up dock seam. Exhaustive controls unverified. 2 R1 build shared shell.

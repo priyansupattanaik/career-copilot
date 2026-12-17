@@ -45,9 +45,10 @@ function PreparationPath({ step }: { step: number }) {
   return (
     <nav className="today-path" aria-label="Preparation path">
       {stages.map(([name, href], index) => (
-        <Link key={name} href={href} aria-current={current === name ? "step" : undefined}>
-          <span aria-hidden="true">{current === name ? "↓" : index + 1}</span>
+        <Link key={name} href={href} data-done={index === 0 && step >= 4} aria-current={current === name ? "step" : undefined}>
+          <span aria-hidden="true">{current === name ? "↓" : index === 0 && step >= 4 ? "✓" : index + 1}</span>
           {current === name ? <mark>{name}</mark> : name}
+          <small>{current === name ? "Current" : index === 0 && step >= 4 ? "Done" : "Upcoming"}</small>
         </Link>
       ))}
     </nav>
