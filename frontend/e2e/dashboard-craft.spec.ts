@@ -56,8 +56,8 @@ test("stacks preparation under the next action and keeps one link per metric", a
   await expect(metrics.nth(1)).toHaveAttribute("href", "/mock-interview/report/int-90");
   await expect(metrics.nth(2)).toHaveAttribute("href", "/jobs/saved");
   expect(await page.locator(".dash-metric a, .dash-metric button").count()).toBe(0);
-  await page.locator(".dash-disclosure summary").focus();
+  await page.locator(".dash-readiness .dash-disclosure summary").focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator(".dash-disclosure")).toHaveAttribute("open", "");
+  await expect(page.locator(".dash-readiness .dash-disclosure")).toHaveAttribute("open", "");
   await expect(page.getByText("This total is not a hiring probability")).toBeVisible();
 });

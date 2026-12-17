@@ -10,6 +10,7 @@ import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { motion, useReducedMotion } from "motion/react";
 import { FLUID_SPRING_TRANSITION } from "@/components/ui/motion-system";
 import "../resume.css";
+import "../marked-report.css";
 
 import { ApiError, apiRequest } from "@/shared/api/client";
 import { evidenceOrigin, evidenceStatus, formatReportDate as formatDate, reportMetrics, scoreValue, type EvidenceRow, type SourceIntegrity } from "../report-metrics";
@@ -1636,6 +1637,66 @@ type ReportState =
   | { kind: "error"; message: string }
   | { kind: "ready"; analysis: Analysis; evidence: EvidenceRow[] | null };
 
+// Keep the displayed text identical to the source. Only exact returned quotes receive ink.
+function MarkedLine({ line, matches }: { line: string; matches: EvidenceRow[] }) {
+  const ranges = matches.flatMap(row => {
+    const quote = row.resume_evidence_text;
+    if (!quote) return [];
+    const start = line.indexOf(quote);
+    return start === -1 ? [] : [{ start, end: start + quote.length }];
+  }).sort((a, b) => a.start - b.start);
+  const parts = [];
+  let cursor = 0;
+  for (const { start, end } of ranges) {
+    if (end <= cursor) continue;
+    if (start > cursor) parts.push(line.slice(cursor, start));
+    parts.push(<mark key={cursor}>{line.slice(Math.max(start, cursor), end)}</mark>);
+    cursor = end;
+  }
+  return <p className="paper-line">{parts}{line.slice(cursor)}</p>;
+}
+
+function ResumePage({ analysis, evidence }: { analysis: Analysis; evidence: EvidenceRow[] }) {
+  const input = analysis.source_integrity?.resume_available === false ? null : analysis.parsed_inputs?.resume;
+  const sections = parsedSections(input);
+  const quotes = analysis.source_integrity?.resume_available === false ? [] : evidence.filter(row =>
+    (row.match_status === "strong_match" || row.match_status === "partial_match") && row.resume_evidence_text?.trim()
+  );
+  const content: [string, string[]][] = input?.plain_text?.trim()
+    ? [["", input.plain_text.split(/\r?\n/)]]
+    : sections;
+  if (!content.length && quotes.length) {
+    content.push(["Available excerpts", uniqueTerms(quotes.map(row => row.resume_evidence_text))]);
+  }
+  return (
+    <article className="resume-paper" aria-labelledby="resume-paper-heading">
+      <h2 id="resume-paper-heading">{resumeLabel(analysis) || "Resume"}</h2>
+      {content.length ? content.map(([name, lines]) => (
+        <section key={name}>
+          {name && <h3>{name.replaceAll("_", " ")}</h3>}
+          {lines.map((line, index) => {
+            const matches = quotes.filter(row => row.resume_evidence_text && line.includes(row.resume_evidence_text));
+            if (!matches.length) return <p className="paper-line" key={index}>{line}</p>;
+            const labels = uniqueTerms(matches.map(row => row.requirement_text));
+            return (
+              <div key={index} className="annotated-line">
+                <MarkedLine line={line} matches={matches} />
+                <details>
+                  <summary>{labels.join(", ")}</summary>
+                  {matches.map(row => (
+                    <p key={row.id}>{evidenceStatus(row.match_status)}: {evidenceOrigin(row, analysis.source_integrity)}</p>
+                  ))}
+                </details>
+              </div>
+            );
+          })}
+        </section>
+      )) : <p className="paper-empty">This report has no resume text to display. You can still review the recorded requirements below.</p>}
+      {!analysis.source_integrity && <p className="paper-caution">Source details may have changed since the analysis.</p>}
+    </article>
+  );
+}
+
 function ReportReader({ reportId }: { reportId: string }) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<ReportState>({ kind: "loading" });
@@ -1673,8 +1734,8 @@ function ReportReader({ reportId }: { reportId: string }) {
 
   if (state.kind === "loading") {
     return (
-      <div className="ra-page" aria-busy="true" data-workspace-loading>
-        <PageHeader title="Analysis report" />
+      <div className="marked-report" aria-busy="true" data-workspace-loading>
+        <h1>Analysis report</h1>
         <p className="ra-sub" role="status">Opening your report…</p>
         <div className="ra-report-skeleton" aria-hidden="true"><span /><span /></div>
       </div>
@@ -1682,8 +1743,9 @@ function ReportReader({ reportId }: { reportId: string }) {
   }
   if (state.kind === "error") {
     return (
-      <div className="ra-page">
-        <PageHeader title="Report unavailable" actions={<Link className="wb-button wb-button-secondary" href="/resume-analysis">Overview</Link>} />
+      <div className="marked-report">
+        <h1>Report unavailable</h1>
+        <Link href="/resume-analysis">Overview</Link>
         <ErrorBanner>{state.message}</ErrorBanner>
         <div><Button onClick={retry}>Try again</Button></div>
       </div>
@@ -1713,20 +1775,44 @@ function ReportReader({ reportId }: { reportId: string }) {
       ? evidence.filter(row => row.match_status === group.status && (!group.type || row.requirement_type === group.type)).map(row => row.requirement_text)
       : group.terms ?? evidence.filter(row => row.match_status === group.status && (!group.type || row.requirement_type === group.type)).map(row => row.requirement_text)),
   }));
+  const recordedMissing = uniqueTerms([
+    ...uniqueTerms(analysis.summary?.missing_terms ?? []),
+    ...uniqueTerms(analysis.score_breakdown?.missing_terms ?? []),
+    ...evidence.filter(row => row.match_status === "not_found").map(row => row.requirement_text),
+  ]).filter(term => !gapGroups.some(group => group.terms.includes(term)) &&
+    !evidence.some(row => row.match_status !== "not_found" && row.requirement_text.toLowerCase() === term.toLowerCase()));
+  if (recordedMissing.length && !metrics.complete) {
+    gapGroups.push({ label: "Other terms not found", terms: recordedMissing });
+  }
   const hasGaps = gapGroups.some(group => group.terms.length > 0);
 
   return (
-    <div className="ra-page ra-report" data-report-id={analysis.id}>
-      <PageHeader title="Analysis report"
-        description={[roleTitle, formatDate(analysis.created_at)].filter(Boolean).join(" · ")}
-        actions={<Link className="wb-button wb-button-primary" href="/resume-analysis?tab=upload">New analysis</Link>} />
-      <div className="ra-report-summary">
+    <div className="marked-report" data-report-id={analysis.id}>
+      <header className="report-heading">
+        <div>
+          <h1>Analysis report</h1>
+          <p>{[roleTitle, formatDate(analysis.created_at)].filter(Boolean).join(" / ")}</p>
+        </div>
+        <Link className="marked-action" href="/resume-analysis?tab=upload">New analysis</Link>
+      </header>
+      <div className="report-spread">
+        <ResumePage analysis={analysis} evidence={evidence} />
+        <aside className="report-margin" aria-label="Review notes">
+      <section className="ra-result-panel" aria-labelledby="report-gaps">
+        <h2 id="report-gaps">Gaps to review</h2>
+        {hasGaps ? (
+          <>
+          <dl className="ra-gap-summary">{gapGroups.filter(group => group.terms.length > 0).map(group =>
+            <div key={group.label}><dt>{group.label}</dt><dd>{group.terms.map(term => <span className="gap-term" key={term}>{term}</span>)}</dd></div>)}</dl>
+          <a href="#requirement-evidence">Review requirement evidence</a></>
+        ) : <p>{metrics.complete ? "No gaps were recorded in the scored requirements." : "Gap information is unavailable."}</p>}
+      </section>
         <section className="ra-result-panel" aria-label="Score summary">
           {metrics.coverage === null ? (
             <div><h2>Requirement coverage</h2><p>Unavailable for this report.</p></div>
           ) : (
             <div className="ra-coverage">
-              <div className="ra-coverage-ring" style={{ "--ra-score": `${metrics.coverage}%` } as React.CSSProperties} aria-hidden="true">
+              <div className="report-percent" aria-hidden="true">
                 <span>{metrics.coverage}%</span>
               </div>
               <div><h2>Requirement coverage<span className="ra-sr"> {metrics.coverage}%</span></h2>
@@ -1736,8 +1822,12 @@ function ReportReader({ reportId }: { reportId: string }) {
           <p className="ra-final-score"><span>Stored analysis score</span><strong>{metrics.stored === null ? "Unavailable" : `${metrics.stored} / 100`}</strong></p>
           <p className="ra-sub">This comparison is not a hiring prediction.</p>
         </section>
+        </aside>
+      </div>
+      <div className="report-record">
         <section className="ra-result-panel" aria-labelledby="report-sources">
           <h2 id="report-sources">Referenced sources</h2>
+          {!analysis.source_integrity && <p className="ra-sub">This report has no confirmed-source record.</p>}
           <dl className="ra-source-list">
             <div><dt>Resume</dt><dd>{resumeLabel(analysis)}</dd></div>
             <div><dt>Job description</dt><dd>{jdLabel(analysis)}</dd></div>
@@ -1748,7 +1838,7 @@ function ReportReader({ reportId }: { reportId: string }) {
               <SourceFact label="Confirmed job description" id={analysis.source_integrity.job_description_revision_id} available={analysis.source_integrity.job_description_available !== false} />
               <div><dt>Scoring</dt><dd>{scoringName(analysis.source_integrity.algorithm)}<span className="ra-source-ref">{analysis.source_integrity.algorithm}</span></dd></div>
             </dl>
-          ) : <p className="ra-sub">This report has no confirmed-source record. Source details may have changed since the analysis.</p>}
+          ) : null}
         </section>
       </div>
       {decision && ["REJECT", "ALLOW", "UNVERIFIED"].includes(decision) && (
@@ -1800,7 +1890,7 @@ function ReportReader({ reportId }: { reportId: string }) {
                       {row.resume_evidence_text && (row.match_status === "strong_match" || row.match_status === "partial_match")
                         ? <><p className="ra-evidence-type">{evidenceOrigin(row, analysis.source_integrity)}</p><p className="ra-evidence-text">“{row.resume_evidence_text}”</p></>
                         : <p>{row.match_status === "not_found" ? "No matching evidence was identified." : row.match_status === "unavailable" ? "Original source was deleted; evidence text is no longer available." : "No matched text is available."}</p>}
-                      {(row.resume_section || alias) && <p className="ra-evidence-type">{[row.resume_section?.replaceAll("_", " "), alias && `Alias: ${alias}`].filter(Boolean).join(" · ")}</p>}
+                      {(row.resume_section || alias) && <p className="ra-evidence-type">{[row.resume_section?.replaceAll("_", " "), alias && `Alias: ${alias}`].filter(Boolean).join(", ")}</p>}
                     </div>
                     <div className="ra-evidence-outcome">
                       <span className="ra-match-status" data-status={row.match_status}>{evidenceStatus(row.match_status)}</span>
@@ -1813,21 +1903,12 @@ function ReportReader({ reportId }: { reportId: string }) {
           </>
         ) : <p>{metrics.complete ? "No scored requirements were recorded." : "No evidence rows are available for this report."}</p>}
       </section>
-      <section className="ra-result-panel" aria-labelledby="report-gaps">
-        <h2 id="report-gaps">Gaps to review</h2>
-        {hasGaps ? (
-          <><p className="ra-sub">Review the available requirements before making changes to your resume.</p>
-          <dl className="ra-gap-summary">{gapGroups.filter(group => group.terms.length > 0).map(group =>
-            <div key={group.label}><dt>{group.label}</dt><dd>{group.terms.join(", ")}</dd></div>)}</dl>
-          <a href="#requirement-evidence">Review requirement evidence</a></>
-        ) : <p>{metrics.complete ? "No gaps were recorded in the scored requirements." : "Gap information is unavailable."}</p>}
-      </section>
       <section className="ra-section" aria-label="Generated guidance">
         <div className="ra-section-head">
           <h2 className="ra-section-title">Generated guidance</h2>
           <span className="ra-stamp" data-tone={overallReportStatus === "generated" ? "done" : "stored"}>
             {overallReportStatus === "generated"
-              ? `Generated${analysis.summary?.inference_provider ? ` · ${analysis.summary.inference_provider}` : ""}`
+              ? `Generated${analysis.summary?.inference_provider ? ` by ${analysis.summary.inference_provider}` : ""}`
               : "Unavailable"}
           </span>
         </div>

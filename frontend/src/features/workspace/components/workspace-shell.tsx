@@ -146,9 +146,10 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
   const { data: bootstrap } = useWorkspaceBootstrap();
   const main = useRef<HTMLElement>(null);
   const next = bootstrap ? buildDashboardView(bootstrap).next : null;
+  const markedPage = pathname === routes.dashboard || Boolean(matchPath("/resume-analysis/report/:reportId", pathname));
   const focusMode = pathname.startsWith("/mock-interview/session/");
   useEffect(() => {
-    if (focusMode || visitedTitles.has(pathname) || !main.current) return;
+    if (markedPage || focusMode || visitedTitles.has(pathname) || !main.current) return;
     const container = main.current;
     function reveal() {
       const title = container.querySelector("h1");
@@ -161,7 +162,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
     observer.observe(container, { subtree: true, childList: true });
     reveal();
     return () => observer.disconnect();
-  }, [focusMode, pathname]);
+  }, [focusMode, markedPage, pathname]);
   const moreContent = useRef<HTMLDivElement>(null);
   const moreTrigger = useRef<HTMLButtonElement>(null);
   const accountTrigger = useRef<HTMLButtonElement>(null);
@@ -270,7 +271,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className="workspace workbench-shell" data-workspace-rail={rail} data-area={category?.icon}>
+      <div className="workspace workbench-shell" data-marked={markedPage || undefined} data-workspace-rail={rail} data-area={category?.icon}>
         <ToastProvider>
           <a href="#main" className="wb-skip-link" onClick={(event) => {
             if (!main.current) return;
@@ -280,7 +281,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
           }}>
             Skip to content
           </a>
-          <aside className="workbench-sidebar" aria-label="Workspace navigation">
+          {!markedPage && <aside className="workbench-sidebar" aria-label="Workspace navigation">
             <div className="workbench-sidebar-header"><WorkspaceLogo onNavigate={markNavigation} /></div>
             <nav className="workbench-sidebar-nav" aria-label="Primary">
               <span className="workbench-nav-group" aria-hidden="true">Workspace</span>
@@ -304,12 +305,22 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                 </Tooltip>
               ))}
             </nav>
-          </aside>
+          </aside>}
           <div className="workbench-main">
             <header className={`workbench-topbar${isScrolled ? " is-scrolled" : ""}`}>
               <div className="workbench-topbar-inner">
                 <div className="workbench-mobile-brand"><WorkspaceLogo onNavigate={markNavigation} /></div>
-                <nav className="workbench-breadcrumb" aria-label="Breadcrumb">
+                {markedPage ? (
+                  <nav className="marked-nav" aria-label="Primary">
+                    {[resume, interview, jobs, learning, community].map((item, index) => (
+                      <Link key={item.href} href={item.href} aria-current={currentLocation(pathname, item)}
+                        onClick={event => markNavigation(event, item.href)}
+                        onFocus={() => prefetchRoute(item.href)} onMouseEnter={() => prefetchRoute(item.href)}>
+                        {["Resume", "Interview", "Jobs", "Learn", "Community"][index]}
+                      </Link>
+                    ))}
+                  </nav>
+                ) : <nav className="workbench-breadcrumb" aria-label="Breadcrumb">
                   <ol>
                     <li><Link href={routes.dashboard} onClick={(event) => markNavigation(event, routes.dashboard)}>Workspace</Link></li>
                     {detail && category ? (
@@ -317,7 +328,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                     ) : null}
                     <li aria-current="page" title={currentTitle}>{currentTitle}</li>
                   </ol>
-                </nav>
+                </nav>}
                 <div className="workbench-topbar-actions">
                   <WorkspaceSearch />
                   {isDemoSession() ? <span className="workbench-demo-badge">Demo workspace</span> : null}
@@ -364,7 +375,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
               </div>
             </header>
             <main id="main" ref={main} tabIndex={-1} aria-label={currentTitle} className="workbench-content">
-              {next && !focusMode && pathname !== routes.dashboard && pathname !== next.actionHref && (
+              {!markedPage && next && !focusMode && pathname !== routes.dashboard && pathname !== next.actionHref && (
                 <Link className="workspace-next" href={next.actionHref}>Next step · {next.actionLabel} →</Link>
               )}
               <div key={pathname} className="workbench-route-content">{children}</div>

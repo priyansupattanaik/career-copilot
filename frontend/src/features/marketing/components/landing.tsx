@@ -1,10 +1,9 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { CopilotIcon, type CopilotIconName } from "@/components/ui/copilot-icons";
 import { Navigation5 } from "@/components/ui/navigation-5";
 import { prefetchRoute, warmUpBackend } from "@/shared/route-prefetch";
 import { Link } from "@/shared/ui/router-link";
-import { useReveal } from "../use-reveal";
 import { InterviewDemo } from "./interview-demo";
 import "../landing.css";
 
@@ -59,7 +58,7 @@ function PracticePreview() {
     <article className="lp-card lp-sample" aria-labelledby="practice-example-title">
       <header className="lp-sample-heading">
         <h3 id="practice-example-title">Session history</h3>
-        <span className="lp-tag">Example · not your data</span>
+        <span className="lp-tag">Example only</span>
       </header>
       <div className="lp-history-total">
         <strong>03</strong>
@@ -70,30 +69,6 @@ function PracticePreview() {
         <SampleRow icon="check" title="Camera and microphone" description="Readiness checked before the session" status="Ready" />
         <SampleRow icon="history" title="Session review" description="Available after the session" status="Saved" />
       </ul>
-    </article>
-  );
-}
-
-function ResumeComparison() {
-  return (
-    <article className="lp-card lp-sample lp-comparison" aria-labelledby="comparison-title">
-      <header className="lp-sample-heading">
-        <div>
-          <p className="lp-caption">Resume comparison</p>
-          <h3 id="comparison-title">AI Engineer</h3>
-        </div>
-        <span className="lp-tag">Illustrative example — not your resume</span>
-      </header>
-      <div className="lp-comparison-body">
-        <h4 className="lp-comparison-label"><CopilotIcon name="check" size={16} /> Found — exact line quoted</h4>
-        <ul className="lp-evidence">
-          {sampleEvidence.map(([term, evidence]) => (
-            <li key={term}><strong>{term}</strong><q>{evidence}</q></li>
-          ))}
-        </ul>
-        <h4 className="lp-comparison-label lp-missing"><CopilotIcon name="search" size={16} /> Missing from resume</h4>
-        <p className="lp-gap-row"><strong>Docker</strong><span>Not found in the example resume.</span></p>
-      </div>
     </article>
   );
 }
@@ -151,10 +126,16 @@ function LandingFooter() {
 }
 
 export function LandingPage() {
-  const practice = useReveal<HTMLElement>();
-  const system = useReveal<HTMLElement>();
-  const profile = useReveal<HTMLElement>();
-  const final = useReveal<HTMLElement>();
+  const [checked, setChecked] = useState(false);
+  useEffect(() => {
+    function revealMatch() {
+      if (window.scrollY < 120) return;
+      setChecked(true);
+      window.removeEventListener("scroll", revealMatch);
+    }
+    window.addEventListener("scroll", revealMatch, { passive: true });
+    return () => window.removeEventListener("scroll", revealMatch);
+  }, []);
 
   useEffect(() => { warmUpBackend(); }, []);
 
@@ -164,31 +145,56 @@ export function LandingPage() {
       <Navigation5 landing />
 
       <main id="main-content" tabIndex={-1}>
-        <section className="lp-hero" aria-labelledby="home-hero-title">
-          <div className="lp-frame lp-hero-grid">
-            <div className="lp-hero-copy">
-              <p className="lp-eyebrow">Your career, with clarity.</p>
-              <h1 id="home-hero-title" aria-label="Know your fit. Show up ready.">
-                <span className="lp-verb"><span>Know</span><span aria-hidden="true">Find</span></span>{" "}
-                <span>your</span>{" "}<span>fit.</span><br />
-                <span>Show</span>{" "}<span>up</span>{" "}<span>ready.</span>
-              </h1>
-              <p className="lp-hero-description">Compare your resume with a job, prepare for interviews, and take your next step with confidence.</p>
-              <ol className="lp-pathway" aria-label="Career path">
-                <li>Resume</li><li>Interview</li><li>Learn</li><li>Apply</li>
-              </ol>
-              <div className="lp-actions">
-                <PrimaryLink />
-                <a href="#practice" className="lp-button lp-secondary"><CopilotIcon name="play" size={16} /> See an example</a>
+        <section className="match-demo lp-frame" aria-labelledby="home-hero-title" data-checked={checked}>
+          <div className="match-intro">
+            <h1 id="home-hero-title">What does your<br /> resume prove?</h1>
+            <div className="match-prompt">
+              <p>See which job requirements your resume backs up, line by line.</p>
+              <button type="button" className="marked-action" aria-controls="sample-documents"
+                aria-pressed={checked} onClick={() => setChecked(value => !value)}>
+                {checked ? "Clear marks" : "Check the match"}
+              </button>
+            </div>
+          </div>
+          <div className="match-documents" id="sample-documents">
+            <article>
+              <h2><CopilotIcon name="resume" size={19} /> Sample resume</h2>
+              <h3>Experience</h3>
+              {sampleEvidence.map(([term, line], index) => {
+                const [before, after] = line.split(term);
+                return (
+                  <div key={term}>
+                    {index === 2 && <h3>Projects</h3>}
+                    <p className="sample-line">
+                      <span aria-hidden="true">0{index + 1}</span>
+                      <span>{before}<mark>{term}</mark>{after}</span>
+                      {checked && <span className="match-tick" aria-label="Matched">✓</span>}
+                    </p>
+                  </div>
+                );
+              })}
+            </article>
+            <article>
+              <h2><CopilotIcon name="jobs" size={19} /> Sample job post</h2>
+              <h3>AI Engineer</h3>
+              <p className="job-excerpt">Build search services with <mark>Python</mark> and <mark>FastAPI</mark>. Work with <mark>RAG</mark> and deploy with <span className="sample-gap">Docker</span>.</p>
+              <div className="match-note" role="status">
+                {checked ? (
+                  <>
+                    <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M36 34Q5 35 8 5M1 15 8 4 18 14" /></svg>
+                    <div><strong>Docker is missing.</strong><p>Only add it if you can point to work you did.</p></div>
+                  </>
+                ) : <span>Check the match to see what’s missing.</span>}
               </div>
-            </div>
-            <div className="lp-presentation">
-              <InterviewDemo />
-            </div>
+            </article>
+          </div>
+          <div className="match-foot">
+            <a href="#practice" className="lp-text-action">See interview practice ↓</a>
+            <ProtectedLink href="/resume-analysis?tab=upload">Check your own resume</ProtectedLink>
           </div>
         </section>
 
-        <section id="practice" ref={practice} tabIndex={-1} className="lp-section lp-practice" aria-labelledby="practice-title">
+        <section id="practice" tabIndex={-1} className="lp-section lp-practice" aria-labelledby="practice-title">
           <div className="lp-frame lp-split">
             <div className="lp-copy">
               <p className="lp-eyebrow">01 / Interview practice</p>
@@ -201,11 +207,11 @@ export function LandingPage() {
               </ul>
               <ProtectedLink href="/mock-interview/preparation">Sign in to start a practice interview</ProtectedLink>
             </div>
-            <PracticePreview />
+            <InterviewDemo />
           </div>
         </section>
 
-        <section id="system" ref={system} tabIndex={-1} className="lp-section lp-system" aria-labelledby="system-title">
+        <section id="system" tabIndex={-1} className="lp-section lp-system" aria-labelledby="system-title">
           <div className="lp-frame">
             <div className="lp-copy lp-system-intro">
               <p className="lp-eyebrow">02 / Your career workflow</p>
@@ -221,12 +227,12 @@ export function LandingPage() {
                   </li>
                 ))}
               </ol>
-              <ResumeComparison />
+              <PracticePreview />
             </div>
           </div>
         </section>
 
-        <section ref={profile} className="lp-section lp-profile home-profile" aria-labelledby="profile-title">
+        <section className="lp-section lp-profile home-profile" aria-labelledby="profile-title">
           <div className="lp-frame lp-split lp-profile-grid">
             <div className="lp-copy">
               <p className="lp-eyebrow">03 / Everything connected</p>
@@ -238,7 +244,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section ref={final} className="lp-final" aria-labelledby="final-title">
+        <section className="lp-final" aria-labelledby="final-title">
           <div className="lp-frame">
             <div className="lp-final-card">
               <p className="lp-eyebrow">Your next step</p>

@@ -3,7 +3,7 @@ import { Link } from "@/shared/ui/router-link";
 import { useWorkspaceBootstrap } from "@/features/workspace/bootstrap-context";
 import { buildDashboardView, type DashboardMetric } from "@/features/dashboard/model/dashboard-logic";
 import { CopilotIcon, type CopilotIconName } from "@/components/ui/copilot-icons";
-import { Button, InlineNotice, Skeleton, Surface } from "@/shared/ui/workbench";
+import { Button, InlineNotice, Skeleton } from "@/shared/ui/workbench";
 import "@/features/dashboard/dashboard.css";
 
 function ReadinessMeter({ score, tier }: { score: number; tier: string }) {
@@ -19,11 +19,6 @@ function ReadinessMeter({ score, tier }: { score: number; tier: string }) {
     }
     return () => cancelAnimationFrame(frame);
   }, [score]);
-  const size = 108;
-  const stroke = 7;
-  const radius = (size - stroke) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (display / 100) * circumference;
   return (
     <div
       className="dash-meter"
@@ -34,24 +29,28 @@ function ReadinessMeter({ score, tier }: { score: number; tier: string }) {
       aria-valuenow={score}
       aria-valuetext={`${score} out of 100. ${tier}. Preparation summary.`}
     >
-      <svg width="100%" height="100%" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-        <circle className="dash-meter-track" cx={size / 2} cy={size / 2} r={radius} strokeWidth={stroke} />
-        <circle
-          className="dash-meter-fill"
-          cx={size / 2}
-          cy={size / 2}
-          r={radius}
-          strokeWidth={stroke}
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          strokeLinecap="round"
-        />
-      </svg>
-      <div className="dash-meter-center" aria-hidden="true">
-        <span className="dash-meter-num">{display}</span>
-        <span className="dash-meter-denom">/100</span>
-      </div>
+      <strong aria-hidden="true">{display}</strong><span aria-hidden="true">/100</span>
     </div>
+  );
+}
+
+function PreparationPath({ step }: { step: number }) {
+  const current = step >= 4 ? "Interview" : step > 0 ? "Resume" : null;
+  const stages = [
+    ["Resume", "/resume-analysis"],
+    ["Interview", "/mock-interview"],
+    ["Learn", "/learning"],
+    ["Apply", "/jobs"],
+  ];
+  return (
+    <nav className="today-path" aria-label="Preparation path">
+      {stages.map(([name, href], index) => (
+        <Link key={name} href={href} aria-current={current === name ? "step" : undefined}>
+          <span aria-hidden="true">{current === name ? "↓" : index + 1}</span>
+          {current === name ? <mark>{name}</mark> : name}
+        </Link>
+      ))}
+    </nav>
   );
 }
 
@@ -105,7 +104,7 @@ function MetricLink({ metric, icon }: { metric: DashboardMetric; icon: CopilotIc
         <span className="dash-metric-label">{metric.label}</span>
         <span className="dash-metric-context">{metric.context}</span>
       </span>
-      <span className="dash-metric-value">{metric.value}</span>
+      <span className="dash-metric-value">{metric.value.replace(" · ", ", ")}</span>
       <span className="dash-metric-go" aria-hidden="true">
         <CopilotIcon name="next" size={16} />
       </span>
@@ -176,10 +175,7 @@ export function Dashboard() {
       ) : null}
 
       <header className="dash-mast">
-        <div className="dash-mast-copy">
-          <h1 className="dash-greeting">{view.greeting}</h1>
-          <p className="dash-support">{view.support}</p>
-        </div>
+        <h1>Today</h1>
         <section className="dash-profile" aria-label="Profile completion">
           <span className="dash-profile-label">Profile completion</span>
           {view.profile.status === "value" ? (
@@ -199,30 +195,26 @@ export function Dashboard() {
       </header>
 
       <div className="dash-board">
-        <Surface className="dash-action">
-          <p className="dash-kicker">{view.next.badge}</p>
-          {view.next.step === 1 && !view.activity.length && (
-            <ol className="dash-start" aria-label="Getting started">
-              <li>1. Add resume</li>
-              <li>2. Check match</li>
-              <li>3. Practice</li>
-            </ol>
-          )}
-          <h2 className="dash-action-title">{view.next.title}</h2>
-          <p className="dash-copy">{view.next.description}</p>
+        <section className="dash-action">
+          <h2 className="dash-action-title">{view.next.title}.</h2>
+          <PreparationPath step={view.next.step} />
           <div className="dash-actions">
-            <Link className="wb-button wb-button-primary" href={view.next.actionHref}>
+            <Link className="marked-action" href={view.next.actionHref}>
               {view.next.actionLabel}
             </Link>
             {view.next.secondaryHref && view.next.secondaryLabel ? (
-              <Link className="wb-button wb-button-secondary" href={view.next.secondaryHref}>
+              <Link className="today-alternate" href={view.next.secondaryHref}>
                 {view.next.secondaryLabel}
               </Link>
             ) : null}
           </div>
-        </Surface>
+          <details className="dash-disclosure">
+            <summary>Why this action?</summary>
+            <p>{view.next.description}</p>
+          </details>
+        </section>
 
-        <Surface className="dash-readiness" aria-label="Career readiness">
+        <aside className="dash-readiness" aria-label="Career readiness">
           <h2 className="dash-section-title">Career readiness</h2>
           {ready ? (
             <>
@@ -230,7 +222,7 @@ export function Dashboard() {
                 <ReadinessMeter key={ready.total} score={ready.total} tier={ready.tier} />
                 <div>
                   <p className="dash-tier">{ready.tier}</p>
-                  <p className="dash-note">{ready.hint}</p>
+                  <p className="dash-note">{ready.hint.replace(/The next step is below\.|Follow the next step below\./g, "").trim()}</p>
                   <p className="dash-note">Preparation summary. This is not a chance of being hired.</p>
                 </div>
               </div>
@@ -272,10 +264,10 @@ export function Dashboard() {
               </p>
             </div>
           </details>
-        </Surface>
+        </aside>
 
         <section className="dash-prep" aria-labelledby="dash-preparation">
-          <h2 id="dash-preparation" className="dash-section-title">Your preparation</h2>
+          <h2 id="dash-preparation" className="dash-section-title">Your work</h2>
           <div className="dash-metrics">
             <MetricLink metric={view.resume} icon="resume" />
             <MetricLink metric={view.interview} icon="interview" />
@@ -289,7 +281,7 @@ export function Dashboard() {
             <ul className="dash-activity">
               {view.activity.map((item) => (
                 <li key={item.id}>
-                  <span>{item.summary}</span>
+                  <span>{item.summary.replaceAll(" · ", ", ")}</span>
                   <span className="dash-activity-when">{item.when}</span>
                 </li>
               ))}

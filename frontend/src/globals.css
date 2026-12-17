@@ -1,8 +1,9 @@
 @import "tailwindcss";
-@import "@fontsource-variable/figtree";
-@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/archivo/standard.css";
+@import "@fontsource-variable/source-serif-4";
 @import "./styles/tokens.css";
 @import "./styles/workbench.css";
+@import "./styles/marked-page.css";
 
 :root {
   --space-1: 4px;

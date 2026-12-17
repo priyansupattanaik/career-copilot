@@ -44,12 +44,12 @@ test("mobile form starts with the shared brand and a fully visible identifier", 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, "/sign-in");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("font-family", /Bricolage Grotesque/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("font-family", /Archivo/);
   await expect(page.getByRole("link", { name: "Career Copilot home" })).toBeVisible();
   const identifier = page.getByLabel("Email, phone, or username");
   const box = await identifier.boundingBox();
   expect(box!.y + box!.height).toBeLessThanOrEqual(568);
-  await expect(identifier).toHaveCSS("font-family", /Figtree/);
+  await expect(identifier).toHaveCSS("font-family", /Archivo/);
   await expect(page.locator(".auth-surface")).toHaveCSS("animation-name", "none");
   await expect(page.locator("canvas")).toHaveCount(0);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();

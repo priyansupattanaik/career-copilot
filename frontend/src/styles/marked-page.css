@@ -1,0 +1,115 @@
+/* Step 1 pages only. The rest of the workspace retains its current shell. */
+.landing-page, .workbench-shell[data-marked], body:has(.workbench-shell[data-marked]) [data-workspace-overlay] {
+  --sheet: #fff;
+  --pen: #101114;
+  --pencil: #525660;
+  --rule: #d9dae0;
+  --cobalt: #2436e0;
+  --link-ink: #2436e0;
+  --marker: #e4f222;
+  --red-pen: #d92d20;
+  --confirmed: #087f5b;
+  --document: "Source Serif 4 Variable", Georgia, serif;
+  --wb-panel: var(--sheet);
+  --wb-canvas: var(--sheet);
+  --wb-text: var(--pen);
+  --wb-text-secondary: var(--pencil);
+  --wb-divider: var(--rule);
+  --wb-header: var(--sheet);
+  --wb-action: var(--cobalt);
+  --wb-accent: var(--link-ink);
+  --wb-focus: var(--link-ink);
+  --wb-secondary: color-mix(in srgb, var(--pen) 5%, var(--sheet));
+}
+[data-theme="dark"] :is(.landing-page, .workbench-shell[data-marked], body:has(.workbench-shell[data-marked]) [data-workspace-overlay]) {
+  --sheet: #191a1c;
+  --pen: #f6f6f4;
+  --pencil: #b6bbc4;
+  --rule: #42454c;
+  --link-ink: #9aaaff;
+  --red-pen: #ff857a;
+  --confirmed: #62dbab;
+}
+.workspace.workbench-shell[data-marked] {
+  --wb-rail: 1312px;
+  --wb-gutter: clamp(20px, 4vw, 60px);
+  --ink: var(--pen);
+  --text: var(--pen);
+  --background: var(--sheet);
+  --app-text: var(--pen);
+  --radius-control: 6px;
+  display: block;
+  background: var(--sheet);
+  color: var(--pen);
+  font: 400 16px/1.5 var(--body-face);
+}
+[data-marked] .workbench-mobile-brand { display: flex; }
+[data-marked] .workbench-topbar { height: 68px; border-color: var(--rule); }
+[data-marked] .workbench-logo-text { font-weight: 750; font-size: 17px; letter-spacing: -.045em; }
+[data-marked] .workbench-demo-badge { border: 0; padding: 0; font-size: 12px; color: var(--pencil); }
+[data-marked] .workspace-search { background: transparent; color: var(--link-ink); font-size: 15px; }
+.marked-nav { display: flex; height: 100%; gap: clamp(16px, 2.5vw, 40px); }
+.marked-nav a { display: flex; align-items: center; color: var(--pen); text-decoration: none; font-weight: 550; font-size: 15px; }
+.marked-nav a:is(:hover, [aria-current]) { color: var(--link-ink); box-shadow: inset 0 -2px currentColor; }
+.workbench-shell[data-marked] .workbench-content { padding-block: 42px 72px; }
+[data-marked] .workbench-content :is(h1,h2,h3,p,ul,ol,dl) { margin: 0; }
+[data-marked] .workbench-content :is(h1,h2,h3) { font-family: var(--title-face); color: var(--pen); letter-spacing: -.04em; line-height: 1.12; }
+[data-marked] .workbench-content :is(h1,h2,h3,span,p,dd) { overflow-wrap: anywhere; }
+[data-marked] .workbench-content p { color: var(--pencil); }
+[data-marked] .workbench-content a { color: var(--link-ink); text-underline-offset: 4px; }
+[data-marked] .workbench-content a.marked-action, .landing-page button.marked-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-height: 50px;
+  padding: 12px 22px;
+  background: var(--cobalt);
+  color: white;
+  font: 650 16px/1.25 var(--body-face);
+  border-radius: 6px;
+  text-decoration: none;
+  cursor: pointer;
+}
+[data-marked] .workbench-content a.marked-action:hover, .landing-page button.marked-action:hover { background: #1525bb; }
+.marked-action::after { content: "→"; font-size: 1.35em; line-height: 1; }
+.marked-action:focus-visible, [data-marked] :focus-visible { outline: 2px solid var(--link-ink); outline-offset: 4px; }
+:is(.landing-page,[data-marked]) mark {
+  background: var(--marker);
+  color: #101114;
+  padding-inline: .08em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.pen-gap {
+  color: var(--red-pen);
+  text-decoration: underline wavy;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: .25em;
+}
+@media (max-width: 1000px) {
+  [data-marked] .workbench-demo-badge { display: none; }
+}
+@media (max-width: 767px) {
+  .marked-nav { display: none; }
+  [data-marked] .workbench-topbar { height: 56px; }
+  [data-marked] .workbench-logo-text { font-size: 15px; }
+  [data-marked] .workbench-tab-slot:is([aria-current], .is-active) {
+    --wb-selected-text: var(--link-ink);
+    --wb-accent: var(--link-ink);
+    background: transparent;
+    border-radius: 0;
+    box-shadow: inset 0 2px var(--link-ink);
+  }
+  [data-marked] .workbench-bottom-bar { background: var(--sheet); }
+  .workbench-shell[data-marked] .workbench-content { padding-block: 22px calc(158px + env(safe-area-inset-bottom)); }
+  [data-marked] .workbench-content a.marked-action {
+    position: fixed;
+    z-index: 18;
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    inset-inline: 16px;
+    outline: 8px solid var(--sheet);
+  }
+  [data-marked] .workbench-content a.marked-action:focus-visible { outline: 3px solid var(--link-ink); }
+  [data-marked] .workbench-content :is(a, summary, button) { scroll-margin-bottom: 145px; }
+}

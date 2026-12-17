@@ -228,7 +228,7 @@ test("a slower successful report cannot replace a newer result or survive leavin
   await expect(page.getByRole("heading", { name: "Python for b" })).toBeVisible();
   await browseReport(page, "slow");
   await expect(page.getByText("Opening your report…")).toBeVisible();
-  await page.getByRole("link", { name: "Resume Analysis", exact: true }).first().click();
+  await page.getByRole("link", { name: "Resume", exact: true }).first().click();
   await expect(page.getByRole("tab", { name: "Runs" })).toBeVisible();
   await page.waitForTimeout(600);
   await expect(page.getByRole("heading", { name: "Python for slow" })).toHaveCount(0);
