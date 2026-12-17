@@ -60,7 +60,7 @@ export function JobCard({ job, recommendation, status, busy, onOpen, onToggleSav
           </button>
         </h2>
         <p className="jobs-listing-meta">
-          {[job.company, job.location, job.work_mode, job.employment_type, posted ? `Posted ${posted}` : null].filter(Boolean).join(" / ")}
+          {[job.company, job.location, job.work_mode, job.employment_type, posted ? `Posted ${posted}` : null].filter(Boolean).join(", ")}
         </p>
         {evidence ? <p className="jobs-card-evidence">{evidence}</p> : null}
       </div>

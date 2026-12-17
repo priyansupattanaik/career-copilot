@@ -50,3 +50,5 @@
  .workbench-bottom-bar .workbench-tab-slot:is([aria-current],.is-active) {color:#0d1017; background:var(--marker);}
 }
 @media(max-width:365px){.workspace-context{font-size:15px}.workbench-bottom-bar .workbench-tab-slot{font-size:12px}.workbench-topbar .workspace-search{padding-inline:10px}}
+
+.workspace-context[data-jobs=true] {font-size:clamp(28px,3.2vw,40px);letter-spacing:-.035em;line-height:1.05;}

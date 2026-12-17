@@ -538,16 +538,6 @@ button:active > svg {
 }
 
 /* Job radar: a quieter editorial surface for the recommendation workflow. */
-.jobs-radar-page {
-  --jobs-ink: #182329;
-  --jobs-muted: #66757a;
-  --jobs-line: color-mix(in srgb, var(--border) 76%, transparent);
-}
-[data-theme="dark"] .jobs-radar-page {
-  --jobs-ink: var(--text);
-  --jobs-muted: var(--muted);
-  --jobs-line: var(--border);
-}
 /* ── Community page ──────────────────────────────────────────────── */
 .community-page {
   max-width: 1180px;
@@ -596,78 +586,7 @@ button:active > svg {
 
 /* Legacy class compat */
 
-.jobs-radar-page .job-card {
-  border: 1px solid var(--jobs-line);
-  border-radius: 16px;
-  background: var(--surface);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--foreground) 5%, transparent);
-  transition:
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    transform 180ms ease;
-}
-
-.jobs-radar-page .job-card:hover,
-.jobs-radar-page .job-card:focus-visible {
-  border-color: color-mix(in srgb, var(--primary) 48%, var(--jobs-line));
-  box-shadow: 0 14px 30px color-mix(in srgb, var(--foreground) 10%, transparent);
-  transform: translateY(-2px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .jobs-radar-page .job-card {
-    transition: none;
-  }
-}
-
 /* Recommendation surface: quiet, grid-first, and collision-safe in both themes. */
-.workspace .jobs-radar-page {
-  --jobs-surface: var(--atlas-work-card);
-  --jobs-line: color-mix(in srgb, var(--atlas-work-line) 88%, transparent);
-  --jobs-soft: color-mix(
-    in srgb,
-    var(--atlas-work-blue) 10%,
-    var(--jobs-surface)
-  );
-  min-width: 0;
-}
-
-.workspace .jobs-radar-page .page-heading {
-  margin-bottom: 18px;
-}
-
-.workspace .jobs-radar-page .jobs-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  align-items: stretch;
-}
-
-.workspace .jobs-radar-page .jobs-grid > [role="listitem"] {
-  min-width: 0;
-}
-
-.workspace .jobs-radar-page .job-card {
-  min-width: 0;
-  min-height: 286px;
-  padding: 20px;
-  gap: 16px;
-  border-radius: 18px;
-  border: 1px solid var(--border);
-  background: var(--jobs-surface);
-  box-shadow: none;
-}
-
-@media (max-width: 1120px) {
-  .workspace .jobs-radar-page .jobs-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 560px) {
-  .workspace .jobs-radar-page .jobs-grid {
-    grid-template-columns: 1fr;
-  }
-}
 [data-demo-ready="false"] button {
   pointer-events: none;
   cursor: progress;
@@ -1426,50 +1345,6 @@ td {
   border-radius: 14px;
   background: var(--surface);
 }
-.jobs-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-5);
-  align-items: stretch;
-}
-.job-card.panel,
-.job-card {
-  display: grid;
-  gap: 14px;
-  height: 100%;
-  min-height: 220px;
-  padding: 18px 18px 14px;
-  cursor: pointer;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background:
-    radial-gradient(
-      ellipse 120% 90% at 100% 0%,
-      color-mix(in srgb, var(--primary) 18%, transparent),
-      transparent 52%
-    ),
-    var(--surface);
-  box-shadow: var(--shadow-sm);
-  transition:
-    transform 200ms var(--ease-out),
-    box-shadow 200ms var(--ease-out),
-    border-color 200ms var(--ease-out);
-}
-.job-card:hover,
-.job-card:focus-visible {
-  box-shadow: var(--shadow-md);
-  border-color: color-mix(in srgb, var(--primary-strong) 28%, var(--border));
-  outline: none;
-}
-.job-card-skeleton {
-  pointer-events: none;
-  cursor: default;
-}
-.job-card-skeleton:hover {
-  transform: none;
-  box-shadow: var(--shadow-sm);
-  border-color: var(--border);
-}
 .skeleton-line {
   display: block;
   border-radius: 8px;
@@ -1571,9 +1446,6 @@ td {
   }
 }
 @media (max-width: 800px) {
-  .jobs-grid {
-    grid-template-columns: 1fr;
-  }
   .hero {
     grid-template-columns: 1fr;
     min-height: auto;
@@ -2527,10 +2399,6 @@ select option {
   .trend-chart-svg {
     height: 150px;
   }
-  .jobs-grid {
-    grid-template-columns: 1fr;
-    gap: var(--space-4);
-  }
   .page-heading-actions {
     width: 100%;
   }
@@ -2668,12 +2536,6 @@ select option {
 .workspace .interview-chart-card {
   background: var(--surface);
   border-color: var(--border-subtle);
-}
-.workspace .job-card:hover,
-.workspace .job-card:focus-visible {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-  border-color: color-mix(in srgb, var(--primary-strong) 28%, var(--border));
 }
 .workspace .field {
   border-radius: 12px;
@@ -2838,16 +2700,14 @@ select option {
   .workspace .button,
   .auth-shell .button,
   .workspace .icon-button,
-  .workspace .avatar,
-  .workspace .job-card {
+  .workspace .avatar {
     transition:
       opacity 200ms ease,
       background 200ms ease,
       border-color 200ms ease !important;
   }
   .workspace .button:active,
-  .auth-shell .button:active,
-  .workspace .job-card:hover {
+  .auth-shell .button:active {
     transform: none !important;
   }
   .workspace .modal-panel {
@@ -2991,9 +2851,7 @@ select option {
 .workspace .page-heading h1,
 .workspace .panel h1,
 .workspace .panel h2,
-.workspace .panel h3,
-.workspace .job-card h2,
-.workspace .job-card h3 {
+.workspace .panel h3 {
   color: var(--atlas-work-text);
   font-family: var(--font-heading);
   font-weight: 600;
@@ -3027,13 +2885,11 @@ select option {
 
 .workspace .page-heading p,
 .workspace .panel p,
-.workspace .job-card p,
 .workspace .muted {
   color: var(--atlas-work-text-soft);
 }
 
 .workspace .panel,
-.workspace .job-card,
 .workspace .interview-chart-card,
 .workspace .interview-progress-panel,
 .workspace .dropzone,
@@ -3054,22 +2910,6 @@ select option {
     var(--atlas-work-blue) 18%,
     var(--atlas-work-card)
   );
-}
-
-.workspace .job-card {
-  box-shadow: none;
-  transition:
-    transform 180ms var(--ease-out),
-    box-shadow 180ms var(--ease-out),
-    border-color 180ms var(--ease-out);
-}
-
-.workspace .job-card:hover,
-.workspace .job-card:focus-visible {
-  transform: translateY(-3px);
-  border-color: var(--atlas-work-coral);
-  box-shadow: 8px 8px 0
-    color-mix(in srgb, var(--atlas-work-mint) 58%, transparent);
 }
 
 .workspace .button {
@@ -3256,7 +3096,6 @@ select option {
 
 [data-theme="dark"] .workspace .panel,
 [data-theme="dark"] .workspace .panel-blue,
-[data-theme="dark"] .workspace .job-card,
 [data-theme="dark"] .workspace .interview-chart-card,
 [data-theme="dark"] .workspace .interview-progress-panel,
 [data-theme="dark"] .workspace .dropzone,
@@ -3270,7 +3109,6 @@ select option {
 
 @media (max-width: 720px) {
   .workspace .panel,
-  .workspace .job-card,
   .workspace .interview-progress-panel {
     box-shadow:
       6px 6px 0 color-mix(in srgb, var(--atlas-work-mint) 38%, transparent),
@@ -4411,7 +4249,6 @@ select option {
 /* Remaining workspace pages share the same calm, evidence-first surface system. */
 .workspace .feature-page > .panel,
 .workspace .path-card,
-.workspace .job-card,
 .workspace .suggestion {
   border: 1px solid var(--app-line);
   border-radius: 20px;
@@ -4421,7 +4258,6 @@ select option {
 }
 .workspace .feature-page > .panel,
 .workspace .path-card,
-.workspace .job-card,
 .workspace .suggestion {
   padding: 24px;
 }
@@ -4464,13 +4300,6 @@ select option {
   background: var(--app-panel-soft);
   color: var(--app-text);
 }
-.workspace .feature-page .job-card {
-  transition:
-    transform 180ms ease,
-    box-shadow 180ms ease,
-    border-color 180ms ease;
-}
-.workspace .feature-page .job-card:hover,
 .workspace .feature-page .path-card:hover {
   transform: translateY(-2px);
   border-color: color-mix(
@@ -4636,7 +4465,6 @@ select option {
   background: transparent;
 }
 [data-theme="dark"] .workspace .feature-page .panel-blue,
-[data-theme="dark"] .workspace .feature-page .job-card,
 [data-theme="dark"] .workspace .feature-page .path-card {
   background: var(--surface-raised);
   border-color: var(--border);
@@ -4657,7 +4485,6 @@ select option {
 @media (max-width: 720px) {
   .workspace .feature-page > .panel,
   .workspace .path-card,
-  .workspace .job-card,
   .workspace .suggestion {
     padding: 18px;
     border-radius: 17px;
@@ -6776,7 +6603,6 @@ body,
 .workspace .panel,
 .workspace .interview-chart-card,
 .workspace .interview-progress-panel,
-.workspace .job-card,
 .workspace .path-card,
 .workspace .empty-state,
 .workspace .suggestion,
@@ -6786,7 +6612,6 @@ body,
   min-width: 0;
 }
 
-.workspace .job-card:hover,
 .workspace .path-card:hover {
   transform: none;
 }
@@ -7175,7 +7000,6 @@ main.error-6-screen { min-height:100dvh; }
 /* Ethereal Glass workspace chrome. Ice-blue + Outfit. CSS-only hairlines.
    Layouts, form fields, nav labels, interview studio, and ATS internals stay. */
 
-.workspace .jobs-radar-page .job-card,
 .workspace .lp-run,
 .workspace .lp-path-card,
 .workspace .lp-empty,
@@ -7188,7 +7012,6 @@ main.error-6-screen { min-height:100dvh; }
 .workspace .interview-chart-card,
 .workspace .feature-page > .panel,
 .workspace .path-card,
-.workspace .job-card,
 .workspace .suggestion {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -7201,14 +7024,6 @@ main.error-6-screen { min-height:100dvh; }
     border-color 520ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-.workspace .jobs-radar-page .job-card {
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--surface) 96%, transparent);
-  box-shadow: none;
-}
-
-.workspace .jobs-radar-page .job-card:hover,
-.workspace .jobs-radar-page .job-card:focus-visible,
 .workspace .lp-run:hover,
 .workspace .lp-path-card:hover {
   transform: translateY(-2px);
@@ -7294,8 +7109,6 @@ main.error-6-screen { min-height:100dvh; }
 [data-theme="dark"] .workspace .community-search-card,
 [data-theme="dark"] .workspace .interview-start,
 [data-theme="dark"] .workspace .interview-history,
-[data-theme="dark"] .workspace .jobs-radar-intro,
-[data-theme="dark"] .workspace .jobs-radar-page .job-card,
 [data-theme="dark"] .workspace .lp-run,
 [data-theme="dark"] .workspace .lp-path-card,
 [data-theme="dark"] .workspace .ra-page .ra-empty,
@@ -7320,7 +7133,6 @@ main.error-6-screen { min-height:100dvh; }
   .auth-shell {
     grid-template-columns: 1fr;
   }
-  .workspace .jobs-radar-page .job-card:hover,
   .workspace .lp-run:hover,
   .workspace .lp-path-card:hover {
     transform: none;
@@ -7328,7 +7140,6 @@ main.error-6-screen { min-height:100dvh; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .workspace .jobs-radar-page .job-card,
   .workspace .lp-run,
   .workspace .lp-path-card,
   .workspace .button,

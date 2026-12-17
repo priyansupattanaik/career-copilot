@@ -29,6 +29,10 @@ export function JobFacts({ job, recommendation, status, busy, error, onAction }:
 
   return (
     <div className="jobs-facts">
+      <section className="jobs-detail-section">
+        <h2 className="jobs-section-title">Description</h2>
+        <p className="jobs-description">{job.description || "No description supplied."}</p>
+      </section>
       <div className="jobs-detail-summary">
         <div className="jobs-detail-meta-row">
           {[job.location, job.work_mode, job.employment_type].filter(Boolean).length ? (
@@ -127,10 +131,7 @@ export function JobFacts({ job, recommendation, status, busy, error, onAction }:
         </section>
       ) : null}
 
-      <section className="jobs-detail-section">
-        <h2 className="jobs-section-title">Description</h2>
-        <p className="jobs-description">{job.description || "No description supplied."}</p>
-      </section>
+
 
       <footer className="jobs-provenance">
         {[
@@ -229,8 +230,8 @@ export function JobActions({ job, status, busy, onAction }: {
   return (
     <div className="jobs-actions">
       {!tracked && (editable || status === "saved") ? (
-        <button type="button" className="wb-button wb-button-ghost" disabled={busy} onClick={() => onAction("toggle-save")}>
-          {status === "saved" ? "Unsave" : "Save"}
+        <button type="button" className="wb-button wb-button-primary" disabled={busy} onClick={() => onAction("toggle-save")}>
+          {status === "saved" ? "Unsave" : "Save job"}
         </button>
       ) : null}
       {destination ? (
@@ -257,24 +258,14 @@ export function JobModal({ job, recommendation, status, busy, error, onAction, o
   job: Job; recommendation?: Recommendation; status?: SavedJobStatus; busy: boolean; error: string;
   onAction: (action: JobAction) => void; onClose: () => void; trigger: HTMLButtonElement | null;
 }) {
-  const [split, setSplit] = useState(() => window.matchMedia("(min-width: 1100px)").matches);
-  useEffect(() => {
-    const query = window.matchMedia("(min-width: 1100px)");
-    const update = () => setSplit(query.matches);
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
   return (
-    <Dialog.Root modal={!split} open onOpenChange={open => { if (!open) onClose(); }}>
+    <Dialog.Root open onOpenChange={open => { if (!open) onClose(); }}>
       <Dialog.Portal>
         <Dialog.Overlay className="jobs-dialog-overlay" />
         <Dialog.Content
           data-workspace-overlay=""
           className="jobs-dialog"
           aria-describedby={undefined}
-          onInteractOutside={event => {
-            if (split && event.target instanceof Element && event.target.closest(".jobs-listing")) event.preventDefault();
-          }}
           onCloseAutoFocus={event => {
             event.preventDefault();
             if (trigger?.isConnected) trigger.focus();

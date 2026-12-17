@@ -272,7 +272,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
           <div className="workbench-main">
             <header className={`workbench-topbar${isScrolled ? " is-scrolled" : ""}`}>
               <div className="workbench-topbar-inner">
-                <span className="workspace-context">{pathname === routes.dashboard
+                <span className="workspace-context" data-jobs={pathname === routes.jobs}>{pathname === routes.dashboard
                   ? bootstrap?.profile?.full_name?.trim() ? "Good to see you, " + fullName.split(/\s+/)[0] : "Today"
                   : pathname === routes.jobs ? "Jobs" : "Career Copilot"}</span>
                 <div className="workbench-topbar-actions">
