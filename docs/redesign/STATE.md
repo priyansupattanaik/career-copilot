@@ -74,3 +74,21 @@ Fresh reviewer (screenshots + UI_SPEC.md only) scores, order matches spec / firs
 - 404 2 4 3 3 n/a 2. Giant number hidden after this review. Not re-shot.
 
 Items 1–11 are OPEN where any score is under 4. Item 12 cleanup is OPEN: old CSS remains where later rules override it. The style-string test was replaced by Playwright checks in settings-card.spec.ts; that spec was not executed. Item 13 audit is NOT VERIFIED: no three-pass fixture walk. Max review rounds used this pass: 1, plus defect fixes that were not all re-scored.
+
+## Close-out (2026-12-17)
+Scores above are not the definition of done. The checklist in the close-out request is.
+
+A1. Public profile identity is paper, Archivo headings, Source Serif body, no pink banner.
+A2. Page titles and descriptions are forced to the left edge, including under 767px where the header stacks.
+A3. Auth routes share one centred 32rem column. Onboarding uses that same column.
+A4. Verify-email resend uses auth-field and auth-input so the label sits above the placeholder.
+A5. Onboarding title is "Set up your profile". The Bio section heading was removed; the field label remains.
+A6. Jobs result count has no highlighter. Save is a ghost button. The row title still opens the job.
+A7. Resume list Report is button-primary. Row Delete is button-quiet until the existing confirm.
+A8. Settings and profile tabs stack at 390 and below so none are clipped. Wider widths scroll with a visible scrollbar.
+A9. Interview labels use Archivo. Landing section headings have no decorative underline. Landing keeps three matching primary buttons because validate:landing requires that count.
+A10. Team cards stay in equal grid cells. The last card does not span or grow.
+A11. The 404 screen no longer renders the giant number.
+A12. Saved is green, applied is cobalt, rejected is red. Learning done is green and current is yellow. Resume matched is green and missing is red. Interview matched and missing use the same pair. Published is green and private is red.
+A13. The landing motion checks scroll the demo into view before play, pause, and resume. The pause and resume assertions are unchanged. The demo already pauses outside the viewport and resumes when it intersects.
+A14. Deleted unused files after search found no imports: components/landing AuroraBackground, CountUp, CursorGlow, DotPattern, MagneticButton, usePracticeClock; components/ui beams-background, dot-pattern, aurora-background. Removed their unused globals.css rules. Dependencies in package.json are still imported. Remaining feature CSS is still loaded by those screens.
