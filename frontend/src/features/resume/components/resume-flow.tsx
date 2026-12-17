@@ -225,7 +225,7 @@ function parsedSections(input?: ParsedInput | null) {
 function ParsedInputPanel({ title, input }: { title: string; input?: ParsedInput | null }) {
   if (!input) {
     return (
-      <article className="ra-docpanel">
+      <article className="ra-docpanel ui-card">
         <div className="ra-docpanel-head">
           <div className="ra-docpanel-id">
             <span className="ra-intake-icon" aria-hidden="true">
@@ -243,7 +243,7 @@ function ParsedInputPanel({ title, input }: { title: string; input?: ParsedInput
 
   const sections = parsedSections(input);
   return (
-    <article className="ra-docpanel">
+    <article className="ra-docpanel ui-card">
       <div className="ra-docpanel-head">
         <div className="ra-docpanel-id">
           <span className="ra-intake-icon" aria-hidden="true">
@@ -324,9 +324,12 @@ export function AnalysisHistory() {
 
   return (
     <div className="ra-page">
-      <PageHeader
-        title="Resume analysis"
-      />
+      {tab === "ats" ? (
+        <header className="ui-hero ui-card ui-enter">
+          <div><h1>Resume analysis</h1><p>Compare your resume with a job description and review the evidence behind each match.</p></div>
+          <button className="ui-button" onClick={() => selectTab("upload")}>New upload</button>
+        </header>
+      ) : <PageHeader title="Resume analysis" />}
       <div role="tablist" className="wb-tabs ra-hub-tabs" aria-label="Resume analysis sections"
         onBlur={event => {
           if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null);
@@ -761,7 +764,7 @@ function AtsHistoryList() {
             const score = scoreValue(analysis.overall_score);
             const stamp = statusStamp(analysis.status);
             return (
-              <article className="ra-run" key={analysis.id}>
+              <article className="ra-run ui-card" key={analysis.id}>
                 <div className="ra-scoretile">
                   <strong>{score === null ? "Unavailable" : `${score} / 100`}</strong>
                   <small>Analysis score</small>
@@ -875,7 +878,7 @@ function ExtractionPanel({
   const contentCount = entries.reduce((total, [, lines]) => total + lines.length, 0);
   const isResume = title.toLowerCase().startsWith("resume");
   return (
-    <article className="ra-docpanel">
+    <article className="ra-docpanel ui-card">
       <div className="ra-docpanel-head">
         <div className="ra-docpanel-id">
           <span className="ra-intake-icon" aria-hidden="true">
@@ -1242,7 +1245,7 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
         <section className="ra-section" aria-label="Choose source files">
           <p className="ra-hint">Confirm both documents before scoring.</p>
           <div className="ra-intake">
-            <article className="ra-intake-card">
+            <article className="ra-intake-card ui-card ui-enter">
               <div className="ra-intake-head">
                 <span className="ra-intake-icon" aria-hidden="true">
                   <CopilotIcon name="resume" size={19} />
@@ -1376,7 +1379,7 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
               )}
             </article>
 
-            <article className="ra-intake-card">
+            <article className="ra-intake-card ui-card ui-enter">
               <div className="ra-intake-head">
                 <span className="ra-intake-icon" aria-hidden="true">
                   <CopilotIcon name="work" size={19} />
@@ -1773,13 +1776,13 @@ function ReportReader({ reportId }: { reportId: string }) {
 
   return (
     <div className="marked-report" data-report-id={analysis.id}>
-      <header className="report-heading">
+      <div className="report-intro ui-grid">
+      <header className="report-heading ui-card ui-hero ui-enter">
         <div>
           <h1>Analysis report</h1>
           <p>{[roleTitle, formatDate(analysis.created_at)].filter(Boolean).join(" / ")}</p>
         </div>
-        <Link className="marked-action" href="/resume-analysis?tab=upload">New analysis</Link>
-      </header>
+
       <div className="report-verdict">
         {evidence.length > 0 ? <>
           {metrics.counts.strong ? <mark>{metrics.counts.strong} matched</mark> : <span>0 matched</span>}
@@ -1790,6 +1793,17 @@ function ReportReader({ reportId }: { reportId: string }) {
         ) : null}
       </div>
 
+        <Link className="ui-button" href="/resume-analysis?tab=upload">New analysis</Link>
+      </header>
+      <aside className="report-meter ui-card ui-enter">
+        <h2>{metrics.stored !== null ? "Resume match" : "Requirement coverage"}</h2>
+        {metrics.stored !== null || metrics.coverage !== null ?
+          <div className="ui-ring" style={{ "--value": metrics.stored ?? metrics.coverage } as React.CSSProperties}>
+            {metrics.stored ?? metrics.coverage}%
+          </div> : <p>No analysis score was saved with this report. Evidence counts are separate from a score.</p>}
+        <small>This comparison is not a hiring prediction.</small>
+      </aside>
+      </div>
       <div className="report-spread">
         {(analysis.parsed_inputs?.resume || evidence.length > 0) && <ResumePage analysis={analysis} evidence={evidence} />}
         <aside className="report-margin" aria-label="Review notes">
@@ -1812,7 +1826,7 @@ function ReportReader({ reportId }: { reportId: string }) {
                 <p>Weighted credit for the job requirements in this analysis.</p></div>
             </div>
           )}
-          {metrics.stored === null && <p>No analysis score was saved with this report. Evidence counts are separate from a score.</p>}
+          {metrics.stored === null && metrics.coverage !== null && <p>No analysis score was saved with this report. Evidence counts are separate from a score.</p>}
           {metrics.stored !== null && <p className="ra-final-score"><span>Stored analysis score</span><strong>{metrics.stored} / 100</strong></p>}
           <p className="ra-sub">This comparison is not a hiring prediction.</p>
         </section>

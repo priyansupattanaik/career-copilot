@@ -42,11 +42,11 @@
   --wb-divider: #E0E4EC;
   --wb-control: #737782;
   --wb-accent: #3157FF;
-  --wb-success: #087F5B;
+  --wb-success: #076D50;
   --wb-success-surface: #DCF9EF;
   --wb-warning: #774300;
   --wb-warning-surface: #FFF0C8;
-  --wb-error: #D92D20;
+  --wb-error: #C12B20;
   --wb-error-surface: #FFE9EF;
 }
 [data-theme="dark"] {

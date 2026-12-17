@@ -6588,7 +6588,6 @@ body,
 }
 
 .workspace .feature-page,
-.workspace .ra-page,
 .workspace .lp-page,
 .workspace .community-page,
 .workspace .settings-page {
@@ -7003,7 +7002,6 @@ main.error-6-screen { min-height:100dvh; }
 .workspace .lp-run,
 .workspace .lp-path-card,
 .workspace .lp-empty,
-.workspace .ra-page .ra-empty,
 .workspace .feature-alert,
 .workspace .panel,
 .workspace .dropzone,
@@ -7035,8 +7033,7 @@ main.error-6-screen { min-height:100dvh; }
 .workspace a.button,
 .workspace .page-heading-actions .button,
 .workspace .page-heading-actions a.button,
-.workspace .lp-masthead-actions .button,
-.workspace .ra-masthead .button {
+.workspace .lp-masthead-actions .button {
   border-radius: 999px;
   transition:
     transform 420ms cubic-bezier(0.32, 0.72, 0, 1),
@@ -7069,8 +7066,7 @@ main.error-6-screen { min-height:100dvh; }
 .workspace .page-heading::after {
   display: none;
 }
-.workspace .lp-masthead,
-.workspace .ra-masthead {
+.workspace .lp-masthead {
   border-bottom-color: color-mix(in srgb, #fff 20%, var(--border));
 }
 .workspace .settings-nav {
@@ -7111,7 +7107,6 @@ main.error-6-screen { min-height:100dvh; }
 [data-theme="dark"] .workspace .interview-history,
 [data-theme="dark"] .workspace .lp-run,
 [data-theme="dark"] .workspace .lp-path-card,
-[data-theme="dark"] .workspace .ra-page .ra-empty,
 [data-theme="dark"] .workspace .feature-alert,
 [data-theme="dark"] .workspace .interview-progress-panel {
   background: var(--surface-raised);

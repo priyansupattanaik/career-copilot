@@ -1,14 +1,6 @@
 /* The source and its notes are the primary reading surface. */
 .marked-report { display: grid; gap: 32px; min-width: 0; overflow-wrap: anywhere; }
 .marked-report > *, .report-spread > * { min-width: 0; }
-.report-heading { display: flex; justify-content: space-between; align-items: center; gap: 18px; border-bottom: 1px solid var(--rule); padding-bottom: 24px; }
-.marked-report h1 { font-size: clamp(36px, 4vw, 58px); font-weight: 770; }
-.marked-report h2 { font-size: 23px; font-weight: 690; }
-.marked-report h3 { font-size: 18px; font-weight: 650; }
-.marked-report .report-heading p { font-size: 16px; margin-top: 6px; }
-.report-spread { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(285px, 1fr); }
-.resume-paper { padding-right: clamp(28px, 5vw, 72px); }
-[data-marked] .resume-paper h2 { font-size: 32px; font-weight: 720; }
 .resume-paper section { padding-top: 26px; }
 [data-marked] .resume-paper h3 { text-transform: capitalize; margin-bottom: 14px; }
 [data-marked] .resume-paper .paper-line {
@@ -23,7 +15,7 @@
 .annotated-line details p { font-size: 14px; }
 [data-marked] .resume-paper .paper-caution { border-top: 1px solid var(--rule); padding-top: 14px; font-size: 14px; margin-top: 26px; }
 [data-marked] .resume-paper .paper-empty { margin-top: 18px; max-width: 46ch; font-size: 19px; }
-.report-margin { border-left: 1px solid var(--rule); padding-left: clamp(24px, 3vw, 50px); }
+
 .report-margin section { display: grid; gap: 14px; }
 .report-margin section + section { border-top: 1px solid var(--rule); margin-top: 28px; padding-top: 24px; }
 .marked-report .ra-gap-summary { display: grid; gap: 12px; }
@@ -36,7 +28,7 @@
 .marked-report .ra-final-score { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; font: 500 16px/1.5 var(--body-face); }
 .marked-report .ra-final-score strong { font-size: 18px; color: var(--pen); }
 .marked-report .ra-sub { color: var(--pencil); font: 400 14px/1.5 var(--body-face); }
-.marked-report > section, .report-record, .marked-report > details { display: grid; gap: 14px; border: 0; border-top: 1px solid var(--rule); padding: 22px 0 0; background: none; border-radius: 0; }
+.marked-report > section, .report-record, .marked-report > details {display:grid; gap:16px;}
 .marked-report .ra-result-panel { background: none; padding-inline: 0; border-radius: 0; box-shadow: none; }
 .marked-report .ra-source-list { display: flex; gap: 24px; flex-wrap: wrap; padding-top: 14px; }
 .marked-report .ra-source-list > div { flex: 1 1 240px; min-width: 0; }
@@ -56,11 +48,11 @@
 .marked-report summary { cursor: pointer; }
 @media (max-width: 767px) {
   .marked-report { gap: 20px; }
-  .report-heading { padding-bottom: 16px; }
+
   .marked-report h1 { font-size: 28px; }
   [data-marked] .resume-paper h2 { font-size: 22px; }
-  .report-spread { display: block; }
-  .resume-paper { padding: 0; }
+
+
   .resume-paper section { padding-top: 14px; }
   .annotated-line { margin: 9px 0; }
   .annotated-line details { line-height: 1.2; }
@@ -70,22 +62,26 @@
   .report-margin .ra-gap-summary dd { margin: 0; }
   .report-margin .gap-term { font-size: 18px; }
   [data-marked] .resume-paper .paper-line { font-size: 18px; line-height: 1.4; }
-  .report-margin { border: 0; border-top: 1px solid var(--rule); margin-top: 20px; padding: 20px 0 0; }
+
   .marked-report .ra-evidence-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .marked-report .ra-source-list { gap: 12px; }
 }
 
 .annotated-line details:not([open]) summary span:nth-child(2), .annotated-line details[open] summary span:first-child { display:none; }
 .annotated-line summary { flex-wrap:wrap; min-height:44px; }
-.report-verdict { display:flex; align-items:center; flex-wrap:wrap; gap:12px 24px; margin:18px 0; font-weight:750; font-size:clamp(21px,3vw,46px); letter-spacing:-.04em; }
-.report-verdict p { font: 500 18px/1.5 var(--body-face); letter-spacing:normal; max-width:62ch; }
-.report-verdict mark { background: none; color: #087f5b; }
-.report-verdict strong { color: #d92d20; text-decoration: none; }
-html[data-theme="dark"] .report-verdict mark { color: #62dbab; }
-html[data-theme="dark"] .report-verdict strong { color: #ff857a; }
-.gap-term { color: #d92d20; text-decoration: none; }
-html[data-theme="dark"] .gap-term { color: #ff857a; }
-.report-margin:only-child { grid-column:1/-1; }
 
-.report-verdict a { text-decoration:none; }
-#report-gaps { scroll-margin-top:90px; }
+.marked-report {gap:16px;}
+.report-heading {grid-column:span 8;}
+.report-meter {grid-column:span 4;display:grid;place-items:center;gap:12px;text-align:center;}
+.report-meter h2 {font-size:18px;}
+.report-verdict {display:flex;flex-wrap:wrap;gap:10px;}
+.report-verdict :is(mark,span,a) {padding:8px 14px;background:#303848;color:white;border-radius:14px;font-weight:700;}
+.report-verdict mark {background:var(--mint);color:#0d1017;}
+.report-verdict a {background:#ffc2b5;color:#0d1017;}
+.report-spread {display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:16px;}
+.resume-paper,.report-margin,.report-record > section,.marked-report > section,.marked-report > details {border:0;background:var(--sheet);box-shadow:var(--wb-shadow);border-radius:24px;padding:24px;}
+.resume-paper mark {background:var(--marker);color:var(--night);}
+.report-margin:only-child {grid-column:1/-1;}
+.marked-report .gap-term {color:var(--red-pen);text-decoration:none;}
+.report-heading h1 {font-size:clamp(32px,4.4vw,58px);}
+@media(max-width:860px){.report-intro > * {grid-column:1/-1;} .report-spread {grid-template-columns:minmax(0,1fr);} .resume-paper,.report-margin,.report-record > section {padding:20px;}}
