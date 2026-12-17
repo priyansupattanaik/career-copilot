@@ -34,7 +34,7 @@ function ErrorContent({
   const isRetry = Boolean(code && code.startsWith("5"));
 
   return (
-    <div className="relative z-10 flex max-w-lg flex-col items-center justify-center gap-6 text-center sm:items-start sm:text-start">
+    <div className="relative z-10 flex max-w-lg flex-col items-start justify-center gap-6 text-start">
       <div className="space-y-2">
         {eyebrow ? (
           <span className="text-sm font-semibold">
@@ -127,25 +127,19 @@ export function SystemErrorPanel({
       )}
       aria-label={`${code} ${title}`}
     >
-        <div className="relative z-10 grid min-h-[460px] grid-cols-1 items-center gap-8 px-6 py-12 sm:grid-cols-2 sm:px-10 lg:px-14 lg:py-16">
-          <div className="order-2 sm:order-1">
-            <ErrorContent
-              code={code}
-              eyebrow={eyebrow}
-              title={title}
-              description={description}
-              buttonLabel={buttonLabel}
-              buttonHref={resolvedHref}
-              onAction={onAction}
-              secondaryLabel={secondaryLabel}
-              secondaryHref={secondaryHref}
-              onSecondaryAction={handleBack}
-            />
-          </div>
-
-          <div className="order-1 sm:order-2">
-            <span className="error-number" aria-hidden="true">{code}</span>
-          </div>
+        <div className="relative z-10 px-6 py-12 sm:px-10 lg:px-14 lg:py-16">
+          <ErrorContent
+            code={code}
+            eyebrow={eyebrow}
+            title={title}
+            description={description}
+            buttonLabel={buttonLabel}
+            buttonHref={resolvedHref}
+            onAction={onAction}
+            secondaryLabel={secondaryLabel}
+            secondaryHref={secondaryHref}
+            onSecondaryAction={handleBack}
+          />
         </div>
       
     </Container>

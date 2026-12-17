@@ -293,3 +293,21 @@ html[data-theme="dark"] .home-page.teams-page {
 .home-page.teams-page .teams-lede { text-align: start; margin-inline: 0; max-width: none; }
 .home-page.teams-page .teams-link { border-radius: 6px; }
 .home-page.teams-page .home-footer-meta { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 500; }
+.home-page.teams-page .teams-grid { align-items: stretch; }
+.home-page.teams-page .teams-card,
+.home-page.teams-page .teams-card:nth-child(4),
+.home-page.teams-page .teams-card:nth-child(5),
+.home-page.teams-page .teams-card:last-child,
+.home-page.teams-page .teams-card:last-child:nth-child(odd) {
+  grid-column: auto;
+  width: auto;
+  max-width: none;
+  justify-self: stretch;
+}
+.home-page.teams-page .teams-photo { width: 96px; height: 96px; aspect-ratio: 1; object-fit: cover; }
+@media (min-width: 768px) {
+  .home-page.teams-page .teams-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 767px) {
+  .home-page.teams-page .teams-grid { grid-template-columns: minmax(0, 1fr); }
+}

@@ -715,7 +715,7 @@
   .match-foot .lp-text-action { margin-top: 8px; }
 }
 
-.match-demo h3 { text-decoration: underline 4px var(--link-ink); text-underline-offset: 5px; }
+.match-demo h3, .landing-page :is(h2, h3) { text-decoration: none; }
 .match-demo .sample-gap { text-decoration-skip-ink: none; }
 .home-page :is(h1, h2, h3, button, a, label, p, span, small) { font-family: "Archivo Variable", system-ui, sans-serif; }
 .landing-page .lp-eyebrow {
