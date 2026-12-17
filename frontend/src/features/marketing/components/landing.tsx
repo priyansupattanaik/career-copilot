@@ -80,7 +80,7 @@ function ProfilePreview() {
         <span className="lp-avatar" aria-hidden="true">YP</span>
         <div>
           <h3 id="profile-example-title">Sample profile</h3>
-          <p className="lp-caption">Not your account</p>
+          <p className="lp-caption">Not your data</p>
         </div>
         <span className="lp-tag">Example only</span>
       </header>
@@ -150,7 +150,7 @@ export function LandingPage() {
             <h1 id="home-hero-title">What does your<br /> resume prove?</h1>
             <div className="match-prompt">
               <p>See which job requirements your resume backs up, line by line.</p>
-              <button type="button" className="marked-action" aria-controls="sample-documents"
+              <button type="button" className="lp-button lp-primary" aria-controls="sample-documents"
                 aria-pressed={checked} onClick={() => setChecked(value => !value)}>
                 {checked ? "Clear marks" : "Check the match"}
               </button>
@@ -189,7 +189,7 @@ export function LandingPage() {
             </article>
           </div>
           <div className="match-foot">
-            <a href="#practice" className="lp-text-action">See interview practice ↓</a>
+            <a href="#practice" className="lp-text-action">See an example</a>
             <ProtectedLink href="/resume-analysis?tab=upload">Check your own resume</ProtectedLink>
           </div>
         </section>
