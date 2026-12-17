@@ -115,7 +115,7 @@ while(queue.length){
  await page.close()
 }
 }))
-if(stage.startsWith('loop')){
+if(stage.startsWith('loop') && process.argv[3]){
  const sheet=await browser.newPage({viewport:{width:1200,height:850}})
  for(const id of process.argv[3].split(',')){
  const tiles=[]
