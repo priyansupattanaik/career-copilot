@@ -6,6 +6,7 @@ import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { createClient } from "@/features/auth/api/client";
 import { authMessage, needsEmailVerification, usernameTaken, type AuthOperation } from "@/features/auth/api/messages";
 import { APP_AUTH_TIMEOUT_MS, withTimeout } from "@/features/auth/api/timeout";
+import { passwordRevealName } from "@/features/auth/password-reveal";
 import { authCallbackUrl } from "@/features/auth/public-origin";
 import { entryHref, returnDestination, safeRedirectPath } from "@/features/auth/safe-path";
 import { getSupabaseWebConfigStatus } from "@/features/auth/supabase";
@@ -143,7 +144,7 @@ function Field({ id, label, hint, error, password, resetReveal = 0, className, .
       {password ? (
         <div className="auth-password">
           {field}
-          <button type="button" className="auth-reveal" aria-label={shown ? "Hide password" : "Show password"}
+          <button type="button" className="auth-reveal" aria-label={passwordRevealName(shown, label)}
             aria-controls={id} aria-pressed={shown} onClick={() => setShownAt(shown ? null : resetReveal)}>
             <CopilotIcon name={shown ? "hide" : "show"} size={18} />
           </button>

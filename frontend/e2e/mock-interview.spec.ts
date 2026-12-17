@@ -556,6 +556,7 @@ test("responsive matrix captures real viewport and PNG dimensions", async ({ bas
   } finally {
     await browser.close();
     const json = JSON.stringify(results, null, 2);
+    await mkdir(resolve(output, "diagnostics"), { recursive: true });
     await writeFile(resolve(output, "diagnostics", "responsive-matrix.json"), json);
     await testInfo.attach("responsive-matrix", { body: json, contentType: "application/json" });
   }

@@ -306,6 +306,7 @@ test("phase 5 typography, screenshots, responsive, keyboard, and 5-sample perfor
       const hubMs = Date.now() - t0;
 
       const t1 = Date.now();
+      await page.evaluate((key) => sessionStorage.removeItem(key), draftKey);
       await page.goto(base + "/mock-interview/setup");
       await page.getByRole("button", { name: "Start practice" }).waitFor();
       const setupMs = Date.now() - t1;

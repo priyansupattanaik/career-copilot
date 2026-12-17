@@ -429,7 +429,7 @@ test("phase 4 runtime diagnostics", async () => {
     await page.getByRole("link", { name: "Resume local draft" }).waitFor();
 
     await page.goto(base + "/mock-interview/setup");
-    await page.getByRole("button", { name: "Start practice" }).waitFor();
+    await page.getByRole("heading", { name: "Your draft is still open" }).waitFor();
     await page.goto(base + "/mock-interview/session/local-33333333-3333-3333-3333-333333333333");
     await page.getByRole("textbox", { name: "Your answer" }).waitFor();
     await page.goto(base + "/mock-interview/report/" + reportId);

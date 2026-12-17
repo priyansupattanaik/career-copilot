@@ -1147,6 +1147,7 @@ function PrivacySettingsForm() {
           <label className="field-label settings-field">
             <span>Camera</span>
             <Select
+              aria-label="Camera"
               value={draft.camera_permission}
               onChange={(event: any) =>
                 store.setDraft({
@@ -1164,6 +1165,7 @@ function PrivacySettingsForm() {
           <label className="field-label settings-field">
             <span>Microphone</span>
             <Select
+              aria-label="Microphone"
               value={draft.microphone_permission}
               onChange={(event: any) =>
                 store.setDraft({
@@ -1272,6 +1274,7 @@ function PrivacySettingsForm() {
         <label className="field-label settings-field settings-field-narrow">
           <span>Recording retention</span>
           <Select
+            aria-label="Recording retention"
             value={String(draft.recording_retention_days)}
             onChange={(event: any) =>
               store.setDraft({

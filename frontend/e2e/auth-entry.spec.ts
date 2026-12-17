@@ -80,11 +80,12 @@ test("toggles independent passwords and clears linked custom validation on corre
   await password.fill(synthetic);
   await confirmation.fill("different-fixture");
   await expect(password).toHaveAccessibleDescription("Use at least 8 characters.");
-  const reveal = page.getByRole("button", { name: "Show password" }).first();
+  const reveal = page.getByRole("button", { name: "Show Password", exact: true });
+  await expect(page.getByRole("button", { name: "Show Confirm password", exact: true })).toBeVisible();
   await reveal.press("Space");
   await expect(password).toHaveAttribute("type", "text");
   await expect(confirmation).toHaveAttribute("type", "password");
-  await page.getByRole("button", { name: "Hide password" }).click();
+  await page.getByRole("button", { name: "Hide Password", exact: true }).click();
   await expect(password).toHaveAttribute("type", "password");
   await page.getByRole("button", { name: "Create account" }).click();
   const phone = page.getByLabel("Mobile number", { exact: true });

@@ -12,6 +12,7 @@ import { createPortal } from "react-dom";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { cn } from "@/shared/utils";
 import { extractSelectOptions } from "@/shared/ui/select-options";
+import { selectAccessibleName } from "@/shared/ui/select-name";
 
 type SelectProps = SelectHTMLAttributes<HTMLSelectElement>;
 
@@ -59,6 +60,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       maxHeight: number;
     } | null>(null);
     const listId = useId();
+    const accessibleName = selectAccessibleName(ariaLabel, selected?.label);
 
     function optionId(index: number) {
       return `${listId}-opt-${index}`;
@@ -197,7 +199,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
           aria-activedescendant={open ? optionId(highlight) : undefined}
-          aria-label={ariaLabel}
+          aria-label={accessibleName}
           aria-labelledby={ariaLabelledBy}
           onClick={() => {
             if (disabled) return;

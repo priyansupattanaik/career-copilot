@@ -102,6 +102,9 @@ test.describe("Settings Card Layout and Padding", () => {
   test("settings privacy cards have proper padding", async ({ page }) => {
     await page.goto("/settings/privacy");
     await expect(page.locator(".settings-page")).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Camera, Ask each session" })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Microphone, Ask each session" })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: /Recording retention/ })).toBeVisible();
 
     const cards = page.locator(".settings-card");
     const count = await cards.count();

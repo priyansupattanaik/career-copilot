@@ -1699,7 +1699,7 @@
 .mi-page .mi-setup-main .mi-card:first-child { border-top:4px solid var(--link-ink); }
 .mi-page .mi-setup-side button[type=submit] { order:-1; }
 @media(max-width:767px) {
- .mi-page .wb-page-header-actions .wb-button { background:none; border:none; width:auto; min-height:36px; padding:0; }
+ .mi-page .wb-page-header-actions .wb-button { background:none; border:none; width:auto; min-height:44px; padding:10px 0; }
  .mi-page .mi-card { padding:20px; gap:12px; }
  .mi-page .mi-card-head { gap:8px; }
  .mi-page .mi-check-list li { display:flex; flex-wrap:wrap; gap:12px; }
