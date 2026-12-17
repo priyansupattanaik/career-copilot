@@ -494,7 +494,16 @@
 .jobs-pipeline > button::after, .jobs-pipeline > button:not(:last-child)::after { content: none; }
 .jobs-company-mark { display: none; }
 .jobs-radar-page .jobs-listing { grid-template-columns: minmax(0, 1fr) auto; }
-.jobs-result-count, html[data-theme="dark"] .jobs-radar-page .jobs-result-count { display: inline-block; width: fit-content; background: #e4f222; color: #101114; padding: 2px 6px; }
+.jobs-result-count, html[data-theme="dark"] .jobs-radar-page .jobs-result-count { display: inline; width: auto; background: none; color: #525660; padding: 0; }
+html[data-theme="dark"] .jobs-radar-page .jobs-result-count { color: #b6bbc4; }
+.jobs-radar-page .jobs-status, .jobs-dialog .jobs-status { background: none; border: 0; padding: 0; text-transform: capitalize; font-family: "Archivo Variable", system-ui, sans-serif; }
+.jobs-status[data-status="saved"] { color: #087f5b; }
+.jobs-status[data-status="applied"], .jobs-status[data-status="interviewing"], .jobs-status[data-status="offer"] { color: #2436e0; }
+.jobs-status[data-status="rejected"], .jobs-status[data-status="dismissed"] { color: #d92d20; }
+html[data-theme="dark"] .jobs-status[data-status="saved"] { color: #62dbab; }
+html[data-theme="dark"] .jobs-status[data-status="applied"], html[data-theme="dark"] .jobs-status[data-status="interviewing"], html[data-theme="dark"] .jobs-status[data-status="offer"] { color: #9aaaff; }
+html[data-theme="dark"] .jobs-status[data-status="rejected"], html[data-theme="dark"] .jobs-status[data-status="dismissed"] { color: #ff857a; }
+.workspace .jobs-radar-page .wb-page-header, .workspace .jobs-radar-page .wb-page-header-main, .workspace .jobs-radar-page .wb-page-title, .workspace .jobs-radar-page .wb-page-description { align-items: flex-start; justify-content: flex-start; text-align: start; margin-left: 0; margin-right: auto; }
 @media (max-width: 640px) {
   .jobs-radar-page .jobs-search-submit span {
     position: absolute;

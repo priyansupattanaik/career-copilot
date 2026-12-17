@@ -67,11 +67,11 @@ export function JobCard({ job, recommendation, status, busy, onOpen, onToggleSav
       <div className="jobs-listing-aside">
         {chips}
         {tracked ? (
-          <span className="jobs-status jobs-chip jobs-chip-accent">{status}</span>
+          <span className="jobs-status" data-status={status}>{status}</span>
         ) : (
           <button
             type="button"
-            className={`wb-button ${status === "saved" ? "wb-button-ghost" : "wb-button-primary"} jobs-save`}
+            className="wb-button wb-button-ghost jobs-save"
             disabled={busy || (job.availability === "catalog_unavailable" && !status)}
             onClick={onToggleSave}
             aria-label={status === "saved" ? "Unsave job" : "Save job"}

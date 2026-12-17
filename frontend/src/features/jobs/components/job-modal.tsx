@@ -229,12 +229,12 @@ export function JobActions({ job, status, busy, onAction }: {
   return (
     <div className="jobs-actions">
       {!tracked && (editable || status === "saved") ? (
-        <button type="button" className={`wb-button ${status === "saved" ? "wb-button-secondary" : "wb-button-primary"}`} disabled={busy} onClick={() => onAction("toggle-save")}>
+        <button type="button" className="wb-button wb-button-ghost" disabled={busy} onClick={() => onAction("toggle-save")}>
           {status === "saved" ? "Unsave" : "Save"}
         </button>
       ) : null}
       {destination ? (
-        <a className={`wb-button ${!tracked && status !== "saved" ? "wb-button-secondary" : "wb-button-primary"}`} href={destination.href} target="_blank" rel="noopener noreferrer">
+        <a className="wb-button wb-button-primary" href={destination.href} target="_blank" rel="noopener noreferrer">
           {job.destination_kind === "provider_listing" ? "Open provider listing" : "Open application site"} / {destination.hostname}
         </a>
       ) : <span className="jobs-chip jobs-chip-neutral">Application destination unavailable.</span>}
@@ -247,7 +247,7 @@ export function JobActions({ job, status, busy, onAction }: {
       {editable ? (
         <button type="button" className="wb-button wb-button-ghost" disabled={busy} onClick={() => onAction("dismissed")}>Dismiss listing</button>
       ) : null}
-      {tracked ? <p className="jobs-status jobs-chip jobs-chip-accent">Recorded status: {status}</p> : null}
+      {tracked ? <p className="jobs-status" data-status={status}>Recorded status: {status}</p> : null}
       {busy ? <p role="status">Updating saved jobs…</p> : null}
     </div>
   );
