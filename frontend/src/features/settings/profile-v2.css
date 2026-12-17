@@ -2438,6 +2438,42 @@
 .workspace .feature-page.settings-page.profile-v2 [role="tab"] {
   border-radius: 0;
 }
+.workspace .feature-page.settings-page.profile-v2 > .page-heading,
+.workspace .feature-page.settings-page.profile-v2 > .page-heading h1,
+.workspace .feature-page.settings-page.profile-v2 > .page-heading p {
+  text-align: start;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+.workspace .feature-page.settings-page.profile-v2 .settings-nav,
+.workspace .feature-page.settings-page.profile-v2 .profile-section-tabs,
+.profile-section-tabs {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  scrollbar-width: thin;
+  scrollbar-color: #525660 transparent;
+  padding-bottom: 8px;
+}
+.workspace .feature-page.settings-page.profile-v2 .settings-nav::-webkit-scrollbar,
+.workspace .feature-page.settings-page.profile-v2 .profile-section-tabs::-webkit-scrollbar,
+.profile-section-tabs::-webkit-scrollbar {
+  height: 6px;
+}
+.workspace .feature-page.settings-page.profile-v2 .settings-nav::-webkit-scrollbar-thumb,
+.profile-section-tabs::-webkit-scrollbar-thumb {
+  background: #525660;
+}
+html[data-theme="dark"] .feature-page.settings-page.profile-v2 .settings-publication-badge.is-public { color: #62dbab; }
+html[data-theme="dark"] .feature-page.settings-page.profile-v2 .settings-publication-badge { color: #ff857a; }
+@media (max-width: 390px) {
+  .workspace .feature-page.settings-page.profile-v2 .settings-nav,
+  .workspace .feature-page.settings-page.profile-v2 .profile-section-tabs,
+  .profile-section-tabs {
+    flex-direction: column;
+    align-items: stretch;
+    overflow: visible;
+  }
+}
 
 
 
