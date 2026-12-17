@@ -257,7 +257,7 @@ function LocalSession({ initial, auth }: { initial: LiveInterview; auth: string 
         <div className="mi-room-identity">
           <p className="mi-overline">Mock interview</p>
           <span className="mi-fine">
-            {modeLabel(live.setup.mode)}{live.setup.target_role ? " · " + live.setup.target_role : ""}
+            {modeLabel(live.setup.mode)}{live.setup.target_role ? " / " + live.setup.target_role : ""}
           </span>
         </div>
         <div className="mi-room-status">
@@ -295,7 +295,7 @@ function LocalSession({ initial, auth }: { initial: LiveInterview; auth: string 
                 <span className="mi-chip" data-tone="accent">Question {question.position}</span>
                 <span className="mi-question-type">
                   {questionTypeLabel(question.question_type)}
-                  {live.difficulty ? " · " + difficultyLabel(live.difficulty) : ""}
+                  {live.difficulty ? " / " + difficultyLabel(live.difficulty) : ""}
                 </span>
               </div>
               <h1 id="mi-question-heading" className="mi-question" tabIndex={-1} ref={heading}>{question.question}</h1>
@@ -395,7 +395,7 @@ function LocalSession({ initial, auth }: { initial: LiveInterview; auth: string 
             <h2 id="mi-round-info-title" style={{ fontFamily: "var(--font-display)", fontSize: 22 }}>Fixed, saved in this tab</h2>
             <dl className="mi-facts">
               <div><dt>Focus</dt><dd>{modeLabel(live.setup.mode)}</dd></div>
-              <div><dt>Questions</dt><dd>{answered} answered · {total} planned</dd></div>
+              <div><dt>Questions</dt><dd>{answered} answered / {total} planned</dd></div>
               {live.difficulty ? <div><dt>Difficulty</dt><dd>{difficultyLabel(live.difficulty)}</dd></div> : null}
               {live.setup.target_role ? <div><dt>Target role</dt><dd>{live.setup.target_role}</dd></div> : null}
               <div><dt>Draft</dt><dd>Kept in this browser tab</dd></div>
@@ -453,7 +453,7 @@ function SavedSession({ sessionId }: { sessionId: string }) {
   const session = result?.session;
   return (
     <div className="mi-page mi-room">
-      <PageHeader overline="Mock interview" title="Saved practice session" description="A saved session can be opened after it has been completed." />
+      <PageHeader title="Saved practice session" description="A saved session can be opened after it has been completed." />
       {!result ? (
         <div className="mi-skeleton" role="status" aria-label="Loading session">
           <span style={{ width: "40%" }} /><span style={{ width: "72%" }} /><span style={{ width: "58%" }} />
@@ -488,7 +488,7 @@ export function InterviewSession() {
   if (draft?.id === sessionId) return <LocalSession key={draft.id} initial={draft} auth={auth} />;
   return (
     <div className="mi-page mi-room">
-      <PageHeader overline="Mock interview" title={loading ? "Opening practice round" : "Practice draft unavailable"} />
+      <PageHeader title={loading ? "Opening practice round" : "Practice draft unavailable"} />
       {!loading ? (
         <section className="mi-card">
           <p className="mi-muted">Drafts can be opened in the original browser tab by their owner.</p>

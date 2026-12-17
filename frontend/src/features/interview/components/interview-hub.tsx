@@ -90,9 +90,7 @@ function InterviewHistory({ ownerId }: { ownerId: string | null }) {
   return (
     <div className="mi-page mi-hub">
       <PageHeader
-        overline="Mock interview"
         title="Practice *interview*"
-        description="Run a fixed round against a practice bank or your confirmed documents, then review exactly what you said."
         actions={
           <Link className="wb-button wb-button-secondary" href="/mock-interview/preparation">
             Prepare from a resume
@@ -108,8 +106,8 @@ function InterviewHistory({ ownerId }: { ownerId: string | null }) {
                 <p className="mi-overline">Unfinished round</p>
                 <h2 id="mi-draft-title">A draft is open in this browser tab</h2>
                 <p>
-                  {draft.setup.question_count} questions · {modeLabel(draft.setup.mode)}
-                  {draft.setup.target_role ? " · " + draft.setup.target_role : ""}. Answers stay in this tab until you save the round.
+                  {draft.setup.question_count} questions / {modeLabel(draft.setup.mode)}
+                  {draft.setup.target_role ? " / " + draft.setup.target_role : ""}. Answers stay in this tab until you save the round.
                 </p>
               </div>
               <div className="mi-card-actions">
@@ -125,27 +123,13 @@ function InterviewHistory({ ownerId }: { ownerId: string | null }) {
 
           <section className="mi-card mi-start-card" aria-labelledby="mi-generic-title">
             <div className="mi-card-head">
-              <p className="mi-overline">Start here</p>
+
               <h2 id="mi-generic-title">Generic practice</h2>
               <p>
                 Choose a focus and a fixed number of questions. The round runs entirely in this browser tab;
                 nothing is sent to an AI provider until you explicitly allow it.
               </p>
             </div>
-            <dl className="mi-facts">
-              <div>
-                <dt>Questions</dt>
-                <dd>3, 5 or 8 in a fixed order</dd>
-              </div>
-              <div>
-                <dt>Answers</dt>
-                <dd>Typed, with optional browser speech input</dd>
-              </div>
-              <div>
-                <dt>Report</dt>
-                <dd>Evidence only · no performance score</dd>
-              </div>
-            </dl>
             <div className="mi-card-actions">
               {draft ? (
                 <>
@@ -165,6 +149,20 @@ function InterviewHistory({ ownerId }: { ownerId: string | null }) {
                 Review resume and job preparation
               </Link>
             </div>
+            <dl className="mi-facts">
+              <div>
+                <dt>Questions</dt>
+                <dd>3, 5 or 8 in a fixed order</dd>
+              </div>
+              <div>
+                <dt>Answers</dt>
+                <dd>Typed, with optional browser speech input</dd>
+              </div>
+              <div>
+                <dt>Report</dt>
+                <dd>Evidence only / no performance score</dd>
+              </div>
+            </dl>
           </section>
 
           <section className="mi-card" aria-labelledby="mi-prep-title">

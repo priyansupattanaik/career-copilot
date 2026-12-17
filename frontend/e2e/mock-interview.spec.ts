@@ -459,6 +459,17 @@ test.describe("isolated Mock Interview", () => {
       await expect(page.getByRole("heading", { name: "Assessment unavailable" })).toBeVisible();
       await expect(page.getByText("First answer 你好 🐈")).toBeVisible();
       expect(countCommits()).toBe(1);
+      if (process.env.MARKED_TRANSCRIPT === "1") {
+        for (const theme of ["light", "dark"]) {
+          await page.evaluate(value => localStorage.setItem("career-copilot-theme", value), theme);
+          await page.reload();
+          await expect(page.locator(".mi-answer-block").first()).toBeVisible();
+          for (const [width, height] of [[320,568],[390,844],[768,1024],[1440,900],[1920,1080]]) {
+            await page.setViewportSize({width, height});
+            await page.screenshot({path: `../audit-output/marked-transcript/${theme}-${width}.png`});
+          }
+        }
+      }
       await page.goto(base + "/mock-interview/report/" + legacyId);
       await expect(page.getByText("Historical overall score 0/100")).toBeVisible();
       await expect(page.getByText("historical model-generated guidance", { exact: false })).toBeVisible();

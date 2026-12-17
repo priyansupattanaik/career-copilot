@@ -111,7 +111,6 @@ export function InterviewSetupView() {
   return (
     <div className="mi-page mi-setup">
       <PageHeader
-        overline="Mock interview · setup"
         title="Set up *practice*"
         description="Choose what the round covers. The plan is fixed before you start, and your answers stay in this tab until you save."
         actions={<Link className="wb-button wb-button-secondary" href="/mock-interview">Back to practice</Link>}
@@ -123,8 +122,8 @@ export function InterviewSetupView() {
             <p className="mi-overline">Unfinished round</p>
             <h2 id="mi-unfinished-title">Your draft is still open</h2>
             <p>
-              {existing.setup.question_count} questions · {modeLabel(existing.setup.mode)}
-              {existing.setup.target_role ? " · " + existing.setup.target_role : ""}. Resume it in this tab, or discard it before starting another round.
+              {existing.setup.question_count} questions / {modeLabel(existing.setup.mode)}
+              {existing.setup.target_role ? " / " + existing.setup.target_role : ""}. Resume it in this tab, or discard it before starting another round.
             </p>
           </div>
           <div className="mi-card-actions">
@@ -244,9 +243,9 @@ export function InterviewSetupView() {
                   <span className="mi-field-label">Difficulty</span>
                   <select className="mi-select" value={difficulty} disabled={busy}
                     onChange={(event) => setDifficulty(event.target.value)}>
-                    <option value="beginner">Beginner · Foundations</option>
-                    <option value="intermediate">Intermediate · Practical trade-offs</option>
-                    <option value="advanced">Advanced · Competing constraints</option>
+                    <option value="beginner">Beginner / Foundations</option>
+                    <option value="intermediate">Intermediate / Practical trade-offs</option>
+                    <option value="advanced">Advanced / Competing constraints</option>
                   </select>
                   <span className="mi-field-hint">{difficultyNote(difficulty)}</span>
                 </label>
@@ -258,7 +257,6 @@ export function InterviewSetupView() {
               </section>
             ) : null}
 
-            <InterviewDeviceCheck />
           </div>
 
           <aside className="mi-setup-side">
@@ -289,6 +287,7 @@ export function InterviewSetupView() {
               {error ? <p className="mi-notice" data-tone="danger" role="status">{error}</p> : null}
             </section>
           </aside>
+          <InterviewDeviceCheck />
         </form>
       )}
     </div>

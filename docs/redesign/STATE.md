@@ -38,3 +38,6 @@ Each entry starts pending, round 0, unscored and untested until superseded below
 3 R2 failed TS parsing at line 888 after changing separators. R3 corrected prefix regex. Retest with isolated server.
 3 R3 40 clean views, 10 browser and 189 unit pass, typecheck and lint 0 errors. Runs 444445 standalone 455555 library 354555 tabbed 454545. R4 revise empty sheet and tab spacing.
 3 R4 done. Runs 444445 standalone 455555 library 454555 upload 454545. Typecheck lint 41 warnings, 189 tests clean, 40 views zero flags. 320 tabbed Choose file below fold; populated Library and review screenshots unverified. Next 4 interview.
+4 R1 hub 333424 preparation 323324 report 322223 saved 354444 setup 443424. Typecheck lint 41 warnings test 189 pass; Playwright 2 pass 6 gated; 5 contrast flags. R2 focus task, active fixture, transcript first.
+4 R2 50 clean views, typecheck/lint test pass, PW 2 pass 6 skipped. Hub 454445 prep 444545 legacy 433434 active 555545 setup 454445. R3 adjust empty instructions, capture transcript via synthetic test.
+4 R3 complete legacy 454455 populated 545445. 10 legacy and 10 populated captures, 2 PW passed 6 gated, types/lint/189 pass. Audit clarify computed vs stored word count. Real devices and generated coaching unverified. Next 5 Jobs.

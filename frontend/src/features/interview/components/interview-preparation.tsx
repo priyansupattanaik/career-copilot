@@ -125,10 +125,9 @@ export function InterviewPreparationHome() {
   return (
     <div className="mi-page mi-preparation">
       <PageHeader
-        overline="Mock interview · preparation"
         title="Prepare from your *resume*"
-        description="Turn a confirmed resume and job description into topics, then carry the same context into a practice round."
-        actions={<Link className="wb-button wb-button-secondary" href="/mock-interview/setup">Set up generic practice</Link>}
+        actions={confirmedResumes.length > 0 && confirmedJobs.length > 0 ?
+          <Link className="wb-button wb-button-secondary" href="/mock-interview/setup">Set up generic practice</Link> : undefined}
       />
 
       {sourceLoading ? (
@@ -163,7 +162,7 @@ export function InterviewPreparationHome() {
                   <strong>Confirmed resume</strong>
                   <span className="mi-fine">{confirmedResumes.length > 0 ? `${confirmedResumes.length} confirmed resume${confirmedResumes.length === 1 ? "" : "s"} available.` : "Confirm a resume in Resume Analysis to use it here."}</span>
                 </span>
-                <Link className="mi-link" href="/resume-analysis">Open</Link>
+                <Link className="mi-link" href="/resume-analysis">Review resume</Link>
               </li>
               <li data-ready={confirmedJobs.length > 0}>
                 <span className="mi-check-mark" aria-hidden="true">{confirmedJobs.length > 0 ? "✓" : "2"}</span>
@@ -171,7 +170,7 @@ export function InterviewPreparationHome() {
                   <strong>Confirmed job description</strong>
                   <span className="mi-fine">{confirmedJobs.length > 0 ? `${confirmedJobs.length} confirmed job description${confirmedJobs.length === 1 ? "" : "s"} available.` : "Confirm a job description from Jobs to use it here."}</span>
                 </span>
-                <Link className="mi-link" href="/jobs">Open</Link>
+                <Link className="mi-link" href="/jobs">Find a job</Link>
               </li>
             </ul>
           </section>
@@ -207,7 +206,7 @@ export function InterviewPreparationHome() {
                   <label className="mi-field">
                     <span className="mi-field-label">Confirmed job description</span>
                     <select className="mi-select" value={jobDescriptionId} onChange={(event) => setJobDescriptionId(event.target.value)}>
-                      {confirmedJobs.map((job) => <option key={job.id} value={job.id}>{job.role_title || job.title}{job.company ? " · " + job.company : ""}</option>)}
+                      {confirmedJobs.map((job) => <option key={job.id} value={job.id}>{job.role_title || job.title}{job.company ? " / " + job.company : ""}</option>)}
                     </select>
                   </label>
                 </div>

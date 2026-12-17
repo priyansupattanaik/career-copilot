@@ -16,7 +16,7 @@ const queue = routes.flatMap((pattern,i)=>['light','dark'].map(theme=>({pattern,
 await Promise.all(Array.from({length:4},async()=>{
 while(queue.length){
  const {pattern,i,theme}=queue.shift()
- const route=stage.startsWith('loop') && i===26 ? '/resume-analysis?tab=resumes' : pattern==='*'?'/missing/page':pattern.replace(/:(\w+)/g,(_,key)=>ids[key])
+ let route=stage.startsWith('loop') && i===26 ? '/resume-analysis?tab=resumes' : pattern==='*'?'/missing/page':pattern.replace(/:(\w+)/g,(_,key)=>ids[key])
  if(process.argv[3] && !process.argv[3].split(',').includes(String(i))) continue
  const page=await browser.newPage({colorScheme:theme})
  const errors=[]
@@ -39,7 +39,17 @@ while(queue.length){
  if(demo)document.cookie='career_copilot_demo=1; path=/'
  },{theme,demo:i>=9 && i<33 && !stage.startsWith("after-public")})
  await page.setViewportSize({width:390,height:844})
+ if(i===21 && stage.startsWith('loop')){
+   const id='local-33333333-3333-3333-3333-333333333333'
+   route='/mock-interview/session/'+id
+   await page.addInitScript(id=>{
+     const ownerId='demo-user'
+     const questions=['Walk me through a production incident you owned end to end. What did you change?', 'How would you isolate a slow query?', 'How did you resolve a disagreement?'].map((question,index)=>({id:'q'+index,position:index+1,question,question_type:'technical'}))
+     sessionStorage.setItem('career-copilot-live-interview:'+ownerId,JSON.stringify({id,ownerId,createdAt:new Date().toISOString(),setup:{mode:'mixed',target_role:'Product engineer',question_count:3},questions,responses:[],answerDraft:''}))
+   },id)
+ }
  await page.goto('http://127.0.0.1:3176'+route,{waitUntil:'domcontentloaded'})
+ if(stage.startsWith('loop') && i>=18 && i<=22) await page.locator(i===21 ? '.mi-answer-form' : i===20 ? '.mi-report-grid' : '.mi-page h1').first().waitFor({timeout:12000})
  await page.waitForTimeout(1600)
  for(const [width,height] of [[390,844],[768,1024],[1440,900],...(!stage.startsWith('after') && !stage.startsWith('loop')?[]:[[320,568],[1920,1080]])]){
  await page.setViewportSize({width,height})

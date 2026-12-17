@@ -75,7 +75,6 @@ function Report({ sessionId }: { sessionId: string }) {
     return (
       <div className="mi-page mi-report">
         <PageHeader
-          overline="Mock interview report"
           title={error ? "Report unavailable" : "Loading practice report"}
           description={error ? undefined : "Reading the saved questions and answers for this session."}
         />
@@ -116,14 +115,73 @@ function Report({ sessionId }: { sessionId: string }) {
   return (
     <div className="mi-page mi-report">
       <PageHeader
-        overline="Mock interview report"
         title={session.target_role ? session.target_role + " practice report" : "Practice *report*"}
-        description="The questions you were asked, the answers you saved, and only the evidence that actually exists."
-        actions={<Link className="wb-button wb-button-secondary" href="/mock-interview">All sessions</Link>}
+        actions={reviews.length ? <Link className="wb-button wb-button-secondary" href="/mock-interview">All sessions</Link> : undefined}
       />
 
       <div className="mi-report-grid">
         <div className="mi-report-main">
+          <section className="mi-card" aria-labelledby="mi-questions-title">
+            <div className="mi-card-head">
+              <p className="mi-overline">Transcript</p>
+              <h2 id="mi-questions-title">Questions and answers</h2>
+              {reviews.length > 0 && <p>Answers are shown exactly as saved.</p>}
+            </div>
+            {reviews.length === 0 ? <><p className="mi-muted">This session has no saved transcript. You can still review its assessment below.</p><div><Link className="wb-button wb-button-primary" href="/mock-interview">Choose another session</Link></div></> : null}
+            <div className="mi-review-list">
+              {reviews.map((review, index) => {
+                const attempted = Boolean(review.answer?.trim()) && review.verdict !== "unattempted";
+                const criteria = assessment?.items?.find((item) => item.question_id === review.question_id)?.criteria ?? [];
+                return (
+                  <details className="mi-review" key={review.question_id || index} open>
+                    <summary>
+                      <span className="mi-review-index">{String(review.position ?? index + 1).padStart(2, "0")}</span>
+                      <span className="mi-review-question">{review.question || "Question unavailable"}</span>
+                      <span className="mi-review-state">{answerCaption(review)}</span>
+                    </summary>
+                    <div className="mi-review-body">
+                      <p className="mi-answer-block" data-empty={!attempted}>
+                        {attempted ? review.answer : "Saved answer unavailable."}
+                      </p>
+                      {criteria.length ? (
+                        <div className="mi-criteria">
+                          {criteria.map((criterion) => {
+                            const kind = criterionKind(criterion.source);
+                            return (
+                              <article className="mi-criterion" data-kind={kind} key={criterion.criterion_id}>
+                                <div className="mi-criterion-head">
+                                  <strong>{criterion.description}</strong>
+                                  <span className="mi-criterion-source">{criterionKindLabel(kind)} / {outcomeLabel(criterion.outcome)}</span>
+                                </div>
+                                {criterion.quote ? <blockquote className="mi-quote">{criterion.quote}</blockquote> : null}
+                                <p>{criterion.explanation}</p>
+                                {criterion.improvement ? <p className="mi-improvement"><strong>Try this</strong> / {criterion.improvement}</p> : null}
+                              </article>
+                            );
+                          })}
+                        </div>
+                      ) : null}
+                      {!evidenceOnly && attempted && review.score != null ? (
+                        <p className="mi-fine">Historical answer score {review.score}/100</p>
+                      ) : null}
+                      {!evidenceOnly && attempted && review.interviewer_feedback ? (
+                        <p className="mi-fine">Historical feedback / {review.interviewer_feedback}</p>
+                      ) : null}
+                      {evidenceOnly && review.word_count == null && attempted ? (
+                        <p className="mi-fine">This saved answer has no recorded length.</p>
+                      ) : null}
+                    </div>
+                  </details>
+                );
+              })}
+            </div>
+            {data.unlinked_answers?.length ? (
+              <div className="mi-stack-tight" style={{ paddingTop: 16, borderTop: "1px solid var(--hairline)" }}>
+                <h3>Answers with no matching question</h3>
+                {data.unlinked_answers.map((answer) => <p key={answer.id} className="mi-answer-block">{answer.text}</p>)}
+              </div>
+            ) : null}
+          </section>
           <section className="mi-card mi-report-hero" aria-labelledby="mi-outcome-title">
             <div className="mi-report-hero-head">
               <div>
@@ -139,7 +197,7 @@ function Report({ sessionId }: { sessionId: string }) {
               {date ? <div><dt>Date</dt><dd>{date}</dd></div> : null}
               <div><dt>Focus</dt><dd>{modeLabel(session.mode)}</dd></div>
               <div><dt>Status</dt><dd>{session.status === "completed" ? "Completed" : "Saved report"}</dd></div>
-              {planned != null ? <div><dt>Questions</dt><dd>{planned} planned{answered != null ? " · " + answered + " answered · " + Math.max(0, planned - answered) + " unanswered" : ""}</dd></div> : null}
+              {planned != null ? <div><dt>Questions</dt><dd>{planned} planned{answered != null ? " / " + answered + " answered / " + Math.max(0, planned - answered) + " unanswered" : ""}</dd></div> : null}
               {data.intelligence ? <div><dt>Source</dt><dd>{sourceLabel(data.intelligence.source)}</dd></div> : null}
               {data.intelligence ? <div><dt>Difficulty</dt><dd>{difficultyLabel(data.intelligence.difficulty)}</dd></div> : null}
             </dl>
@@ -172,7 +230,7 @@ function Report({ sessionId }: { sessionId: string }) {
               {body?.gaze_summary?.average_eye_contact_score != null ? (
                 <p className="mi-fine">The legacy assessment included a camera-derived gaze estimate. No camera data is used now.</p>
               ) : null}
-              <p className="mi-historical-note">Historical record · not regenerated</p>
+              <p className="mi-historical-note">Historical record / not regenerated</p>
             </section>
           ) : null}
 
@@ -189,67 +247,6 @@ function Report({ sessionId }: { sessionId: string }) {
             </section>
           ) : null}
 
-          <section className="mi-card" aria-labelledby="mi-questions-title">
-            <div className="mi-card-head">
-              <p className="mi-overline">Transcript</p>
-              <h2 id="mi-questions-title">Questions and answers</h2>
-              <p>Answers are shown exactly as saved. Open a question to read the evidence and any coaching that exists for it.</p>
-            </div>
-            {reviews.length === 0 ? <p className="mi-muted">Question and answer details are unavailable in this report.</p> : null}
-            <div className="mi-review-list">
-              {reviews.map((review, index) => {
-                const attempted = Boolean(review.answer?.trim()) && review.verdict !== "unattempted";
-                const criteria = assessment?.items?.find((item) => item.question_id === review.question_id)?.criteria ?? [];
-                return (
-                  <details className="mi-review" key={review.question_id || index} open>
-                    <summary>
-                      <span className="mi-review-index">{String(review.position ?? index + 1).padStart(2, "0")}</span>
-                      <span className="mi-review-question">{review.question || "Question unavailable"}</span>
-                      <span className="mi-review-state">{answerCaption(review)}</span>
-                    </summary>
-                    <div className="mi-review-body">
-                      <p className="mi-answer-block" data-empty={!attempted}>
-                        {attempted ? review.answer : "Saved answer unavailable."}
-                      </p>
-                      {criteria.length ? (
-                        <div className="mi-criteria">
-                          {criteria.map((criterion) => {
-                            const kind = criterionKind(criterion.source);
-                            return (
-                              <article className="mi-criterion" data-kind={kind} key={criterion.criterion_id}>
-                                <div className="mi-criterion-head">
-                                  <strong>{criterion.description}</strong>
-                                  <span className="mi-criterion-source">{criterionKindLabel(kind)} · {outcomeLabel(criterion.outcome)}</span>
-                                </div>
-                                {criterion.quote ? <blockquote className="mi-quote">{criterion.quote}</blockquote> : null}
-                                <p>{criterion.explanation}</p>
-                                {criterion.improvement ? <p className="mi-improvement"><strong>Try this</strong> · {criterion.improvement}</p> : null}
-                              </article>
-                            );
-                          })}
-                        </div>
-                      ) : null}
-                      {!evidenceOnly && attempted && review.score != null ? (
-                        <p className="mi-fine">Historical answer score {review.score}/100</p>
-                      ) : null}
-                      {!evidenceOnly && attempted && review.interviewer_feedback ? (
-                        <p className="mi-fine">Historical feedback · {review.interviewer_feedback}</p>
-                      ) : null}
-                      {evidenceOnly && review.word_count == null && attempted ? (
-                        <p className="mi-fine">This saved answer has no recorded length.</p>
-                      ) : null}
-                    </div>
-                  </details>
-                );
-              })}
-            </div>
-            {data.unlinked_answers?.length ? (
-              <div className="mi-stack-tight" style={{ paddingTop: 16, borderTop: "1px solid var(--hairline)" }}>
-                <h3>Answers with no matching question</h3>
-                {data.unlinked_answers.map((answer) => <p key={answer.id} className="mi-answer-block">{answer.text}</p>)}
-              </div>
-            ) : null}
-          </section>
         </div>
 
         <aside className="mi-report-side">
@@ -317,7 +314,6 @@ export function InterviewReport() {
     return (
       <div className="mi-page mi-report">
         <PageHeader
-          overline="Mock interview report"
           title={loading ? "Checking your account" : "Report unavailable"}
           description={loading ? undefined : "This report is only available to the account that saved the session."}
         />
