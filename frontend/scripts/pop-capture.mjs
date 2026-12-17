@@ -26,7 +26,7 @@ while(queue.length){
  await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:3176/')?r.continue():(blocked.add(new URL(r.request().url()).hostname),r.abort()))
  if(publicFixture){
    await page.route('**/api/backend/public/profiles/sample_candidate', route =>
-     route.fulfill({json:{profile:{username:'sample_candidate',full_name:'Sample Candidate'},sections:{}}}))
+     route.fulfill({json:{profile:{username:'sample_candidate',full_name:'Sample Candidate',current_role:'Software Engineer',target_role:'Backend Engineer',location:'Bengaluru',years_experience:4,bio:'Builds reliable services and writes the decisions down.'},sections:{links:[{label:'Portfolio',url:'https://example.com'}],skills:[{name:'Python'}],experiences:[{role:'Software Engineer',company:'Northstar Labs',start_date:'2022-01',is_current:true,highlights:['Shipped the search API.']}],projects:[{name:'Catalog search',role:'Builder',description:'Search over stored job listings.',technologies:['Python']}],education:[{institution:'Example University',degree:'B.Tech',field_of_study:'Computer Science',start_date:'2016',end_date:'2020'}]}}}))
  }
  await page.addInitScript(({theme,demo})=>{
  window.captureShift = 0

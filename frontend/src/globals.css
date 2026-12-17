@@ -7676,7 +7676,6 @@ body,
   box-sizing: border-box;
 }
 
-.error-number { font: 800 clamp(78px,14vw,180px)/1 var(--body-face); letter-spacing:-.065em; color:var(--wb-text); text-decoration:underline wavy var(--wb-error) 4px; }
 .error-6-screen { color:var(--wb-text); background:var(--wb-canvas); }
 main.error-6-screen { min-height:100dvh; }
 .error-6-screen .button { border-radius:6px; box-shadow:none; }
@@ -9001,4 +9000,3 @@ select.field {
   .home-hero h1 { font-size: clamp(2.8rem, 13vw, 4.25rem); }
   .home-profile { padding-block: clamp(3rem, 8vh, 4.5rem); }
 }
-.error-6-screen .error-number { display: none; font-size: 16px; text-decoration: none; }

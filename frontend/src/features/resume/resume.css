@@ -1503,6 +1503,6 @@ html[data-theme="dark"] .ra-page button.button-quiet { color:#b6bbc4; }
 }
 
 .library-start { display:grid; justify-items:start; gap:18px; padding-block:24px; max-width:50ch; }
-.library-start h2 { font-size:clamp(28px,4vw,54px); text-decoration:underline var(--link-ink) 4px; text-underline-offset:6px; }
+.library-start h2 { font-size:clamp(28px,4vw,54px); text-decoration:none; }
 .ra-page .ra-hub-tabs { margin-bottom:0; }
 @media(max-width:460px){.ra-page .ra-run-side {gap:8px;} .ra-page .ra-run-side .button{padding-inline:8px;}}
