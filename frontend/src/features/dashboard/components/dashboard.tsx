@@ -43,7 +43,7 @@ function PreparationPath({ step }: { step: number }) {
     ["Apply", "/jobs"],
   ];
   return (
-    <nav className="today-path ui-card ui-enter" aria-label="Preparation path">
+    <nav className="today-path ui-card" aria-label="Preparation path">
       {stages.map(([name, href], index) => (
         <Link key={name} href={href} data-done={index === 0 && step >= 4} aria-current={current === name ? "step" : undefined}>
           <i aria-hidden="true"><span className="ui-fill" /></i>
@@ -168,7 +168,7 @@ export function Dashboard() {
       ) : null}
 
       <div className="dash-board ui-grid">
-        <section className="dash-action ui-hero ui-card ui-enter">
+        <section className="dash-action ui-hero ui-card">
           <div>
             <h1>{view.next.title.split(" ").map((word, i) =>
               <span key={i}><span className="ui-word" style={{ animationDelay: Math.min(i, 5) * 60 + "ms" }}>{word}</span>{" "}</span>
@@ -179,7 +179,7 @@ export function Dashboard() {
           </div>
           <Link className="ui-button" href={view.next.actionHref}>{view.next.actionLabel}</Link>
         </section>
-        <aside className="dash-readiness ui-card ui-enter" aria-label="Career readiness">
+        <aside className="dash-readiness ui-card" aria-label="Career readiness">
           <h2>Career readiness</h2>
           {ready ? <>
             <ReadinessMeter key={ready.total} score={ready.total} tier={ready.tier} />

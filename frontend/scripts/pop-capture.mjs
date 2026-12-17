@@ -61,6 +61,7 @@ while(queue.length){
  for(const [width,height] of modern ? (process.argv[3] ? [[390,844],[1440,900]] : [[390,844],[1440,900],[320,568],[768,1024]]) : [[390,844],[768,1024],[1440,900],...(!stage.startsWith('after') && !stage.startsWith('loop')?[]:[[320,568],[1920,1080]])]){
  await page.setViewportSize({width,height})
  await page.waitForTimeout(modern ? 700 : 220)
+ if(modern && i===1 && width===1440) await page.evaluate(()=>Promise.all([...document.querySelectorAll(".teams-photo")].map(img=>img.decode())))
  if((stage==='shell' || stage.startsWith('loop2')) && i===10 && width===1440){
    await page.keyboard.press('Control+k')
    const search=page.getByRole('textbox',{name:'Find a page or action'})

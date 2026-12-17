@@ -127,7 +127,7 @@ export function SystemErrorPanel({
       )}
       aria-label={`${code} ${title}`}
     >
-        <div className="relative z-10 px-6 py-12 sm:px-10 lg:px-14 lg:py-16">
+        <div className="ui-card ui-enter relative z-10 px-6 py-12 sm:px-10 lg:px-14 lg:py-16">
           <ErrorContent
             code={code}
             eyebrow={eyebrow}

@@ -3021,26 +3021,6 @@ select option {
 .nav5-dropdown {
   z-index: 60;
 }
-.home-hero {
-  padding: 112px 0 0;
-  background: linear-gradient(
-    125deg,
-    var(--home-paper) 0%,
-    var(--background-subtle) 100%
-  );
-}
-.home-hero h1,
-.home-profile h2 {
-  margin: 0;
-  font-size: clamp(4rem, 7.3vw, 7.2rem);
-  font-weight: 600;
-  letter-spacing: -0.085em;
-  line-height: 0.88;
-}
-.home-hero h1 span,
-.home-profile h2 span {
-  color: var(--home-muted);
-}
 .home-actions {
   display: flex;
   align-items: center;
@@ -3062,54 +3042,6 @@ select option {
 /* Status bar: answering pill + waveform */
 
 /* ── Interview demo: waveform ──────────────────────────── */
-.home-demo-waveform i:nth-child(1) {
-  animation-delay: 0s;
-  height: 6px;
-}
-.home-demo-waveform i:nth-child(2) {
-  animation-delay: 0.08s;
-  height: 12px;
-}
-.home-demo-waveform i:nth-child(3) {
-  animation-delay: 0.16s;
-  height: 8px;
-}
-.home-demo-waveform i:nth-child(4) {
-  animation-delay: 0.22s;
-  height: 16px;
-}
-.home-demo-waveform i:nth-child(5) {
-  animation-delay: 0.06s;
-  height: 10px;
-}
-.home-demo-waveform i:nth-child(6) {
-  animation-delay: 0.19s;
-  height: 18px;
-}
-.home-demo-waveform i:nth-child(7) {
-  animation-delay: 0.11s;
-  height: 13px;
-}
-.home-demo-waveform i:nth-child(8) {
-  animation-delay: 0.27s;
-  height: 7px;
-}
-.home-demo-waveform i:nth-child(9) {
-  animation-delay: 0.04s;
-  height: 15px;
-}
-.home-demo-waveform i:nth-child(10) {
-  animation-delay: 0.17s;
-  height: 11px;
-}
-.home-demo-waveform i:nth-child(11) {
-  animation-delay: 0.23s;
-  height: 14px;
-}
-.home-demo-waveform i:nth-child(12) {
-  animation-delay: 0.1s;
-  height: 8px;
-}
 .home-response-line i:nth-child(2),
 .home-response-line i:nth-child(7) {
   height: 20px;
@@ -3125,12 +3057,6 @@ select option {
 .home-response-line i:nth-child(5),
 .home-response-line i:nth-child(10) {
   height: 18px;
-}
-.home-practice-copy > p:not(.home-kicker) {
-  max-width: 440px;
-  margin: 28px 0 0;
-  color: #a8a9a1;
-  line-height: 1.65;
 }
 .home-bars i:nth-child(1) {
   height: 28%;
@@ -3180,26 +3106,6 @@ select option {
   font-size: 0.8rem;
   line-height: 1.6;
 }
-.home-profile {
-  padding: 145px 0;
-  background: #e9ece3;
-  scroll-margin-top: 88px;
-}
-.home-profile h2 {
-  font-size: clamp(3.4rem, 6vw, 6.2rem);
-}
-.home-profile-grid > div:first-child > p:not(.home-kicker) {
-  max-width: 420px;
-  margin: 27px 0 0;
-  color: var(--home-muted);
-  line-height: 1.65;
-}
-.home-final-card > p:not(.home-kicker) {
-  max-width: 420px;
-  margin: 25px 0 31px;
-  color: #a7a8a0;
-  line-height: 1.6;
-}
 .home-footer {
   padding: 24px 0;
   background: #e9ece3;
@@ -3226,19 +3132,12 @@ select option {
   --home-blue: var(--accent);
   background: var(--home-paper);
 }
-[data-theme="dark"] .home-page .home-hero {
-  background: var(--home-paper);
-}
-[data-theme="dark"] .home-page .home-profile,
 [data-theme="dark"] .home-page .home-footer {
   background: var(--background-subtle);
 }
 @media (max-width: 900px) {
   .home-frame {
     width: min(100% - 40px, 680px);
-  }
-  .home-hero {
-    padding-top: 104px;
   }
   .home-feature,
   .home-feature + .home-feature,
@@ -3266,23 +3165,9 @@ select option {
     height: 52px;
     gap: 8px;
   }
-  .home-hero {
-    padding-top: 88px;
-  }
-  .home-profile {
-    padding-top: 72px;
-    padding-bottom: 72px;
-  }
-  .home-hero h1,
-  .home-profile h2 {
-    font-size: clamp(3.5rem, 17vw, 5.5rem);
-  }
   .home-actions {
     align-items: stretch;
     flex-direction: column;
-  }
-  .home-profile {
-    padding: 90px 0;
   }
   .home-footer nav {
     width: 100%;
@@ -3330,21 +3215,6 @@ select option {
 }
 
 /* Hero entrance — staggered rise on first paint. */
-.home-hero-copy > :nth-child(1) {
-  animation-delay: 0.04s;
-}
-.home-hero-copy > :nth-child(2) {
-  animation-delay: 0.08s;
-}
-.home-hero-copy > :nth-child(3) {
-  animation-delay: 0.12s;
-}
-.home-hero-copy > :nth-child(4) {
-  animation-delay: 0.16s;
-}
-.home-hero-copy > :nth-child(5) {
-  animation-delay: 0.2s;
-}
 
 /* Ambient life inside the hero mock window. */
 .home-page[data-motion="paused"] .copilot-icon [class^="ci-"] {
@@ -3481,23 +3351,11 @@ select option {
   position: relative;
   z-index: 1;
 }
-.home-hero {
-  background: linear-gradient(
-    125deg,
-    rgb(247 247 245 / 64%),
-    rgb(240 241 235 / 46%)
-  );
-}
-.home-profile,
 .home-footer {
   background: rgb(233 236 227 / 70%);
 }
-[data-theme="dark"] .home-page .home-profile,
 [data-theme="dark"] .home-page .home-footer {
   background: rgb(9 10 9 / 70%);
-}
-[data-theme="dark"] .home-page .home-hero {
-  background: rgb(0 0 0 / 62%);
 }
 @media (prefers-reduced-motion: reduce) {
   .home-beams canvas {
@@ -4827,16 +4685,6 @@ select option {
     padding-top: 0;
   }
 }
-.home-profile h2 {
-  text-wrap: balance;
-}
-.home-hero-lede,
-.home-practice-copy > p:not(.home-kicker),
-.home-section-head > p:not(.home-kicker),
-.home-profile > .home-frame > div > p,
-.home-final-card > p {
-  text-wrap: pretty;
-}
 .home-page::after {
   content: "";
   position: fixed;
@@ -5182,18 +5030,6 @@ body,
 
 /* ===== Error-6 / System Error Panel =======================================
    Modern, hero-style error panel with interactive background grid. ======== */
-.error-6-screen {
-  position: relative;
-  width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
-}
-
-.error-6-screen { color:var(--wb-text); background:var(--wb-canvas); }
-main.error-6-screen { min-height:100dvh; }
-.error-6-screen .button { border-radius:6px; box-shadow:none; }
-.error-6-screen .button-primary { background:var(--wb-action); color:white; }
-@media(max-width:639px){.error-6-screen h1{font-size:28px;}}
 
 /* ===== Team 5 (watermelon registry) =======================================
    Accordion portrait strip. Hover/focus expands a member on pointer devices;
@@ -5540,43 +5376,15 @@ select.field {
 }
 .home-page > main,
 .home-page > .home-footer { position: relative; z-index: 1; }
-.home-hero {
-  padding: clamp(3.25rem, 7vh, 5.25rem) 0 clamp(3rem, 6vh, 4.75rem);
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--background) 82%, transparent),
-    color-mix(in srgb, var(--background-subtle) 68%, transparent)
-  );
-}
-[data-theme="dark"] .home-page .home-hero {
-  background:
-    radial-gradient(ellipse 90% 70% at 50% 0%, rgb(139 200 255 / 5%), transparent 70%),
-    rgb(0 0 0 / 58%);
-}
-.home-hero h1 { font-size: clamp(2.8rem, 6vw, 5.5rem); letter-spacing: -0.03em; line-height: 0.96; }
-.home-profile h2 { font-size: clamp(2rem, 4vw, 3.2rem); letter-spacing: -0.025em; line-height: 0.98; }
-.home-practice-copy > p:not(.home-kicker),
-.home-system-copy p,
-.home-step-copy p,
-.home-profile-grid > div:first-child > p:not(.home-kicker),
-.home-final-card > p:not(.home-kicker) {
-  font-size: 1.03125rem;
-  line-height: 1.65;
-}
 
 /* Hero showcase window */
 
 /* Primary & inline CTAs (fixes dark-mode white-on-white contrast & removes legacy lime) */
 
 /* Section rhythm & theme-harmonized surfaces */
-.home-profile { padding-block: clamp(3.5rem, 8vh, 6rem); }
-.home-practice-copy > p:not(.home-kicker) { color: var(--home-muted); }
-[data-theme="dark"] .home-page .home-practice-copy > p:not(.home-kicker) { color: #a8a9a1; }
-.home-profile,
 .home-footer {
   background: color-mix(in srgb, var(--background-subtle) 76%, transparent);
 }
-[data-theme="dark"] .home-page .home-profile,
 [data-theme="dark"] .home-page .home-footer {
   background: rgb(8 10 14 / 72%);
 }
@@ -5588,11 +5396,6 @@ select.field {
 /* Profile sheet */
 
 /* Final CTA card & footer brand */
-.home-final-card .home-kicker,
-.home-final-card > p:not(.home-kicker) {
-  color: var(--home-muted);
-}
-[data-theme="dark"] .home-page .home-final-card > p:not(.home-kicker) { color: #a7a8a0; }
 .home-brand {
   display: inline-flex;
   align-items: center;
@@ -5619,18 +5422,6 @@ select.field {
 }
 
 #practice, #system { scroll-margin-top: 80px; }
-.home-page { font-family: "Geist", sans-serif; }
-.home-page h1,
-.home-page h2,
-.home-page h3 { font-family: "Instrument Serif", serif; font-weight: 400; }
-.home-page p,
-.home-page a,
-.home-page button,
-.home-page span,
-.home-page small { font-family: "Geist", sans-serif; }
 @media (max-width: 600px) {
   .home-frame { padding-inline: 16px; }
-  .home-hero { padding-top: clamp(2.5rem, 6vh, 3.5rem); }
-  .home-hero h1 { font-size: clamp(2.8rem, 13vw, 4.25rem); }
-  .home-profile { padding-block: clamp(3rem, 8vh, 4.5rem); }
 }

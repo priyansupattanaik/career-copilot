@@ -10,6 +10,7 @@ import "../landing.css";
 const workflow = [
   { icon: "resume", title: "Compare your resume.", copy: "See how your experience aligns with the requirements of a specific job." },
   { icon: "interview", title: "Prepare your answers.", copy: "Use the comparison to focus your preparation on the skills and experience that matter." },
+  { icon: "learning", title: "Build a skill.", copy: "Follow a learning path for the skills you want to strengthen." },
   { icon: "jobs", title: "Keep track of roles.", copy: "Save relevant opportunities and track the roles you are considering." },
 ] as const;
 
@@ -147,7 +148,7 @@ export function LandingPage() {
       <main id="main-content" tabIndex={-1}>
         <section className="match-demo lp-frame" aria-labelledby="home-hero-title" data-checked={checked}>
           <div className="match-intro">
-            <h1 id="home-hero-title">What does your<br /> resume prove?</h1>
+            <h1 className="ui-word" id="home-hero-title">What does your<br /> resume prove?</h1>
             <div className="match-prompt">
               <p>See which job requirements your resume backs up, line by line.</p>
               <button type="button" className="lp-button lp-primary" aria-controls="sample-documents"
