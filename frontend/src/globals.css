@@ -1345,18 +1345,6 @@ td {
   gap: var(--space-3);
   margin-bottom: var(--space-6);
 }
-.settings-nav {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 24px;
-}
-.settings-nav .button {
-  width: auto;
-  min-height: 40px;
-  padding: 8px 14px;
-  flex: 0 1 auto;
-}
 .toast {
   position: fixed;
   z-index: 100;
@@ -1492,16 +1480,8 @@ td {
   .cluster .button {
     flex: 1 1 auto;
   }
-  .settings-nav .button,
   .icon-button {
     width: auto;
-  }
-  .settings-nav {
-    gap: 6px;
-  }
-  .settings-nav .button {
-    padding: 8px 12px;
-    font-size: var(--text-xs);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2120,36 +2100,6 @@ select option {
   padding-top: 4px;
 }
 
-.settings-nav {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
-  padding: 6px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface-blue);
-}
-.settings-nav .button {
-  border-radius: 10px;
-  box-shadow: none;
-  border-color: transparent;
-  background: transparent;
-  font-weight: 600;
-}
-.settings-nav .button:hover {
-  background: color-mix(in srgb, var(--surface) 80%, transparent);
-  border-color: transparent;
-  transform: none;
-}
-.settings-nav a.button[aria-current="page"],
-.settings-nav .button.is-active {
-  background: var(--surface);
-  border-color: color-mix(in srgb, var(--primary-strong) 20%, var(--border));
-  box-shadow: var(--shadow-sm);
-  color: var(--text);
-}
-
 .feature-alert {
   display: grid;
   gap: 10px;
@@ -2350,23 +2300,6 @@ select option {
   font-size: 0.78rem;
   color: var(--primary-strong);
   text-transform: none;
-}
-.workspace .settings-nav {
-  background: color-mix(in srgb, var(--surface-muted) 90%, transparent);
-  border-color: transparent;
-  border-radius: 12px;
-  padding: 4px;
-}
-.workspace .settings-nav .button {
-  border-radius: 10px;
-  min-height: 36px;
-  padding: 8px 14px;
-}
-.workspace .settings-nav .button-primary,
-.workspace .settings-nav .button.is-active {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-sm);
 }
 .workspace .feature-alert {
   border-radius: 14px;
@@ -2658,8 +2591,7 @@ select option {
 
 .workspace .panel,
 .workspace .dropzone,
-.workspace .empty-state,
-.workspace .settings-nav {
+.workspace .empty-state {
   border: 1px solid var(--atlas-work-line);
   border-radius: 2px;
   background: var(--atlas-work-card);
@@ -2741,23 +2673,19 @@ select option {
     color-mix(in srgb, var(--atlas-work-coral) 17%, transparent);
 }
 
-.workspace .tabs,
-.workspace .settings-nav {
+.workspace .tabs {
   gap: 4px;
   padding: 5px;
   background: var(--atlas-work-soft);
   box-shadow: none;
 }
 
-.workspace .tab,
-.workspace .settings-nav .button {
+.workspace .tab {
   border-radius: 0;
   color: var(--atlas-work-text-soft);
 }
 
-.workspace .tab.active,
-.workspace .settings-nav .button.is-active,
-.workspace .settings-nav .button-primary {
+.workspace .tab.active {
   background: var(--atlas-work-text);
   border-color: var(--atlas-work-text);
   color: #ffffff;
@@ -2850,9 +2778,7 @@ select option {
   color: var(--atlas-work-text);
 }
 
-[data-theme="dark"] .workspace .tab.active,
-[data-theme="dark"] .workspace .settings-nav .button.is-active,
-[data-theme="dark"] .workspace .settings-nav .button-primary {
+[data-theme="dark"] .workspace .tab.active {
   background: var(--atlas-work-coral);
   border-color: var(--atlas-work-coral);
   color: #000000;
@@ -2861,8 +2787,7 @@ select option {
 [data-theme="dark"] .workspace .panel,
 [data-theme="dark"] .workspace .panel-blue,
 [data-theme="dark"] .workspace .dropzone,
-[data-theme="dark"] .workspace .empty-state,
-[data-theme="dark"] .workspace .settings-nav {
+[data-theme="dark"] .workspace .empty-state {
   background: var(--atlas-work-card);
   box-shadow:
     0 2px 8px rgb(0 0 0 / 30%),
@@ -3837,17 +3762,6 @@ select option {
 .workspace .progress span {
   background: var(--app-blue);
 }
-.workspace .settings-nav {
-  border-bottom-color: var(--app-line);
-}
-.workspace .settings-nav a {
-  color: var(--app-muted);
-  border-radius: 999px 999px 0 0;
-}
-.workspace .settings-nav a.active {
-  color: var(--app-text);
-  border-bottom-color: var(--app-text);
-}
 .workspace .empty-state svg {
   color: var(--app-blue);
 }
@@ -4034,26 +3948,6 @@ select option {
   );
   color: var(--app-text);
 }
-.workspace .feature-page .settings-nav {
-  gap: 8px;
-  padding: 6px;
-  border: 1px solid var(--app-line);
-  border-radius: 999px;
-  background: var(--app-panel);
-}
-.workspace .feature-page .settings-nav a {
-  border: 0;
-  border-radius: 999px;
-  color: var(--app-muted);
-}
-.workspace .feature-page .settings-nav a.active {
-  background: var(--app-text);
-  color: var(--app-panel);
-}
-.workspace .feature-page .settings-nav a:hover {
-  background: var(--app-panel-soft);
-  color: var(--app-text);
-}
 .workspace .feature-page .path-card:hover {
   transform: translateY(-2px);
   border-color: color-mix(
@@ -4110,8 +4004,6 @@ select option {
   background: var(--app-blue);
 }
 
-[data-theme="dark"] .workspace .feature-page .settings-nav,
-[data-theme="dark"] .workspace .feature-page .settings-nav a.active,
 [data-theme="dark"] .workspace .feature-page .panel-blue {
   background: var(--surface-raised);
   border-color: var(--border);
@@ -4242,14 +4134,6 @@ select option {
   .workspace .suggestion {
     padding: 18px;
     border-radius: 17px;
-  }
-  .workspace .feature-page .settings-nav {
-    overflow-x: auto;
-    justify-content: flex-start;
-    border-radius: 16px;
-  }
-  .workspace .feature-page .settings-nav a {
-    flex: 0 0 auto;
   }
 }
 /* Candidate profile Ã¢â‚¬â€ focused, index-card layout aligned with the landing system. */
@@ -4721,115 +4605,6 @@ select option {
 
 /* Settings page visual contract: quiet segmented navigation, no offset/mint
    shadow, and a consistent content column in both themes. */
-.workspace .feature-page:has(.settings-nav) {
-  width: min(100%, 1100px);
-  margin-inline: auto;
-}
-.workspace .feature-page:has(.settings-nav) .page-heading {
-  margin-bottom: 28px;
-  padding: 0 0 24px;
-  border-bottom: 1px solid var(--app-line);
-}
-.workspace .feature-page:has(.settings-nav) .page-heading h1 {
-  max-width: 18ch;
-  font-size: clamp(2.4rem, 5vw, 4.4rem);
-  line-height: 0.96;
-  letter-spacing: -0.075em;
-}
-.workspace .feature-page:has(.settings-nav) .page-heading p {
-  max-width: 54ch;
-  margin-top: 12px;
-}
-.workspace .feature-page:has(.settings-nav) .settings-nav {
-  display: inline-flex;
-  width: fit-content;
-  max-width: 100%;
-  margin-bottom: 32px;
-  padding: 5px;
-  gap: 4px;
-  overflow-x: auto;
-  border: 1px solid var(--app-line);
-  border-radius: var(--radius-md);
-  background: var(--app-panel-soft);
-  box-shadow: none;
-}
-.workspace .feature-page:has(.settings-nav) .settings-nav .button,
-.workspace .feature-page:has(.settings-nav) .settings-nav .button:hover,
-.workspace .feature-page:has(.settings-nav) .settings-nav .button:active {
-  min-height: 40px;
-  flex: 0 0 auto;
-  padding: 9px 16px;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  background: transparent;
-  box-shadow: none;
-  color: var(--app-muted);
-  transform: none;
-}
-.workspace .feature-page:has(.settings-nav) .settings-nav .button:hover {
-  background: color-mix(in srgb, var(--app-text) 7%, transparent);
-  color: var(--app-text);
-}
-.workspace .feature-page:has(.settings-nav) .settings-nav .button.is-active,
-.workspace .feature-page:has(.settings-nav) .settings-nav .button-primary {
-  background: var(--app-text);
-  border-color: var(--app-text);
-  color: var(--app-panel);
-}
-.workspace .feature-page:has(.settings-nav):has(.panel-blue) > .stack {
-  gap: 22px;
-  padding: clamp(24px, 4vw, 38px);
-  border: 1px solid var(--app-line);
-  border-radius: 20px;
-  background: var(--app-panel);
-  box-shadow: var(--app-shadow-soft);
-}
-.workspace .feature-page:has(.settings-nav):has(.panel-blue) > .stack + .stack {
-  margin-top: 20px;
-}
-.workspace .feature-page:has(.settings-nav):has(.panel-blue) > .stack h2 {
-  font-size: clamp(1.5rem, 2vw, 2rem);
-  letter-spacing: -0.045em;
-}
-.workspace
-  .feature-page:has(.settings-nav):has(.panel-blue)
-  > .stack
-  .panel-blue {
-  padding: 18px 20px;
-  border: 1px solid var(--app-line);
-  border-radius: 14px;
-  background: var(--app-panel-soft);
-}
-.workspace
-  .feature-page:has(.settings-nav):has(.panel-blue)
-  > .stack:last-child {
-  border-color: color-mix(
-    in srgb,
-    var(--danger) 42%,
-    var(--app-line)
-  );
-}
-.workspace
-  .feature-page:has(.settings-nav):has(.panel-blue)
-  > .stack:last-child
-  .button-destructive {
-  width: 100%;
-  justify-content: center;
-}
-@media (max-width: 720px) {
-  .workspace .feature-page:has(.settings-nav) .settings-nav {
-    display: flex;
-    width: 100%;
-    margin-bottom: 24px;
-  }
-  .workspace .feature-page:has(.settings-nav) .settings-nav .button {
-    flex: 1 0 auto;
-    padding-inline: 13px;
-  }
-  .workspace .feature-page:has(.settings-nav) .page-heading h1 {
-    font-size: clamp(2.2rem, 11vw, 3.4rem);
-  }
-}
 
 /* Candidate profile redesign final contract. Keep this last so legacy profile rules cannot undo it. */
 .workspace .feature-page:has(.profile-page-body) {
@@ -5103,8 +4878,7 @@ select option {
 [data-theme="dark"] .auth-shell .button-primary,
 [data-theme="dark"] .workspace .button-primary,
 [data-theme="dark"] .workspace a.button-primary,
-[data-theme="dark"] .workspace .button-primary:active,
-[data-theme="dark"] .workspace .settings-nav .button-primary {
+[data-theme="dark"] .workspace .button-primary:active {
   color: #171817;
 }
 [data-theme="dark"] .auth-shell .button-primary:hover,
@@ -5249,142 +5023,8 @@ select option {
    Settings Ã¢â‚¬â€ Apple-style grouped lists on the product paper-blue palette.
    8px rhythm, hairline groups, one reading column. No lime/olive tokens.
    ========================================================================== */
-.workspace .feature-page.settings-page {
-  --settings-gap: 20px;
-  --settings-pad: 28px;
-  --settings-radius: var(--radius-lg, 20px);
-  --settings-row: 12px;
-}
 
-.workspace .feature-page.settings-page:not(.profile-v2) {
-  --settings-gap: 20px;
-  --settings-pad: 28px;
-  --settings-radius: var(--radius-lg, 20px);
-  --settings-row: 12px;
-  --profile-paper: var(--background);
-  --profile-surface: var(--surface);
-  --profile-soft: var(--surface-muted);
-  --profile-text: var(--text);
-  --profile-muted: var(--muted);
-  --profile-line: var(--border);
-  --profile-accent: var(--primary-strong);
-  --profile-accent-text: var(--text-on-primary);
-  max-width: 840px;
-  padding-bottom: 72px;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .page-heading {
-  align-items: end;
-  width: 100%;
-  max-width: none;
-  margin: 0 0 44px;
-  padding: 0;
-  border-bottom: 0;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .page-heading h1 {
-  max-width: none;
-  margin-bottom: 10px;
-  color: var(--app-text);
-  font-family: var(--font-ui);
-  font-size: clamp(2.8rem, 6vw, 5.8rem);
-  font-weight: 650;
-  letter-spacing: -0.08em;
-  line-height: 0.92;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .page-heading .eyebrow {
-  margin-bottom: 6px;
-  color: var(--app-blue);
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .page-heading p {
-  max-width: 56ch;
-  color: var(--app-muted);
-  font-size: 1rem;
-  line-height: 1.5;
-}
-
-@media (max-width: 900px) {
-  .workspace .feature-page.settings-page:not(.profile-v2) .page-heading h1 {
-    font-size: clamp(2.7rem, 12vw, 4.5rem);
-  }
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .page-heading p {
-  max-width: 42rem;
-  margin-top: 0;
-  font-size: 0.95rem;
-  line-height: 1.5;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .settings-nav {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  width: 100%;
-  max-width: 100%;
-  margin: 0 0 var(--settings-gap);
-  padding: 4px;
-  border: 1px solid var(--app-line);
-  border-radius: var(--radius-md);
-  background: var(--app-panel-soft);
-  box-shadow: none;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .settings-nav .button {
-  min-width: 0;
-  min-height: 38px;
-  padding: 7px 12px;
-  border: 0;
-  border-radius: 999px;
-  box-shadow: none;
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .settings-nav .button-secondary,
-.workspace .feature-page.settings-page:not(.profile-v2) .settings-nav a.button-secondary {
-  background: transparent;
-  color: var(--app-muted);
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .settings-nav .button-secondary:hover,
-.workspace .feature-page.settings-page:not(.profile-v2) .settings-nav a.button-secondary:hover {
-  background: var(--app-panel);
-  color: var(--app-text);
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .settings-nav .button-primary,
-.workspace .feature-page.settings-page:not(.profile-v2) .settings-nav .button.is-active,
-.workspace
-  .feature-page.settings-page:not(.profile-v2)
-  .settings-nav
-  a.button[aria-current="page"] {
-  background: var(--app-text);
-  color: var(--app-paper);
-  box-shadow: none;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .stack {
-  gap: 16px;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .grid-2 {
-  gap: 16px;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .cluster {
-  gap: 8px;
-}
-
-.workspace .settings-canvas,
-.workspace .profile-page-body,
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-page-body {
+.workspace .profile-page-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: none;
@@ -5396,19 +5036,6 @@ select option {
   background: transparent;
 }
 
-.workspace .settings-canvas > * {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-avatar-preview {
-  width: 64px;
-  height: 64px;
-  border: 0;
-  border-radius: 16px;
-  box-shadow: none;
-}
-
 #profile-details,
 #profile-experience,
 #profile-education,
@@ -5418,284 +5045,18 @@ select option {
   scroll-margin-top: 88px;
 }
 
-.workspace .feature-page.settings-page .settings-card,
-.feature-page.settings-page .settings-card,
-.workspace .settings-canvas .settings-card,
-.settings-canvas .settings-card,
-.settings-card,
-.workspace .settings-canvas > .settings-card {
-  min-width: 0;
-  max-width: 100%;
-  padding: 24px var(--settings-pad, 28px) 24px;
-  border: 1px solid var(--app-line, var(--border));
-  border-radius: 0;
-  background: transparent;
-  color: var(--app-text, var(--text));
-  box-shadow: none;
-  transform: none;
-  box-sizing: border-box;
-}
-
-.workspace .feature-page.settings-page .settings-card h2,
-.feature-page.settings-page .settings-card h2,
-.workspace .settings-canvas .settings-card h2,
-.settings-canvas .settings-card h2,
-.settings-card h2,
-.workspace .settings-canvas > .settings-card h2 {
-  margin: 0 0 6px;
-  color: var(--text);
-  font-size: 1.125rem;
-  letter-spacing: -0.025em;
-  line-height: 1.25;
-}
-
-.workspace .feature-page.settings-page .settings-card .eyebrow,
-.feature-page.settings-page .settings-card .eyebrow,
-.workspace .settings-canvas .settings-card .eyebrow,
-.settings-canvas .settings-card .eyebrow,
-.settings-card .eyebrow,
-.workspace .settings-canvas > .settings-card .eyebrow {
-  margin: 0 0 6px;
-  color: var(--muted);
-  font-size: 0.68rem;
-}
-
-.workspace .feature-page.settings-page .settings-card p,
-.workspace .feature-page.settings-page .settings-card small,
-.workspace .feature-page.settings-page .settings-card .muted,
-.workspace .settings-canvas .settings-card p,
-.workspace .settings-canvas .settings-card small,
-.workspace .settings-canvas .settings-card .muted,
-.settings-canvas .settings-card p,
-.settings-canvas .settings-card small,
-.settings-canvas .settings-card .muted,
-.settings-card p,
-.settings-card small,
-.settings-card .muted,
-.workspace .settings-canvas > .settings-card p,
-.workspace .settings-canvas > .settings-card small,
-.workspace .settings-canvas > .settings-card .muted {
-  color: var(--muted);
-}
-
-.workspace .feature-page.settings-page .settings-card .field-label,
-.workspace .feature-page.settings-page .settings-card label,
-.workspace .feature-page.settings-page .settings-card strong,
-.workspace .settings-canvas .settings-card .field-label,
-.workspace .settings-canvas .settings-card label,
-.workspace .settings-canvas .settings-card strong,
-.settings-canvas .settings-card .field-label,
-.settings-canvas .settings-card label,
-.settings-canvas .settings-card strong,
-.settings-card .field-label,
-.settings-card label,
-.settings-card strong,
-.workspace .settings-canvas > .settings-card .field-label,
-.workspace .settings-canvas > .settings-card label,
-.workspace .settings-canvas > .settings-card strong {
-  color: var(--text);
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .field,
-.workspace .feature-page.settings-page:not(.profile-v2) input,
-.workspace .feature-page.settings-page:not(.profile-v2) select,
-.workspace .feature-page.settings-page:not(.profile-v2) textarea {
-  min-width: 0;
-  border-color: var(--app-line);
-  border-radius: var(--radius-md);
-  background: var(--app-panel);
-  color: var(--app-text);
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .field:focus,
-.workspace .feature-page.settings-page:not(.profile-v2) input:focus,
-.workspace .feature-page.settings-page:not(.profile-v2) select:focus,
-.workspace .feature-page.settings-page:not(.profile-v2) textarea:focus {
-  border-color: var(--app-blue);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-blue) 18%, transparent);
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .stack > .button,
-.workspace .feature-page.settings-page:not(.profile-v2) .cluster > .button {
-  width: auto;
-  justify-self: start;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .button-primary,
-.workspace .feature-page.settings-page:not(.profile-v2) a.button-primary,
-.workspace .feature-page.settings-page:not(.profile-v2) .button.button-primary {
-  width: auto;
-  min-height: 42px;
-  border-color: transparent;
-  border-radius: 999px;
-  background: var(--app-text);
-  color: var(--app-paper);
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .button-primary:hover,
-.workspace .feature-page.settings-page:not(.profile-v2) a.button-primary:hover,
-.workspace .feature-page.settings-page:not(.profile-v2) .button.button-primary:hover {
-  border-color: transparent;
-  background: #30302e;
-  color: var(--app-paper);
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .button-secondary,
-.workspace .feature-page.settings-page:not(.profile-v2) a.button-secondary {
-  width: auto;
-  min-height: 42px;
-  border-color: var(--app-line);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--app-text);
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .button-secondary:hover,
-.workspace .feature-page.settings-page:not(.profile-v2) a.button-secondary:hover {
-  background: var(--app-panel-soft);
-  border-color: var(--app-text);
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .button:active {
-  transform: scale(0.98);
-}
-
-.workspace .settings-session-identity {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  background: var(--surface-soft);
-}
-
-.workspace .settings-session-identity > div {
-  min-width: 0;
-}
-.workspace .settings-session-identity p {
-  margin: 2px 0 0;
-}
-
-.workspace .settings-session-mark {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: var(--primary-soft);
-  color: var(--primary-deep);
-  font-family: var(--font-code);
-  font-size: 0.95rem;
-  font-weight: 650;
-}
-
-.workspace .settings-danger-card {
-  border-color: color-mix(in srgb, var(--danger) 28%, var(--border));
-  background: var(--surface);
-}
-
-.workspace .settings-danger-card .button-danger {
-  width: auto;
-  border-color: transparent;
-  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
-  color: var(--danger);
-}
-
-.workspace .settings-danger-card .button-danger:hover {
-  background: var(--danger);
-  color: var(--text-on-danger, #fff);
-}
-
-.workspace .settings-toggle-list {
-  display: grid;
-  gap: 0;
-}
-
-.workspace .settings-toggle {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 16px;
-  align-items: center;
-  min-height: 52px;
-  padding: var(--settings-row) 0;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.workspace .settings-toggle:first-child {
-  padding-top: 4px;
-  border-top: 0;
-}
-
-.workspace .settings-toggle-copy {
-  min-width: 0;
-}
-.workspace .settings-toggle-copy strong {
-  display: block;
-  font-size: 0.94rem;
-  font-weight: 600;
-}
-.workspace .settings-toggle-copy small {
-  display: block;
-  margin-top: 2px;
-  color: var(--muted);
-  font-size: 0.78rem;
-  line-height: 1.4;
-}
-
-.workspace .settings-toggle input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--primary-strong);
-}
-
-.workspace .settings-canvas .field-error {
-  color: var(--error);
-}
-
 @media (max-width: 720px) {
 
-  .workspace .profile-resume-studio-grid,
-  .workspace .feature-page.settings-page:not(.profile-v2) .grid-2 {
+  .workspace .profile-resume-studio-grid {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 560px) {
-  .workspace .feature-page.settings-page:not(.profile-v2) .page-heading h1 {
-    font-size: 1.75rem;
-  }
 
-  .workspace .feature-page.settings-page:not(.profile-v2) .settings-nav .button {
-    padding: 7px 4px;
-    font-size: 0.7rem;
-  }
-
-  .workspace .feature-page.settings-page:not(.profile-v2) .settings-canvas > .settings-card,
   .workspace .profile-main > .profile-card,
   .workspace .profile-main > .profile-feedback-card {
     padding: 14px 16px 18px;
-  }
-
-  .workspace .feature-page.settings-page:not(.profile-v2) {
-    padding-bottom: 120px;
-  }
-
-  .workspace .feature-page.settings-page:not(.profile-v2) .button-primary,
-  .workspace .feature-page.settings-page:not(.profile-v2) .button-secondary,
-  .workspace .feature-page.settings-page:not(.profile-v2) .stack > .button,
-  .workspace .feature-page.settings-page:not(.profile-v2) .cluster > .button,
-  .workspace .feature-page.settings-page:not(.profile-v2) .settings-danger-card .button-danger {
-    width: 100%;
-    justify-self: stretch;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .workspace .feature-page.settings-page:not(.profile-v2) .button:active {
-    transform: none;
   }
 }
 
@@ -5873,396 +5234,13 @@ select option {
    preferences, privacy) resolves to the same language as /dashboard.
    Route components keep their markup and behavior.
    ========================================================================== */
-.workspace:has(.feature-page.settings-page) {
-  --background: var(--app-paper);
-  --background-subtle: var(--app-panel-soft);
-  --surface: var(--app-panel);
-  --surface-raised: var(--app-panel);
-  --surface-muted: var(--app-panel-soft);
-  --surface-soft: var(--app-panel-soft);
-  --surface-blue: var(--app-panel-soft);
-  --surface-selected: color-mix(in srgb, var(--app-blue) 12%, var(--app-paper));
-  --text: var(--app-text);
-  --muted: var(--app-muted);
-  --text-secondary: var(--app-muted);
-  --text-muted: var(--app-muted);
-  --border: var(--app-line);
-  --border-subtle: color-mix(in srgb, var(--app-line) 55%, transparent);
-  --border-strong: color-mix(in srgb, var(--app-text) 22%, var(--app-line));
-  --divider: var(--app-line);
-  --primary-strong: var(--app-blue);
-  --primary-hover: color-mix(in srgb, var(--app-blue) 80%, #000);
-  --primary-active: color-mix(in srgb, var(--app-blue) 72%, #000);
-  --primary-deep: color-mix(in srgb, var(--app-blue) 72%, #000);
-  --primary-soft: color-mix(in srgb, var(--app-blue) 12%, var(--app-panel));
-  --text-on-primary: #ffffff;
-  --focus: var(--app-blue);
-  --selection: color-mix(in srgb, var(--app-blue) 20%, var(--app-paper));
-  --shadow-sm: var(--app-shadow-soft);
-  --workspace-paper: var(--app-paper);
-  --workspace-line: var(--app-line);
-  --workspace-text: var(--app-text);
-  --workspace-muted: var(--app-muted);
-}
-
-[data-theme="dark"] .workspace:has(.feature-page.settings-page) {
-  --primary-hover: color-mix(in srgb, var(--app-blue) 80%, #ffffff);
-  --primary-active: var(--app-blue);
-  --primary-deep: color-mix(in srgb, var(--app-blue) 55%, #ffffff);
-  --text-on-primary: #000000;
-}
 
 /* The profile tab keeps its resume studio two-up: give it a wider canvas
    than the form-only settings tabs while staying inside the shared grid. */
-.workspace .feature-page.settings-page:has(.profile-page-body) {
-  max-width: 1120px;
-}
-
-[data-theme="dark"]
-  .workspace
-  .feature-page.settings-page:not(.profile-v2)
-  .settings-nav
-  .button-primary,
-[data-theme="dark"]
-  .workspace
-  .feature-page.settings-page:not(.profile-v2)
-  .settings-nav
-  .button.is-active,
-[data-theme="dark"]
-  .workspace
-  .feature-page.settings-page:not(.profile-v2)
-  .settings-nav
-  a.button[aria-current="page"] {
-  background: var(--app-text);
-  color: var(--app-paper);
-}
-
-@media (max-width: 480px) {
-  .workspace .feature-page.settings-page:not(.profile-v2) .settings-nav {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .workspace .feature-page.settings-page:not(.profile-v2) .settings-nav .button {
-    text-align: center;
-  }
-}
 
 /* ===== Candidate profile dossier (authoritative layout) ===================
    Single column: identity banner, then a stack of aligned section cards.
    Wins over earlier two-column / mixed-grid profile experiments. */
-.workspace .feature-page.settings-page:has(.profile-page-body) .page-heading {
-  max-width: none;
-  margin-bottom: 20px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--app-line);
-}
-
-.workspace
-  .feature-page.settings-page:has(.profile-page-body)
-  .page-heading
-  h1 {
-  max-width: 22ch;
-  font-size: clamp(1.85rem, 3vw, 2.35rem);
-  line-height: 1.12;
-  letter-spacing: -0.04em;
-}
-
-.workspace .feature-page.settings-page:has(.profile-page-body) .page-heading p {
-  max-width: 62ch;
-  margin-top: 8px;
-}
-
-.workspace .feature-page.settings-page .profile-page-body,
-.workspace
-  .feature-page.settings-page:has(.profile-page-body)
-  .profile-page-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: none;
-  align-items: stretch;
-  gap: 20px;
-  width: 100%;
-  min-width: 0;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-loading {
-  display: grid;
-  place-items: center;
-  min-height: 240px;
-  padding: 32px;
-  border: 1px solid var(--app-line);
-  border-radius: 20px;
-  background: var(--app-panel);
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-rail {
-  position: relative;
-  top: auto;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(168px, 228px);
-  grid-template-areas: "photo copy score";
-  align-items: start;
-  column-gap: 20px;
-  row-gap: 16px;
-  min-width: 0;
-  max-height: none;
-  padding: 20px 22px;
-  overflow: visible;
-  border: 1px solid var(--app-line);
-  border-radius: 20px;
-  background: var(--app-panel);
-  box-shadow: var(--app-shadow-soft);
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-rail-photo {
-  grid-area: photo;
-  display: grid;
-  justify-items: start;
-  gap: 10px;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-rail-copy {
-  grid-area: copy;
-  min-width: 0;
-  padding-top: 2px;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-rail-score {
-  grid-area: score;
-  min-width: 0;
-  padding-top: 0;
-  border-top: 0;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-identity-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-main {
-  display: grid;
-  min-width: 0;
-  gap: 16px;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-section-head {
-  display: grid;
-  gap: 6px;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-section-head h2 {
-  margin: 0;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-section-lede,
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-hint,
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-empty {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.88rem;
-  line-height: 1.5;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 16px 18px;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-fields > * {
-  min-width: 0;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-field {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-field-span {
-  grid-column: 1 / -1;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-fields .field,
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-fields input,
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-fields select,
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-fields textarea {
-  width: 100%;
-  min-width: 0;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .phone-field {
-  width: 100%;
-  min-width: 0;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .phone-country-trigger {
-  flex: 0 0 auto;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-choice-group {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-  margin: 0;
-  padding: 14px;
-  border: 1px solid var(--app-line);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--app-panel-soft) 70%, var(--app-panel));
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-choice-group legend {
-  padding: 0 6px;
-  font-size: 0.82rem;
-  font-weight: 650;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-composer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 12px;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-composer-actions,
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-section-actions,
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-record-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-composer-actions {
-  padding-bottom: 1px;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-section-actions {
-  padding-top: 12px;
-  margin-top: 4px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-check-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  margin: 0;
-}
-
-.workspace
-  .feature-page.settings-page:not(.profile-v2)
-  .profile-check-row
-  input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 auto;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-chip-list {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-record-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px 16px;
-  padding: 14px 0;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-record-row > div:first-child {
-  min-width: 0;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-record-row p {
-  margin: 4px 0 0;
-  overflow-wrap: anywhere;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-draft {
-  display: grid;
-  gap: 14px;
-  padding-top: 4px;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-draft-group {
-  display: grid;
-  gap: 8px;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-draft-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-resume-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(180px, 280px);
-  align-items: center;
-  gap: 12px 16px;
-}
-
-.workspace .feature-page.settings-page:not(.profile-v2) .profile-resume-actions .field {
-  width: 100%;
-}
-
-@media (max-width: 820px) {
-  .workspace .feature-page.settings-page:not(.profile-v2) .profile-rail {
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas:
-      "photo copy"
-      "score score";
-  }
-
-  .workspace .feature-page.settings-page:not(.profile-v2) .profile-fields,
-  .workspace .feature-page.settings-page:not(.profile-v2) .profile-resume-studio-grid,
-  .workspace .feature-page.settings-page:not(.profile-v2) .profile-resume-actions,
-  .workspace .feature-page.settings-page:not(.profile-v2) .profile-composer {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .workspace .feature-page.settings-page:not(.profile-v2) .profile-composer-actions {
-    justify-content: flex-start;
-  }
-}
-
-@media (max-width: 560px) {
-  .workspace .feature-page.settings-page:not(.profile-v2) .profile-rail {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "photo"
-      "copy"
-      "score";
-    padding: 16px;
-  }
-
-  .workspace .feature-page.settings-page:not(.profile-v2) .profile-record-row {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-  }
-
-  .workspace .feature-page.settings-page:not(.profile-v2) .profile-record-actions,
-  .workspace .feature-page.settings-page:not(.profile-v2) .profile-section-actions,
-  .workspace .feature-page.settings-page:not(.profile-v2) .profile-composer-actions {
-    width: 100%;
-  }
-
-  .workspace .feature-page.settings-page:not(.profile-v2) .profile-record-actions .button,
-  .workspace .feature-page.settings-page:not(.profile-v2) .profile-section-actions .button,
-  .workspace .feature-page.settings-page:not(.profile-v2) .profile-composer-actions .button {
-    flex: 1 1 auto;
-  }
-}
 
 /* ==========================================================================
    Minimal product layout — Outfit only, quiet paper, charts that move.
@@ -6313,7 +5291,6 @@ body,
 }
 
 .workspace .page-heading h1,
-.workspace .feature-page.settings-page:not(.profile-v2) .page-heading h1,
 .section:has(.page-heading) .page-heading h1 {
   font-family: var(--font-ui);
   font-size: clamp(1.7rem, 2.2vw, 2.25rem);
@@ -6321,11 +5298,6 @@ body,
   letter-spacing: -0.04em;
   line-height: 1.18;
   max-width: 22ch;
-}
-
-.workspace .feature-page.settings-page.profile-v2 > .page-heading h1 {
-  font-size: clamp(1.9rem, 2.2vw + 0.9rem, 2.35rem);
-  max-width: none;
 }
 
 .workspace .page-heading p {
@@ -6341,8 +5313,7 @@ body,
   flex: 0 0 auto;
 }
 
-.workspace .feature-page,
-.workspace .settings-page {
+.workspace .feature-page {
   display: grid;
   gap: 24px;
   max-width: 1180px;
@@ -6724,21 +5695,6 @@ main.error-6-screen { min-height:100dvh; }
 }
 .workspace .page-heading::after {
   display: none;
-}
-.workspace .settings-nav {
-  border-radius: 999px;
-  background: color-mix(
-    in srgb,
-    var(--surface-muted) 88%,
-    transparent
-  );
-  border: 1px solid var(--border);
-  box-shadow: none;
-}
-.workspace .settings-nav .button,
-.workspace .settings-nav a.button,
-.workspace .feature-page .settings-nav a {
-  border-radius: 999px;
 }
 .workspace .modal-panel {
   box-shadow: none;
