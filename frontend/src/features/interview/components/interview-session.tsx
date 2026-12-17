@@ -322,7 +322,7 @@ function LocalSession({ initial, auth }: { initial: LiveInterview; auth: string 
                   <textarea
                     className="mi-textarea"
                     aria-label="Your answer"
-                    rows={9}
+                    rows={5}
                     value={answer}
                     readOnly={listening !== "idle" || live.followUp === "pending"}
                     placeholder="Write the answer you would actually give, in your own words."
@@ -402,7 +402,7 @@ function LocalSession({ initial, auth }: { initial: LiveInterview; auth: string 
             </dl>
           </section>
 
-          {question ? <InterviewDeviceCheck cameraOnly /> : null}
+          {question ? <InterviewDeviceCheck /> : null}
 
           <section className="mi-card" aria-labelledby="mi-privacy-title">
             <p className="mi-overline">How this round works</p>

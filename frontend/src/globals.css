@@ -1864,59 +1864,6 @@ select option {
 }
 
 /* Ã¢â‚¬â€Ã¢â‚¬â€ Mock interview progress (dashboard charts) Ã¢â‚¬â€Ã¢â‚¬â€ */
-
-.interview-progress-panel {
-  display: grid;
-  gap: 20px;
-  padding: 22px 22px 24px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background:
-    radial-gradient(
-      ellipse 70% 60% at 0% 0%,
-      color-mix(in srgb, var(--primary-strong) 10%, transparent),
-      transparent 55%
-    ),
-    radial-gradient(
-      ellipse 50% 40% at 100% 100%,
-      color-mix(in srgb, var(--primary) 8%, transparent),
-      transparent 50%
-    ),
-    var(--surface);
-  box-shadow: var(--shadow-sm);
-}
-.interview-progress-panel.is-empty {
-  background:
-    radial-gradient(
-      ellipse 80% 70% at 10% 0%,
-      color-mix(in srgb, var(--primary) 8%, transparent),
-      transparent 55%
-    ),
-    var(--surface);
-}
-.interview-progress-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-.interview-progress-head h2 {
-  margin: 6px 0 6px;
-  font-size: clamp(1.2rem, 1.8vw, 1.45rem);
-  max-width: 28ch;
-}
-.interview-progress-head .muted {
-  margin: 0;
-  max-width: 52ch;
-  font-size: var(--text-sm);
-}
-.interview-progress-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
 .progress-delta-badge {
   display: grid;
   gap: 2px;
@@ -1955,12 +1902,6 @@ select option {
   letter-spacing: 0.03em;
   color: var(--muted);
 }
-
-.interview-progress-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
 .ip-stat {
   display: grid;
   gap: 4px;
@@ -1987,46 +1928,6 @@ select option {
   font-weight: 500;
   color: var(--muted);
   margin-left: 2px;
-}
-
-.interview-progress-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.85fr);
-  gap: 16px;
-  align-items: start;
-}
-.interview-progress-chart-col,
-.interview-progress-side {
-  display: grid;
-  gap: 14px;
-}
-.interview-chart-card {
-  display: grid;
-  gap: 12px;
-  padding: 16px 16px 14px;
-  border-radius: var(--radius-lg);
-  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
-  background: color-mix(in srgb, var(--surface) 92%, var(--background));
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--text) 4%, transparent);
-}
-.interview-chart-card-head {
-  display: grid;
-  gap: 2px;
-}
-.interview-chart-card-head h3 {
-  margin: 0;
-  font-size: 1rem;
-  max-width: none;
-}
-.interview-chart-card-head .muted {
-  margin: 0;
-  font-size: var(--text-sm);
-  max-width: none;
-}
-.interview-ring-card {
-  justify-items: center;
-  text-align: center;
-  padding-block: 20px 16px;
 }
 .ring-compare {
   margin: 0;
@@ -2197,91 +2098,6 @@ select option {
   font-family: var(--font-code);
   letter-spacing: 0.02em;
 }
-
-.session-score-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.session-score-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
-  background: color-mix(in srgb, var(--background-subtle) 40%, var(--surface));
-  transition:
-    border-color 200ms var(--ease-out),
-    transform 200ms var(--ease-out);
-}
-.session-score-item:hover {
-  border-color: color-mix(in srgb, var(--primary-strong) 30%, var(--border));
-  transform: translateY(-1px);
-}
-.session-score-main {
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-.session-score-title {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.session-score-title:hover {
-  color: var(--primary-strong);
-}
-.session-score-meta {
-  font-size: 0.68rem;
-  color: var(--muted);
-  text-transform: capitalize;
-}
-.session-score-chip {
-  flex-shrink: 0;
-  min-width: 42px;
-  text-align: center;
-  font-family: var(--font-code);
-  font-size: 0.85rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  padding: 5px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface-muted);
-  color: var(--text);
-}
-.session-score-chip[data-tone="strong"] {
-  background: color-mix(in srgb, var(--success, #2f6f4e) 14%, var(--surface));
-  border-color: color-mix(in srgb, var(--success, #2f6f4e) 30%, var(--border));
-  color: var(--success, #2f6f4e);
-}
-.session-score-chip[data-tone="mid"] {
-  background: color-mix(in srgb, var(--primary-strong) 12%, var(--surface));
-  border-color: color-mix(in srgb, var(--primary-strong) 28%, var(--border));
-  color: var(--primary-strong);
-}
-.session-score-chip[data-tone="low"] {
-  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
-  border-color: color-mix(in srgb, var(--danger) 28%, var(--border));
-  color: var(--danger);
-}
-
-.interview-progress-empty-visual {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  border-radius: var(--radius-lg);
-  border: 1px dashed
-    color-mix(in srgb, var(--border) 90%, var(--primary-strong));
-  background: color-mix(in srgb, var(--background-subtle) 50%, var(--surface));
-}
 .empty-sparkline {
   display: flex;
   align-items: flex-end;
@@ -2380,22 +2196,7 @@ select option {
     transform: rotate(360deg);
   }
 }
-
-@media (max-width: 1024px) {
-  .interview-progress-grid {
-    grid-template-columns: 1fr;
-  }
-  .interview-progress-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 @media (max-width: 560px) {
-  .interview-progress-stats {
-    grid-template-columns: 1fr 1fr;
-  }
-  .interview-progress-panel {
-    padding: 16px;
-  }
   .trend-chart-svg {
     height: 150px;
   }
@@ -2527,15 +2328,6 @@ select option {
 }
 .workspace .panel-blue {
   background: var(--surface-blue);
-}
-.workspace .interview-progress-panel {
-  border: 1px solid var(--border-subtle);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-}
-.workspace .interview-chart-card {
-  background: var(--surface);
-  border-color: var(--border-subtle);
 }
 .workspace .field {
   border-radius: 12px;
@@ -2890,8 +2682,6 @@ select option {
 }
 
 .workspace .panel,
-.workspace .interview-chart-card,
-.workspace .interview-progress-panel,
 .workspace .dropzone,
 .workspace .empty-state,
 .workspace .settings-nav {
@@ -2903,8 +2693,7 @@ select option {
     0 16px 36px rgb(0 0 0 / 6%);
 }
 
-.workspace .panel-blue,
-.workspace .interview-progress-panel {
+.workspace .panel-blue {
   background: color-mix(
     in srgb,
     var(--atlas-work-blue) 18%,
@@ -3096,8 +2885,6 @@ select option {
 
 [data-theme="dark"] .workspace .panel,
 [data-theme="dark"] .workspace .panel-blue,
-[data-theme="dark"] .workspace .interview-chart-card,
-[data-theme="dark"] .workspace .interview-progress-panel,
 [data-theme="dark"] .workspace .dropzone,
 [data-theme="dark"] .workspace .empty-state,
 [data-theme="dark"] .workspace .settings-nav {
@@ -3108,8 +2895,7 @@ select option {
 }
 
 @media (max-width: 720px) {
-  .workspace .panel,
-  .workspace .interview-progress-panel {
+  .workspace .panel {
     box-shadow:
       6px 6px 0 color-mix(in srgb, var(--atlas-work-mint) 38%, transparent),
       0 10px 24px rgb(0 0 0 / 7%);
@@ -3996,9 +3782,7 @@ select option {
 .workspace .eyebrow {
   color: var(--app-blue);
 }
-.workspace .panel,
-.workspace .interview-chart-card,
-.workspace .interview-progress-panel {
+.workspace .panel {
   background: var(--app-panel);
   border: 1px solid var(--app-line);
   border-radius: var(--radius-lg);
@@ -4124,11 +3908,6 @@ select option {
   border-color: var(--app-line);
   color: var(--app-text);
   border-radius: 14px;
-}
-
-.workspace .interview-hub,
-.workspace .interview-report {
-  max-width: 1280px;
 }
 
 @media (max-width: 900px) {
@@ -6600,8 +6379,6 @@ body,
 }
 
 .workspace .panel,
-.workspace .interview-chart-card,
-.workspace .interview-progress-panel,
 .workspace .path-card,
 .workspace .empty-state,
 .workspace .suggestion,
@@ -6613,66 +6390,6 @@ body,
 
 .workspace .path-card:hover {
   transform: none;
-}
-
-.workspace .interview-progress-panel {
-  display: grid;
-  gap: 20px;
-  padding: 22px;
-  animation: dash-rise 620ms var(--ease-out) 160ms both;
-}
-
-.workspace .interview-progress-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px 24px;
-}
-
-.workspace .interview-progress-head > div {
-  min-width: 0;
-  flex: 1 1 16rem;
-}
-
-.workspace .interview-progress-head h2 {
-  max-width: 28ch;
-  margin: 6px 0;
-}
-
-.workspace .interview-progress-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.workspace .interview-progress-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.workspace .interview-progress-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(240px, 0.82fr);
-  gap: 16px;
-  align-items: start;
-}
-
-.workspace .interview-progress-chart-col,
-.workspace .interview-progress-side {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
-  align-content: start;
-}
-
-.workspace .interview-chart-card {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  overflow: hidden;
 }
 
 .trend-chart-line {
@@ -6754,18 +6471,6 @@ body,
   transition: stroke-dashoffset 900ms var(--ease-out);
 }
 
-@media (max-width: 1100px) {
-  .workspace .interview-progress-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 1024px) {
-  .workspace .interview-progress-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 720px) {
   .workspace .page-heading {
     flex-direction: column;
@@ -6780,14 +6485,7 @@ body,
   }
 }
 
-@media (max-width: 560px) {
-  .workspace .interview-progress-stats {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .workspace .interview-progress-panel,
   .empty-sparkline span {
     animation: none !important;
     opacity: 1 !important;
@@ -7006,8 +6704,6 @@ main.error-6-screen { min-height:100dvh; }
 .workspace .panel,
 .workspace .dropzone,
 .workspace .empty-state,
-.workspace .interview-progress-panel,
-.workspace .interview-chart-card,
 .workspace .feature-page > .panel,
 .workspace .path-card,
 .workspace .suggestion {
@@ -7103,12 +6799,9 @@ main.error-6-screen { min-height:100dvh; }
 [data-theme="dark"] .workspace .panel-blue,
 [data-theme="dark"] .workspace .entity-card,
 [data-theme="dark"] .workspace .community-search-card,
-[data-theme="dark"] .workspace .interview-start,
-[data-theme="dark"] .workspace .interview-history,
 [data-theme="dark"] .workspace .lp-run,
 [data-theme="dark"] .workspace .lp-path-card,
-[data-theme="dark"] .workspace .feature-alert,
-[data-theme="dark"] .workspace .interview-progress-panel {
+[data-theme="dark"] .workspace .feature-alert {
   background: var(--surface-raised);
   border-color: var(--border);
   box-shadow: none;

@@ -168,7 +168,7 @@ function Report({ sessionId }: { sessionId: string }) {
                         <p className="mi-fine">Historical feedback / {review.interviewer_feedback}</p>
                       ) : null}
                       {evidenceOnly && review.word_count == null && attempted ? (
-                        <p className="mi-fine">This saved answer has no recorded length.</p>
+                        <p className="mi-fine">The original report did not store a word count.</p>
                       ) : null}
                     </div>
                   </details>
