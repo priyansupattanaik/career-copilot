@@ -539,31 +539,10 @@ button:active > svg {
 
 /* Job radar: a quieter editorial surface for the recommendation workflow. */
 /* ── Community page ──────────────────────────────────────────────── */
-.community-page {
-  max-width: 1180px;
-  width: 100%;
-  margin-inline: auto;
-}
 
 /* Hero masthead */
 
 /* Workspace heading overrides (kept for backward compat) */
-.workspace .community-page .page-heading {
-  align-items: flex-end;
-  gap: 16px 24px;
-  margin: 0;
-  padding: 0;
-}
-.workspace .community-page .page-heading h1 {
-  max-width: 16ch;
-  font-size: clamp(1.9rem, 3.4vw, 2.7rem);
-  line-height: 1.04;
-  letter-spacing: -0.03em;
-  font-weight: 600;
-}
-.workspace .community-page .page-heading p {
-  max-width: 58ch;
-}
 
 /* Search card */
 
@@ -2403,10 +2382,6 @@ select option {
   border-radius: 20px;
   border-color: var(--border-subtle);
   box-shadow: var(--shadow-lg);
-}
-.cc-dialog-panel {
-  transform-origin: center top;
-  animation: apple-sheet-in 400ms var(--ease-enter);
 }
 @keyframes cc-fade-in {
   from { opacity: 0; }
@@ -6367,7 +6342,6 @@ body,
 }
 
 .workspace .feature-page,
-.workspace .community-page,
 .workspace .settings-page {
   display: grid;
   gap: 24px;
@@ -6784,7 +6758,6 @@ main.error-6-screen { min-height:100dvh; }
 [data-theme="dark"] .workspace .panel,
 [data-theme="dark"] .workspace .panel-blue,
 [data-theme="dark"] .workspace .entity-card,
-[data-theme="dark"] .workspace .community-search-card,
 [data-theme="dark"] .workspace .feature-alert {
   background: var(--surface-raised);
   border-color: var(--border);
@@ -6911,7 +6884,6 @@ main.error-6-screen { min-height:100dvh; }
 
 /* Shared floating menus: select, country picker, account menus */
 .menu-surface,
-.cc-select-menu,
 .phone-country-pop {
   background: var(--app-panel);
   color: var(--app-text);
@@ -6922,105 +6894,10 @@ main.error-6-screen { min-height:100dvh; }
     var(--app-shadow);
 }
 [data-theme="dark"] .menu-surface,
-[data-theme="dark"] .cc-select-menu,
 [data-theme="dark"] .phone-country-pop {
   box-shadow:
     0 1px 0 color-mix(in srgb, #fff 10%, transparent) inset,
     0 18px 40px rgb(0 0 0 / 42%);
-}
-
-.cc-select {
-  position: relative;
-  width: 100%;
-}
-.cc-select-native {
-  display: none;
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-.cc-select-trigger {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  text-align: left;
-  cursor: pointer;
-}
-.cc-select-trigger .copilot-icon {
-  flex: 0 0 auto;
-  color: var(--app-muted);
-  transition: transform 180ms var(--ease-out);
-}
-.cc-select-trigger[aria-expanded="true"] .copilot-icon {
-  transform: rotate(180deg);
-}
-.cc-select-value {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 500;
-}
-.cc-select-value.is-placeholder {
-  color: var(--app-muted);
-}
-.cc-select-menu {
-  position: fixed;
-  z-index: 200;
-  display: grid;
-  align-content: start;
-  gap: 2px;
-  padding: 6px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  background-color: var(--surface);
-  color: var(--text);
-  isolation: isolate;
-  transform-origin: top center;
-  animation: apple-sheet-in 320ms var(--ease-enter);
-}
-[data-theme="dark"] .cc-select-menu {
-  background-color: var(--surface-raised);
-}
-.cc-select-option {
-  display: flex;
-  align-items: center;
-  min-height: 40px;
-  width: 100%;
-  padding: 8px 12px;
-  border: 0;
-  border-radius: 11px;
-  background: transparent;
-  color: var(--app-text);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 500;
-  text-align: left;
-  cursor: pointer;
-  text-wrap: pretty;
-  transition: background-color var(--duration-quick) var(--ease-standard);
-}
-.cc-select-option:hover,
-.cc-select-option.is-active {
-  background: var(--app-panel-soft);
-}
-.cc-select-option.is-selected {
-  background: color-mix(in srgb, var(--app-blue) 12%, var(--app-panel-soft));
-  font-weight: 650;
-}
-.cc-select-option.is-disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  pointer-events: none;
-}
-.cc-select-option:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-blue) 22%, transparent);
 }
 
 select.field {
@@ -7052,11 +6929,8 @@ select.field {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cc-select-menu,
-  .cc-select-trigger .copilot-icon,
   .phone-country-pop,
-  .phone-country-caret,
-  .cc-dialog-panel {
+  .phone-country-caret {
     animation: none !important;
     transition: none !important;
   }
@@ -7083,11 +6957,6 @@ select.field {
     transition-duration: var(--duration-quick);
     transition-timing-function: var(--ease-standard);
   }
-}
-
-.workspace .cc-select-trigger.field {
-  display: flex;
-  align-items: center;
 }
 
 /* Final landing overrides: this block is intentionally last so legacy

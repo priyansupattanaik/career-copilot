@@ -99,7 +99,7 @@
   min-height: 44px;
   padding: 0;
   border: 1px solid var(--pp-primary);
-  border-radius: 0;
+  border-radius: 14px;
   background: var(--pp-surface);
   color: var(--pp-text);
 }
@@ -139,12 +139,13 @@
   grid-template-columns: auto minmax(0, 1fr);
   gap: 16px 20px;
   padding: 20px;
-  background: var(--pink);
-  --pp-text: var(--night);
-  --pp-muted: var(--night);
-  --pp-accent: var(--night);
-  color: var(--night);
-  border-radius: 20px;
+  background: var(--hero);
+  --pp-text: white;
+  --pp-muted: #c1c7d3;
+  --pp-accent: var(--marker);
+  color: white;
+  border-radius: 24px;
+  box-shadow: var(--wb-shadow);
   align-items: start;
 }
 
@@ -205,6 +206,8 @@
   line-height: 1.45;
 }
 
+.pp-identity :is(.pp-occupation,.pp-target) { color: white; }
+
 .pp-occupation {
   margin: 10px 0 0;
   font-size: 18px;
@@ -246,7 +249,8 @@
   min-height: 44px;
   padding: 8px 12px;
   border: 1px solid var(--pp-accent);
-  background: var(--pp-surface);
+  border-radius: 14px;
+  background: transparent;
   color: var(--pp-text);
   font-size: 14px;
   line-height: 1.3;
@@ -269,8 +273,11 @@
 }
 
 .pp-section {
-  padding: 22px 0;
-  border-top: 1px solid var(--pp-line);
+  padding: 24px;
+  border-radius: 24px;
+  margin-block: 16px;
+  background: var(--sheet);
+  box-shadow: var(--wb-shadow);
 }
 
 .pp-section h2 {
@@ -458,77 +465,3 @@
   }
 }
 
-/* One-page CV on the shared paper. No pink identity banner. */
-.pp-page {
-  --pp-canvas: #fff;
-  --pp-surface: #fff;
-  --pp-text: #101114;
-  --pp-muted: #525660;
-  --pp-line: #d9dae0;
-  background: var(--pp-canvas);
-  color: var(--pp-text);
-}
-html[data-theme="dark"] .pp-page {
-  --pp-canvas: #191a1c;
-  --pp-surface: #191a1c;
-  --pp-text: #f6f6f4;
-  --pp-muted: #b6bbc4;
-  --pp-line: #42454c;
-}
-.pp-identity {
-  display: block;
-  padding: 0 0 8px;
-  background: transparent;
-  color: var(--pp-text);
-  border: 0;
-  border-radius: 0;
-  --pp-text: inherit;
-  --pp-muted: var(--pp-muted);
-}
-.pp-name,
-.pp-section h2,
-.pp-record h3 {
-  font-family: "Onest Variable", system-ui, sans-serif;
-  font-weight: 750;
-  text-align: start;
-}
-.pp-kicker {
-  text-transform: none;
-  letter-spacing: 0;
-}
-.pp-body,
-.pp-record p,
-.pp-highlights {
-  font-family: var(--body-face);
-}
-.pp-avatar {
-  width: 64px;
-  height: 64px;
-  border-radius: 0;
-  margin-bottom: 12px;
-}
-.pp-link,
-.pp-chip {
-  border-radius: 6px;
-}
-.pp-page {
-  --pp-canvas: #fff;
-  --pp-surface: #fff;
-  --pp-text: #101114;
-  --pp-muted: #525660;
-  --pp-line: #d9dae0;
-  --pp-primary: #2436e0;
-  background: var(--pp-canvas);
-}
-html[data-theme="dark"] .pp-page {
-  --pp-canvas: #191a1c;
-  --pp-surface: #191a1c;
-  --pp-text: #f6f6f4;
-  --pp-muted: #b6bbc4;
-  --pp-line: #42454c;
-  --pp-primary: #2436e0;
-  --pp-primary-fg: #fff;
-}
-html[data-theme="dark"] .pp-page :is(a, .pp-text-link) { color: #9aaaff; }
-html[data-theme="dark"] .pp-page :is(.pp-button, .pp-skip) { background: #2436e0; color: #fff; }
-.pp-page :is(.pp-section, .pp-card, article) { border-radius: 0; box-shadow: none; }
