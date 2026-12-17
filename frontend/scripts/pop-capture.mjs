@@ -49,6 +49,11 @@ while(queue.length){
    },id)
  }
  await page.goto('http://127.0.0.1:3176'+route,{waitUntil:'domcontentloaded'})
+ await page.waitForFunction(() => {
+   if (document.querySelector('[data-workspace-loading]')) return false
+   const heading = document.querySelector('h1')
+   return Boolean(heading && !/loading/i.test(heading.textContent || ''))
+ }, { timeout: 15000 }).catch(() => {})
  if(stage.startsWith('loop') && i>=18 && i<=22) await page.locator(i===21 ? '.mi-answer-form' : i===20 ? '.mi-report-grid' : '.mi-page h1').first().waitFor({timeout:12000})
  await page.waitForTimeout(1600)
  for(const [width,height] of [[390,844],[768,1024],[1440,900],...(!stage.startsWith('after') && !stage.startsWith('loop')?[]:[[320,568],[1920,1080]])]){

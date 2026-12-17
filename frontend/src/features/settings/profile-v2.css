@@ -2399,7 +2399,45 @@
   border-top: 1px solid var(--rule);
 }
 .workspace .feature-page.settings-page.profile-v2 :is(input, select, textarea) { border-radius: 6px; }
-.feature-page.settings-page.profile-v2 .settings-publication-badge { border-radius: 6px; }
+.feature-page.settings-page.profile-v2 .settings-publication-badge {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 14px;
+  color: #d92d20;
+}
+.feature-page.settings-page.profile-v2 .settings-publication-badge.is-public { color: #087f5b; border: 0; background: transparent; }
+.workspace .feature-page.settings-page.profile-v2 .profile-section-tabs,
+.profile-section-tabs { overflow-x: auto; flex-wrap: nowrap; }
+.workspace .feature-page.settings-page.profile-v2 .profile-section-tab-item,
+.profile-section-tab-item,
+.workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab {
+  flex: 0 0 auto;
+  border-radius: 0;
+  overflow: visible;
+  text-overflow: clip;
+}
+.workspace .feature-page.settings-page .settings-card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  border-top: 1px solid var(--rule, #d9dae0);
+}
+.workspace .feature-page.settings-page.profile-v2 .settings-nav {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  width: 100%;
+  border-radius: 0;
+}
+.workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab,
+.workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab.is-active,
+.workspace .feature-page.settings-page.profile-v2 [role="tab"] {
+  border-radius: 0;
+}
 
 
 

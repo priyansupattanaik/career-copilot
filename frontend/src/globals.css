@@ -4,6 +4,7 @@
 @import "./styles/tokens.css";
 @import "./styles/workbench.css";
 @import "./styles/marked-page.css";
+@import "./styles/ui-spec.css";
 
 :root {
   --space-1: 4px;
@@ -6448,10 +6449,10 @@ select option {
   max-width: 100%;
   padding: 24px var(--settings-pad, 28px) 24px;
   border: 1px solid var(--app-line, var(--border));
-  border-radius: var(--settings-radius, 20px);
-  background: var(--app-panel, var(--surface));
+  border-radius: 0;
+  background: transparent;
   color: var(--app-text, var(--text));
-  box-shadow: var(--app-shadow-soft, var(--shadow-sm));
+  box-shadow: none;
   transform: none;
   box-sizing: border-box;
 }
@@ -9053,3 +9054,4 @@ select.field {
   .home-hero h1 { font-size: clamp(2.8rem, 13vw, 4.25rem); }
   .home-profile { padding-block: clamp(3rem, 8vh, 4.5rem); }
 }
+.error-6-screen .error-number { display: none; }

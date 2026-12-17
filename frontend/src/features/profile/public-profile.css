@@ -472,6 +472,9 @@ html[data-theme="dark"] .pp-page {
   --pp-text: #f6f6f4;
   --pp-muted: #b6bbc4;
   --pp-line: #42454c;
-  --pp-primary: #9aaaff;
+  --pp-primary: #2436e0;
+  --pp-primary-fg: #fff;
 }
+html[data-theme="dark"] .pp-page :is(a, .pp-text-link) { color: #9aaaff; }
+html[data-theme="dark"] .pp-page :is(.pp-button, .pp-skip) { background: #2436e0; color: #fff; }
 .pp-page :is(.pp-section, .pp-card, article) { border-radius: 0; box-shadow: none; }

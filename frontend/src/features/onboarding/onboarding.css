@@ -252,6 +252,7 @@ html[data-theme="dark"] .origin {
   --origin-secondary: #b6bbc4;
   --origin-border: #42454c;
 }
-.origin-brand, .origin-eyebrow { text-transform: none; letter-spacing: 0; }
-.origin-panel { border-radius: 0; }
-.origin-progress { accent-color: var(--origin-primary); }
+.origin-panel { border: 0; border-radius: 0; padding: 0; background: transparent; }
+.origin-title { font-family: "Archivo Variable", system-ui, sans-serif; font-weight: 750; }
+.origin-flag { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; }
+.origin-primary, .origin-secondary-action, .origin-field input, .origin-field textarea { border-radius: 6px; }

@@ -60,7 +60,7 @@ export function DiscoveryControls({ state, onChange }: {
             maxLength={160}
           />
         </div>
-        <Button type="submit" variant="primary" className="jobs-search-submit">
+        <Button type="submit" variant="secondary" className="jobs-search-submit">
           <CopilotIcon name="search" size={16} />
           <span>Search</span>
         </Button>

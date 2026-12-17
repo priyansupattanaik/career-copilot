@@ -606,4 +606,58 @@
 .lp-mini-bar { background: var(--rule); border-radius: 0; }
 .lp-mini-bar > span { background: var(--cobalt); }
 .lp-page .wb-surface { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.lp-page .lp-chip-row .wb-button {
+  background: transparent;
+  color: var(--pen, #101114);
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset 0 -2px transparent;
+}
+.lp-page .lp-chip-row .wb-button-primary {
+  background: transparent;
+  color: #2436e0;
+  box-shadow: inset 0 -3px #2436e0;
+}
+.lp-page :is(.badge, [class*="badge"]) { border-radius: 0; background: transparent; }
+.lp-masthead .lp-chip-row { display: none; }
 .lp-sheet-panel { border-radius: 0; }
+.lp-page .lp-chip-row .button,
+.lp-page .lp-chip-row .button-primary,
+.lp-page .lp-chip-row .button-secondary {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset 0 -2px transparent;
+  color: #101114;
+}
+.lp-page .lp-chip-row .button-primary,
+.lp-page .lp-chip-row .button[aria-pressed="true"] {
+  background: transparent;
+  color: #2436e0;
+  box-shadow: inset 0 -3px #2436e0;
+}
+[data-marked] .lp-page .lp-chip-row .wb-button:not(:disabled),
+[data-marked] .lp-page .lp-chip-row .wb-button-primary:not(:disabled),
+[data-marked] .lp-page .lp-chip-row .wb-button-secondary:not(:disabled) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: #101114;
+  box-shadow: inset 0 -2px transparent;
+}
+[data-marked] .lp-page .lp-chip-row .wb-button-primary:not(:disabled),
+[data-marked] .lp-page .lp-chip-row .wb-button[aria-pressed="true"]:not(:disabled) {
+  color: #2436e0;
+  box-shadow: inset 0 -3px #2436e0;
+}
+html[data-theme="dark"] [data-marked] .lp-page .lp-chip-row .wb-button:not(:disabled) { color: #f6f6f4; }
+html[data-theme="dark"] [data-marked] .lp-page .lp-chip-row .wb-button-primary:not(:disabled),
+html[data-theme="dark"] [data-marked] .lp-page .lp-chip-row .wb-button[aria-pressed="true"]:not(:disabled) {
+  color: #9aaaff;
+  box-shadow: inset 0 -3px #9aaaff;
+}
+html[data-theme="dark"] .lp-page .lp-chip-row .button { color: #f6f6f4; }
+html[data-theme="dark"] .lp-page .badge { color: #f6f6f4; background: transparent; }
+.lp-page .panel { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.lp-path-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.lp-path-actions { display: flex; gap: 8px; align-items: center; }

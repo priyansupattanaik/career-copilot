@@ -490,6 +490,32 @@
  .jobs-dialog[data-workspace-overlay] { inset:68px 0 0 auto; height:calc(100dvh - 68px); width:44%; border-block:0; }
  .jobs-listing-aside { max-width:16rem; }
 }
-.jobs-radar-page .jobs-save.wb-button-primary { color: white; background: var(--cobalt); }
+.jobs-radar-page .jobs-save.wb-button-primary { color: white; background: #2436e0; }
+.jobs-pipeline > button::after, .jobs-pipeline > button:not(:last-child)::after { content: none; }
+.jobs-company-mark { display: none; }
+.jobs-radar-page .jobs-listing { grid-template-columns: minmax(0, 1fr) auto; }
+.jobs-result-count, html[data-theme="dark"] .jobs-radar-page .jobs-result-count { display: inline-block; width: fit-content; background: #e4f222; color: #101114; padding: 2px 6px; }
+@media (max-width: 640px) {
+  .jobs-radar-page .jobs-search-submit span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  .jobs-radar-page .jobs-search-submit { position: relative; width: 44px; min-width: 44px; padding-inline: 0; justify-content: center; }
+}
+.jobs-direct .jobs-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 0; border-top: 1px solid var(--rule); }
+@media (max-width: 640px) {
+  .jobs-radar-page .jobs-search-row { flex-wrap: nowrap; }
+  .jobs-radar-page .jobs-search-input-wrap { flex: 1 1 auto; }
+  .jobs-radar-page .jobs-listing { grid-template-columns: minmax(0, 1fr); }
+  .jobs-radar-page .jobs-search-options { flex-wrap: nowrap; margin-top: 8px; }
+  .jobs-radar-page .jobs-toolbar { padding: 0; background: transparent; border: 0; box-shadow: none; }
+  .jobs-radar-page .jobs-page-header-actions, .jobs-radar-page .wb-page-header-actions { display: flex; flex-wrap: nowrap; gap: 8px; }
+}
 .jobs-radar-page .wb-page-description { max-width: 46ch; }
 .jobs-pipeline > [aria-pressed="true"] { box-shadow: inset 0 -3px var(--pen); }
+.jobs-dialog-header h2, .jobs-radar-page h1, .jobs-radar-page h2, .jobs-radar-page button, .jobs-radar-page a, .jobs-radar-page label {
+  font-family: "Archivo Variable", system-ui, sans-serif;
+}

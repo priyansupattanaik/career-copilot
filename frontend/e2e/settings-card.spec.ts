@@ -1,5 +1,32 @@
 import { test, expect } from "@playwright/test";
 
+async function expectReadableSections(page: import("@playwright/test").Page) {
+  const cards = page.locator(".settings-card");
+  const count = await cards.count();
+  expect(count).toBeGreaterThanOrEqual(1);
+  for (let i = 0; i < count; i++) {
+    const card = cards.nth(i);
+    const box = await card.evaluate((el) => {
+      const computed = window.getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      return {
+        top: parseFloat(computed.paddingTop),
+        right: parseFloat(computed.paddingRight),
+        bottom: parseFloat(computed.paddingBottom),
+        left: parseFloat(computed.paddingLeft),
+        overflow: el.scrollWidth - el.clientWidth,
+        width: rect.width,
+      };
+    });
+    expect(box.top).toBeGreaterThanOrEqual(16);
+    expect(box.bottom).toBeGreaterThanOrEqual(16);
+    expect(box.left).toBeGreaterThanOrEqual(16);
+    expect(box.right).toBeGreaterThanOrEqual(16);
+    expect(box.overflow).toBeLessThanOrEqual(1);
+    expect(box.width).toBeGreaterThan(0);
+  }
+}
+
 test.describe("Settings Card Layout and Padding", () => {
   test.beforeEach(async ({ context }) => {
     await context.addCookies([
@@ -93,4 +120,15 @@ test.describe("Settings Card Layout and Padding", () => {
       expect(padding.left).toBeGreaterThanOrEqual(20);
     }
   });
+
+  for (const width of [390, 1440]) {
+    test(`profile sections stay padded and inside the viewport at ${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/settings/profile");
+      await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
+      await expectReadableSections(page);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(1);
+    });
+  }
 });

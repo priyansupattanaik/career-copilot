@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "@/shared/ui/router-link";
+import { PageHeader } from "@/shared/ui/spec-ui";
 import { isAbortError } from "@/shared/lib/client";
 import {
   SEARCH_MIN_LENGTH,
@@ -330,20 +331,15 @@ export function CommunityProfiles() {
 
   return (
     <div className="community-page">
-      <header className="cc-header">
-        <p className="cc-eyebrow">The Career Commons</p>
-        <h1 className="cc-title">
-          Careers grow better together.
-        </h1>
-        <p className="cc-lede">
-          Discover professionals through the information they choose to share.
-        </p>
-        <div className="cc-header-actions">
-          <Link className="cc-button cc-button-quiet" href="/settings/privacy">
+      <PageHeader
+        title="Find a profile"
+        description="Discover professionals through the information they choose to share."
+        actions={
+          <Link className="ui-button ui-button-quiet" href="/settings/privacy">
             Manage profile visibility
           </Link>
-        </div>
-      </header>
+        }
+      />
 
       <section className="cc-search-region" aria-labelledby="cc-search-heading">
         <h2 className="cc-section-title" id="cc-search-heading">

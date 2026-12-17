@@ -190,14 +190,10 @@ export function Onboarding() {
   return (
     <main id="main-content" className="origin">
       <div className="origin-card">
-        <p className="origin-brand">Career Copilot</p>
-        <p className="origin-eyebrow">Profile setup</p>
-        <h1 className="origin-title">Build your professional profile.</h1>
+        <h1 className="origin-title">Your profile</h1>
         <p className="origin-lead">
-          Only your name is required. We save the fields you change.
+          Only your name is required. Profile visibility stays the same. Leaving or refreshing discards unsaved changes.
         </p>
-        <p className="origin-note">Profile visibility stays the same.</p>
-        <p className="origin-note">Leaving or refreshing discards unsaved changes.</p>
 
         <section className="origin-panel" aria-busy={loading || saving}>
           {loading ? <p className="origin-status">Loading your profile…</p> : null}
@@ -220,9 +216,8 @@ export function Onboarding() {
                 void save();
               }}
             >
-              <progress className="origin-progress" aria-label="Required profile fields completed" max={1} value={draft.full_name.trim() ? 1 : 0} />
               <div className="origin-grid">
-                <h2 className="origin-group">1. Your details</h2>
+                <h2 className="origin-group">Your details</h2>
                 {SHORT_FIELDS.map((key) => (
                   <label className="origin-field" key={key} htmlFor={`origin-${key}`}>
                     <span className="origin-field-meta">
@@ -240,7 +235,7 @@ export function Onboarding() {
                     />
                   </label>
                 ))}
-                <h2 className="origin-group">2. Introduce yourself</h2>
+                <h2 className="origin-group">Bio</h2>
                 <label className="origin-field origin-span" htmlFor="origin-bio">
                   <span className="origin-field-meta">
                     <span>Bio</span>

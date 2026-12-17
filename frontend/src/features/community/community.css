@@ -871,5 +871,29 @@ html[data-theme="dark"] .community-page {
   border: 0;
   border-top: 1px solid var(--rule);
 }
-.cc-chip { border-radius: 6px; background: transparent; border: 1px solid var(--rule); color: var(--pen); }
+.cc-chip { border: 0; border-radius: 0; background: transparent; padding: 0; color: #2436e0; text-decoration: underline; text-underline-offset: 3px; }
 .cc-button-primary { background: #2436e0; color: white; border-radius: 6px; }
+.community-page .cc-search-field,
+.community-page .cc-search-field:focus-within,
+.community-page .cc-search-input {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+}
+.community-page .cc-search-field { border-bottom: 2px solid #2436e0; padding-inline: 0; }
+.workspace .community-page .cc-search-field input.cc-search-input {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.community-page .cc-privacy {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding-inline: 0;
+  border-top: 1px solid var(--rule, #d9dae0);
+}
+html[data-theme="dark"] .community-page .cc-chip { color: #9aaaff; }

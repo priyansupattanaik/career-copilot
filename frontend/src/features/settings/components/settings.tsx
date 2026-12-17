@@ -60,8 +60,8 @@ function SettingsFrame({
         rail === "focus" && "settings-rail-focus",
       )}
     >
-      <PageHeader eyebrow="Personal workspace" title={title} description={description} />
-      <nav className="settings-nav" aria-label="Settings sections">
+      <PageHeader title={title} description={description} />
+      <nav className="settings-nav ui-tabs" aria-label="Settings sections">
         {SETTINGS_TABS.map((tab) => {
           const active = path === tab.href;
           return (

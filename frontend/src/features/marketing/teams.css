@@ -264,6 +264,16 @@ html[data-theme="dark"] .home-page.teams-page {
 .teams-kicker { text-transform: none; letter-spacing: 0; }
 .teams-photo-frame { border-radius: 0; border-bottom: 0; }
 .teams-card:hover .teams-photo, .teams-card:focus-within .teams-photo { filter: grayscale(1); }
+.home-page.teams-page .teams-heading,
+.home-page.teams-page .teams-name { font-family: "Archivo Variable", system-ui, sans-serif; font-weight: 750; }
+@media (max-width: 719px) {
+  .home-page.teams-page .teams-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .home-page.teams-page .teams-card:last-child:nth-child(odd) {
+    grid-column: auto;
+    justify-self: stretch;
+    width: auto;
+  }
+}
 .teams-grid { grid-template-columns: 1fr; gap: 0; }
 .teams-card {
   display: grid;
@@ -279,3 +289,7 @@ html[data-theme="dark"] .home-page.teams-page {
 @media (min-width: 900px) {
   .teams-grid { grid-template-columns: 1fr 1fr; }
 }
+.home-page.teams-page .teams-intro,
+.home-page.teams-page .teams-lede { text-align: start; margin-inline: 0; max-width: none; }
+.home-page.teams-page .teams-link { border-radius: 6px; }
+.home-page.teams-page .home-footer-meta { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 500; }

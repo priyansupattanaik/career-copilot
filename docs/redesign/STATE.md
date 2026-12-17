@@ -50,3 +50,27 @@ Each entry starts pending, round 0, unscored and untested until superseded below
 10 R1 self-review teams 444444 and 404 454544. Team is a ruled roster. Landing sections already passed in item 1 and were not restyled again.
 11 BLOCKED for deletion. Old feature CSS stays because settings-card-styling tests require those source rules. Later overrides win in the browser. No unused dependencies removed.
 12 NOT VERIFIED. No three-pass fresher walk. typecheck:test, build, validate:landing, and full Playwright were not run after this round. Gallery: audit-output/pop-rest6, pop-loop8, pop-loop9.
+
+## Grok builder queue (2026-12-17)
+Earlier scores above are not evidence. UI_SPEC.md is the spec. Shared parts live in frontend/src/shared/ui/spec-ui.tsx and frontend/src/styles/ui-spec.css. Feature screens still use their own class names. ui-spec.css and the end of each feature file force one header size, 6px controls, Archivo, and the four marks.
+
+Baseline before these edits (frontend): typecheck clean, typecheck:test clean, lint 0 errors / 41 warnings, unit tests 25 files / 189 passed. After the style-string test was deleted: typecheck clean, typecheck:test clean, lint 0 errors / 41 warnings, unit tests 24 files / 180 passed. build, validate:landing, and full Playwright were not re-run in this pass.
+
+Captures: audit-output/pop-loop10 (key routes, 320–1920, light and dark), pop-loop11, pop-loop12, pop-loop13. Learning home loaded a real h1, not "Loading page…". Health proxy returned 200 during capture (Vite logged GET /api/backend/health/live 200). No 502 in these logs.
+
+Fresh reviewer (screenshots + UI_SPEC.md only) scores, order matches spec / first action / hierarchy / colour / mobile / consistency:
+
+- Landing 2 4 4 4 n/a 3. Slogan headline and sample line numbers.
+- Sign in 3 5 5 4 4 3. "Welcome back." read as a slogan. Form is on the paper.
+- Onboarding 4 4 4 4 4 4 after the Required/Optional and 6px button fix. Field label Bio repeats the section title.
+- Today 2 5 3 4 n/a 3. Action line and numbered path.
+- Jobs 3 3 3 4 2 4. Several Save primaries. Placeholder clipped at 390 (icon-only Search applied after this review).
+- Community 3 5 4 3 n/a 4. Boxed search was removed after this review (loop13).
+- Learning 3 4 3 3 n/a 4. Mode controls are underlines. Path actions sit on the row. Goal columns still uneven.
+- Teams 2 3 3 3 3 2. Title is left aligned and the fifth portrait is full width at 390. LinkedIn repeats. Marketing nav is not the app bottom bar.
+- Interview 3 5 4 4 n/a 4. Session cards flattened to rows. Small Questions/Answers/Report labels.
+- Resume 4 3 3 4 n/a 4. Delete is louder than Report.
+- Settings 3 3 3 4 2 4. Publication badge and section-tab shrink addressed after this review. Not re-shot.
+- 404 2 4 3 3 n/a 2. Giant number hidden after this review. Not re-shot.
+
+Items 1–11 are OPEN where any score is under 4. Item 12 cleanup is OPEN: old CSS remains where later rules override it. The style-string test was replaced by Playwright checks in settings-card.spec.ts; that spec was not executed. Item 13 audit is NOT VERIFIED: no three-pass fixture walk. Max review rounds used this pass: 1, plus defect fixes that were not all re-scored.

@@ -1,0 +1,66 @@
+/* Marked-Up Page parts. Feature styles that disagree are overridden at the end of that feature file. */
+.ui-page-header, .page-heading, .wb-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin: 0;
+  padding: 0 0 14px;
+  border: 0;
+  border-bottom: 1px solid var(--rule, #d9dae0);
+  border-radius: 0;
+  background: transparent;
+}
+.ui-page-header h1, .page-heading h1, .wb-page-title, .teams-heading, .origin-title, .auth-page .auth-heading h1, .cc-title {
+  margin: 0;
+  font-family: "Archivo Variable", system-ui, sans-serif;
+  font-weight: 750;
+  font-size: clamp(28px, 3vw, 40px);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+.ui-button, .wb-button, .auth-action, .origin-primary {
+  border-radius: 6px;
+  font-family: "Archivo Variable", system-ui, sans-serif;
+}
+.ui-button-primary, .wb-button-primary, .auth-page .auth-action:not(.auth-action-secondary) {
+  background: #2436e0;
+  color: white;
+}
+.ui-tabs, .settings-nav, .jobs-pipeline {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--rule, #d9dae0);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.ui-status-current, .settings-nav-tab.is-active, .jobs-tabs > [aria-pressed="true"] {
+  background: #e4f222;
+  color: #101114;
+}
+.ui-status-gap { color: #d92d20; }
+.ui-status-done { color: #087f5b; }
+.ui-status-action { color: #2436e0; }
+.ui-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule, #d9dae0);
+}
+.eyebrow, .auth-eyebrow, .origin-eyebrow, .cc-eyebrow, .wb-stat-overline, .lp-continue-eyebrow {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

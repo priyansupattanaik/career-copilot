@@ -1705,3 +1705,18 @@
  .mi-page .mi-check-list li { display:flex; flex-wrap:wrap; gap:12px; }
  .mi-page .mi-check-copy { flex:1; min-width:160px; }
 }
+.mi-page .mi-overline {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+.mi-page .mi-hub-side .mi-history-row {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  border-top: 1px solid var(--rule, #d9dae0);
+  padding-inline: 0;
+}

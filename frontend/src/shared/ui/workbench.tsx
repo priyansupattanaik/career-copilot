@@ -49,16 +49,7 @@ export function PageHeader({
 }: PageHeaderProps) {
   // Parses markdown-like *word* to <em>word</em> for Instrument Serif italic accent
   function renderEmphasizedTitle(raw: string) {
-    if (!raw.includes("*")) {
-      return raw;
-    }
-    const parts = raw.split(/(\*[^*]+\*)/g);
-    return parts.map((part, index) => {
-      if (part.startsWith("*") && part.endsWith("*")) {
-        return <em key={index}>{part.slice(1, -1)}</em>;
-      }
-      return part;
-    });
+    return raw.replaceAll("*", "");
   }
 
   return (

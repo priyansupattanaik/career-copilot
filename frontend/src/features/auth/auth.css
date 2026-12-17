@@ -323,7 +323,17 @@ html[data-theme="dark"] .auth-page {
   --sheet: #191a1c;
   --pen: #f6f6f4;
 }
-.auth-page .auth-surface { border-radius: 0; box-shadow: none; animation: none; background: var(--auth-surface); }
+.auth-page .auth-rail { justify-items: start; width: min(1120px, calc(100% - 48px)); margin-inline: auto; padding-inline: 0; }
+.auth-page .auth-surface, .auth-page .auth-surface-wide {
+  width: min(100%, 32rem);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  animation: none;
+  background: transparent;
+}
 .auth-page .auth-eyebrow {
   display: block;
   padding: 0;
