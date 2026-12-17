@@ -85,6 +85,10 @@ test("toggles independent passwords and clears linked custom validation on corre
   await reveal.press("Space");
   await expect(password).toHaveAttribute("type", "text");
   await expect(confirmation).toHaveAttribute("type", "password");
+  const submissions: string[] = [];
+  page.on("request", request => {
+    if (request.method() === "POST" && /\/auth\/(v1\/signup|sign-up)(\?|$)/.test(request.url())) submissions.push(request.url());
+  });
   await page.getByRole("button", { name: "Hide Password", exact: true }).click();
   await expect(password).toHaveAttribute("type", "password");
   await page.getByRole("button", { name: "Create account" }).click();
@@ -96,6 +100,7 @@ test("toggles independent passwords and clears linked custom validation on corre
   await confirmation.fill(synthetic);
   await expect(confirmation).not.toHaveAttribute("aria-invalid", "true");
   await expect(phone).toHaveAttribute("aria-invalid", "true");
+  expect(submissions).toEqual([]);
 });
 
 test("debounces availability and keeps the latest applicable result", async ({ page }) => {

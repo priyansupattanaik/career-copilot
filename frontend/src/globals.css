@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "@fontsource-variable/onest";
 @import "./styles/tokens.css";
 @import "./styles/workbench.css";
 @import "./styles/marked-page.css";
