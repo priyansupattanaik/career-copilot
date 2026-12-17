@@ -94,3 +94,5 @@ A13. The landing motion checks scroll the demo into view before play, pause, and
 A14. Deleted unused files after search found no imports: components/landing AuroraBackground, CountUp, CursorGlow, DotPattern, MagneticButton, usePracticeClock; components/ui beams-background, dot-pattern, aurora-background. Removed their unused globals.css rules. Dependencies in package.json are still imported. Remaining feature CSS is still loaded by those screens. A later search found `.error-number` only in globals.css, so those rules were removed. The empty-library heading underline in resume.css was removed.
 
 Capture pass 1 is `audit-output/pop-loopfinal` (360 viewport shots). The public-profile stub now includes a sample CV so the next shoot shows the paper layout. Verify-email failure (`8-*-*.jpg`) shows the label above the placeholder.
+
+Pass 1 review: the empty-library heading underline is gone. Selected settings tabs and the jobs filter no longer use a yellow fill. The current learning step keeps yellow on the percent only. Private publication text is red and public is green. The narrow jobs search button keeps a visible icon. Header actions stay left under the title.

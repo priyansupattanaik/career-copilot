@@ -127,3 +127,16 @@
   max-width: none;
   margin-inline: 0;
 }
+@media (max-width: 767px) {
+  .workbench-shell .wb-page-header-actions {
+    width: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+  }
+  .workbench-shell .wb-page-header-actions :is(.wb-button, a.wb-button, button.wb-button) {
+    width: auto;
+    justify-content: flex-start;
+  }
+}

@@ -2474,6 +2474,40 @@ html[data-theme="dark"] .feature-page.settings-page.profile-v2 .settings-publica
     overflow: visible;
   }
 }
+.workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab.is-active,
+.workspace .feature-page.settings-page.profile-v2 .profile-section-tab-item.is-active,
+.profile-section-tab-item.is-active {
+  background: transparent;
+  color: #101114;
+  box-shadow: inset 0 -3px #101114;
+}
+html[data-theme="dark"] .workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab.is-active,
+html[data-theme="dark"] .profile-section-tab-item.is-active {
+  color: #f6f6f4;
+  background: transparent;
+  box-shadow: inset 0 -3px #f6f6f4;
+}
+.feature-page.settings-page.profile-v2 .settings-publication,
+.feature-page.settings-page.profile-v2 .settings-publication-chip {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 14px;
+  color: #d92d20;
+}
+.feature-page.settings-page.profile-v2 .settings-publication.is-public,
+.feature-page.settings-page.profile-v2 .settings-publication.is-public .settings-publication-chip {
+  background: transparent;
+  border: 0;
+  color: #087f5b;
+}
+html[data-theme="dark"] .feature-page.settings-page.profile-v2 .settings-publication,
+html[data-theme="dark"] .feature-page.settings-page.profile-v2 .settings-publication-chip { color: #ff857a; }
+html[data-theme="dark"] .feature-page.settings-page.profile-v2 .settings-publication.is-public,
+html[data-theme="dark"] .feature-page.settings-page.profile-v2 .settings-publication.is-public .settings-publication-chip { color: #62dbab; }
 
 
 
