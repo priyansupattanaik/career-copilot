@@ -190,7 +190,7 @@ export function Onboarding() {
   return (
     <main id="main-content" className="origin">
       <div className="origin-card">
-        <h1 className="origin-title">Your profile</h1>
+        <h1 className="origin-title">Set up your profile</h1>
         <p className="origin-lead">
           Only your name is required. Profile visibility stays the same. Leaving or refreshing discards unsaved changes.
         </p>
@@ -235,7 +235,6 @@ export function Onboarding() {
                     />
                   </label>
                 ))}
-                <h2 className="origin-group">Bio</h2>
                 <label className="origin-field origin-span" htmlFor="origin-bio">
                   <span className="origin-field-meta">
                     <span>Bio</span>
