@@ -7,13 +7,13 @@ import { Button, InlineNotice, Skeleton } from "@/shared/ui/workbench";
 import "@/features/dashboard/dashboard.css";
 
 function ReadinessMeter({ score, tier }: { score: number; tier: string }) {
-  const [display, setDisplay] = useState(score);
+  const [display, setDisplay] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches ? score : 0);
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const start = performance.now();
     let frame = requestAnimationFrame(tick);
     function tick(now: number) {
-      const progress = Math.max(0, Math.min(1, (now - start) / 360));
+      const progress = Math.max(0, Math.min(1, (now - start) / 600));
       setDisplay(progress === 1 ? score : Math.round(score * (1 - (1 - progress) ** 3)));
       if (progress < 1) frame = requestAnimationFrame(tick);
     }
@@ -21,7 +21,7 @@ function ReadinessMeter({ score, tier }: { score: number; tier: string }) {
   }, [score]);
   return (
     <div
-      className="dash-meter"
+      className="ui-ring" style={{ "--value": display } as React.CSSProperties}
       role="meter"
       aria-label="Career readiness"
       aria-valuemin={0}
@@ -29,7 +29,7 @@ function ReadinessMeter({ score, tier }: { score: number; tier: string }) {
       aria-valuenow={score}
       aria-valuetext={`${score} out of 100. ${tier}. Preparation summary.`}
     >
-      <strong aria-hidden="true">{display}</strong><span aria-hidden="true">/100</span>
+      <strong aria-hidden="true">{display}</strong>
     </div>
   );
 }
@@ -43,11 +43,11 @@ function PreparationPath({ step }: { step: number }) {
     ["Apply", "/jobs"],
   ];
   return (
-    <nav className="today-path" aria-label="Preparation path">
+    <nav className="today-path ui-card ui-enter" aria-label="Preparation path">
       {stages.map(([name, href], index) => (
         <Link key={name} href={href} data-done={index === 0 && step >= 4} aria-current={current === name ? "step" : undefined}>
-          <span aria-hidden="true">{current === name ? "↓" : index === 0 && step >= 4 ? "✓" : index + 1}</span>
-          {current === name ? <mark>{name}</mark> : name}
+          <i aria-hidden="true"><span className="ui-fill" /></i>
+          <b>{name}</b>
           <small>{current === name ? "Current" : index === 0 && step >= 4 ? "Done" : "Upcoming"}</small>
         </Link>
       ))}
@@ -97,18 +97,10 @@ function Contribution({
 
 function MetricLink({ metric, icon }: { metric: DashboardMetric; icon: CopilotIconName }) {
   return (
-    <Link className="dash-metric" href={metric.href}>
-      <span className="dash-metric-icon" aria-hidden="true">
-        <CopilotIcon name={icon} size={18} />
-      </span>
-      <span className="dash-metric-copy">
-        <span className="dash-metric-label">{metric.label}</span>
-        <span className="dash-metric-context">{metric.context}</span>
-      </span>
-      <span className="dash-metric-value">{metric.value.replace(" · ", ", ")}</span>
-      <span className="dash-metric-go" aria-hidden="true">
-        <CopilotIcon name="next" size={16} />
-      </span>
+    <Link className="dash-metric ui-card ui-enter" data-icon={icon} href={metric.href}>
+      <span>{metric.label}</span>
+      <b data-word={!/^\d/.test(metric.value)}>{metric.value.replace(" · ", ", ").replace("/100", "")}</b>
+      <small>{metric.value.endsWith("/100") ? "Latest session, out of 100" : metric.context}</small>
     </Link>
   );
 }
@@ -175,8 +167,34 @@ export function Dashboard() {
         />
       ) : null}
 
-      <header className="dash-mast">
-        <h1>Today</h1>
+      <div className="dash-board ui-grid">
+        <section className="dash-action ui-hero ui-card ui-enter">
+          <div>
+            <h1>{view.next.title.split(" ").map((word, i) =>
+              <span key={i}><span className="ui-word" style={{ animationDelay: Math.min(i, 5) * 60 + "ms" }}>{word}</span>{" "}</span>
+            )}</h1>
+            <p>{view.next.step === 3 && view.resume.value.endsWith("%")
+              ? `Your latest match is ${view.resume.value}. See the gaps before you apply.`
+              : view.next.description}</p>
+          </div>
+          <Link className="ui-button" href={view.next.actionHref}>{view.next.actionLabel}</Link>
+        </section>
+        <aside className="dash-readiness ui-card ui-enter" aria-label="Career readiness">
+          <h2>Career readiness</h2>
+          {ready ? <>
+            <ReadinessMeter key={ready.total} score={ready.total} tier={ready.tier} />
+            <small>A preparation summary, not a chance of being hired</small>
+          </> : <p>{view.readiness.status === "unavailable" ? view.readiness.reason : "Unavailable"}</p>}
+        </aside>
+        <section className="dash-prep" aria-label="Your work">
+          <PreparationPath step={view.next.step} />
+          <div className="dash-metrics">
+            <MetricLink metric={view.resume} icon="resume" />
+            <MetricLink metric={view.interview} icon="interview" />
+            <MetricLink metric={view.saved} icon="save" />
+          </div>
+        </section>
+        <section className="dash-info ui-card">
         <section className="dash-profile" aria-label="Profile completion">
           <span className="dash-profile-label">Profile completion</span>
           {view.profile.status === "value" ? (
@@ -193,40 +211,10 @@ export function Dashboard() {
             <span className="dash-profile-done">{view.profile.actionLabel}</span>
           ) : null}
         </section>
-      </header>
-
-      <div className="dash-board">
-        <section className="dash-action">
-          <h2 className="dash-action-title">{view.next.title}.</h2>
-          <PreparationPath step={view.next.step} />
-          <div className="dash-actions">
-            <Link className="marked-action" href={view.next.actionHref}>
-              {view.next.actionLabel}
-            </Link>
-            {view.next.secondaryHref && view.next.secondaryLabel ? (
-              <Link className="today-alternate" href={view.next.secondaryHref}>
-                {view.next.secondaryLabel}
-              </Link>
-            ) : null}
-          </div>
-          <details className="dash-disclosure">
-            <summary>Why this action?</summary>
-            <p>{view.next.description}</p>
-          </details>
-        </section>
-
-        <aside className="dash-readiness" aria-label="Career readiness">
-          <h2 className="dash-section-title">Career readiness</h2>
-          {ready ? (
-            <>
-              <div className="dash-readiness-head">
-                <ReadinessMeter key={ready.total} score={ready.total} tier={ready.tier} />
-                <div>
-                  <p className="dash-tier">{ready.tier}</p>
-                  <p className="dash-note">{ready.hint.replace(/The next step is below\.|Follow the next step below\./g, "").trim()}</p>
-                  <p className="dash-note">Preparation summary. This is not a chance of being hired.</p>
-                </div>
-              </div>
+          {view.next.secondaryHref && view.next.secondaryLabel && <Link href={view.next.secondaryHref}>{view.next.secondaryLabel}</Link>}
+          <details><summary>Why this action?</summary><p>{view.next.description}</p></details>
+          {ready && <>
+            <h2>{ready.tier}</h2><p>{ready.hint.replace(/The next step is below\.|Follow the next step below\./g, "").trim()}</p>
               <div className="dash-contribs">
                 <Contribution label="Profile" points={ready.profilePts} max={20} note={ready.profileNote} />
                 <Contribution label="Resume" points={ready.resumePts} max={40} note={ready.resumeNote} />
@@ -236,13 +224,7 @@ export function Dashboard() {
                 Points use a 20 / 40 / 40 weighting.
                 {hasMeasuredScore ? " A measured score replaces activity credit and can lower the total." : " Activity credit is labeled on the row it applies to."}
               </p>
-            </>
-          ) : (
-            <>
-              <p className="dash-unavailable-value">Unavailable</p>
-              <p className="dash-copy">{view.readiness.status === "unavailable" ? view.readiness.reason : ""}</p>
-            </>
-          )}
+          </>}
           <details className="dash-disclosure" onToggle={(event) => setDisclosureOpen(event.currentTarget.open)}>
             <summary aria-expanded={disclosureOpen}>
               <span>How readiness is calculated</span>
@@ -265,19 +247,9 @@ export function Dashboard() {
               </p>
             </div>
           </details>
-        </aside>
-
-        <section className="dash-prep" aria-labelledby="dash-preparation">
-          <h2 id="dash-preparation" className="dash-section-title">Your work</h2>
-          <div className="dash-metrics">
-            <MetricLink metric={view.resume} icon="resume" />
-            <MetricLink metric={view.interview} icon="interview" />
-            <MetricLink metric={view.saved} icon="save" />
-          </div>
         </section>
-
         {view.activity.length > 0 ? (
-          <section className="dash-activity-block" aria-labelledby="dash-activity">
+          <section className="dash-activity-block ui-card" aria-labelledby="dash-activity">
             <h2 id="dash-activity" className="dash-section-title">Recent activity</h2>
             <ul className="dash-activity">
               {view.activity.map((item) => (

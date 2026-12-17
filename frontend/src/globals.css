@@ -993,20 +993,6 @@ p {
   margin-bottom: 0;
   font-size: var(--text-md);
 }
-.metric-value {
-  display: flex;
-  align-items: baseline;
-  gap: 3px;
-  font-family: var(--font-code);
-  font-size: var(--text-metric);
-  font-weight: 600;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-.metric-value small {
-  font-size: var(--text-sm);
-}
 .empty-state {
   min-height: 240px;
   display: grid;
@@ -1634,9 +1620,6 @@ td {
   h2 {
     font-size: 1.1rem;
   }
-  .metric-value {
-    font-size: 1.35rem;
-  }
   .panel {
     padding: 20px;
   }
@@ -2006,37 +1989,6 @@ select option {
 }
 .page-heading .eyebrow {
   margin: 0 0 6px;
-}
-.metric-card {
-  position: relative;
-  overflow: hidden;
-  display: grid;
-  gap: 10px;
-  min-height: 132px;
-  padding: 18px 18px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background:
-    radial-gradient(
-      ellipse 90% 80% at 100% 0%,
-      color-mix(in srgb, var(--primary) 40%, transparent),
-      transparent 55%
-    ),
-    var(--surface);
-  box-shadow: var(--shadow-sm);
-  transition:
-    transform 200ms var(--ease-out),
-    box-shadow 200ms var(--ease-out),
-    border-color 200ms var(--ease-out);
-}
-.metric-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-  border-color: color-mix(in srgb, var(--primary-strong) 28%, var(--border));
-}
-.metric-card .metric-value {
-  color: var(--text);
-  margin: 0;
 }
 
 /* Ã¢â‚¬â€Ã¢â‚¬â€ Mock interview progress (dashboard charts) Ã¢â‚¬â€Ã¢â‚¬â€ */
@@ -2699,8 +2651,7 @@ select option {
 
 /* Panels / cards as elevated material */
 .workspace .panel,
-.auth-shell .panel,
-.workspace .metric-card {
+.auth-shell .panel {
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-subtle);
   background: var(--surface);
@@ -2708,9 +2659,6 @@ select option {
 }
 .workspace .panel-blue {
   background: var(--surface-blue);
-}
-.workspace .metric-card {
-  background: var(--surface);
 }
 .workspace .interview-progress-panel {
   border: 1px solid var(--border-subtle);
@@ -2720,11 +2668,6 @@ select option {
 .workspace .interview-chart-card {
   background: var(--surface);
   border-color: var(--border-subtle);
-}
-.workspace .metric-card:hover {
-  transform: scale(1.01);
-  box-shadow: var(--shadow-md);
-  border-color: var(--border);
 }
 .workspace .job-card:hover,
 .workspace .job-card:focus-visible {
@@ -2896,7 +2839,6 @@ select option {
   .auth-shell .button,
   .workspace .icon-button,
   .workspace .avatar,
-  .workspace .metric-card,
   .workspace .job-card {
     transition:
       opacity 200ms ease,
@@ -2905,7 +2847,6 @@ select option {
   }
   .workspace .button:active,
   .auth-shell .button:active,
-  .workspace .metric-card:hover,
   .workspace .job-card:hover {
     transform: none !important;
   }
@@ -2914,16 +2855,14 @@ select option {
   }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .workspace .panel,
-  .workspace .metric-card {
+  .workspace .panel {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     background: var(--surface);
   }
 }
 @media (prefers-contrast: more) {
-  .workspace .panel,
-  .workspace .metric-card {
+  .workspace .panel {
     border: 1px solid var(--text);
     background: var(--surface);
   }
@@ -2995,47 +2934,6 @@ select option {
 /* 12 Final Navigation CTA Section */
 
 /* Dashboard control room styles remain scoped to the dashboard route. */
-
-.workspace:has(.dashboard-page) {
-  background: transparent;
-}
-
-.workspace:has(.dashboard-page) .workspace-main,
-.workspace:has(.dashboard-page) .workspace-content {
-  background: transparent;
-}
-
-.workspace:has(.dashboard-page) .app-header {
-  background: var(--surface);
-  border-bottom-color: var(--border-subtle);
-}
-
-.dashboard-page .metric-card:nth-child(1) {
-  --metric-accent: var(--dashboard-accent);
-}
-.dashboard-page .metric-card:nth-child(2) {
-  --metric-accent: var(--dashboard-accent);
-}
-.dashboard-page .metric-card:nth-child(3) {
-  --metric-accent: var(--dashboard-success);
-}
-.dashboard-page .metric-card:nth-child(4) {
-  --metric-accent: var(--dashboard-warning);
-}
-
-[data-theme="dark"] .workspace:has(.dashboard-page) {
-  background: transparent;
-}
-
-[data-theme="dark"] .workspace:has(.dashboard-page) .workspace-main,
-[data-theme="dark"] .workspace:has(.dashboard-page) .workspace-content {
-  background: transparent;
-}
-
-[data-theme="dark"] .workspace:has(.dashboard-page) .app-header {
-  background: #000000;
-  border-bottom-color: var(--border, rgba(255, 255, 255, 0.08));
-}
 
 /* Candidate profile redesign: a quiet overview followed by a focused editing rail. */
 .workspace .feature-page:has(.profile-page-body) {
@@ -3135,7 +3033,6 @@ select option {
 }
 
 .workspace .panel,
-.workspace .metric-card,
 .workspace .job-card,
 .workspace .interview-chart-card,
 .workspace .interview-progress-panel,
@@ -3168,8 +3065,7 @@ select option {
 }
 
 .workspace .job-card:hover,
-.workspace .job-card:focus-visible,
-.workspace .metric-card:hover {
+.workspace .job-card:focus-visible {
   transform: translateY(-3px);
   border-color: var(--atlas-work-coral);
   box-shadow: 8px 8px 0
@@ -3360,7 +3256,6 @@ select option {
 
 [data-theme="dark"] .workspace .panel,
 [data-theme="dark"] .workspace .panel-blue,
-[data-theme="dark"] .workspace .metric-card,
 [data-theme="dark"] .workspace .job-card,
 [data-theme="dark"] .workspace .interview-chart-card,
 [data-theme="dark"] .workspace .interview-progress-panel,
@@ -3375,7 +3270,6 @@ select option {
 
 @media (max-width: 720px) {
   .workspace .panel,
-  .workspace .metric-card,
   .workspace .job-card,
   .workspace .interview-progress-panel {
     box-shadow:
@@ -4265,7 +4159,6 @@ select option {
   color: var(--app-blue);
 }
 .workspace .panel,
-.workspace .metric-card,
 .workspace .interview-chart-card,
 .workspace .interview-progress-panel {
   background: var(--app-panel);
@@ -4276,8 +4169,7 @@ select option {
 }
 .workspace .panel h1,
 .workspace .panel h2,
-.workspace .panel h3,
-.workspace .metric-card .metric-value {
+.workspace .panel h3 {
   color: var(--app-text);
 }
 .workspace .panel p,
@@ -4340,9 +4232,6 @@ select option {
     var(--app-panel)
   );
   color: var(--app-text);
-}
-.workspace .dashboard-page .metric-card:nth-child(4)::before {
-  background: var(--app-accent);
 }
 .workspace .progress {
   background: var(--app-panel-soft);
@@ -4509,67 +4398,14 @@ select option {
 .workspace .workspace-main,
 .workspace .workspace-content,
 .workspace .workspace-page,
-.workspace .feature-page,
-.workspace .dashboard-page,
-.workspace:has(.dashboard-page) .workspace-main,
-.workspace:has(.dashboard-page) .workspace-content,
-.workspace:has(.dashboard-page) .dashboard-page {
+.workspace .feature-page {
   background: transparent;
 }
 [data-theme="dark"] .workspace .workspace-main,
 [data-theme="dark"] .workspace .workspace-content,
 [data-theme="dark"] .workspace .workspace-page,
-[data-theme="dark"] .workspace .feature-page,
-[data-theme="dark"] .workspace .dashboard-page,
-[data-theme="dark"] .workspace:has(.dashboard-page) .workspace-main,
-[data-theme="dark"] .workspace:has(.dashboard-page) .workspace-content,
-[data-theme="dark"] .workspace:has(.dashboard-page) .dashboard-page {
+[data-theme="dark"] .workspace .feature-page {
   background: transparent;
-}
-[data-theme="dark"]
-  .workspace:has(.dashboard-page)
-  .dashboard-page
-  .feature-alert,
-[data-theme="dark"]
-  .workspace:has(.dashboard-page)
-  .dashboard-page
-  .metric-card,
-[data-theme="dark"]
-  .workspace:has(.dashboard-page)
-  .dashboard-page
-  .dashboard-panel,
-[data-theme="dark"]
-  .workspace:has(.dashboard-page)
-  .dashboard-page
-  .activity-feed {
-  background: var(--surface-raised);
-  border-color: var(--border);
-}
-.workspace .dashboard-page .page-heading > p,
-.workspace .dashboard-page .page-heading > div > p:not(.eyebrow),
-.workspace .dashboard-page .feature-alert > p,
-.workspace .dashboard-page .feature-alert > div > p:not(.eyebrow),
-.workspace .dashboard-page .metric-card-link,
-.workspace .dashboard-page .dashboard-ats-link {
-  color: var(--primary-strong);
-}
-[data-theme="dark"] .workspace .dashboard-page .page-heading > p,
-[data-theme="dark"]
-  .workspace
-  .dashboard-page
-  .page-heading
-  > div
-  > p:not(.eyebrow),
-[data-theme="dark"] .workspace .dashboard-page .feature-alert > p,
-[data-theme="dark"]
-  .workspace
-  .dashboard-page
-  .feature-alert
-  > div
-  > p:not(.eyebrow),
-[data-theme="dark"] .workspace .dashboard-page .metric-card-link,
-[data-theme="dark"] .workspace .dashboard-page .dashboard-ats-link {
-  color: var(--text-link);
 }
 
 /* Remaining workspace pages share the same calm, evidence-first surface system. */
@@ -6871,8 +6707,7 @@ body,
 .home-page h3,
 .eyebrow,
 .mono,
-.badge,
-.metric-value {
+.badge {
   font-family: var(--font-ui);
 }
 
@@ -6939,7 +6774,6 @@ body,
 }
 
 .workspace .panel,
-.workspace .metric-card,
 .workspace .interview-chart-card,
 .workspace .interview-progress-panel,
 .workspace .job-card,
@@ -6952,28 +6786,9 @@ body,
   min-width: 0;
 }
 
-.workspace .metric-card:hover,
 .workspace .job-card:hover,
 .workspace .path-card:hover {
   transform: none;
-}
-
-.workspace .dashboard-page .page-heading > p,
-.workspace .dashboard-page .page-heading > div > p:not(.eyebrow) {
-  color: var(--app-muted, var(--muted));
-}
-
-.workspace .dashboard-page .metric-card:nth-child(1) {
-  animation-delay: 40ms;
-}
-.workspace .dashboard-page .metric-card:nth-child(2) {
-  animation-delay: 90ms;
-}
-.workspace .dashboard-page .metric-card:nth-child(3) {
-  animation-delay: 140ms;
-}
-.workspace .dashboard-page .metric-card:nth-child(4) {
-  animation-delay: 190ms;
 }
 
 .workspace .interview-progress-panel {
@@ -7034,112 +6849,6 @@ body,
   gap: 12px;
   padding: 16px;
   overflow: hidden;
-}
-
-.dash-pie-card {
-  animation: dash-rise 620ms var(--ease-out) 220ms both;
-}
-
-.dash-pie-layout {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 20px 24px;
-  align-items: center;
-  min-width: 0;
-}
-
-.dash-pie-layout-compact {
-  gap: 14px 16px;
-}
-
-.dash-pie {
-  position: relative;
-  flex: 0 0 auto;
-  margin-inline: auto;
-}
-
-.dash-pie-svg {
-  display: block;
-  overflow: visible;
-}
-
-.dash-pie-track {
-  stroke: color-mix(in srgb, var(--app-line, var(--border)) 85%, transparent);
-}
-
-.dash-pie-slice {
-  transition:
-    stroke-dasharray 700ms var(--ease-out),
-    filter 180ms var(--ease-out);
-}
-
-.dash-pie-slice:hover {
-  filter: brightness(1.08);
-}
-
-.dash-pie-center {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  gap: 2px;
-  text-align: center;
-  pointer-events: none;
-}
-
-.dash-pie-value {
-  font-size: 1.35rem;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.dash-pie-label {
-  font-size: 0.68rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  color: var(--app-muted, var(--muted));
-}
-
-.dash-pie-legend {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-}
-
-.dash-pie-legend li {
-  display: grid;
-  grid-template-columns: 10px minmax(0, 1fr);
-  gap: 10px;
-  align-items: start;
-}
-
-.dash-pie-swatch {
-  width: 10px;
-  height: 10px;
-  margin-top: 4px;
-  border-radius: 99px;
-  flex-shrink: 0;
-}
-
-.dash-pie-legend-copy {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-
-.dash-pie-legend-label {
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--app-text, var(--text));
-}
-
-.dash-pie-legend-meta {
-  font-size: 0.72rem;
-  color: var(--app-muted, var(--muted));
-  font-variant-numeric: tabular-nums;
 }
 
 .trend-chart-line {
@@ -7245,14 +6954,6 @@ body,
   .workspace .page-heading-actions a.button {
     flex: 1 1 auto;
   }
-  .dash-pie-layout {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    text-align: left;
-  }
-  .dash-pie-legend {
-    width: 100%;
-  }
 }
 
 @media (max-width: 560px) {
@@ -7263,7 +6964,6 @@ body,
 
 @media (prefers-reduced-motion: reduce) {
   .workspace .interview-progress-panel,
-  .dash-pie-card,
   .empty-sparkline span {
     animation: none !important;
     opacity: 1 !important;
@@ -7272,7 +6972,6 @@ body,
   .trend-chart-line,
   .trend-chart-area,
   .trend-chart-dot,
-  .dash-pie-slice,
   .score-ring-progress,
   .dimension-fill,
   .dimension-fill-prev {
@@ -7476,7 +7175,6 @@ main.error-6-screen { min-height:100dvh; }
 /* Ethereal Glass workspace chrome. Ice-blue + Outfit. CSS-only hairlines.
    Layouts, form fields, nav labels, interview studio, and ATS internals stay. */
 
-.workspace .metric-card,
 .workspace .jobs-radar-page .job-card,
 .workspace .lp-run,
 .workspace .lp-path-card,
@@ -7502,17 +7200,6 @@ main.error-6-screen { min-height:100dvh; }
     transform 520ms cubic-bezier(0.32, 0.72, 0, 1),
     border-color 520ms cubic-bezier(0.32, 0.72, 0, 1);
 }
-.workspace:has(.dashboard-page),
-.workspace:has(.dashboard-page) .workspace-main,
-.workspace:has(.dashboard-page) .workspace-content,
-.workspace:has(.dashboard-page) .dashboard-page {
-  background: transparent;
-}
-.workspace:has(.dashboard-page) .app-header {
-  background: transparent;
-  border-bottom-color: var(--border-subtle);
-  box-shadow: none;
-}
 
 .workspace .jobs-radar-page .job-card {
   border-radius: 20px;
@@ -7520,7 +7207,6 @@ main.error-6-screen { min-height:100dvh; }
   box-shadow: none;
 }
 
-.workspace .metric-card:hover,
 .workspace .jobs-radar-page .job-card:hover,
 .workspace .jobs-radar-page .job-card:focus-visible,
 .workspace .lp-run:hover,
@@ -7542,7 +7228,6 @@ main.error-6-screen { min-height:100dvh; }
     background-color 420ms cubic-bezier(0.32, 0.72, 0, 1),
     border-color 420ms cubic-bezier(0.32, 0.72, 0, 1);
 }
-.workspace .metric-card:active,
 .workspace .button:active,
 .workspace a.button:active,
 .workspace .page-heading-actions .button:active,
@@ -7595,24 +7280,14 @@ main.error-6-screen { min-height:100dvh; }
 [data-theme="dark"] .workspace .workspace-main,
 [data-theme="dark"] .workspace .workspace-content,
 [data-theme="dark"] .workspace .workspace-page,
-[data-theme="dark"] .workspace .feature-page,
-[data-theme="dark"] .workspace .dashboard-page,
-[data-theme="dark"] .workspace:has(.dashboard-page),
-[data-theme="dark"] .workspace:has(.dashboard-page) .workspace-main,
-[data-theme="dark"] .workspace:has(.dashboard-page) .workspace-content,
-[data-theme="dark"] .workspace:has(.dashboard-page) .workspace-page,
-[data-theme="dark"] .workspace:has(.dashboard-page) .dashboard-page {
+[data-theme="dark"] .workspace .feature-page {
   background: transparent;
 }
-[data-theme="dark"] .workspace .app-header,
-[data-theme="dark"] .workspace:has(.dashboard-page) .app-header {
+[data-theme="dark"] .workspace .app-header {
   background: #000000;
   border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.08));
   box-shadow: none;
 }
-[data-theme="dark"] .workspace .metric-card,
-[data-theme="dark"] .workspace .dashboard-panel,
-[data-theme="dark"] .workspace .activity-feed,
 [data-theme="dark"] .workspace .panel,
 [data-theme="dark"] .workspace .panel-blue,
 [data-theme="dark"] .workspace .entity-card,
@@ -7625,26 +7300,7 @@ main.error-6-screen { min-height:100dvh; }
 [data-theme="dark"] .workspace .lp-path-card,
 [data-theme="dark"] .workspace .ra-page .ra-empty,
 [data-theme="dark"] .workspace .feature-alert,
-[data-theme="dark"] .workspace .interview-progress-panel,
-[data-theme="dark"] .workspace .dashboard-page .metric-card,
-[data-theme="dark"] .workspace .dashboard-page .dashboard-panel,
-[data-theme="dark"] .workspace .dashboard-page .activity-feed,
-[data-theme="dark"]
-  .workspace:has(.dashboard-page)
-  .dashboard-page
-  .metric-card,
-[data-theme="dark"]
-  .workspace:has(.dashboard-page)
-  .dashboard-page
-  .dashboard-panel,
-[data-theme="dark"]
-  .workspace:has(.dashboard-page)
-  .dashboard-page
-  .activity-feed,
-[data-theme="dark"]
-  .workspace:has(.dashboard-page)
-  .dashboard-page
-  .feature-alert {
+[data-theme="dark"] .workspace .interview-progress-panel {
   background: var(--surface-raised);
   border-color: var(--border);
   box-shadow: none;
@@ -7664,7 +7320,6 @@ main.error-6-screen { min-height:100dvh; }
   .auth-shell {
     grid-template-columns: 1fr;
   }
-  .workspace .metric-card:hover,
   .workspace .jobs-radar-page .job-card:hover,
   .workspace .lp-run:hover,
   .workspace .lp-path-card:hover {
@@ -7673,7 +7328,6 @@ main.error-6-screen { min-height:100dvh; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .workspace .metric-card,
   .workspace .jobs-radar-page .job-card,
   .workspace .lp-run,
   .workspace .lp-path-card,
@@ -7688,8 +7342,7 @@ main.error-6-screen { min-height:100dvh; }
 @media (prefers-reduced-transparency: reduce) {
   .auth-bezel,
   .auth-bezel > .auth-card,
-  .workspace .app-header,
-  .workspace:has(.dashboard-page) .app-header {
+  .workspace .app-header {
     background: var(--surface);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -7704,36 +7357,9 @@ main.error-6-screen { min-height:100dvh; }
 
 /* Bento Visual Grid (2 Columns) */
 
-.workspace .dashboard-page .empty-sparkline span:nth-child(1) {
-  height: 12px;
-}
-.workspace .dashboard-page .empty-sparkline span:nth-child(2) {
-  height: 22px;
-}
-.workspace .dashboard-page .empty-sparkline span:nth-child(3) {
-  height: 16px;
-}
-.workspace .dashboard-page .empty-sparkline span:nth-child(4) {
-  height: 28px;
-}
-.workspace .dashboard-page .empty-sparkline span:nth-child(5) {
-  height: 34px;
-  background: var(--accent);
-}
-
 /* Career Readiness & Milestones */
 
 /* Activity timeline card */
-
-.workspace .dashboard-page .dashboard-timeline-item:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  left: 5px;
-  top: 14px;
-  bottom: 0;
-  width: 2px;
-  background: color-mix(in srgb, var(--border) 70%, transparent);
-}
 
 /* Mini metric ring */
 .mini-metric-ring {
