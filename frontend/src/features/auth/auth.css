@@ -86,7 +86,7 @@ html[data-theme="dark"] .auth-page { color-scheme: dark; }
   border-radius: 24px;
   background: var(--auth-surface);
   box-shadow: var(--auth-shadow);
-  
+
 }
 .auth-page .auth-surface-wide { width: min(100%, 560px); }
 .auth-page .auth-heading { margin: 0 0 24px; }

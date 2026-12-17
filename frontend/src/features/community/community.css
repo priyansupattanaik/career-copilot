@@ -829,4 +829,3 @@
     padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   }
 }
-
