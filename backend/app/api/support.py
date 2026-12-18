@@ -51,9 +51,21 @@ def ensure_preference_row(client, table: str, user_id: str) -> dict[str, Any]:
     if table == "notification_preferences":
         defaults.update(dict(NEW_ACCOUNT_NOTIFICATION_DEFAULTS))
     created = client.table(table).upsert(defaults).execute().data or []
-    if not created:
-        raise ApiError(500, "preferences_unavailable", "Candidate preferences could not be loaded.")
-    return created[0]
+    if created:
+        return created[0]
+    # A concurrent request may have inserted the row between our read and upsert; re-read it.
+    rows = (
+        client.table(table)
+        .select("*")
+        .eq("user_id", user_id)
+        .limit(1)
+        .execute()
+        .data
+        or []
+    )
+    if rows:
+        return rows[0]
+    raise ApiError(500, "preferences_unavailable", "Candidate preferences could not be loaded.")
 
 
 def _normalize_token(value: str) -> str:

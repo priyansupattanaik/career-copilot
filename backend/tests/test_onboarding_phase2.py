@@ -160,6 +160,41 @@ def test_missing_notification_row_is_created_opt_out_without_rewriting_existing(
     assert created.written == row
 
 
+def test_preference_row_created_concurrently_is_read_after_empty_upsert() -> None:
+    class _Query:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def select(self, *_args: object, **_kwargs: object) -> _Query:
+            return self
+
+        def eq(self, *_args: object, **_kwargs: object) -> _Query:
+            return self
+
+        def limit(self, *_args: object, **_kwargs: object) -> _Query:
+            return self
+
+        def upsert(self, _row: dict) -> _Query:
+            return self
+
+        def execute(self) -> object:
+            self.calls += 1
+            if self.calls == 3:
+                # The concurrent insert is visible on the re-read after the empty upsert.
+                return type("Result", (), {"data": [{"user_id": "new", "work_modes": ["remote"]}]})()
+            return type("Result", (), {"data": []})()
+
+    class _Client:
+        def __init__(self) -> None:
+            self.query = _Query()
+
+        def table(self, _name: str) -> _Query:
+            return self.query
+
+    row = ensure_preference_row(_Client(), "candidate_preferences", "new")
+    assert row == {"user_id": "new", "work_modes": ["remote"]}
+
+
 def monkey_get(func) -> None:
     auth.httpx.get = func  # type: ignore[method-assign]
 
