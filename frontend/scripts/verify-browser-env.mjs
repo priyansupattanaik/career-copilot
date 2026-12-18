@@ -10,8 +10,11 @@ if (existsSync(rootLoadEnv)) {
   loadRootEnv();
 }
 
-const required = ["VITE_SUPABASE_URL", "VITE_SUPABASE_PUBLISHABLE_KEY"];
+const publishableKey =
+  String(process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || "").trim();
+const required = ["VITE_SUPABASE_URL"];
 const missing = required.filter((name) => !String(process.env[name] || "").trim());
+if (!publishableKey) missing.push("VITE_SUPABASE_PUBLISHABLE_KEY (or VITE_SUPABASE_ANON_KEY)");
 
 if (process.env.VITE_SUPABASE_URL) {
   try {
@@ -25,7 +28,7 @@ if (process.env.VITE_SUPABASE_URL) {
 if (missing.length) {
   console.error("Frontend deployment configuration failed; values are intentionally suppressed.");
   console.error(`Missing or invalid browser configuration: ${[...new Set(missing)].join(", ")}`);
-  console.error("Set these variables in the Vercel project for Preview and Production, then redeploy.");
+  console.error("Set these variables for Production in the Netlify and Vercel project settings, then redeploy.");
   process.exit(1);
 }
 

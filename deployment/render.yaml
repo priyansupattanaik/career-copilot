@@ -11,7 +11,7 @@ services:
     # Render Free (512 MB RAM) pauses after 15 min idle with 30-60s cold starts; acceptable only if owner prefers $0.
     plan: starter
     numInstances: 1
-    autoDeploy: false
+    autoDeploy: true
     healthCheckPath: /api/v1/health/ready
     envVars:
       - key: APP_NAME

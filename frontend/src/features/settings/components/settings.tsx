@@ -580,7 +580,7 @@ function SessionCard({
 
   const providerLabel =
     authProvider === "google"
-      ? "Google sign-in"
+      ? "Connected account"
       : authProvider === "email"
         ? "Email and password"
         : "Signed-in session";

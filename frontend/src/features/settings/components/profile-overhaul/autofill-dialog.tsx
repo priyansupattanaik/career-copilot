@@ -387,7 +387,7 @@ export function AutofillDialog({
                 color: "var(--ps-accent, var(--accent))",
               }}
             >
-              <CopilotIcon name="sparkles" className="w-4 h-4" />
+              <CopilotIcon name="scan" size={16} />
             </div>
             <div>
               <h3 className="text-base font-semibold" style={{ color: "var(--ps-text, var(--text))", margin: 0 }}>

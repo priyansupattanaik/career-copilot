@@ -808,7 +808,7 @@
   height: 5px;
   margin-top: 7px;
   border-radius: 50%;
-  background: var(--accent);
+  background: currentColor;
 }
 
 /* ---------- Session room ------------------------------------------------- */

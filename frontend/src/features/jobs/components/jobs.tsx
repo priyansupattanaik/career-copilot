@@ -98,6 +98,7 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
   const [selected, setSelected] = useState<Selection | null>(null);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
+  const [finderOpen, setFinderOpen] = useState(true);
   const [params, setParams] = useSearchParams();
   const refreshController = useRef<AbortController | null>(null);
   const request = useRef<AbortController | null>(null);
@@ -268,7 +269,11 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
       ) : (
         <div className="jobs-tools">
           <h1 className="sr-only">{personalized ? "Recommended jobs" : "Explore jobs"}</h1>
-          <details className="jobs-finder" open={Boolean(query.q) || personalized || undefined}>
+          <details
+            className="jobs-finder"
+            open={finderOpen || Boolean(query.q) || personalized}
+            onToggle={(event) => setFinderOpen(event.currentTarget.open)}
+          >
             <summary>Search role, company or skill</summary>
             <section className="jobs-toolbar" aria-label="Job discovery controls">
               <Button variant="secondary" disabled={searching} onClick={() => void refresh()} data-testid="freehire-sync">

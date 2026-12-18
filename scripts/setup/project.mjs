@@ -15,6 +15,10 @@ function run(command, args) {
 }
 
 if (run(npm, ["--prefix", "frontend", "ci"]) !== 0) process.exit(1);
+if (process.env.NETLIFY === "true") {
+  console.log("[setup] Netlify build: frontend dependencies installed. Skipping the local backend venv.");
+  process.exit(0);
+}
 if (run("node", ["scripts/setup/backend.mjs"]) !== 0) process.exit(1);
 if (run("node", ["scripts/setup/supabase.mjs"]) !== 0) {
   console.warn(
