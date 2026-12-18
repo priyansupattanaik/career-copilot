@@ -1,0 +1,357 @@
+/* Liquid landing header. Uses the existing landing tokens only. */
+.landing-page .lp-header.lh {
+  --lh-h: 64px;
+  --lh-blob: #0d1017;
+  --lh-blob-ink: #f5f7fc;
+  --lh-blob-ink-2: #c6c8cd;
+  --lh-indicator: color-mix(in srgb, var(--lh-blob-ink) 28%, var(--lh-blob));
+  --lh-cta: var(--lp-primary);
+  --lh-cta-ink: var(--lp-primary-text);
+  --lh-pad: 6px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: calc(var(--lh-h) + 12px + env(safe-area-inset-top, 0px));
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  padding-inline: 0;
+  background: transparent;
+  transition: transform 320ms var(--lp-ease);
+}
+[data-theme="dark"] .landing-page .lp-header.lh {
+  --lh-blob: #1c2130;
+  --lh-indicator: color-mix(in srgb, var(--lh-blob-ink) 24%, var(--lh-blob));
+}
+@media (min-width: 768px) {
+  .landing-page .lp-header.lh { --lh-h: 72px; }
+}
+.landing-page .lh[data-hidden="true"] { transform: translateY(-110%); }
+
+.lh-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+.landing-page .lh .lh-bar {
+  position: relative;
+  display: block;
+  width: min(1200px, 100% - 2 * var(--lp-gutter));
+  height: var(--lh-h);
+  margin-inline: auto;
+}
+
+/* Liquid layer: only solid shapes, filtered. */
+.landing-page .lh .goo {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: calc(var(--lh-h) + 520px);
+  pointer-events: none;
+  filter: url(#goo) drop-shadow(0 8px 14px rgb(13 16 23 / 20%));
+  z-index: 0;
+  contain: layout style;
+}
+.landing-page .lh[data-flat="true"] .goo { filter: none; }
+.lh-blob { position: absolute; display: block; background: var(--lh-blob); border-radius: 999px; }
+.lh-b-logo { left: var(--logo-x, 0); top: var(--logo-y, 8px); width: var(--logo-w, 0); height: var(--logo-h, 48px); }
+.lh-b-nav { left: var(--nav-x, 0); top: var(--nav-y, 8px); width: var(--nav-w, 0); height: var(--nav-h, 48px); }
+.lh-b-act { left: var(--act-x, 0); top: var(--act-y, 8px); width: var(--act-w, 0); height: var(--act-h, 48px); }
+.lh-b-menu { display: none; }
+.lh-neck {
+  top: calc(var(--logo-y, 8px) + var(--logo-h, 48px) / 2);
+  height: 16px;
+  margin-top: -8px;
+  border-radius: 8px;
+  transform-origin: 0 50%;
+}
+.lh-n-a { left: var(--na-x, 0); width: var(--na-w, 0); }
+.lh-n-b { left: var(--nb-x, 0); width: var(--nb-w, 0); }
+.lh-n-m { display: none; }
+
+.lh-b-hover {
+  left: 0;
+  top: var(--hov-y, 12px);
+  width: 0;
+  height: var(--hov-h, 36px);
+  background: var(--lh-indicator);
+  border-radius: 18px;
+  opacity: 0;
+  transform-origin: 50% 100%;
+}
+.landing-page .lh[data-flat="true"] .lh-b-hover { background: var(--lh-indicator); }
+
+/* Platform drop: a neck from the nav body plus the panel body. */
+.lh-drop, .lh-b-panel { opacity: 0; transform: scaleY(0.2); transform-origin: 50% 0; transition: transform 360ms var(--lp-ease), opacity 160ms linear; }
+.lh-drop { left: var(--drop-x, 0); top: calc(var(--nav-y, 8px) + var(--nav-h, 48px) - 10px); width: 28px; height: 34px; border-radius: 14px; }
+.lh-b-panel {
+  left: var(--pan-x, 0); top: var(--pan-y, 80px); width: var(--pan-w, 0); height: var(--pan-h, 0);
+  border-radius: 28px;
+}
+.landing-page .lh[data-platform="true"] .lh-drop,
+.landing-page .lh[data-platform="true"] .lh-b-panel { opacity: 1; transform: none; }
+.landing-page .lh[data-flat="true"] .lh-drop,
+.landing-page .lh[data-flat="true"] .lh-b-panel { transition: none; }
+.landing-page .lh[data-flat="true"] .lh-drop { display: none; }
+
+/* Content layer: never filtered. */
+.landing-page .lh .lh-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  width: 100%;
+}
+.landing-page .lh .lh-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 4px;
+  margin-left: 12px;
+  color: var(--lh-blob-ink);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.landing-page .lh .lp-nav-links { display: none; }
+.landing-page .lh .lp-nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--lh-blob-ink-2);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color 160ms var(--lp-ease);
+}
+.landing-page .lh .lp-nav-link:hover,
+.landing-page .lh .lp-nav-link:focus-visible,
+.landing-page .lh .lp-nav-link[aria-expanded="true"],
+.landing-page .lh .lp-nav-link[aria-current="page"] { color: var(--lh-blob-ink); background: transparent; }
+.landing-page .lh .lp-nav-link:hover { text-decoration: none; }
+.lh-chev { transition: transform 220ms var(--lp-ease); }
+.lh-chev.is-open { transform: rotate(180deg); }
+.lh-platform { position: relative; display: inline-flex; }
+
+.landing-page .lh .lh-actions { display: flex; align-items: center; gap: 4px; margin-right: 6px; }
+.landing-page .lh .lh-account { display: flex; align-items: center; color: var(--lh-blob-ink); }
+.landing-page .lh .lp-nav-signin { display: none; }
+.landing-page .lh .lp-nav-signup { display: none; }
+.landing-page .lh .lh-trigger { display: flex; }
+
+.lh-theme {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.lh-theme svg { overflow: visible; }
+.lh-theme-core, .lh-theme-cut, .lh-theme-rays { transition: transform 420ms var(--lp-ease), opacity 300ms var(--lp-ease); transform-box: fill-box; transform-origin: center; }
+.lh-theme[data-mode="dark"] .lh-theme-core { transform: scale(1.45); }
+.lh-theme[data-mode="dark"] .lh-theme-cut { transform: translate(-8px, 5px); }
+.lh-theme[data-mode="dark"] .lh-theme-rays { opacity: 0; transform: scale(0.4) rotate(60deg); }
+
+.landing-page .lh .lh-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--lh-cta-ink);
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+  transform: translate(var(--cta-x, 0), var(--cta-y, 0));
+}
+.lh-cta-wrap { display: inline-flex; }
+/* The actions droplet paints its CTA end lime, so the blob itself is the primary button. */
+.lh-b-act::after { content: none; }
+.landing-page .lh .lh-cta { transform: none; }
+.lh-arrow { position: relative; display: inline-block; width: 16px; height: 16px; overflow: hidden; }
+.lh-arrow > * { position: absolute; inset: 0; transition: transform 320ms var(--lp-ease); }
+.lh-arrow-b { transform: translateX(-140%); }
+.lh-cta:hover .lh-arrow-a, .lh-cta:focus-visible .lh-arrow-a { transform: translateX(140%); }
+.lh-cta:hover .lh-arrow-b, .lh-cta:focus-visible .lh-arrow-b { transform: none; }
+
+.lh-menu-button { color: var(--lh-blob-ink); background: transparent; border: 0; }
+.landing-page .lh .lh-menu-button:hover { background: transparent; }
+.lh-burger { display: grid; gap: 6px; width: 20px; color: var(--lh-blob-ink); }
+.lh-burger i { display: block; height: 2px; border-radius: 2px; background: currentColor; transition: transform 240ms var(--lp-ease), width 240ms var(--lp-ease); }
+.lh-burger i:last-child { width: 14px; justify-self: end; }
+.lh-menu-button:hover .lh-burger i:last-child { width: 20px; }
+
+/* Focus ring on the real element. */
+.landing-page .lh :focus-visible, .lh-sheet :focus-visible { outline: 2px solid var(--lp-primary); outline-offset: 2px; }
+[data-theme="light"] .landing-page .lh .lh-content :focus-visible,
+[data-theme="light"] .lh-sheet :focus-visible { outline-color: var(--lp-primary); }
+
+/* Platform panel content */
+.lh-panel {
+  position: absolute;
+  top: calc(100% + 22px);
+  left: 50%;
+  translate: -50% 0;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  padding: 12px;
+  color: var(--lh-blob-ink);
+  animation: lh-panel-in 360ms var(--lp-ease) both;
+  transform-origin: 50% 0;
+}
+@keyframes lh-panel-in {
+  from { opacity: 0; transform: translateY(-14px) scaleY(0.85); }
+  to { opacity: 1; transform: none; }
+}
+.landing-page .lh[data-flat="true"] .lh-panel { animation: none; }
+.lh-panel-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.lh-panel-link { display: grid; gap: 2px; padding: 10px 12px; min-height: 44px; border-radius: 16px; color: inherit; text-decoration: none; }
+.lh-panel-link:hover, .lh-panel-link:focus-visible { background: color-mix(in srgb, var(--lh-blob-ink) 8%, transparent); text-decoration: none; }
+.lh-panel-title { font-weight: 600; font-size: 15px; }
+.lh-panel-copy { font-size: 13px; line-height: 1.45; color: var(--lh-blob-ink-2); }
+.lh-panel-more { display: flex; justify-content: flex-end; padding: 6px 12px 2px; }
+.lh-panel-minor { font-size: 13px; color: var(--lh-blob-ink-2); min-height: 32px; display: inline-flex; align-items: center; }
+.lh-panel-minor:hover { color: var(--lh-blob-ink); }
+
+/* Tablet: logo, shortened nav, CTA */
+@media (min-width: 768px) {
+  .landing-page .lh .lh-content { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; }
+  .landing-page .lh .lp-nav-links { display: flex; align-items: center; gap: 2px; }
+  .landing-page .lh .lh-actions { justify-self: end; margin-right: 8px; }
+  .landing-page .lh .lp-nav-signin { display: inline-flex; }
+  .landing-page .lh .lp-nav-signup { display: inline-flex; align-items: center; }
+  .landing-page .lh .lh-trigger { display: none; }
+  .landing-page .lh .lh-wide-only { display: none; }
+  .lh-b-act { background: var(--lh-blob); }
+
+}
+@media (min-width: 1024px) {
+  .landing-page .lh .lh-wide-only { display: inline-flex; }
+}
+
+/* Mobile blobs: logo droplet and menu droplet */
+@media (max-width: 767px) {
+  .lh-b-nav, .lh-b-act, .lh-n-a, .lh-n-b, .lh-drop, .lh-b-panel, .lh-b-hover { display: none; }
+  .lh-b-menu { display: block; left: var(--menu-x, 0); top: var(--menu-y, 8px); width: var(--menu-w, 48px); height: var(--menu-h, 48px); }
+  .lh-n-m { display: block; left: var(--nm-x, 0); width: var(--nm-w, 0); }
+  .landing-page .lh .lh-account { display: none; }
+  .landing-page .lh .lh-actions { margin-right: 4px; }
+  .landing-page .lh .lh-brand { font-size: 15px; }
+}
+@media (min-width: 480px) and (max-width: 767px) {
+  .landing-page .lh .lh-brand { font-size: 17px; }
+}
+
+/* Full-screen menu sheet grown from the menu droplet */
+.lh-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 24px calc(env(safe-area-inset-bottom, 0px) + 20px);
+  background: var(--lh-blob);
+  color: var(--lh-blob-ink);
+  clip-path: circle(150% at var(--ox, 90%) var(--oy, 32px));
+  transition: clip-path 420ms var(--lp-ease);
+}
+.lh-sheet[data-open="false"] { clip-path: circle(0% at var(--ox, 90%) var(--oy, 32px)); pointer-events: none; }
+.lh-sheet-top { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+.lh-sheet-top .lh-brand { margin-left: 0; }
+.lh-sheet-close { color: var(--lh-blob-ink); background: transparent; border: 0; width: 48px; height: 48px; }
+.landing-page .lh-sheet .lh-sheet-close:hover { background: transparent; }
+.landing-page .lh .lp-sheet-links.lh-sheet-links { display: flex; flex-direction: column; gap: 4px; padding-block: 24px 12px; overflow-y: auto; }
+.lh-line { overflow: hidden; flex-shrink: 0; }
+.lh-line-inner { animation: lh-line-in 520ms var(--lp-ease) both; animation-delay: calc(120ms + var(--i, 0) * 55ms); }
+@keyframes lh-line-in { from { transform: translateY(110%); } to { transform: none; } }
+.lh-sheet[data-open="false"] .lh-line-inner { animation: none; opacity: 0; }
+.landing-page .lh .lh-sheet-links a,
+.landing-page .lh .lh-sheet-links button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--lh-blob-ink);
+  font-size: clamp(32px, 9vw, 40px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: none;
+}
+@media (min-width: 480px) and (max-width: 767px) {
+  .landing-page .lh .lh-sheet-links a,
+  .landing-page .lh .lh-sheet-links button { font-size: clamp(40px, 7vw, 52px); }
+}
+.lh-sheet-sub { display: grid; gap: 2px; padding: 4px 0 8px 4px; }
+.landing-page .lh .lh-sheet-sub a { font-size: 20px; min-height: 44px; font-weight: 500; color: var(--lh-blob-ink-2); }
+.lh-sheet-theme { display: flex; width: 100%; align-items: center; justify-content: space-between; min-height: 48px; color: var(--lh-blob-ink-2); font-size: 15px; }
+.lh-sheet-cta { margin-top: auto; padding-top: 12px; }
+.landing-page .lh .lh-sheet-cta .lh-cta { width: 100%; min-height: 56px; background: var(--lh-cta); border-radius: 18px; font-size: 17px; }
+
+.landing-page .lh[data-flat="true"] .lh-sheet { transition: none; }
+.landing-page .lh[data-flat="true"] .lh-line-inner { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .landing-page .lh, .lh-sheet, .lh-drop, .lh-b-panel, .lh-chev, .lh-arrow > *, .lh-theme-core, .lh-theme-cut, .lh-theme-rays { transition: none !important; }
+  .lh-line-inner, .lh-panel { animation: none !important; }
+}
+
+/* Tablet: tighten spacing so logo, shortened nav and actions keep necks between them. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .landing-page .lh .lp-nav-link { padding-inline: 9px; }
+  .landing-page .lh .lh-brand { margin-left: 8px; }
+  .landing-page .lh .lh-actions { margin-right: 4px; gap: 0; }
+  .landing-page .lh .lh-cta { padding-inline: 14px; }
+  .landing-page .lh .lh-actions .lp-nav-signin { padding-inline: 8px; }
+}
+/* Platform panel blob must extend past the content: pad via measured box. */
+
+/* Sheet must cover the viewport even though the header hides with a transform. */
+.landing-page .lh[data-hidden="true"]:has(.lh-sheet) { transform: none; }
+
+/* Narrow tablet: the grid centres the nav, so free room by moving Sign in (still in the footer and Platform is unaffected) out of the bar. */
+@media (min-width: 768px) and (max-width: 899px) {
+  .landing-page .lh .lh-actions .lp-nav-signin { display: none; }
+  .landing-page .lh .lp-nav-link { padding-inline: 8px; }
+}
+
+/* Keep the page free of horizontal overflow when labels are very long (translated copy). */
+.landing-page .lp-header.lh { overflow-x: clip; }
+.landing-page .lp-header.lh .lh-content { min-width: 0; }
+
+/* Header CTA keeps the shared primary colours and radius; the lime end of the actions droplet sits behind it. */
+.landing-page .lp-header.lh .lh-actions .lh-cta { background: var(--lp-primary); border-radius: 14px; }
+.landing-page .lp-header.lh .lh-actions .lh-cta:hover { background: var(--lp-primary-hover); }
+.landing-page .lp-header.lh .lh-actions .lh-cta:active { background: var(--lp-primary-active); }
+
+/* Tablet: the open Platform panel reaches under the nav/actions gap; fill the pocket the goo filter would otherwise leave as a light hole. */
+.lh-fill { display: none; }
+@media (min-width: 768px) and (max-width: 1023px) {
+  .lh-fill {
+    display: block;
+    left: calc(var(--nav-x, 0px) + var(--nav-w, 0px) - 14px);
+    width: calc(var(--act-x, 0px) - var(--nav-x, 0px) - var(--nav-w, 0px) + 28px);
+    top: calc(var(--nav-y, 8px) + var(--nav-h, 56px) - 30px);
+    height: 44px;
+    border-radius: 16px;
+    opacity: 0;
+  }
+  .landing-page .lh[data-platform="true"] .lh-fill { opacity: 1; }
+}
+
+/* The sheet link rule stretches every button; keep the theme control a 44px square at the row end. */
+.landing-page .lh .lh-sheet-links .lh-sheet-theme .lh-theme { width: 44px; flex: 0 0 44px; justify-content: center; padding: 0; }

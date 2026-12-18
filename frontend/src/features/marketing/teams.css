@@ -1,13 +1,13 @@
-/* Teams roster. Scoped to the public page so Landing and globals.css stay frozen. */
+/* Team roster within the shared marketing layout. */
 
-.home-page.teams-page {
+.landing-page.teams-page {
   --teams-canvas: var(--wb-canvas);
   --teams-surface: var(--wb-panel);
   --teams-text: var(--wb-text);
   --teams-secondary: var(--wb-text-secondary);
   --teams-line: var(--wb-divider);
-  --teams-control: var(--wb-action);
-  --teams-control-text: var(--wb-action-text);
+  --teams-control: var(--lp-primary);
+  --teams-control-text: var(--lp-primary-text);
   --teams-focus: var(--wb-focus);
   background: var(--teams-canvas);
   color: var(--teams-text);
@@ -22,9 +22,9 @@
 }
 
 .teams-roster {
-  width: min(1160px, calc(100% - 48px));
+  width: min(1200px, 100% - 2 * var(--lp-gutter));
   margin: 0 auto;
-  padding: 28px 0 72px;
+  padding: var(--lp-section-space) 0;
 }
 
 .teams-intro {
@@ -50,6 +50,7 @@
 }
 
 .teams-heading {
+  font-family: var(--lp-display);
   font-size: clamp(2.375rem, 4.6vw, 4.25rem);
   line-height: 0.96;
 }
@@ -66,10 +67,12 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 18px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .teams-card {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   border: 1px solid var(--teams-line);
   border-radius: 24px;
@@ -77,10 +80,6 @@
   background: var(--teams-surface);
 }
 
-.teams-card:nth-child(2) { --portrait: var(--coral); }
-.teams-card:nth-child(3) { --portrait: var(--mint); }
-.teams-card:nth-child(4) { --portrait: var(--sky); }
-.teams-card:nth-child(5) { --portrait: var(--pink); }
 .teams-photo-frame {
   overflow: hidden;
   border-radius: 23px 23px 0 0;
@@ -88,6 +87,7 @@
 }
 
 .teams-photo {
+  height: auto;
   display: block;
   width: 100%;
   aspect-ratio: 4 / 5;
@@ -95,7 +95,7 @@
   object-position: center 18%;
   background: var(--wb-secondary);
   filter: grayscale(1);
-  transition: filter 180ms ease;
+  transition: filter 150ms ease;
 }
 
 .teams-card:hover .teams-photo,
@@ -104,12 +104,13 @@
 }
 
 .teams-card-body {
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
   padding: 14px 14px 16px;
-  background: var(--teams-surface);
+  border-radius: 0 0 23px 23px;
 }
 
 .teams-name {
@@ -120,6 +121,7 @@
 
 .teams-links {
   display: flex;
+  margin-top: auto;
 }
 
 .teams-link {
@@ -130,48 +132,21 @@
   min-width: 44px;
   min-height: 44px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: var(--lp-radius-button);
   background: var(--teams-control);
   color: var(--teams-control-text);
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1;
   text-decoration: none;
 }
 
-.teams-link:focus-visible,
-.teams-page .teams-nav-menu:focus-visible,
-.teams-page .teams-nav-close:focus-visible {
+.teams-link:hover { background: var(--lp-primary-hover); }
+.teams-link:active { background: var(--lp-primary-active); }
+
+.teams-link:focus-visible {
   outline: 2px solid var(--teams-focus);
   outline-offset: 3px;
-}
-
-.teams-page .teams-nav-menu,
-.teams-page .teams-nav-close {
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
-  flex: 0 0 auto;
-}
-
-.teams-page .home-footer {
-  background: var(--teams-canvas);
-}
-
-.teams-page .home-footer-content {
-  background: var(--teams-canvas);
-  color: var(--teams-text);
-}
-
-.teams-page .home-footer-nav a,
-.teams-page .home-footer-meta,
-.teams-page .home-brand {
-  color: var(--teams-text);
-}
-
-.teams-page .home-footer-nav a:hover {
-  color: var(--teams-secondary);
 }
 
 @media (max-width: 1099px) {
@@ -194,8 +169,7 @@
 
 @media (max-width: 719px) {
   .teams-roster {
-    width: min(1160px, calc(100% - 32px));
-    padding-top: 20px;
+    padding-top: 40px;
   }
 
   .teams-intro {
@@ -218,12 +192,6 @@
     justify-self: center;
     width: calc(50% - 8px);
   }
-
-  .teams-page .home-footer-nav a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
 }
 
 @media (max-width: 399px) {
@@ -241,8 +209,4 @@
   .teams-photo {
     transition: none;
   }
-}
-
-.teams-page[data-motion="paused"] .teams-photo {
-  transition: none;
 }

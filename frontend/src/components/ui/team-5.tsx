@@ -48,7 +48,7 @@ const defaultMembers: Team5Member[] = [
   {
     id: "daji-adelkar",
     name: "Daji Adelkar",
-    image: "/team/daji-adelkar.jpg",
+    image: "/team/daji-adelkar.webp",
     socials: [
       {
         platform: "linkedin",
@@ -60,7 +60,7 @@ const defaultMembers: Team5Member[] = [
   {
     id: "ronak-k",
     name: "Ronak K.",
-    image: "/team/ronak-k.jpg",
+    image: "/team/ronak-k.webp",
     socials: [
       {
         platform: "linkedin",
@@ -72,7 +72,7 @@ const defaultMembers: Team5Member[] = [
   {
     id: "pratik-bamhane",
     name: "Pratik Bamhane",
-    image: "/team/pratik-bamhane.jpg",
+    image: "/team/pratik-bamhane.webp",
     socials: [
       {
         platform: "linkedin",
@@ -83,8 +83,8 @@ const defaultMembers: Team5Member[] = [
   },
   {
     id: "mohammad-faizan-khan",
-    name: "Mohammad Faizan Khan",
-    image: "/team/mohammad-faizan-khan.jpg",
+    name: "Faizan Khan",
+    image: "/team/mohammad-faizan-khan.webp",
     socials: [
       {
         platform: "linkedin",
@@ -96,7 +96,7 @@ const defaultMembers: Team5Member[] = [
   {
     id: "priyansu-pattanaik",
     name: "Priyansu Pattanaik",
-    image: "/team/priyansu-pattanaik.jpg",
+    image: "/team/priyansu-pattanaik.webp",
     socials: [
       {
         platform: "linkedin",
