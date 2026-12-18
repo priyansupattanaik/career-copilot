@@ -729,3 +729,16 @@
 @keyframes speak { from {transform:scaleY(.2)} }
 @keyframes tile-in { 0%,20% {opacity:0;transform:translateY(10px)} 70%,100% {opacity:1} }
 @keyframes slide-in { from {opacity:0;transform:translateX(-16px)} 65%,100% {opacity:1} }
+
+/* Keep the interview in view when the system motion preference changes. */
+@media (min-width:1024px) and (prefers-reduced-motion:reduce) {
+  .home-page .proof-journey {
+    min-height:320vh;
+    padding:0;
+  }
+  .home-page .proof-journey .lp-frame {
+    display:grid;
+    min-height:calc(320vh - 2px);
+    grid-template-rows:repeat(4,1fr) auto;
+  }
+}
