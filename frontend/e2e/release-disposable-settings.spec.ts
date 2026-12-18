@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
 test("disposable privacy preferences and browser-initiated account erasure", async ({ page, context, baseURL }) => {
+  // Account erasure on the disposable stack can take over 10 s; keep the default 30 s test budget from cutting it off.
+  test.setTimeout(90_000);
   const manifest = process.env.RC_DISPOSABLE_MANIFEST;
   test.skip(!manifest, "Requires the release harness's dedicated disposable deletion account.");
   const stack = JSON.parse(await readFile(manifest!, "utf8"));
