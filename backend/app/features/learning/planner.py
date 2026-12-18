@@ -90,6 +90,7 @@ def build_curriculum_proposal(
         if spec is not None:
             familiar_ids.add(spec.skill_id)
 
+    demonstrated_ids: set[str] = set()
     target_skill_ids: list[str] = []
     unsupported_terms: list[str] = []
     excluded_constraints: list[str] = []
@@ -144,6 +145,10 @@ def build_curriculum_proposal(
         if mode == "ats_report":
             for row in evidence_rows or []:
                 status = str(row.get("match_status") or "").lower()
+                if status == "strong_match":
+                    demonstrated = resolve_skill(str(row.get("requirement_text") or "").strip())
+                    if demonstrated:
+                        demonstrated_ids.add(demonstrated.skill_id)
                 if status in {"not_found", "partial_match"}:
                     term = str(row.get("requirement_text") or "").strip()
                     if term:
@@ -195,8 +200,11 @@ def build_curriculum_proposal(
 
     ordered_ids, active_prereqs, closure_omitted = resolve_foundation_closure(
         target_skill_ids,
-        familiar_skill_ids=familiar_ids,
+        familiar_skill_ids=familiar_ids | demonstrated_ids,
     )
+    for omission in closure_omitted:
+        if omission["skill_id"] in demonstrated_ids and omission["skill_id"] not in familiar_ids:
+            omission["reason"] = "ats_strong_match"
     omitted_seen = {o["skill_id"] for o in familiar_omitted_from_template}
     omitted_foundations = [*familiar_omitted_from_template, *(o for o in closure_omitted if o["skill_id"] not in omitted_seen)]
 

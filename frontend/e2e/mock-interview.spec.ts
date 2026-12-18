@@ -73,8 +73,10 @@ test("Phase 3 prepared plan and assessment through real local persistence", asyn
     await page.getByRole("checkbox", { name: /Allow AI processing/ }).check();
     await scene("setup");
     await page.getByRole("button", { name: "Start practice" }).click();
+    await page.getByRole("textbox", { name: "Your answer" }).waitFor();
     await expect(page.getByRole("heading", { level: 1 })).toContainText("benchmark");
     await page.reload();
+    await page.getByRole("textbox", { name: "Your answer" }).waitFor();
     await expect(page.getByRole("heading", { level: 1 })).toContainText("benchmark");
     await scene("question");
     for (let index = 0; index < 3; index += 1) {

@@ -160,3 +160,21 @@ def test_preview_commit_practice_and_job_handoff_api():
     finally:
         app.dependency_overrides.pop(get_settings, None)
         app.dependency_overrides.pop(get_current_user, None)
+
+def test_ats_plan_orders_container_lessons_and_excludes_demonstrated_skills():
+    proposal = build_curriculum_proposal(
+        mode="ats_report",
+        evidence_rows=[
+            {"requirement_text": "Python", "match_status": "strong_match"},
+            {"requirement_text": "SQL", "match_status": "strong_match"},
+            {"requirement_text": "Kubernetes", "match_status": "not_found"},
+            {"requirement_text": "Docker", "match_status": "partial_match"},
+            {"requirement_text": "Terraform", "match_status": "not_found"},
+        ],
+    )
+    topics = {topic["topic_key"]: topic for topic in proposal["topics"]}
+    assert set(topics) == {"rest-apis", "docker", "kubernetes", "terraform"}
+    assert {"skill_id": "python-core", "reason": "ats_strong_match"} in proposal["omitted_foundations"]
+    assert topics["docker"]["position"] < topics["kubernetes"]["position"]
+    assert topics["kubernetes"]["prerequisite_keys"] == ["docker"]
+    assert topics["terraform"]["prerequisite_keys"] == []

@@ -36,7 +36,7 @@ export function ScoreMeter({ score, label, description, unit = "" }: ScoreMeterP
       aria-valuenow={score}
       aria-valuetext={description ?? score + unit}
     >
-      <strong aria-hidden="true">{display}{unit}</strong>
+      <strong aria-hidden="true">{score}{unit}</strong>
     </div>
   );
 }

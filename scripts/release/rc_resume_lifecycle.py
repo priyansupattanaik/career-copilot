@@ -1,5 +1,10 @@
 """Resume improvement lifecycle against the disposable API and real validators."""
 import json
+from io import BytesIO
+from zipfile import ZipFile
+from xml.etree import ElementTree
+
+from pypdf import PdfReader
 import sys
 from pathlib import Path
 
@@ -70,8 +75,24 @@ def main():
             exports[fmt] = {"status": exported.status_code}
             if exported.status_code == 201:
                 download = owner.get(f"/resume-exports/{exported.json()['id']}/download")
+                download.raise_for_status()
+                url = httpx.URL(download.json()["download_url"])
+                if not url.path.startswith("/api/v1/files/"):
+                    raise ValueError("Unexpected file endpoint")
+                download = owner.get(manifest["uvicorn"] + url.raw_path.decode("ascii"))
+                if download.status_code != 200:
+                    raise ValueError(f"File request failed ({download.status_code})")
                 exports[fmt]["download"] = download.status_code
                 exports[fmt]["bytes"] = len(download.content)
+                stream = BytesIO(download.content)
+                if fmt == "pdf":
+                    text = " ".join(page.extract_text() for page in PdfReader(stream, strict=True).pages)
+                else:
+                    with ZipFile(stream) as archive:
+                        if archive.testzip() or "[Content_Types].xml" not in archive.namelist():
+                            raise ValueError("Invalid DOCX package")
+                        text = " ".join(ElementTree.fromstring(archive.read("word/document.xml")).itertext())
+                exports[fmt]["content_ok"] = all(word in text for word in ("Python", "SQL"))
         evidence["exports"] = exports
         again = owner.get(f"/ats-analyses/{analysis['id']}")
         evidence["score_preserved"] = again.json().get("overall_score") == analysis.get("overall_score")
@@ -83,8 +104,9 @@ def main():
     print(json.dumps({key: evidence[key] for key in evidence if "token" not in key}, indent=2, default=str))
     ok = (
         evidence["improvement_status"] == 201 and evidence["unsafe_absent"] and evidence.get("blocked", 0) >= 1
+        and evidence.get("accept") == 200 and evidence.get("reject") == 200
         and evidence["apply"] == 201 and evidence["version_changed"] and evidence["compare"] == 200
-        and all(item["status"] == 201 and item.get("bytes", 0) > 100 for item in exports.values())
+        and all(item["status"] == 201 and item.get("bytes", 0) > 100 and item["download"] == 200 and item["content_ok"] for item in exports.values())
         and evidence["score_preserved"] and evidence["cross_account"] in {403, 404}
         and evidence["original_still_present"]
     )
