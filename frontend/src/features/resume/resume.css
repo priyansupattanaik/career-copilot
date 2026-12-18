@@ -184,7 +184,7 @@
   font: 500 0.74rem/1.4 var(--font-code);
   letter-spacing: 0.05em;
   text-transform: none;
-  color: var(--muted);
+  color: var(--wb-text-secondary);
 }
 
 .ra-summary-line strong {

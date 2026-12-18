@@ -308,7 +308,7 @@ export function Navigation5({ className, landing = false }: { className?: string
   return (
     <motion.header
       className={cn(
-        landing ? "lp-header sticky top-0 z-50 w-full" : "home-nav nav5-wrapper sticky top-0 z-50 w-full pointer-events-none",
+        landing ? "lp-header" : "home-nav nav5-wrapper sticky top-0 z-50 w-full pointer-events-none",
         className,
       )}
       data-scrolled={scrolled}
@@ -325,10 +325,10 @@ export function Navigation5({ className, landing = false }: { className?: string
         aria-label="Primary"
         inert={mobileOpen}
       >
-        <div className="mx-auto flex w-full items-center justify-center px-0">
+        <div className={landing ? "lp-pill-wrap" : "mx-auto flex w-full items-center justify-center px-0"}>
           {/* Full-width bar morphing into floating pill */}
           <div
-            className={landing ? "lp-frame lp-nav-bar" : cn(
+            className={landing ? "lp-nav-bar lp-nav-pill" : cn(
               "nav5-pill nav5-morph-bar mx-auto flex items-center justify-between gap-2 sm:gap-4 pointer-events-auto",
               scrolled
                 ? "nav5-bar-scrolled nav5-pill-scrolled max-w-5xl sm:max-w-6xl h-14 sm:h-15 rounded-full px-3.5 sm:px-5 border shadow-xl translate-y-2.5 sm:translate-y-3"
@@ -344,7 +344,7 @@ export function Navigation5({ className, landing = false }: { className?: string
               className={landing ? "lp-nav-brand" : "nav5-brand flex items-center gap-2.5 pr-3 pl-1 select-none"}
               aria-label="Career Copilot home"
             >
-              <BrandMark currentThemeOnly={landing} />
+              <BrandMark compact={landing} currentThemeOnly={landing} />
               <span className={landing ? undefined : "text-base font-bold tracking-tight text-[var(--text)] sm:text-lg"}>
                 Career Copilot
               </span>
@@ -575,6 +575,7 @@ export function Navigation5({ className, landing = false }: { className?: string
                 <LiquidNavLink
                   href="/sign-in"
                   plain={landing}
+                  className={landing ? "lp-nav-signin" : undefined}
                   reduceMotion={reduceMotion}
                   onMouseEnter={() => prefetchRoute("/sign-in")}
                   onFocus={() => prefetchRoute("/sign-in")}

@@ -1794,7 +1794,14 @@ function ReportReader({ reportId }: { reportId: string }) {
         ) : null}
       </div>
 
-        <Link className="ui-button" href="/resume-analysis?tab=upload">New analysis</Link>
+        <div className="report-heading-actions">
+          {analysis.resume_version_id && analysis.status === "completed" && (
+            <Link className="ui-button" href={`/resume-analysis/report/${encodeURIComponent(analysis.id)}/improve`}>
+              <CopilotIcon name="improve" size={16} /> Improve resume
+            </Link>
+          )}
+          <Link className="ui-button" href="/resume-analysis?tab=upload">New analysis</Link>
+        </div>
       </header>
       <aside className="report-meter ui-card ui-enter">
         <h2>{metrics.stored !== null ? "Resume match" : "Requirement coverage"}</h2>

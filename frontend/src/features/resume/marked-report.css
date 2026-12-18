@@ -72,6 +72,7 @@
 
 .marked-report {gap:16px;}
 .report-heading {grid-column:span 8;}
+.report-heading-actions {display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
 .report-meter {grid-column:span 4;display:grid;place-items:center;gap:12px;text-align:center;}
 .report-meter h2 {font-size:18px;}
 .report-verdict {display:flex;flex-wrap:wrap;gap:10px;}

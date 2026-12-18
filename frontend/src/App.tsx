@@ -135,6 +135,11 @@ const NewAnalysis = lazy(() =>
     default: m.NewAnalysis,
   })),
 );
+const ResumeImprovement = lazy(() =>
+  import("@/features/resume/components/resume-improvement").then((m) => ({
+    default: m.ResumeImprovement,
+  })),
+);
 const AccountSettings = lazy(() =>
   import("@/features/settings/components/settings").then((m) => ({
     default: m.AccountSettings,
@@ -451,6 +456,10 @@ export function App() {
             <Route path="/mock-interview/setup" element={<InterviewSetup />} />
             <Route path="/resume-analysis" element={<AnalysisHistory />} />
             <Route path="/resume-analysis/new" element={<NewAnalysis />} />
+            <Route
+              path="/resume-analysis/report/:reportId/improve"
+              element={<ResumeImprovement />}
+            />
             <Route
               path="/resume-analysis/report/:reportId"
               element={<AtsReport />}

@@ -53,6 +53,7 @@ const detailRoutes = [
   ["/mock-interview/report/:sessionId", "Report"],
   ["/mock-interview/session/:sessionId", "Session"],
   ["/resume-analysis/new", "New analysis"],
+  ["/resume-analysis/report/:reportId/improve", "Resume improvement"],
   ["/resume-analysis/report/:reportId", "Report"],
   ["/settings/profile", "Profile"],
   ["/settings/account", "Account"],
@@ -156,6 +157,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
   const username = normalizePublicProfileUsername(bootstrap?.profile?.username || "");
   const publicProfileHref = username ? publicProfileUrl(username) : routes.settings;
   const category = [...primary, settings].find((item) => currentLocation(pathname, item));
+  const moreActive = more.some((item) => currentLocation(pathname, item));
   const detail = detailRoutes.find(([pattern]) => matchPath(pattern, pathname))?.[1];
   const currentTitle = detail ?? category?.label ?? "Workspace";
 
@@ -260,13 +262,17 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
           <aside className="modern-rail">
                 <div className="workbench-mobile-brand"><WorkspaceLogo onNavigate={markNavigation} /></div>
                   <nav className="marked-nav" aria-label="Primary">
-                    {[dashboard, resume, interview, jobs, learning, community, settings].map((item, index) => (
-                      <Link key={item.href} href={item.href} aria-current={currentLocation(pathname, item)}
-                        onClick={event => markNavigation(event, item.href)}
-                        onFocus={() => prefetchRoute(item.href)} onMouseEnter={() => prefetchRoute(item.href)}>
-                        {["Today", "Resume", "Interview", "Jobs", "Learn", "Community", "Settings"][index]}
-                      </Link>
-                    ))}
+                    {[dashboard, resume, interview, jobs, learning, community, settings].map((item, index) => {
+                      const active = Boolean(currentLocation(pathname, item));
+                      return (
+                        <Link key={item.href} href={item.href} aria-current={currentLocation(pathname, item)}
+                          onClick={event => markNavigation(event, item.href)}
+                          onFocus={() => prefetchRoute(item.href)} onMouseEnter={() => prefetchRoute(item.href)}>
+                          <span className="workbench-rail-icon"><CopilotIcon name={item.icon} size={19} active={active} /></span>
+                          <span>{["Today", "Resume", "Interview", "Jobs", "Learn", "Community", "Settings"][index]}</span>
+                        </Link>
+                      );
+                    })}
                   </nav>
           </aside>
           <div className="workbench-main">
@@ -329,27 +335,35 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
             setMoreForPath(open ? pathname : null);
           }}>
             <nav className="workbench-bottom-bar" aria-label="Mobile Primary">
-              {mobile.map(({ destination, shortLabel }) => (
-                <Link
-                  key={destination.href}
-                  href={destination.href}
-                  aria-label={destination.label}
-                  aria-current={currentLocation(pathname, destination)}
-                  onClick={(event) => markNavigation(event, destination.href)}
-                  className="workbench-tab-slot" data-area={destination.icon}
-                >
-
-                  <span className="workbench-tab-label">{shortLabel}</span>
-                </Link>
-              ))}
+              {mobile.map(({ destination, shortLabel }) => {
+                const active = Boolean(currentLocation(pathname, destination));
+                return (
+                  <Link
+                    key={destination.href}
+                    href={destination.href}
+                    aria-label={destination.label}
+                    aria-current={currentLocation(pathname, destination)}
+                    onClick={(event) => markNavigation(event, destination.href)}
+                    className="workbench-tab-slot" data-area={destination.icon}
+                  >
+                    <span className="workbench-tab-icon">
+                      <CopilotIcon name={destination.icon} size={22} active={active} />
+                    </span>
+                    <span className="workbench-tab-label">{shortLabel}</span>
+                  </Link>
+                );
+              })}
               <SheetTrigger asChild>
                 <button
                   ref={moreTrigger}
                   type="button"
-                  className={`workbench-tab-slot${more.some((item) => currentLocation(pathname, item)) ? " is-active" : ""}`}
+                  className={`workbench-tab-slot${moreActive ? " is-active" : ""}`}
                   aria-label="More navigation options"
+                  aria-current={moreActive ? "location" : moreOpen ? "true" : undefined}
                 >
-
+                  <span className="workbench-tab-icon">
+                    <CopilotIcon name="more" size={22} active={moreActive || moreOpen} />
+                  </span>
                   <span className="workbench-tab-label">More</span>
                 </button>
               </SheetTrigger>
@@ -373,18 +387,21 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                 <CopilotIcon name="close" size={18} />
               </SheetClose>
               <nav aria-label="More destinations" className="workbench-more-nav">
-                {more.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="workbench-nav-item" data-area={item.icon}
-                    aria-current={currentLocation(pathname, item)}
-                    onClick={(event) => markNavigation(event, item.href)}
-                  >
-                    <span className="workbench-nav-icon"><CopilotIcon name={item.icon} size={18} /></span>
-                    <span className="workbench-nav-label">{item.label}</span>
-                  </Link>
-                ))}
+                {more.map((item) => {
+                  const active = Boolean(currentLocation(pathname, item));
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className="workbench-nav-item" data-area={item.icon}
+                      aria-current={currentLocation(pathname, item)}
+                      onClick={(event) => markNavigation(event, item.href)}
+                    >
+                      <span className="workbench-nav-icon"><CopilotIcon name={item.icon} size={20} active={active} /></span>
+                      <span className="workbench-nav-label">{item.label}</span>
+                    </Link>
+                  );
+                })}
               </nav>
               <div className="workbench-more-footer">
                 <button type="button" className="wb-button wb-button-destructive" onClick={() => void logout()} disabled={loggingOut}>
