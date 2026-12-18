@@ -20,10 +20,10 @@ import "../liquid-header.css";
 type Rect = { x: number; y: number; w: number; h: number };
 
 const PLATFORM_PAGES = [
-  { href: "/resume-analysis?tab=upload", label: "Compare resume", copy: "See how your experience aligns with the requirements of a specific job." },
-  { href: "/mock-interview/preparation", label: "Practice interview", copy: "Practice questions on camera. Questions can use your resume and a job description." },
+  { href: "/resume-analysis?tab=upload", label: "Compare resume", copy: "See which requirements your experience supports." },
+  { href: "/mock-interview/preparation", label: "Practice interview", copy: "Practise explaining the work behind each claim." },
   { href: "/learning", label: "Study plan", copy: "Follow a learning path for the skills you want to strengthen." },
-  { href: "/jobs", label: "Jobs", copy: "Save relevant opportunities and track the roles you are considering." },
+  { href: "/jobs", label: "Jobs", copy: "Save opportunities and track the roles you are considering." },
 ] as const;
 
 const TABLET_EXTRAS = [
@@ -67,16 +67,7 @@ function ThemeMorph() {
   const label = theme === "light" ? "Theme: light. Switch to dark mode." : "Theme: dark. Switch to light mode.";
   return (
     <button type="button" className="lh-theme" data-mode={resolvedTheme} onClick={cycleTheme} aria-label={label} title={label}>
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
-        <mask id="lh-moon-mask">
-          <rect width="24" height="24" fill="#fff" />
-          <circle className="lh-theme-cut" cx="24" cy="4" r="7" fill="#000" />
-        </mask>
-        <circle className="lh-theme-core" cx="12" cy="12" r="5" fill="currentColor" mask="url(#lh-moon-mask)" />
-        <g className="lh-theme-rays" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-          <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
-        </g>
-      </svg>
+      <span className="lh-theme-ico" />
     </button>
   );
 }
@@ -138,7 +129,6 @@ export function LiquidHeader({ className }: { className?: string }) {
   const blobRefs = useRef<Record<string, HTMLSpanElement | null>>({});
   const ctaWrapRef = useRef<HTMLSpanElement>(null);
   const ctaBox = useRef<{ cx: number; cy: number; w: number; h: number } | null>(null);
-  const written = useRef(new Map<string, string>());
 
   const springs = useRef({
     hx: spring(), hw: spring(), ho: spring(0), sq: spring(1),
@@ -149,24 +139,11 @@ export function LiquidHeader({ className }: { className?: string }) {
   const flags = useRef({ flat, coarse, compact });
   useEffect(() => { flags.current = { flat, coarse, compact }; }, [flat, coarse, compact]);
 
-  // Static geometry is written once per measure; animation frames only touch
-  // transform/opacity/width on the individual moving blobs, never custom
-  // properties on the filtered .goo container (which would restyle its subtree).
-  const setStatic = (name: string, value: string) => {
-    const goo = gooRef.current;
-    if (!goo) return;
-    const key = "v:" + name;
-    if (written.current.get(key) === value) return;
-    written.current.set(key, value);
-    goo.style.setProperty("--" + name, value);
-  };
+  // Geometry lives on the goo box. Frames only restyle the moving blobs.
+  const setStatic = (name: string, value: string) => gooRef.current?.style.setProperty("--" + name, value);
   const setBlob = (name: string, prop: "transform" | "opacity" | "width", value: string) => {
     const el = blobRefs.current[name];
-    if (!el) return;
-    const key = name + ":" + prop;
-    if (written.current.get(key) === value) return;
-    written.current.set(key, value);
-    el.style[prop] = value;
+    if (el) el.style[prop] = value;
   };
 
   const paintStatic = useCallback(() => {
@@ -222,28 +199,41 @@ export function LiquidHeader({ className }: { className?: string }) {
     const ho = Math.max(0, Math.min(1, s.ho.x)).toFixed(3);
     setBlob("hover", "opacity", ho);
     if (header.dataset.hovO !== ho) header.dataset.hovO = ho;
-    const wrap = ctaWrapRef.current;
-    if (wrap) {
-      const tr = "translate(" + px(s.ctaX.x) + ", " + px(s.ctaY.x) + ")";
-      if (written.current.get("cta") !== tr) { written.current.set("cta", tr); wrap.style.transform = tr; }
-    }
+    const reach = "translate(" + px(s.ctaX.x) + ", " + px(s.ctaY.x) + ")";
+    setBlob("cta", "transform", reach);
+    if (ctaWrapRef.current) ctaWrapRef.current.style.transform = reach;
   }, []);
 
   const tickRef = useRef<(now: number) => void>(() => {});
   const tick = useCallback((now: number) => {
     raf.current = 0;
     if (document.hidden) return;
-    const dt = Math.min(0.032, lastT.current ? (now - lastT.current) / 1000 : 1 / 60);
+    // Substep so a slow frame (the goo filter can cost tens of ms) still
+    // advances the springs by wall-clock time. A single 100ms Euler step explodes.
+    // A 0ms callback must not look "settled", and a slow goo frame must catch up.
+    // Substeps stay at 16ms: one 100ms Euler step blows up. Cap at half a second.
+    const raw = lastT.current ? (now - lastT.current) / 1000 : 1 / 60;
+    if (raw <= 0) {
+      raf.current = requestAnimationFrame(tickRef.current);
+      return;
+    }
+    const elapsed = Math.min(0.5, raw);
     lastT.current = now;
     const s = springs.current;
     let moving = false;
-    moving = stepSpring(s.hx, dt, 320, 24) || moving;
-    moving = stepSpring(s.hw, dt, 320, 26) || moving;
-    moving = stepSpring(s.ho, dt, 260, 30) || moving;
-    moving = stepSpring(s.sq, dt, 520, 22) || moving;
-    moving = stepSpring(s.sep, dt, 170, 17) || moving;
-    moving = stepSpring(s.ctaX, dt, 220, 20) || moving;
-    moving = stepSpring(s.ctaY, dt, 220, 20) || moving;
+    let remain = elapsed;
+    while (remain > 0.0001) {
+      const dt = Math.min(0.016, remain);
+      remain -= dt;
+      moving = stepSpring(s.hx, dt, 320, 24) || moving;
+      moving = stepSpring(s.hw, dt, 320, 26) || moving;
+      moving = stepSpring(s.ho, dt, 260, 30) || moving;
+      moving = stepSpring(s.sq, dt, 520, 22) || moving;
+      moving = stepSpring(s.sep, dt, 170, 28) || moving;
+      moving = stepSpring(s.ctaX, dt, 220, 20) || moving;
+      moving = stepSpring(s.ctaY, dt, 220, 20) || moving;
+    }
+    if (Math.abs(s.sep.t - s.sep.x) < 0.03) snap(s.sep);
     paint();
     if (moving) raf.current = requestAnimationFrame(tickRef.current);
     else lastT.current = 0;
@@ -307,10 +297,12 @@ export function LiquidHeader({ className }: { className?: string }) {
       const cr = rel(cta);
       // Cached for the magnetic CTA so pointer moves never read layout.
       ctaBox.current = { cx: b.left + cr.x + cr.w / 2, cy: b.top + cr.y + cr.h / 2, w: cr.w, h: cr.h };
-      setStatic("cta-start", (cr.x - 6 - actions.x).toFixed(2) + "px");
+      setStatic("ctab-x", (cr.x - 8).toFixed(2) + "px");
+      setStatic("ctab-y", (cr.y - 4).toFixed(2) + "px");
+      setStatic("ctab-w", (cr.w + 16).toFixed(2) + "px");
+      setStatic("ctab-h", (cr.h + 8).toFixed(2) + "px");
     } else {
       ctaBox.current = null;
-      setStatic("cta-start", "100%");
     }
     const panel = panelRef.current;
     if (panel && !panelObserved.current) { panelObserved.current = true; panelObserver.current?.observe(panel); }
@@ -345,12 +337,17 @@ export function LiquidHeader({ className }: { className?: string }) {
   useEffect(() => {
     const bar = barRef.current;
     if (!bar) return;
-    const ro = new ResizeObserver(() => measure());
+    let scheduled = 0;
+    const queue = () => {
+      if (scheduled) return;
+      scheduled = requestAnimationFrame(() => { scheduled = 0; measure(); });
+    };
+    const ro = new ResizeObserver(queue);
     panelObserver.current = ro;
     ro.observe(bar);
     [navRef.current, actionsRef.current].forEach((el) => el && ro.observe(el));
     bar.querySelectorAll<HTMLElement>("[data-lh-item], [data-lh]").forEach((el) => ro.observe(el));
-    const remeasure = () => measure();
+    const remeasure = queue;
     document.fonts?.ready.then(remeasure);
     document.fonts?.addEventListener?.("loadingdone", remeasure);
     window.addEventListener("resize", remeasure);
@@ -358,6 +355,7 @@ export function LiquidHeader({ className }: { className?: string }) {
     const mo = new MutationObserver(remeasure);
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     return () => {
+      if (scheduled) cancelAnimationFrame(scheduled);
       ro.disconnect();
       mo.disconnect();
       document.fonts?.removeEventListener?.("loadingdone", remeasure);
@@ -410,9 +408,45 @@ export function LiquidHeader({ className }: { className?: string }) {
     };
     const onScroll = () => { if (!frame && !document.hidden) frame = requestAnimationFrame(update); };
     update();
+    // Upward wheel deltas on WebKit arrive in small pieces and never cross -8 in one frame.
+    let up = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (e.deltaY < 0) {
+        up += e.deltaY;
+        if (up < -8) { setHidden(false); up = 0; }
+      } else up = 0;
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => { window.removeEventListener("scroll", onScroll); if (frame) cancelAnimationFrame(frame); };
+    window.addEventListener("wheel", onWheel, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("wheel", onWheel);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, [kick]);
+
+  // WebKit applies scrollY before it fires "scroll" (often ~300ms later). While motion
+  // is reduced there is no spring to hide that gap, so sample the position directly.
+  useEffect(() => {
+    if (!reduced) return;
+    let last = window.scrollY;
+    let watch = 0;
+    const sample = () => {
+      watch = 0;
+      if (document.hidden) return;
+      const y = window.scrollY;
+      if (y !== last) {
+        last = y;
+        const split = y > 80;
+        setScrolled(split);
+        springs.current.sep.t = split ? 1 : 0;
+        kick();
+      }
+      watch = requestAnimationFrame(sample);
+    };
+    watch = requestAnimationFrame(sample);
+    return () => cancelAnimationFrame(watch);
+  }, [reduced, kick]);
 
   useEffect(() => { springs.current.sep.t = scrolled ? 1 : 0; kick(); }, [scrolled, flat, kick]);
 
@@ -468,11 +502,19 @@ export function LiquidHeader({ className }: { className?: string }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") { setPlatformOpen(false); platformBtnRef.current?.focus(); }
     };
+    // focusin, not blur: WebKit often omits relatedTarget, so the panel stayed open.
+    const onFocus = (e: FocusEvent) => {
+      const wrap = platformWrapRef.current;
+      const target = e.target;
+      if (wrap && target instanceof Node && !wrap.contains(target)) setPlatformOpen(false);
+    };
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
+    document.addEventListener("focusin", onFocus);
     return () => {
       document.removeEventListener("pointerdown", onDown);
       document.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", onFocus);
     };
   }, [platformOpen]);
 
@@ -489,7 +531,7 @@ export function LiquidHeader({ className }: { className?: string }) {
   }, [menuOpen]);
   useEffect(() => {
     if (!menuMounted || menuOpen) return;
-    const t = window.setTimeout(() => setMenuMounted(false), flags.current.flat ? 0 : 420);
+    const t = window.setTimeout(() => setMenuMounted(false), flags.current.flat ? 0 : 240);
     return () => window.clearTimeout(t);
   }, [menuMounted, menuOpen]);
 
@@ -612,11 +654,10 @@ export function LiquidHeader({ className }: { className?: string }) {
     const dist = Math.hypot(dx, dy);
     const range = Math.max(r.w, r.h) / 2 + 70;
     if (dist < range) {
-      const k = (1 - dist / range) * 8 / Math.max(dist, 1);
-      s.ctaX.t = Math.max(-8, Math.min(8, dx * k * Math.min(dist, 1) + dx * k));
-      s.ctaY.t = Math.max(-8, Math.min(8, dy * k * Math.min(dist, 1) + dy * k));
-      const m = Math.hypot(s.ctaX.t, s.ctaY.t);
-      if (m > 8) { s.ctaX.t *= 8 / m; s.ctaY.t *= 8 / m; }
+      const pull = (1 - dist / range) * 8;
+      const scale = pull / Math.max(dist, 1);
+      s.ctaX.t = dx * scale;
+      s.ctaY.t = dy * scale;
     } else {
       s.ctaX.t = 0;
       s.ctaY.t = 0;
@@ -646,7 +687,7 @@ export function LiquidHeader({ className }: { className?: string }) {
     >
       <svg className="lh-defs" aria-hidden="true" focusable="false" width="0" height="0">
         <defs>
-          <filter id="goo" x="-12%" y="-70%" width="124%" height="360%" colorInterpolationFilters="sRGB">
+          <filter id="goo" x="-12%" y="-70%" width="124%" height="240%" colorInterpolationFilters="sRGB">
             <feGaussianBlur in="SourceGraphic" stdDeviation="9" result="blur" />
             <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" />
           </filter>
@@ -660,21 +701,17 @@ export function LiquidHeader({ className }: { className?: string }) {
         onPointerLeave={onBarPointerLeave}
       >
         <div className="goo" ref={gooRef} aria-hidden="true">
-          <span className="lh-blob lh-b-logo" data-lh-blob="logo" />
-          <span className="lh-blob lh-neck lh-n-a" data-lh-blob="na" />
-          <span className="lh-blob lh-neck lh-n-m" data-lh-blob="nm" />
-          <span className="lh-blob lh-b-nav" />
-          <span className="lh-blob lh-b-hover" data-lh-blob="hover" />
-          <span className="lh-blob lh-drop" />
-          <span className="lh-blob lh-b-panel" />
-          <span className="lh-blob lh-neck lh-n-b" data-lh-blob="nb" />
-          <span className="lh-blob lh-fill" />
-          <span className="lh-blob lh-b-act" data-lh-blob="act" />
-          <span className="lh-blob lh-b-menu" data-lh-blob="menu" />
+          {([
+            ["lh-b-logo", "logo"], ["lh-neck lh-n-a", "na"], ["lh-neck lh-n-m", "nm"], ["lh-b-nav", ""],
+            ["lh-b-hover", "hover"], ["lh-drop", ""], ["lh-b-panel", ""], ["lh-neck lh-n-b", "nb"],
+            ["lh-fill", ""], ["lh-b-act", "act"], ["lh-b-cta", "cta"], ["lh-b-menu", "menu"],
+          ] as const).map(([kind, name]) => (
+            <span key={kind} className={"lh-blob " + kind} data-lh-blob={name || undefined} />
+          ))}
         </div>
 
         <nav className="lh-content" aria-label="Primary" inert={menuOpen}>
-          <Link href="/" className="lp-nav-brand lh-brand" data-lh="brand" aria-label="Career Copilot home">
+          <Link href="/" className="lp-nav-brand lh-brand" data-lh="brand" aria-label="Career Copilot home" tabIndex={0}>
             <HeaderMark />
             <span>Career Copilot</span>
           </Link>
@@ -684,6 +721,7 @@ export function LiquidHeader({ className }: { className?: string }) {
               href={sectionHref("practice")}
               className="lp-nav-link"
               data-lh-item="practice"
+              tabIndex={0}
               onClick={closeAndFollowAnchor}
             >
               Practice
@@ -692,18 +730,13 @@ export function LiquidHeader({ className }: { className?: string }) {
               href={sectionHref("system")}
               className="lp-nav-link"
               data-lh-item="system"
+              tabIndex={0}
               onClick={closeAndFollowAnchor}
             >
               How it works
             </SectionLink>
 
-            <div
-              className="lh-platform"
-              ref={platformWrapRef}
-              onBlur={(e) => {
-                if (platformOpen && !e.currentTarget.contains(e.relatedTarget as Node | null)) setPlatformOpen(false);
-              }}
-            >
+            <div className="lh-platform" ref={platformWrapRef}>
               <button
                 ref={platformBtnRef}
                 type="button"
@@ -720,7 +753,7 @@ export function LiquidHeader({ className }: { className?: string }) {
                   <ul className="lh-panel-list">
                     {PLATFORM_PAGES.map((p) => (
                       <li key={p.href}>
-                        <Link href={p.href} className="lh-panel-link" onClick={() => setPlatformOpen(false)}>
+                        <Link href={p.href} className="lh-panel-link" tabIndex={0} onClick={() => setPlatformOpen(false)}>
                           <span className="lh-panel-title">{p.label}</span>
                           <span className="lh-panel-copy">{p.copy}</span>
                         </Link>
@@ -728,7 +761,7 @@ export function LiquidHeader({ className }: { className?: string }) {
                     ))}
                     {tablet && TABLET_EXTRAS.map((p) => (
                       <li key={p.href}>
-                        <Link href={p.href} className="lh-panel-link" onClick={() => setPlatformOpen(false)} aria-current={current(p.href)}>
+                        <Link href={p.href} className="lh-panel-link" tabIndex={0} onClick={() => setPlatformOpen(false)} aria-current={current(p.href)}>
                           <span className="lh-panel-title">{p.label}</span>
                           <span className="lh-panel-copy">{p.copy}</span>
                         </Link>
@@ -736,16 +769,16 @@ export function LiquidHeader({ className }: { className?: string }) {
                     ))}
                   </ul>
                   <div className="lh-panel-more">
-                    <Link href="/resume-analysis" className="lh-panel-minor" onClick={() => setPlatformOpen(false)}>Past checks</Link>
+                    <Link href="/resume-analysis" className="lh-panel-minor" tabIndex={0} onClick={() => setPlatformOpen(false)}>Past checks</Link>
                   </div>
                 </div>
               )}
             </div>
 
-            <Link href="/community" className="lp-nav-link lh-wide-only" data-lh-item="community" aria-current={current("/community")}>
+            <Link href="/community" className="lp-nav-link lh-wide-only" data-lh-item="community" tabIndex={0} aria-current={current("/community")}>
               Community
             </Link>
-            <Link href="/teams" className="lp-nav-link lh-wide-only" data-lh-item="teams" aria-current={current("/teams")}>
+            <Link href="/teams" className="lp-nav-link lh-wide-only" data-lh-item="teams" tabIndex={0} aria-current={current("/teams")}>
               Team
             </Link>
           </div>
@@ -755,7 +788,7 @@ export function LiquidHeader({ className }: { className?: string }) {
               <ThemeMorph />
               <Link
                 href="/sign-in"
-                className="lp-nav-link lp-nav-signin" data-lh-item="signin"
+                className="lp-nav-link lp-nav-signin" data-lh-item="signin" tabIndex={0}
                 onMouseEnter={() => prefetchRoute("/sign-in")}
                 onFocus={() => prefetchRoute("/sign-in")}
               >
@@ -763,7 +796,7 @@ export function LiquidHeader({ className }: { className?: string }) {
               </Link>
             </div>
             <span className="lp-nav-signup lh-cta-wrap" data-lh-cta-wrap="" onMouseEnter={() => prefetchRoute("/sign-up")} onFocus={() => prefetchRoute("/sign-up")}>
-              <Link href="/sign-up" className="lp-button lp-primary lp-primary-nav lh-cta" data-lh-item="cta">
+              <Link href="/sign-up" className="lp-button lp-primary lp-primary-nav lh-cta" data-lh-item="cta" tabIndex={0}>
                 <span>Get started</span>
                 <Arrow />
               </Link>
@@ -802,7 +835,7 @@ export function LiquidHeader({ className }: { className?: string }) {
           style={origin ? ({ "--ox": origin.x + "px", "--oy": origin.y + "px" } as CSSProperties) : undefined}
         >
           <div className="lh-sheet-top">
-            <Link href="/" className="lp-nav-brand lh-brand" aria-label="Career Copilot home" onClick={closeMenu}>
+            <Link href="/" className="lp-nav-brand lh-brand" aria-label="Career Copilot home" tabIndex={0} onClick={closeMenu}>
               <HeaderMark />
               <span>Career Copilot</span>
             </Link>
@@ -812,8 +845,8 @@ export function LiquidHeader({ className }: { className?: string }) {
           </div>
           <div className="lp-sheet-links lh-sheet-links">
             {[
-              <SectionLink key="p" href={sectionHref("practice")} onClick={closeAndFollowAnchor}>Practice</SectionLink>,
-              <SectionLink key="s" href={sectionHref("system")} onClick={closeAndFollowAnchor}>How it works</SectionLink>,
+              <SectionLink key="p" href={sectionHref("practice")} tabIndex={0} onClick={closeAndFollowAnchor}>Practice</SectionLink>,
+              <SectionLink key="s" href={sectionHref("system")} tabIndex={0} onClick={closeAndFollowAnchor}>How it works</SectionLink>,
               <div key="prod" className="lh-sheet-product">
                 <button type="button" aria-expanded={menuProductOpen} aria-controls={menuProductId} onClick={() => setMenuProductOpen((v) => !v)}>
                   <span>Product</span>
@@ -822,14 +855,14 @@ export function LiquidHeader({ className }: { className?: string }) {
                 {menuProductOpen && (
                   <div id={menuProductId} className="lh-sheet-sub">
                     {MOBILE_PRODUCT.map(([label, href]) => (
-                      <Link key={href} href={href} onClick={closeMenu}>{label}</Link>
+                      <Link key={href} href={href} tabIndex={0} onClick={closeMenu}>{label}</Link>
                     ))}
                   </div>
                 )}
               </div>,
-              <Link key="c" href="/community" onClick={closeMenu} aria-current={current("/community")}>Community</Link>,
-              <Link key="t" href="/teams" onClick={closeMenu} aria-current={current("/teams")}>Team</Link>,
-              <Link key="i" href="/sign-in" onClick={closeMenu}>Sign in</Link>,
+              <Link key="c" href="/community" tabIndex={0} onClick={closeMenu} aria-current={current("/community")}>Community</Link>,
+              <Link key="t" href="/teams" tabIndex={0} onClick={closeMenu} aria-current={current("/teams")}>Team</Link>,
+              <Link key="i" href="/sign-in" tabIndex={0} onClick={closeMenu}>Sign in</Link>,
             ].map((node, i) => (
               <div className="lh-line" key={i} style={{ "--i": i } as CSSProperties}><div className="lh-line-inner">{node}</div></div>
             ))}
@@ -838,7 +871,7 @@ export function LiquidHeader({ className }: { className?: string }) {
             </div>
           </div>
           <div className="lh-sheet-cta">
-            <Link href="/sign-up" className="lp-button lp-primary lp-sheet-signup lh-cta" onClick={closeMenu}>
+            <Link href="/sign-up" className="lp-button lp-primary lp-sheet-signup lh-cta" tabIndex={0} onClick={closeMenu}>
               <span>Get started</span>
               <Arrow />
             </Link>

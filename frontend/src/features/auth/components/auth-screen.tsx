@@ -4,12 +4,10 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { createClient } from "@/features/auth/api/client";
-import { authMessage, needsEmailVerification, usernameTaken, type AuthOperation } from "@/features/auth/api/messages";
+import { authMessage, usernameTaken, type AuthOperation } from "@/features/auth/api/messages";
 import { APP_AUTH_TIMEOUT_MS, withTimeout } from "@/features/auth/api/timeout";
 import { passwordRevealName } from "@/features/auth/password-reveal";
-import { authCallbackUrl } from "@/features/auth/public-origin";
 import { entryHref, returnDestination, safeRedirectPath } from "@/features/auth/safe-path";
-import { getSupabaseWebConfigStatus } from "@/features/auth/supabase";
 import { ACCESS_TOKEN_STORAGE_KEY, resolveApiBase } from "@/shared/config";
 import { prefetchRoute, warmUpBackend } from "@/shared/route-prefetch";
 import { composePhone, isValidPhone, PhoneField, type PhoneValue } from "@/shared/ui/phone-field";
@@ -23,7 +21,7 @@ function Shell({ children, wide = false, status = false }: { children: ReactNode
       <header className="auth-header">
         <div className="auth-header-inner">
           <Link className="auth-brand" href="/" aria-label="Career Copilot home">
-            <BrandMark currentThemeOnly />
+            <BrandMark compact currentThemeOnly />
             <span>Career Copilot</span>
           </Link>
           <ThemeToggle compact />
@@ -181,16 +179,6 @@ function ReturnLink({ next, secondary = false }: { next?: string | null; seconda
   return <Link className={"auth-action" + (secondary ? " auth-action-secondary" : "")} href={entryHref("/sign-in", next)}>Back to sign in</Link>;
 }
 
-function emailCallback(next: string | null) {
-  return authCallbackUrl("/sign-in", { returnTo: next });
-}
-
-async function requestVerification(email: string, next: string | null) {
-  return withTimeout(createClient().auth.resend({
-    type: "signup", email, options: { emailRedirectTo: emailCallback(next) },
-  }), "Verification request", APP_AUTH_TIMEOUT_MS);
-}
-
 export function AuthRoute() {
   const { pathname } = useLocation();
   useEffect(() => { warmUpBackend(); }, []);
@@ -203,40 +191,19 @@ function SignInScreen() {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(() => configurationRequired ? authMessage("signin", { code: "configuration" }) : "");
-  const [success, setSuccess] = useState("");
-  const [verificationEmail, setVerificationEmail] = useState("");
   const [resetReveal, setResetReveal] = useState(0);
   const { pending, run } = usePending();
-  const redirectTimer = useRef<number | null>(null);
-  const [redirecting, setRedirecting] = useState(false);
-  const googleConfigured = getSupabaseWebConfigStatus().configured;
   const destination = safeRedirectPath(next);
-  useEffect(() => {
-    function restore(event: PageTransitionEvent) {
-      if (!event.persisted) return;
-      if (redirectTimer.current !== null) window.clearTimeout(redirectTimer.current);
-      redirectTimer.current = null;
-      setRedirecting(false);
-    }
-    window.addEventListener("pageshow", restore);
-    return () => {
-      window.removeEventListener("pageshow", restore);
-      if (redirectTimer.current !== null) window.clearTimeout(redirectTimer.current);
-    };
-  }, []);
+  const created = useLocation().state?.accountCreated === true;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (redirectTimer.current !== null) return;
     void run("signin", async () => {
       setResetReveal(value => value + 1);
       setError("");
-      setSuccess("");
-      setVerificationEmail("");
       const result = await createClient().auth.signInWithPassword({ identifier: identifier.trim(), password });
       if (result.error) {
         setError(authMessage("signin", result.error));
-        if (needsEmailVerification(result.error) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier.trim())) setVerificationEmail(identifier.trim());
         return;
       }
       prefetchRoute(destination);
@@ -244,62 +211,24 @@ function SignInScreen() {
     }, setError);
   }
 
-  function google() {
-    if (redirectTimer.current !== null) return;
-    void run("google", async () => {
-      setError("");
-      const result = await withTimeout(createClient().auth.signInWithOAuth({
-        provider: "google", options: { redirectTo: authCallbackUrl(destination) },
-      }), "Google initiation", APP_AUTH_TIMEOUT_MS);
-      if (result.error || !result.data) {
-        setError(authMessage("google", result.error ?? {}));
-        return;
-      }
-      window.location.assign(result.data.url);
-      setRedirecting(true);
-      redirectTimer.current = window.setTimeout(() => {
-        redirectTimer.current = null;
-        setRedirecting(false);
-        setError(authMessage("google", {}));
-      }, APP_AUTH_TIMEOUT_MS);
-    }, setError);
-  }
-
-  function resend() {
-    if (redirectTimer.current !== null) return;
-    void run("resend", async () => {
-      setError("");
-      setSuccess("");
-      const result = await requestVerification(verificationEmail, next);
-      if (result.error) setError(authMessage("resend", result.error));
-      else setSuccess("Verification email requested. Check your inbox and spam folder.");
-    }, setError);
-  }
-
-  const busy = !!pending || redirecting;
-  const connecting = pending === "google" || redirecting;
+  const busy = !!pending;
   return (
     <Shell>
       <Heading title="Welcome back."
         description="Sign in to access your resume, interview practice and saved jobs." cue={intentCopy(next, "Sign in")} />
       <form className="auth-form" onSubmit={submit} aria-busy={busy}>
         <div className="auth-form-fields">
+          {created && <Feedback tone="success">Account created successfully. Sign in to continue.</Feedback>}
           {verified && <Feedback tone="success">Email verified. Sign in to continue.</Feedback>}
           <Field id="identifier" name="username" label="Email, phone, or username" required autoComplete="username" autoCapitalize="none" spellCheck={false}
-            placeholder="Enter your identifier" value={identifier} onChange={event => { setIdentifier(event.target.value); setVerificationEmail(""); }} />
+            placeholder="Enter your identifier" value={identifier} onChange={event => setIdentifier(event.target.value)} />
           <Field id="password" label="Password" password resetReveal={resetReveal} required autoComplete="current-password"
             placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)} />
           <Feedback>{error}</Feedback>
-          <Feedback tone="success">{success}</Feedback>
-          {verificationEmail && <Action secondary disabled={busy} busy={pending === "resend" && "Requesting email…"} onClick={resend}>Resend verification email</Action>}
         </div>
         <Action type="submit" disabled={busy} busy={pending === "signin" && "Signing in…"}>Sign in</Action>
       </form>
-      {googleConfigured && <>
-        <div className="auth-divider" aria-hidden="true">or</div>
-        <Action secondary disabled={busy} busy={connecting && "Connecting to Google…"} onClick={google}><GoogleMark />Continue with Google</Action>
-      </>}
-      <span className="auth-sr" role="status">{connecting ? "Connecting to Google…" : pending === "signin" ? "Signing in…" : pending === "resend" ? "Requesting email…" : ""}</span>
+      <span className="auth-sr" role="status">{busy ? "Signing in…" : ""}</span>
       <p className="auth-switch">New here? <Link href={entryHref("/sign-up", next)}>Create an account</Link></p>
     </Shell>
   );
@@ -310,6 +239,7 @@ function normalizedUsername(value: string) { return value.trim().toLowerCase().r
 const usernamePattern = /^[a-z0-9][a-z0-9_]{1,28}[a-z0-9]$/;
 
 function SignUpScreen() {
+  const navigate = useNavigate();
   const { next } = useEntry();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -319,9 +249,7 @@ function SignUpScreen() {
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [attempted, setAttempted] = useState(false);
-  const [sentTo, setSentTo] = useState("");
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [resetReveal, setResetReveal] = useState(0);
   const { pending, run } = usePending();
   const userKey = normalizedUsername(username);
@@ -379,7 +307,7 @@ function SignUpScreen() {
       const address = email.trim();
       const result = await createClient().auth.signUp({
         email: address, password,
-        options: { data: { full_name: name.trim(), username: userKey }, emailRedirectTo: emailCallback(next), phone: composePhone(phone) },
+        options: { data: { full_name: name.trim(), username: userKey }, phone: composePhone(phone) },
       });
       if (result.error) {
         if (usernameTaken(result.error)) {
@@ -390,32 +318,8 @@ function SignUpScreen() {
       }
       setPassword("");
       setConfirmation("");
-      setSentTo(address);
+      navigate(entryHref("/sign-in", next), { replace: true, state: { accountCreated: true } });
     }, setError);
-  }
-
-  function resend() {
-    void run("resend", async () => {
-      setError("");
-      setSuccess("");
-      const result = await requestVerification(sentTo, next);
-      if (result.error) setError(authMessage("resend", result.error));
-      else setSuccess("Verification email requested. Check your inbox and spam folder.");
-    }, setError);
-  }
-
-  if (sentTo) {
-    return (
-      <AuthStatus tone="inbox" title="Check your inbox." description="Open the verification link in your email to activate your account.">
-        <p className="auth-status-copy">If you don't see the email, check your spam folder.</p>
-        <div className="auth-status-actions">
-          <Feedback>{error}</Feedback><Feedback tone="success">{success}</Feedback>
-          <Action disabled={!!pending} busy={pending === "resend" && "Requesting email…"} onClick={resend}>Resend verification email</Action>
-          <ReturnLink next={next} secondary />
-          <span className="auth-sr" role="status">{pending === "resend" ? "Requesting email…" : ""}</span>
-        </div>
-      </AuthStatus>
-    );
   }
 
   const availability = { checking: "Checking availability…", available: "Username is available.", unavailable: "", failed: "Couldn't check availability. Try again." }[usernameCheck?.state ?? "unavailable"];
@@ -471,12 +375,9 @@ function SignUpScreen() {
 
 export function VerifyEmailScreen() {
   const { next } = useEntry();
-  return (
-    <AuthStatus tone="inbox" title="Check your inbox." description="Open the verification link in your email to activate your account.">
-      <p className="auth-status-copy">If you don't see the email, check your spam folder.</p>
-      <ReturnLink next={next} />
-    </AuthStatus>
-  );
+  return <AuthStatus tone="info" title="Sign in to continue." description="Already have a confirmation link? You can still open it.">
+    <ReturnLink next={next} />
+  </AuthStatus>;
 }
 
 export function PasswordScreen({ reset = false }: { reset?: boolean }) {
@@ -556,9 +457,6 @@ export function AuthRedirectRoute() {
   const navigate = useNavigate();
   const operation = useRef<{ key: string; result: ReturnType<ReturnType<typeof createClient>["auth"]["completeAuthRedirect"]> } | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const [resendEmail, setResendEmail] = useState("");
-  const [resendStatus, setResendStatus] = useState<string | null>(null);
-  const [resending, setResending] = useState(false);
   const params = new URLSearchParams(location.search);
   const verification = location.pathname === "/auth/confirm" || params.get("next") === "/sign-in" ||
     /^(signup|email|email_change)$/.test(params.get("type") ?? new URLSearchParams(location.hash.slice(1)).get("type") ?? "");
@@ -590,44 +488,7 @@ export function AuthRedirectRoute() {
 
   if (failure === location.key) {
     return <AuthStatus tone="error" title={verification ? "We couldn't verify your email." : "We couldn't complete your sign-in."}
-      description={verification ? "The link couldn't be confirmed. Resend a fresh verification email below or return to sign in." : "Something interrupted the process. Return to sign in and try again."}>
-      {verification && (
-        <form
-          className="auth-form"
-          style={{ marginBottom: 12 }}
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const trimmed = resendEmail.trim();
-            if (!trimmed || resending) return;
-            setResending(true);
-            setResendStatus(null);
-            const { error: resendErr } = await createClient().auth.resend({
-              type: "signup",
-              email: trimmed,
-              options: { emailRedirectTo: authCallbackUrl("/sign-in", { returnTo: next }) },
-            });
-            setResending(false);
-            setResendStatus(resendErr ? resendErr.message : "If an unconfirmed account exists for that email, a fresh verification link has been sent.");
-          }}
-        >
-          <div className="auth-field">
-            <label htmlFor="resend-confirm-email">Email address</label>
-            <input
-              id="resend-confirm-email"
-              className="auth-input"
-              type="email"
-              required
-              value={resendEmail}
-              onChange={(e) => setResendEmail(e.target.value)}
-              placeholder="you@example.com"
-            />
-          </div>
-          <Action type="submit" disabled={resending || !resendEmail.trim()} busy={resending && "Sending verification link…"}>
-            Resend verification email
-          </Action>
-          {resendStatus && <Feedback>{resendStatus}</Feedback>}
-        </form>
-      )}
+      description={verification ? "The link couldn't be confirmed. Return to sign in." : "Something interrupted the process. Return to sign in and try again."}>
       <ReturnLink next={next} />
     </AuthStatus>;
   }
@@ -635,32 +496,4 @@ export function AuthRedirectRoute() {
     description="Please wait while we finish connecting your account.">
     <span className="auth-sr" role="status">{verification ? "Checking your verification link." : "Connecting your account."}</span>
   </AuthStatus>;
-}
-
-function GoogleMark() {
-  return (
-    <svg
-      className="google-mark"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path
-        fill="#4285F4"
-        d="M21.35 12.27c0-.72-.06-1.41-.18-2.07H12v3.92h5.24a4.48 4.48 0 0 1-1.94 2.94v2.45h3.15c1.85-1.7 2.9-4.2 2.9-7.24Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 21.72c2.64 0 4.86-.87 6.48-2.36l-3.15-2.45c-.87.58-1.98.92-3.33.92-2.56 0-4.73-1.73-5.51-4.06H3.24v2.53A9.79 9.79 0 0 0 12 21.72Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M6.49 13.77A5.88 5.88 0 0 1 6.18 12c0-.61.11-1.21.31-1.77V7.7H3.24A9.77 9.77 0 0 0 2.2 12c0 1.57.38 3.05 1.04 4.3l3.25-2.53Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 6.17c1.44 0 2.73.5 3.75 1.48l2.81-2.81C16.86 3.27 14.64 2.28 12 2.28a9.79 9.79 0 0 0-8.76 5.42l3.25 2.53C7.27 7.9 9.44 6.17 12 6.17Z"
-      />
-    </svg>
-  );
 }

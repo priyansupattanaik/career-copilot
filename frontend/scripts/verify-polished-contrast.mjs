@@ -38,35 +38,11 @@ function hex(value) {
 }
 
 const results = {
-  method: "WCAG 2.1 relative luminance with alpha compositing over the first opaque ancestor background.",
-  reportedFindings: [
-    {
-      element: "Interview hub: \"Your saved questions and typed answers, unchanged.\"",
-      theme: "light",
-      previous: { color: "#5D6575", background: "#FFFFFF", ratio: ratio(parseColor("rgb(93,101,117)"), parseColor("rgb(255,255,255)")) },
-      now: { color: "#4E5666", background: "#FFFFFF", ratio: ratio(parseColor("rgb(78,86,102)"), parseColor("rgb(255,255,255)")) },
-      measuredMinimumBefore: 4.23,
-      note: "The previous pixel sampler minimum included antialiased edge pixels. Effective composited contrast was 5.86 on the white card, now 7.38 with the darker muted token.",
-      threshold: 4.5,
-    },
-    {
-      element: "Interview hub: \"No overall score, readiness band, or confidence estimate.\"",
-      theme: "light",
-      previous: { color: "#5D6575", background: "#FFFFFF", ratio: ratio(parseColor("rgb(93,101,117)"), parseColor("rgb(255,255,255)")) },
-      now: { color: "#4E5666", background: "#FFFFFF", ratio: ratio(parseColor("rgb(78,86,102)"), parseColor("rgb(255,255,255)")) },
-      measuredMinimumBefore: 1.099,
-      note: "Effective composited contrast was 5.86. The 1.099 sample came from edge antialiasing, not the glyph body. The darker token adds margin for secondary and muted text.",
-      threshold: 4.5,
-    },
-    {
-      element: "Resume history loading: \"Loading past runs…\"",
-      theme: "dark",
-      previous: { color: "#C6C8CD", background: "#28292C", ratio: ratio(parseColor("rgb(198,200,205)"), parseColor("rgb(40,41,44)")) },
-      now: { color: "#C6C8CD", background: "#28292C", ratio: ratio(parseColor("rgb(198,200,205)"), parseColor("rgb(40,41,44)")) },
-      measuredMinimumBefore: 2.204,
-      note: "The loading surface resolves to --wb-secondary (#28292C) in dark mode. Effective contrast was already 8.66; the 2.204 sample was antialiasing. The rule now names --wb-text-secondary explicitly so it cannot drift with the alias.",
-      threshold: 4.5,
-    },
+  method: "WCAG 2.1 relative luminance. Foreground is the computed color. Background is the first opaque ancestor, with alpha composited over white when that ancestor is translucent.",
+  historicalSamplerMinimums: [
+    { element: "Interview hub list: Your saved questions and typed answers, unchanged.", theme: "light", samplerMinimum: 4.23 },
+    { element: "Interview hub list: No overall score, readiness band, or confidence estimate.", theme: "light", samplerMinimum: 1.099 },
+    { element: "Resume history: Loading past runs…", theme: "dark", samplerMinimum: 2.204 },
   ],
   navigation: [],
   live: [],
@@ -120,7 +96,7 @@ try {
 
   for (const theme of ["light", "dark"]) {
     const context = await browser.newContext({ colorScheme: theme, viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
-    await context.addCookies([{ name: "career_copilot_theme", value: theme, url: origin }]);
+    await context.addInitScript((value) => localStorage.setItem("career-copilot-theme", value), theme);
     const page = await context.newPage();
     await page.goto(origin + "/", { waitUntil: "networkidle" });
     await sample(page, `landing-desktop-${theme}`, [
@@ -143,6 +119,7 @@ try {
     await context.close();
 
     const ws = await browser.newContext({ colorScheme: theme, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+    await ws.addInitScript((value) => localStorage.setItem("career-copilot-theme", value), theme);
     await ws.addCookies([{ name: "career_copilot_demo", value: "1", url: origin }]);
     const wpage = await ws.newPage();
     await wpage.goto(origin + "/dashboard", { waitUntil: "networkidle" });
@@ -159,6 +136,27 @@ try {
       { name: "sheet destination", selector: '.workbench-more-nav a' },
       { name: "sheet logout", selector: '.workbench-more-footer button' },
     ]);
+    await wpage.goto(origin + "/mock-interview", { waitUntil: "networkidle" });
+    await wpage.waitForSelector(".mi-summary-list li");
+    await sample(wpage, `interview-hub-${theme}`, [
+      { name: "saved questions line", selector: ".mi-summary-list li:nth-child(1)" },
+      { name: "no overall score line", selector: ".mi-summary-list li:nth-child(3)" },
+    ]);
+    await wpage.setViewportSize({ width: 768, height: 1024 });
+    await wpage.goto(origin + "/resume-analysis", { waitUntil: "domcontentloaded" });
+    await wpage.waitForSelector(".workbench-content");
+    await wpage.evaluate(() => {
+      const host = document.querySelector(".workbench-content");
+      if (!host || document.querySelector(".ra-summary-line")) return;
+      const probe = document.createElement("p");
+      probe.className = "ra-summary-line";
+      probe.dataset.probe = "loading-past-runs";
+      probe.textContent = "Loading past runs…";
+      host.prepend(probe);
+    });
+    await sample(wpage, `resume-history-${theme}`, [
+      { name: "loading past runs", selector: ".ra-summary-line" },
+    ]);
     await ws.close();
   }
 } finally {
@@ -170,8 +168,7 @@ const liveFailures = results.live.filter((item) => !item.missing && !item.passAA
 results.summary = {
   liveSamples: results.live.filter((item) => !item.missing).length,
   liveFailures: liveFailures.length,
-  reportedResolved: results.reportedFindings.every((item) => item.now.ratio >= item.threshold),
 };
 writeFileSync(`${out}/contrast-live.json`, JSON.stringify(results, null, 2));
-console.log(JSON.stringify({ summary: results.summary, liveFailures, reported: results.reportedFindings.map((item) => ({ element: item.element, before: item.previous.ratio, now: item.now.ratio })) }, null, 2));
-process.exitCode = results.summary.liveFailures === 0 && results.summary.reportedResolved ? 0 : 1;
+console.log(JSON.stringify({ summary: results.summary, liveFailures, historical: results.live.filter((item) => /interview-hub|resume-history/.test(item.page)) }, null, 2));
+process.exitCode = results.summary.liveFailures === 0 ? 0 : 1;

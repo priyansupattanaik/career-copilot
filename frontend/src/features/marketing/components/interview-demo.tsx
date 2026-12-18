@@ -7,8 +7,6 @@ import {
   useState,
   type CSSProperties,
 } from "react";
-import { motion } from "motion/react";
-import { premiumTransition } from "@/components/ui/motion-system";
 import {
   interviewAssetBase,
   interviewDemoCopy,
@@ -244,8 +242,11 @@ export function InterviewDemo() {
 
   useEffect(() => {
     const preference = matchMedia("(prefers-reduced-motion: reduce)");
-    const onPreferenceChange = (event: MediaQueryListEvent) => setReduced(event.matches);
-    preference.addEventListener("change", onPreferenceChange);
+    const syncPreference = () => setReduced(preference.matches);
+    syncPreference();
+    preference.addEventListener("change", syncPreference);
+    // Chromium's media emulation updates `matches` and also dispatches this legacy listener.
+    preference.addListener(syncPreference);
 
     const connection = getConnection();
     const onConnectionChange = () => setLimitedConnection(connectionIsLimited());
@@ -255,7 +256,8 @@ export function InterviewDemo() {
     document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
-      preference.removeEventListener("change", onPreferenceChange);
+      preference.removeEventListener("change", syncPreference);
+      preference.removeListener(syncPreference);
       connection?.removeEventListener?.("change", onConnectionChange);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
@@ -271,7 +273,7 @@ export function InterviewDemo() {
     let last = performance.now();
     const tick = (now: number) => {
       const delta = now - last;
-      if (delta >= 32) {
+      if (delta >= 64) {
         last = now;
         setElapsed(value => value + delta);
       }
@@ -463,11 +465,7 @@ export function InterviewDemo() {
           </div>
 
           <div className="lp-scene-panel">
-            <motion.div
-              className="lp-scene-panel-inner"
-              animate={{ opacity: panelLeaving ? 0 : 1 }}
-              transition={reduced ? { duration: 0 } : premiumTransition.standard}
-            >
+            <div className="lp-scene-panel-inner" data-leaving={panelLeaving}>
               <header className="lp-scene-header">
                 <div className="lp-scene-heading">
                   <span className="lp-scene-rec" data-active={recordingActive} aria-hidden="true" />
@@ -574,7 +572,7 @@ export function InterviewDemo() {
                   <SceneConversationSizer key={sizerScene.id} scene={sizerScene} />
                 ))}
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </figure>

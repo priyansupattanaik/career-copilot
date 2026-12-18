@@ -11,8 +11,9 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  height: calc(var(--lh-h) + 12px + env(safe-area-inset-top, 0px));
-  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  /* 64px below 768, 72px from there. The notch inset sits inside that box. */
+  height: calc(var(--lh-h) + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
   padding-inline: 0;
   background: transparent;
   transition: transform 320ms var(--lp-ease);
@@ -40,17 +41,28 @@
 .landing-page .lh .goo {
   position: absolute;
   inset: 0 0 auto 0;
-  height: calc(var(--lh-h) + 520px);
+  height: var(--lh-h);
   pointer-events: none;
-  filter: url(#goo) drop-shadow(0 8px 14px rgb(13 16 23 / 20%));
+  filter: url(#goo);
   z-index: 0;
   contain: layout style;
 }
 .landing-page .lh[data-flat="true"] .goo { filter: none; }
+/* The SVG goo filter is the mobile main-thread cost. Phones keep the solid pill. */
+@media (max-width: 767px), (pointer: coarse) {
+  .landing-page .lh .goo { filter: none; }
+}
 .lh-blob { position: absolute; display: block; background: var(--lh-blob); border-radius: 999px; }
 .lh-b-logo { left: var(--logo-x, 0); top: var(--logo-y, 8px); width: var(--logo-w, 0); height: var(--logo-h, 48px); }
 .lh-b-nav { left: var(--nav-x, 0); top: var(--nav-y, 8px); width: var(--nav-w, 0); height: var(--nav-h, 48px); }
 .lh-b-act { left: var(--act-x, 0); top: var(--act-y, 8px); width: var(--act-w, 0); height: var(--act-h, 48px); }
+.lh-b-cta {
+  left: var(--ctab-x, 0);
+  top: var(--ctab-y, 8px);
+  width: var(--ctab-w, 0);
+  height: var(--ctab-h, 44px);
+  background: var(--lh-cta);
+}
 .lh-b-menu { display: none; }
 .lh-neck {
   top: calc(var(--logo-y, 8px) + var(--logo-h, 48px) / 2);
@@ -152,11 +164,21 @@
   color: inherit;
   cursor: pointer;
 }
-.lh-theme svg { overflow: visible; }
-.lh-theme-core, .lh-theme-cut, .lh-theme-rays { transition: transform 420ms var(--lp-ease), opacity 300ms var(--lp-ease); transform-box: fill-box; transform-origin: center; }
-.lh-theme[data-mode="dark"] .lh-theme-core { transform: scale(1.45); }
-.lh-theme[data-mode="dark"] .lh-theme-cut { transform: translate(-8px, 5px); }
-.lh-theme[data-mode="dark"] .lh-theme-rays { opacity: 0; transform: scale(0.4) rotate(60deg); }
+.lh-theme-ico {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow:
+    0 -8px 0 -4px, 0 8px 0 -4px, -8px 0 0 -4px, 8px 0 0 -4px,
+    -6px -6px 0 -4px, 6px -6px 0 -4px, -6px 6px 0 -4px, 6px 6px 0 -4px;
+  transition: transform 420ms var(--lp-ease), box-shadow 420ms var(--lp-ease), background 300ms var(--lp-ease);
+}
+.lh-theme[data-mode="dark"] .lh-theme-ico {
+  background: transparent;
+  box-shadow: inset -6px -4px 0 1px;
+  transform: rotate(-25deg) scale(1.35);
+}
 
 .landing-page .lh .lh-cta {
   display: inline-flex;
@@ -241,7 +263,7 @@
 
 /* Mobile blobs: logo droplet and menu droplet */
 @media (max-width: 767px) {
-  .lh-b-nav, .lh-b-act, .lh-n-a, .lh-n-b, .lh-drop, .lh-b-panel, .lh-b-hover { display: none; }
+  .lh-b-nav, .lh-b-act, .lh-b-cta, .lh-n-a, .lh-n-b, .lh-drop, .lh-b-panel, .lh-b-hover { display: none; }
   .lh-b-menu { display: block; left: var(--menu-x, 0); top: var(--menu-y, 8px); width: var(--menu-w, 48px); height: var(--menu-h, 48px); }
   .lh-n-m { display: block; left: var(--nm-x, 0); width: var(--nm-w, 0); }
   .landing-page .lh .lh-account { display: none; }
@@ -263,7 +285,7 @@
   background: var(--lh-blob);
   color: var(--lh-blob-ink);
   clip-path: circle(150% at var(--ox, 90%) var(--oy, 32px));
-  transition: clip-path 420ms var(--lp-ease);
+  transition: clip-path 240ms var(--lp-ease);
 }
 .lh-sheet[data-open="false"] { clip-path: circle(0% at var(--ox, 90%) var(--oy, 32px)); pointer-events: none; }
 .lh-sheet-top { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
@@ -272,7 +294,7 @@
 .landing-page .lh-sheet .lh-sheet-close:hover { background: transparent; }
 .landing-page .lh .lp-sheet-links.lh-sheet-links { display: flex; flex-direction: column; gap: 4px; padding-block: 24px 12px; overflow-y: auto; }
 .lh-line { overflow: hidden; flex-shrink: 0; }
-.lh-line-inner { animation: lh-line-in 520ms var(--lp-ease) both; animation-delay: calc(120ms + var(--i, 0) * 55ms); }
+.lh-line-inner { animation: lh-line-in 240ms var(--lp-ease) both; animation-delay: calc(30ms + var(--i, 0) * 24ms); }
 @keyframes lh-line-in { from { transform: translateY(110%); } to { transform: none; } }
 .lh-sheet[data-open="false"] .lh-line-inner { animation: none; opacity: 0; }
 .landing-page .lh .lh-sheet-links a,
@@ -306,7 +328,7 @@
 .landing-page .lh[data-flat="true"] .lh-sheet { transition: none; }
 .landing-page .lh[data-flat="true"] .lh-line-inner { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  .landing-page .lh, .lh-sheet, .lh-drop, .lh-b-panel, .lh-chev, .lh-arrow > *, .lh-theme-core, .lh-theme-cut, .lh-theme-rays { transition: none !important; }
+  .landing-page .lh, .lh-sheet, .lh-drop, .lh-b-panel, .lh-chev, .lh-arrow > *, .lh-theme-ico { transition: none !important; }
   .lh-line-inner, .lh-panel { animation: none !important; }
 }
 
@@ -334,9 +356,10 @@
 .landing-page .lp-header.lh .lh-content { min-width: 0; }
 
 /* Header CTA keeps the shared primary colours and radius; the lime end of the actions droplet sits behind it. */
-.landing-page .lp-header.lh .lh-actions .lh-cta { background: var(--lp-primary); border-radius: 14px; }
-.landing-page .lp-header.lh .lh-actions .lh-cta:hover { background: var(--lp-primary-hover); }
-.landing-page .lp-header.lh .lh-actions .lh-cta:active { background: var(--lp-primary-active); }
+/* The lime is the droplet behind the label, so the link itself stays clear. */
+.landing-page .lp-header.lh .lh-actions .lh-cta,
+.landing-page .lp-header.lh .lh-actions .lh-cta:hover,
+.landing-page .lp-header.lh .lh-actions .lh-cta:active { background: transparent; border-radius: 999px; }
 
 /* Tablet: the open Platform panel reaches under the nav/actions gap; fill the pocket the goo filter would otherwise leave as a light hole. */
 .lh-fill { display: none; }
@@ -355,3 +378,13 @@
 
 /* The sheet link rule stretches every button; keep the theme control a 44px square at the row end. */
 .landing-page .lh .lh-sheet-links .lh-sheet-theme .lh-theme { width: 44px; flex: 0 0 44px; justify-content: center; padding: 0; }
+
+.landing-page .lh .lh-brand .brand-mark-image { width:26px; height:26px; }
+.landing-page .lh .lp-nav-link { min-height:44px; }
+/* Grow the filtered layer with the panel so the drop is not clipped at the bar. */
+.landing-page .lh[data-platform="true"] .goo {
+  height: calc(var(--lh-h) + var(--pan-h, 320px) + 48px);
+}
+@media (max-width: 1023px) {
+  .landing-page .lh .lh-brand { font-weight: 700; }
+}

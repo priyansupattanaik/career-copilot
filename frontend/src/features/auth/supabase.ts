@@ -36,3 +36,18 @@ export async function supabaseAuthClient(): Promise<SupabaseClient> {
   });
   return client;
 }
+
+// Signup must never persist a provider session or notify the main auth client.
+export async function signupClient() {
+  const status = getSupabaseWebConfigStatus();
+  if (!status.configured) throw new SupabaseWebConfigError(status.missing);
+  const { createClient } = await import("@supabase/supabase-js");
+  return createClient(supabaseUrl!, supabasePublishableKey!, {
+    auth: {
+      storageKey: "career-copilot-signup",
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}

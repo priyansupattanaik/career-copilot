@@ -49,7 +49,6 @@ for (const row of failed) {
   const record = { ...row, result: "FAILED", detail: row.detail };
   try {
     await page.goto(new URL(row.route || "/", base).href, { waitUntil: "domcontentloaded", timeout: 20000 });
-    if (row.name === "Play demo") await page.locator("#interview-example, #practice").first().scrollIntoViewIfNeeded().catch(() => {});
     const target = await locate(page, row);
     if (!target) {
       record.detail = "Retry found no control by role, placeholder, or summary.";

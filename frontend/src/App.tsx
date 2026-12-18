@@ -9,8 +9,6 @@ import {
   useParams,
 } from "react-router-dom";
 import { LandingPage } from "@/features/marketing/components/landing";
-import { WorkspaceShell } from "@/features/workspace/components/workspace-shell";
-import { WorkspaceBootstrapProvider } from "@/features/workspace/bootstrap-context";
 import {
   createClient,
   isDefinitiveSessionRejection,
@@ -18,14 +16,28 @@ import {
 import { isDemoSession } from "@/features/auth/demo-session";
 import { returnDestination } from "@/features/auth/safe-path";
 import { ACCESS_TOKEN_STORAGE_KEY } from "@/shared/config";
-import { PublicProfile } from "@/features/profile/components/public-profile";
 import { isPublicProfileUsername } from "@/features/profile/model/public-profile-username";
-import { CommunityProfiles } from "@/features/community/components/community-profiles";
 import { useTheme } from "@/shared/theme";
 import {
   ErrorBoundary,
   SystemErrorPanel,
 } from "@/components/ui/error-boundary";
+
+const WorkspaceShell = lazy(() =>
+  import("@/features/workspace/components/workspace-shell").then((m) => ({ default: m.WorkspaceShell })),
+);
+
+const WorkspaceBootstrapProvider = lazy(() =>
+  import("@/features/workspace/bootstrap-context").then((m) => ({ default: m.WorkspaceBootstrapProvider })),
+);
+
+const PublicProfile = lazy(() =>
+  import("@/features/profile/components/public-profile").then((m) => ({ default: m.PublicProfile })),
+);
+
+const CommunityProfiles = lazy(() =>
+  import("@/features/community/components/community-profiles").then((m) => ({ default: m.CommunityProfiles })),
+);
 
 function ThemeFavicon() {
   const { resolvedTheme } = useTheme();

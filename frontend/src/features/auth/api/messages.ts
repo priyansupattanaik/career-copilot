@@ -1,4 +1,4 @@
-export type AuthOperation = "signin" | "signup" | "resend" | "google" | "callback" | "password";
+export type AuthOperation = "signin" | "signup" | "callback" | "password";
 export type AuthFailure = { message?: string; status?: number; code?: string };
 
 export function needsEmailVerification(error: AuthFailure) {
@@ -18,7 +18,6 @@ export function authMessage(operation: AuthOperation, error: AuthFailure): strin
   }
   if (error.status === 429 || /rate.limit|too many requests/i.test(code + " " + detail)) {
     if (operation === "signin") return "Too many sign-in attempts. Wait a moment and try again.";
-    if (operation === "resend") return "You've requested too many verification emails. Please wait before requesting another.";
     return "Too many requests. Wait a moment and try again.";
   }
   if (code === "network" || (typeof navigator !== "undefined" && navigator.onLine === false)) {
@@ -30,7 +29,7 @@ export function authMessage(operation: AuthOperation, error: AuthFailure): strin
   if (operation === "signin" && (error.status === 401 || code === "invalid_credentials" || /invalid login credentials|password is incorrect/i.test(detail))) {
     return "The sign-in details are incorrect. Check them and try again.";
   }
-  if (operation === "signup" && error.status === 409 && !usernameTaken(error)) {
+  if (operation === "signup" && (error.status === 409 || code === "user_already_exists") && !usernameTaken(error)) {
     return "We couldn't create an account with these details. Check them or try signing in.";
   }
   if (operation === "password" && code === "invalid_current_password") {
@@ -44,7 +43,5 @@ export function authMessage(operation: AuthOperation, error: AuthFailure): strin
     if (operation === "signin") return "Sign-in is temporarily unavailable. Please try again shortly.";
     if (operation === "signup") return "Account creation is temporarily unavailable. Please try again shortly.";
   }
-  if (operation === "google") return "We couldn't connect to Google. Try again or sign in with your password.";
-  if (operation === "resend") return "We couldn't confirm the request. Check your inbox before trying again.";
   return "Something went wrong. Please try again.";
 }

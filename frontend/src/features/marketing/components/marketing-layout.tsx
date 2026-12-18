@@ -18,7 +18,7 @@ function LandingFooter() {
             <Link href="/" className="lp-nav-brand" aria-label="Career Copilot home">
               <BrandMark compact currentThemeOnly /> <span>Career Copilot</span>
             </Link>
-            <p>A clearer way to prepare for your next career move.</p>
+            <p>Compare your resume, practise interviews and track opportunities.</p>
           </div>
           <nav className="lp-footer-links" aria-label="Product">
             <p className="lp-footer-group" aria-hidden="true">Product</p>
@@ -34,7 +34,6 @@ function LandingFooter() {
         </div>
         <div className="lp-footer-meta">
           <span>© 2026 Career Copilot</span>
-          <span>Built for candidates</span>
         </div>
       </div>
     </footer>
@@ -55,7 +54,7 @@ export function MarketingLayout({ children, className = "" }: { children: ReactN
 
   return (
     <div className={className ? "landing-page " + className : "landing-page"}>
-      <a href="#main-content" className="skip-link">Skip to main content</a>
+      <a href="#main-content" className="skip-link" tabIndex={0}>Skip to main content</a>
       <LiquidHeader />
       <main id="main-content" tabIndex={-1}>{children}</main>
       <LandingFooter />

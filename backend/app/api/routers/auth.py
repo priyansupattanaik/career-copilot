@@ -226,7 +226,8 @@ def _create_user_records(client, user: dict[str, Any]) -> dict[str, Any]:
             ("privacy_preferences", {"user_id": user_id}),
         ):
             created_children.append(table)
-            client.table(table).insert(row).execute()
+            if not client.table(table).insert(row).execute().data:
+                raise RuntimeError(f"The {table} record was not created")
         return created[0]
     except Exception as exc:
         for table in reversed(created_children):
@@ -305,7 +306,16 @@ def auth_sign_up(payload: dict[str, Any] = Body(...), settings: Settings = Depen
             "invalid_signup",
             f"Enter a valid email and a password with at least {MIN_PASSWORD_LENGTH} characters.",
         )
+    access_token = str(payload.get("access_token") or "").strip()
+    if not access_token:
+        raise ApiError(401, "invalid_supabase_token", "A signup session is required.")
+    identity = _supabase_user(access_token, settings)
+    supabase_uid = _parse_uuid(identity.get("id"))
+    if not supabase_uid or not _confirmed_identity_matches(identity, email):
+        raise ApiError(403, "signup_identity_mismatch", "Invalid signup identity.")
     client = database_client(settings)
+    if client.table("users").select("id").eq("supabase_uid", supabase_uid).limit(1).execute().data:
+        raise ApiError(409, "user_already_exists", "This identity already has an account.")
     if client.table("users").select("id").eq("email", email).limit(1).execute().data:
         raise ApiError(409, "user_already_exists", "An account with this email already exists.")
     # A stable document id makes the email identity collision-safe across
@@ -322,16 +332,14 @@ def auth_sign_up(payload: dict[str, Any] = Body(...), settings: Settings = Depen
             "phone": phone,
             "username": username,
         }
-        supabase_uid = _parse_uuid(payload.get("supabase_uid"))
-        if supabase_uid:
-            record["supabase_uid"] = supabase_uid
+        record["supabase_uid"] = supabase_uid
         user = _create_user_records(client, record)
     except ApiError:
         if client.table("users").select("id").eq("email", email).limit(1).execute().data:
             raise ApiError(409, "user_already_exists", "An account with this email already exists.") from None
         raise
     return {
-        "email_confirmation_required": True,
+        "email_confirmation_required": False,
         "user": {
             "id": str(user["id"]),
             "email": user.get("email"),
@@ -380,11 +388,9 @@ def auth_sign_in(payload: dict[str, Any] = Body(...), settings: Settings = Depen
         identity = _supabase_password_identity(email, password, settings)
         granted_uid = str((identity or {}).get("id") or "").strip()
         existing_uid = str(user.get("supabase_uid") or "").strip()
-        if identity and (not existing_uid or existing_uid == granted_uid):
+        if identity and existing_uid and existing_uid == granted_uid:
             digest = _password_hash(password)
             patch: dict[str, Any] = {"password_hash": digest}
-            if granted_uid and not existing_uid:
-                patch["supabase_uid"] = granted_uid
             client.table("users").update(patch).eq("id", str(user["id"])).execute()
             user.update(patch)
             authenticated = True
@@ -487,8 +493,8 @@ def auth_supabase(payload: dict[str, Any] = Body(...), settings: Settings = Depe
         if existing_uid and existing_uid != supabase_uid:
             raise ApiError(409, "supabase_uid_conflict", "This email is already linked to a different Supabase account.")
         if not existing_uid:
-            client.table("users").update({"supabase_uid": supabase_uid}).eq("id", str(user["id"])).execute()
-            user["supabase_uid"] = supabase_uid
+            # Auto-confirmation does not establish ownership of a legacy account.
+            raise ApiError(409, "unlinked_account", "Use your existing account credentials.")
         metadata = identity.get("user_metadata") if isinstance(identity.get("user_metadata"), dict) else {}
         _sync_profile_identity(
             client,
@@ -580,7 +586,7 @@ def auth_confirm_email(payload: dict[str, Any] = Body(...), settings: Settings =
     if existing_uid and existing_uid != supabase_uid:
         raise ApiError(409, "supabase_uid_conflict", "This email is already linked to a different account.")
     if not existing_uid:
-        client.table("users").update({"supabase_uid": supabase_uid}).eq("id", str(user["id"])).execute()
+        raise ApiError(409, "unlinked_account", "Use your existing account credentials.")
     return {"ok": True, "email": email}
 
 

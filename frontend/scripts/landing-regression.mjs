@@ -140,15 +140,25 @@ async function verifyDesktop(browser, url, colorScheme) {
     const geometry = await page.evaluate(() => {
       const h1 = document.querySelector("#home-hero-title");
       const fonts = [h1, ...h1.querySelectorAll("span")].map(e => getComputedStyle(e).fontFamily);
-      const buttons = [...document.querySelectorAll(".lp-primary")].filter(e => e.getClientRects().length).map(e => {
+      const buttons = [...document.querySelectorAll(".lp-primary")].filter(e => e.getClientRects().length && !e.classList.contains("lh-cta")).map(e => {
         const style = getComputedStyle(e);
         return [style.backgroundColor, style.color, style.borderRadius, style.fontFamily, style.fontWeight].join("|");
       });
-      return { fonts, buttonCount: buttons.length, buttonVariants: new Set(buttons).size };
+      const headerCta = document.querySelector(".lh-actions .lh-cta");
+      const ctaBlob = document.querySelector(".lh-b-cta");
+      return {
+        fonts,
+        buttonCount: buttons.length,
+        buttonVariants: new Set(buttons).size,
+        headerCtaBackground: headerCta ? getComputedStyle(headerCta).backgroundColor : "",
+        ctaBlobBackground: ctaBlob ? getComputedStyle(ctaBlob).backgroundColor : "",
+      };
     });
     assert.ok(geometry.fonts.every(f => f.includes("Onest") && f === geometry.fonts[0]));
-    assert.equal(geometry.buttonCount, 3);
+    assert.equal(geometry.buttonCount, 2);
     assert.equal(geometry.buttonVariants, 1);
+    assert.equal(geometry.headerCtaBackground, "rgba(0, 0, 0, 0)");
+    assert.equal(geometry.ctaBlobBackground, "rgb(201, 245, 59)");
     await page.getByRole("link", { name: "Practice", exact: true }).click();
     await page.waitForFunction(() => location.hash === "#practice");
     await page.getByRole("link", { name: "Sign in to start a practice interview" }).click();

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { motion, useInView, useReducedMotion, useSpring } from "motion/react";
+
 import onest from "@fontsource-variable/onest/files/onest-latin-wght-normal.woff2?url";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { Link } from "@/shared/ui/router-link";
@@ -15,18 +15,20 @@ const roles = [
     lines:["Led SEO audits for product pages.","Tracked campaign conversions in GA4.","Designed email campaigns in HubSpot."] },
 ];
 
-function Title({text}:{text:string}) {
-  let index = 0;
-  return <span className="kinetic" aria-label={text}>
-    {text.split(" ").map((word,i) => <span key={i} aria-hidden="true">
-      {[...word].map((letter,j) => <span key={j} style={{animationDelay:index++*30+"ms"}}>{letter}</span>)}{" "}
-    </span>)}
-  </span>;
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useEffect(() => {
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    const change = () => setReduced(preference.matches);
+    preference.addEventListener("change", change);
+    return () => preference.removeEventListener("change", change);
+  }, []);
+  return reduced;
 }
 
 function Proof() {
   const hero = useRef<HTMLElement>(null);
-  const visible = useInView(hero);
+  const [visible, setVisible] = useState(false);
   const reduced = useReducedMotion();
   const [role,setRole] = useState(0);
   const [active,setActive] = useState(0);
@@ -37,13 +39,16 @@ function Proof() {
   const {job,terms,lines} = roles[role];
 
   useEffect(() => {
-    const update = () => setPast((hero.current?.getBoundingClientRect().bottom ?? 1) <= 0);
+    const observer = new IntersectionObserver(([entry]) => {
+      setPast(entry.boundingClientRect.bottom <= 0);
+      setVisible(entry.isIntersecting);
+    });
+    observer.observe(hero.current!);
     const visibility = () => setHidden(document.hidden);
-    update();
-    window.addEventListener("scroll",update);
+
     document.addEventListener("visibilitychange",visibility);
     return () => {
-      window.removeEventListener("scroll",update);
+      observer.disconnect();
       document.removeEventListener("visibilitychange",visibility);
     };
   }, []);
@@ -62,9 +67,9 @@ function Proof() {
   return <>
     <section ref={hero} className="lp-frame proof" aria-labelledby="home-hero-title">
       <div className="intro">
-        <h1 id="home-hero-title" aria-label="What does your resume prove?"><Title text="What does your resume prove?" /></h1>
+        <h1 id="home-hero-title" aria-label="What does your resume prove?">What does your <span>resume prove?</span></h1>
         <div>
-          <p>Check your resume against a job post. See the evidence line by line.</p>
+          <p>Choose a job requirement to see which line of your resume backs it up.</p>
           <Link href="/resume-analysis?tab=upload" className="lp-button lp-primary">Check my resume <CopilotIcon name="go" size={16}/></Link>
           <button className="demo-control" onClick={() => { setPass(pass+1); setActive(0); setAuto(true); }}>Replay</button>
         </div>
@@ -72,7 +77,7 @@ function Proof() {
       <div className="roles" role="group" aria-label="Sample role">
         {roles.map(({name},i) => <button key={name} aria-pressed={role===i} onClick={() => {setRole(i);select(0);}}>{name}</button>)}
       </div>
-      <div className="sheets" key={role+"-"+pass}>
+      <div className="sheets" key={role}>
         <article>
           <h2><CopilotIcon name="jobs" size={20}/> Sample job post</h2>
           <h3>{job} · Requirements</h3>
@@ -90,7 +95,7 @@ function Proof() {
             return <p key={line} data-lit={active===i}><span>{before}<mark>{terms[i]}</mark>{after}</span></p>;
           })}
         </article>
-        {active<3 && <svg key={active} className="trace" style={{top:131+64*active}} viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+        {active<3 && <svg key={pass+"-"+active} className="trace" style={{top:131+64*active}} viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
           <path pathLength="1" d="M0 10H99" stroke="currentColor" strokeWidth="2"/>
           <circle cx="98" cy="10" r="3"/>
         </svg>}
@@ -118,55 +123,39 @@ function Journey() {
       for(const entry of entries) entry.target.toggleAttribute("data-seen",entry.intersectionRatio>=.4);
     },{threshold:.4});
     el.querySelectorAll("article").forEach(page => observer.observe(page));
-    function update() {
-      const rect = el.getBoundingClientRect();
-      if(rect.bottom<0 || rect.top>innerHeight) return;
-      const progress = Math.max(0,Math.min(1,-rect.top/Math.max(1,rect.height-innerHeight)));
-      el.style.setProperty("--progress",String(progress));
-      el.dataset.step = String(Math.round(progress*3));
-    }
-    update();
-    window.addEventListener("scroll",update);
-    window.addEventListener("resize",update);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("scroll",update);
-      window.removeEventListener("resize",update);
-    };
+    return () => observer.disconnect();
   },[]);
   return <section ref={root} id="system" tabIndex={-1} className="proof-journey" aria-label="How it works">
     <div className="lp-frame">
-      <div className="track" aria-hidden="true">{steps.map(([stage]) => <b key={stage}>{stage}</b>)}</div>
+      <h2>From resume to application</h2>
       {steps.map(([stage,title,copy,...rows],i) => <article key={title}>
-        <div><strong>{stage}</strong><h2>{title}</h2><p>{copy}</p></div>
+        <div><strong>{stage}</strong><h3>{title}</h3><p>{copy}</p></div>
         <div className={"art art"+i}>
           {rows.map((row,j) => <div key={row} style={{animationDelay:j*60+"ms"}}>{row}</div>)}
           {i===1 && <div className="wave" aria-hidden="true">{Array.from({length:32},(_,k) =>
             <i key={k} style={{height:10+(k*19)%45,animationDelay:k*25+"ms"}}/>)}</div>}
         </div>
       </article>)}
-      <small>Sample workflow</small>
+
     </div>
   </section>;
 }
 
 const tiles = [
-  ["Resume evidence","3 of 4 requirements found","1","2","3"],
-  ["Learning plan","Docker basics","Read","Build","Run"],
-  ["Saved jobs","AI Engineer","Shortlist","→","Saved"],
-  ["Profile","One file uploaded","Resume.pdf","→","Profile"],
+  ["Resume evidence","3 of 4 requirements found","Python","FastAPI","RAG"],
+  ["Learning plan","Docker basics","Write a Dockerfile","Build an image","Run a container"],
+  ["Saved jobs","Saved for later","AI Engineer"],
+  ["Profile","One file uploaded","Resume.pdf"],
 ];
 
 function Features() {
-  const [paused,setPaused] = useState(false);
-  const reduced = useReducedMotion();
-  return <section className="lp-frame features" data-paused={paused}>
+
+  return <section className="lp-frame features">
     <h2>Keep your progress in one place.</h2>
     <p>Example only · Not your data</p>
-    {!reduced && <button className="demo-control" onClick={()=>setPaused(!paused)}>{paused?"Resume":"Pause"} examples</button>}
     <div className="tiles">
       {tiles.map(([name,caption,...beats],i) => <article key={name}><h3>{name}</h3>
-        <div aria-hidden="true" className={"meter meter-"+i}>{beats.map((beat,j) => <i key={j} style={{animationDelay:j*60+"ms"}}>{beat}</i>)}</div>
+        <div className={"meter meter-"+i}>{i >= 2 && <CopilotIcon name={i === 2 ? "jobs" : "resume"} size={24}/>}{beats.map((beat,j) => <i key={j} style={{animationDelay:j*60+"ms"}}>{beat}</i>)}</div>
         <strong>{caption}</strong>
       </article>)}
     </div>
@@ -175,20 +164,11 @@ function Features() {
 }
 
 function Finish() {
-  const reduced = useReducedMotion();
-  const x = useSpring(0,{stiffness:160,damping:22});
-  const y = useSpring(0,{stiffness:160,damping:22});
   return <section className="lp-frame finish">
-    <h2 aria-label="Know your fit. Show up ready."><Title text="Know your fit. Show up ready."/></h2>
-    <p>Create an account to save your work.</p>
-    <motion.div style={{x,y,width:"fit-content"}} onPointerMove={e=>{
-      if(reduced || e.pointerType!=="mouse") return;
-      const box=e.currentTarget.getBoundingClientRect();
-      x.set((e.clientX-box.left-box.width/2)*.1);
-      y.set((e.clientY-box.top-box.height/2)*.15);
-    }} onPointerLeave={()=>{x.set(0);y.set(0);}}>
-      <Link href="/sign-up" className="lp-button lp-primary">Check my resume <CopilotIcon name="go" size={16}/></Link>
-    </motion.div>
+    <h2 aria-label="Know your fit. Show up ready.">Know your fit. <span>Show up ready.</span></h2>
+    <p>Create an account, then sign in to check your resume.</p>
+    <Link href="/sign-up" className="lp-button lp-primary">Check my resume <CopilotIcon name="go" size={16}/></Link>
+
     <p>Already have an account? <Link href="/sign-in">Sign in</Link></p>
   </section>;
 }
@@ -203,25 +183,11 @@ export function LandingPage() {
       }
     });
     page.querySelectorAll(".proof,.finish,.features,.promise p,.art").forEach(el=>observer.observe(el));
-    const words = page.querySelectorAll<HTMLElement>(".promise h2 span");
-    const preference = matchMedia("(prefers-reduced-motion: reduce)");
-    function brighten() {
-      const top = words[0].parentElement!.getBoundingClientRect().top;
-      const count = (innerHeight*.9-top)/(innerHeight*.45)*words.length;
-      words.forEach((word,index)=>{
-        word.style.color = preference.matches || index<count ? "var(--lp-text)" : "var(--lp-text-muted)";
-      });
-    }
     const update = () => page.toggleAttribute("data-hidden",document.hidden);
     update();
-    brighten();
-    preference.addEventListener("change",brighten);
-    window.addEventListener("scroll",brighten);
     document.addEventListener("visibilitychange",update);
     return () => {
       observer.disconnect();
-      preference.removeEventListener("change",brighten);
-      window.removeEventListener("scroll",brighten);
       document.removeEventListener("visibilitychange",update);
     };
   },[]);
@@ -241,7 +207,7 @@ export function LandingPage() {
           <Link href="/mock-interview/preparation" className="lp-text-action">Sign in to start a practice interview</Link>
           <p>Sample session with six AI-generated candidates.</p>
         </div>
-        <InterviewDemo/>
+        <InterviewDemo />
       </div>
     </section>
     <Features/>

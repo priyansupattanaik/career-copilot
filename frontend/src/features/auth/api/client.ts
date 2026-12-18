@@ -3,8 +3,7 @@ import {
   resolveApiBase,
   isDemoCookiePresent,
 } from "@/shared/config";
-import { supabaseAuthClient, SupabaseWebConfigError } from "@/features/auth/supabase";
-import { authCallbackUrl } from "@/features/auth/public-origin";
+import { signupClient, supabaseAuthClient, SupabaseWebConfigError } from "@/features/auth/supabase";
 import type { AuthFailure } from "@/features/auth/api/messages";
 import { APP_AUTH_TIMEOUT_MS, isTimeoutError, withTimeout } from "@/features/auth/api/timeout";
 
@@ -100,7 +99,6 @@ async function request(path: string, body?: unknown) {
     });
   }
   if (
-    path !== "/auth/resend" &&
     path !== "/auth/reset-password" &&
     path !== "/auth/sign-out" &&
     path !== "/auth/sign-up" &&
@@ -172,7 +170,7 @@ export function createClient() {
       }: {
         email: string;
         password: string;
-        options?: { data?: Record<string, unknown>; emailRedirectTo?: string; phone?: string };
+        options?: { data?: Record<string, unknown>; phone?: string };
       }) {
         const trimmed = email.trim();
         const phone = String(options?.phone || "").trim();
@@ -184,135 +182,42 @@ export function createClient() {
           ...(phone ? { phone } : {}),
         };
 
-        const confirmationRedirect = options?.emailRedirectTo || authCallbackUrl("/sign-in");
-        const inboxResult = {
-          data: { session: null, user: null },
-          error: null as AuthError,
-          emailConfirmationSent: true,
-        };
-
         try {
-          const result = await withTimeout(
-            supabaseAuthClient().then(client => client.auth.signUp({
-              email: trimmed,
-              password,
-              options: {
-                data: {
-                  full_name: String(options?.data?.full_name || ""),
-                  ...(options?.data?.username ? { username: String(options.data.username) } : {}),
-                  ...(phone ? { phone } : {}),
-                },
-                emailRedirectTo: confirmationRedirect,
-              },
-            })),
-            "Supabase sign-up",
-            APP_AUTH_TIMEOUT_MS,
-          );
-          if (result.error) {
-            const message = result.error.message || "Sign-up failed.";
-            const already = /already registered|already exists|already been registered/i.test(message);
-            if (!already) {
-              return {
-                data: { session: null, user: null },
-                error: authFailure(result.error),
-                emailConfirmationSent: false,
-              };
-            }
+          // Keep the provider session in memory only. Never exchange it for an app JWT.
+          const client = await signupClient();
+          const result = await withTimeout(client.auth.signUp({
+            email: trimmed, password,
+            options: { data: { ...options?.data, phone } },
+          }), "Supabase sign-up", APP_AUTH_TIMEOUT_MS);
+          if (result.error) throw result.error;
+          const { user, session } = result.data;
+          if (!session?.access_token) {
+            throw Object.assign(new Error("Registration did not return a session."), {
+              status: user?.identities?.length === 0 ? 409 : 503,
+            });
           }
-          const supabaseUser = result.data.user;
-          const identities = (supabaseUser as { identities?: unknown[] } | null)?.identities;
-          if (Array.isArray(identities) && identities.length === 0) {
-            return {
-              data: { session: null, user: null },
-              error: {
-                message: "An account with this email already exists. Sign in instead.",
-                status: 409,
-              },
-              emailConfirmationSent: false,
-            };
-          }
+          let provisioningError: AuthError = null;
           try {
-            await withTimeout(
-              request("/auth/sign-up", {
-                ...appBody,
-                ...(supabaseUser?.id ? { supabase_uid: supabaseUser.id } : {}),
-              }),
-              "App sign-up",
-              APP_AUTH_TIMEOUT_MS,
-            );
+            if (!user?.id || user.id !== session.user.id || user.identities?.length === 0) {
+              throw new Error("Incomplete registration identity.");
+            }
+            const registered = await request("/auth/sign-up", {
+              ...appBody, access_token: session.access_token,
+            });
+            if (!registered.user?.id || registered.email_confirmation_required !== false) {
+              throw new Error("Account setup was not completed.");
+            }
           } catch (error) {
-            const status = (error as Error & { status?: number }).status;
-            const message = error instanceof Error ? error.message : "Sign-up failed.";
-            if (authFailure(error).code === "username_taken" || /username is already taken/i.test(message)) {
-              return {
-                data: { session: null, user: null },
-                error: { message: "That username is already taken.", code: "username_taken", status: 409 },
-                emailConfirmationSent: false,
-              };
-            }
-            if (status !== 409) {
-              return {
-                data: { session: null, user: null },
-                error: authFailure(error),
-                emailConfirmationSent: false,
-              };
-            }
+            provisioningError = authFailure(error);
           }
-          if (result.data.session?.access_token) {
-            try {
-              await (await supabaseAuthClient()).auth.signOut();
-            } catch {
-              // Confirmation is still required before sign-in.
-            }
-          }
-          return inboxResult;
-        } catch (error) {
-          return {
-            data: { session: null, user: null },
-            error: authFailure(error),
-            emailConfirmationSent: false,
-          };
-        }
-      },
-      async resend({
-        email,
-        options,
-      }: {
-        type: string;
-        email: string;
-        options?: { emailRedirectTo?: string };
-      }) {
-        try {
-          const result = await (await supabaseAuthClient()).auth.resend({
-            type: "signup",
-            email,
-            options: options?.emailRedirectTo ? { emailRedirectTo: options.emailRedirectTo } : undefined,
-          });
-          return result.error ? { error: authFailure(result.error) } : { error: null as AuthError };
+          const logout = await withTimeout(client.auth.signOut({ scope: "local" }), "Signup sign-out", APP_AUTH_TIMEOUT_MS);
+          if (logout.error) throw logout.error;
+          if (provisioningError) return { error: provisioningError };
+          clearAccountClientState();
+          await request("/auth/sign-out");
+          return { error: null as AuthError };
         } catch (error) {
           return { error: authFailure(error) };
-        }
-      },
-      async signInWithOAuth({ provider, options }: { provider: string; options?: { redirectTo?: string } }) {
-        if (provider !== "google") {
-          return { data: null, error: { message: "Only Google sign-in is configured for authentication." } };
-        }
-        try {
-          const redirectTo = options?.redirectTo
-            ? new URL(options.redirectTo, window.location.origin).toString()
-            : authCallbackUrl("/onboarding");
-          const { data, error } = await (await supabaseAuthClient()).auth.signInWithOAuth({
-            provider: "google",
-            options: {
-              redirectTo,
-              skipBrowserRedirect: true,
-            },
-          });
-          if (error) throw error;
-          if (!data.url) return { data: null, error: { message: "Google sign-in did not return a redirect." } };
-          return { data: { url: data.url }, error: null as AuthError };
-        } catch (error) {
-          return { data: null, error: authFailure(error) };
         }
       },
       async getSession() {

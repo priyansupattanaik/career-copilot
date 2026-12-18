@@ -83,7 +83,7 @@
 .teams-photo-frame {
   overflow: hidden;
   border-radius: 23px 23px 0 0;
-  border-bottom: 8px solid var(--portrait, var(--mango));
+  border-bottom: 1px solid var(--teams-line);
 }
 
 .teams-photo {
@@ -92,7 +92,7 @@
   width: 100%;
   aspect-ratio: 4 / 5;
   object-fit: cover;
-  object-position: center 18%;
+  object-position: center 24%;
   background: var(--wb-secondary);
   filter: grayscale(1);
   transition: filter 150ms ease;
@@ -120,11 +120,13 @@
 }
 
 .teams-links {
+  width:100%;
   display: flex;
   margin-top: auto;
 }
 
 .teams-link {
+  width:100%;
   display: inline-flex;
   align-items: center;
   justify-content: center;

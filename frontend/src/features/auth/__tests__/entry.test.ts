@@ -34,7 +34,7 @@ describe("authentication return destinations", () => {
 describe("candidate-facing auth errors", () => {
   it("scopes rate limits by operation", () => {
     expect(authMessage("signin", { status: 429 })).toContain("sign-in attempts");
-    expect(authMessage("resend", { status: 429 })).toContain("verification emails");
+    expect(authMessage("signup", { status: 429 })).toContain("Too many requests");
   });
 
   it("replaces internal diagnostics rather than reflecting backend text", () => {

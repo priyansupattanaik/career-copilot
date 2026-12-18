@@ -1,6 +1,6 @@
 import {chromium} from "playwright";
 const browser=await chromium.launch();
-const root="../audit-output/landing-revamp/gallery/";
+const root=process.argv[3] || "../audit-output/landing-revamp/gallery/";
 const base=process.env.PLAYWRIGHT_BASE_URL;
 async function capture(width,theme,video=false){
  const height=width===320?568:width===390?844:width===768?1024:980;
@@ -48,16 +48,6 @@ async function capture(width,theme,video=false){
        await p.locator(".lp-scene-card").evaluate(e=>e.scrollIntoView({block:"center"}));
        await p.waitForTimeout(600);
        await shot("candidate");
-     }
-     if(selector==="#system"){
-       for(let i=1;i<4;i++){
-         await p.locator("#system").evaluate((el,n)=>{
-           if(innerWidth>=1024)scrollTo(0,scrollY+el.getBoundingClientRect().top+(el.offsetHeight-innerHeight)*n/3);
-           else el.querySelectorAll("article")[n].scrollIntoView({block:"center"});
-         },i);
-         await p.waitForTimeout(650);
-         await shot("step"+i);
-       }
      }
    }
  }

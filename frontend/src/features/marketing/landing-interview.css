@@ -315,13 +315,13 @@
 
 .lp-scene-word {
   opacity: 0;
-  filter: blur(4px);
-  transition: opacity 180ms var(--scene-ease), filter 240ms var(--scene-ease);
+
+  transition: opacity 150ms ease-out;
 }
 
 .lp-scene-word[data-visible="true"] {
   opacity: 1;
-  filter: blur(0);
+
 }
 
 .lp-scene-answer .lp-scene-word[data-current="true"] {
@@ -600,4 +600,12 @@
   .lp-scene-thumb img {
     transition: none !important;
   }
+}
+
+.lp-scene-panel-inner[data-leaving="true"] { opacity:0; }
+.lp-scene[data-playing="false"] * { animation-play-state:paused; }
+.lp-scene .lp-scene-word { font-size:max(1rem,1em); line-height:1.5; }
+.lp-scene .demo-control { margin-top:8px; }
+@media(prefers-reduced-motion:no-preference) {
+  .lp-scene-panel-inner { transition:opacity 200ms ease-out; }
 }

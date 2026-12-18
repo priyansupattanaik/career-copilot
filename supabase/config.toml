@@ -1,0 +1,12 @@
+project_id = "career-copilot"
+
+[auth]
+minimum_password_length = 8
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+double_confirm_changes = true
+
+[auth.external.google]
+enabled = false

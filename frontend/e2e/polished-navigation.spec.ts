@@ -3,10 +3,10 @@ import { expect, test } from "@playwright/test";
 const base = new URL(process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000");
 
 test.describe("Polished navigation", () => {
-  test("landing uses a centered floating pill with accessible mobile menu", async ({ page }) => {
+  test("landing uses a centered liquid header with accessible mobile menu", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    const pill = page.locator(".lp-nav-pill");
+    const pill = page.locator(".lh-bar");
     await expect(pill).toBeVisible();
     const desktop = await pill.boundingBox();
     expect(desktop).not.toBeNull();
@@ -15,12 +15,11 @@ test.describe("Polished navigation", () => {
     expect(desktop.height).toBeLessThanOrEqual(72);
     expect(desktop.width).toBeLessThanOrEqual(1201);
     expect(Math.abs(desktop.x + desktop.width / 2 - 720)).toBeLessThanOrEqual(2);
-    expect(await pill.evaluate((node) => getComputedStyle(node).borderRadius)).toBe("999px");
     await expect(page.locator(".lp-header")).toHaveCSS("position", "sticky");
     for (const name of ["Practice", "How it works", "Platform", "Community", "Team"]) {
       await expect(page.locator(".lp-nav-links").getByText(name, { exact: true })).toBeVisible();
     }
-    await expect(page.locator(".lp-nav-actions .theme-toggle")).toBeVisible();
+    await expect(page.locator(".lp-nav-actions .lh-theme")).toBeVisible();
     await expect(page.getByRole("link", { name: /Get started/ }).first()).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 844 });
@@ -29,8 +28,9 @@ test.describe("Polished navigation", () => {
     if (!mobilePill) return;
     expect(mobilePill.x).toBeGreaterThanOrEqual(8);
     expect(mobilePill.x).toBeLessThanOrEqual(20);
-    await expect(page.locator(".lp-nav-pill .lp-nav-brand")).toHaveText(/Career Copilot/);
-    await expect(page.locator(".lp-nav-pill .theme-toggle")).toBeVisible();
+    await expect(page.locator(".lh-bar .lp-nav-brand")).toHaveText(/Career Copilot/);
+    // The mobile header is the logo droplet and the menu droplet; the theme control lives in the menu sheet.
+    await expect(page.locator(".lh-bar .lh-theme")).toBeHidden();
     const trigger = page.getByRole("button", { name: "Open navigation" });
     await expect(trigger).toBeVisible();
     await trigger.click();
@@ -43,8 +43,10 @@ test.describe("Polished navigation", () => {
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
     await trigger.click();
-    await page.mouse.click(8, 8);
+    // The menu is now a full-screen sheet, so there is no backdrop outside it; the close control dismisses it.
+    await dialog.getByRole("button", { name: "Close menu" }).click();
     await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
   });
 
   test.describe("authenticated dock", () => {
@@ -102,6 +104,19 @@ test.describe("Polished navigation", () => {
       await page.keyboard.press("Escape");
       await expect(sheet).toBeHidden();
       await expect(more).toBeFocused();
+    });
+
+    test("keeps job search visible and above the dock", async ({ page }) => {
+      await page.goto("/jobs");
+      const search = page.locator("#jobs-search");
+      await expect(search).toBeVisible();
+      const searchBox = await search.boundingBox();
+      const dock = page.locator(".workbench-bottom-bar");
+      const dockBox = await dock.boundingBox();
+      expect(searchBox).not.toBeNull();
+      expect(dockBox).not.toBeNull();
+      if (!searchBox || !dockBox) return;
+      expect(searchBox.y + searchBox.height).toBeLessThanOrEqual(dockBox.y);
     });
   });
 });

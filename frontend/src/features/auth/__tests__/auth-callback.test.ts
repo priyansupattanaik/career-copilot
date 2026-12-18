@@ -5,7 +5,7 @@ const exchangeCodeForSessionMock = vi.fn();
 const setSessionMock = vi.fn();
 const getSessionMock = vi.fn();
 const signOutMock = vi.fn();
-const resendMock = vi.fn();
+const signupMock = vi.fn();
 const signInWithPasswordMock = vi.fn();
 
 vi.mock("@/features/auth/supabase", () => ({
@@ -13,6 +13,7 @@ vi.mock("@/features/auth/supabase", () => ({
     code = "supabase/web-config-missing";
   },
   getSupabaseWebConfigStatus: () => ({ configured: true, missing: [] }),
+  signupClient: async () => ({ auth: { signUp: signupMock, signOut: signOutMock } }),
   supabaseAuthClient: async () => ({
     auth: {
       verifyOtp: verifyOtpMock,
@@ -20,7 +21,7 @@ vi.mock("@/features/auth/supabase", () => ({
       setSession: setSessionMock,
       getSession: getSessionMock,
       signOut: signOutMock,
-      resend: resendMock,
+
       signInWithPassword: signInWithPasswordMock,
     },
   }),
@@ -165,11 +166,40 @@ describe("auth callback and confirmation flows", () => {
     expect(res.error?.code).toBe("callback_missing");
   });
 
-  it("11. supports resend confirmation", async () => {
-    resendMock.mockResolvedValue({ error: null });
-    const res = await createClient().auth.resend({ type: "signup", email: "syn@example.com", options: { emailRedirectTo: "https://careercopilotai.vercel.app/auth/callback?next=%2Fsign-in" } });
-    expect(res.error).toBeNull();
-    expect(resendMock).toHaveBeenCalled();
+  const signup = () => createClient().auth.signUp({email:"sample@example.invalid", password:"fixture-only"});
+  const user = { id: "uid", identities: [{ provider: "email" }] };
+  const session = { user, access_token: "temporary" };
+
+  it("creates the app account before clearing both sessions", async () => {
+    signupMock.mockResolvedValueOnce({ data: { user, session } });
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({user, email_confirmation_required:false}, {status:201}));
+    expect((await signup()).error).toBeNull();
+    expect(signOutMock).toHaveBeenCalledWith({scope:"local"});
+    expect(vi.mocked(fetch).mock.invocationCallOrder[0]).toBeLessThan(signOutMock.mock.invocationCallOrder[0]);
+    expect(fetch).toHaveBeenLastCalledWith(expect.stringMatching(/auth\/sign-out$/), expect.anything());
+    expect((await createClient().auth.getSession()).data.session).toBeNull();
+  });
+
+  it("rejects confirmation-required or duplicate registrations without an app write", async () => {
+    signupMock.mockResolvedValueOnce({data:{user, session:null}});
+    expect((await signup()).error?.status).toBe(503);
+    signupMock.mockResolvedValueOnce({error:{code:"user_already_exists",message:"Duplicate"}});
+    expect((await signup()).error?.code).toBe("user_already_exists");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([409,500])("does not swallow app failure %s and signs out", async status => {
+    signupMock.mockResolvedValueOnce({data:{user,session}});
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({}, {status}));
+    expect((await signup()).error?.status).toBe(status);
+    expect(signOutMock).toHaveBeenCalledWith({scope:"local"});
+  });
+
+  it("never reports success after a logout failure", async () => {
+    signupMock.mockResolvedValueOnce({data:{user,session}});
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({user,email_confirmation_required:false}));
+    signOutMock.mockResolvedValueOnce({error:{message:"Logout unavailable",status:503}});
+    expect((await signup()).error?.status).toBe(503);
   });
 
   it("12. synchronizes confirmed account with /auth/confirm-email", async () => {

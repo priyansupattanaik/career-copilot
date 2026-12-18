@@ -170,6 +170,7 @@ export function Navigation5({ className, landing = false }: { className?: string
   const { pathname } = useLocation();
   const reduceMotion = useReducedMotion();
   const atHome = pathname === "/";
+  const SectionLink = atHome ? "a" : Link;
   const sectionHref = (id: string) => (atHome ? `#${id}` : `/#${id}`);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [solutionsOpen, setSolutionsOpen] = useState(false);
@@ -354,7 +355,7 @@ export function Navigation5({ className, landing = false }: { className?: string
             <div className={landing ? "lp-nav-links" : "hidden xl:flex xl:items-center xl:gap-1"}>
               <LiquidNavLink
                 href={sectionHref("practice")}
-                isAnchor={true}
+                isAnchor={atHome}
                 plain={landing}
                 onClick={closeAndFollowAnchor}
                 reduceMotion={reduceMotion}
@@ -364,7 +365,7 @@ export function Navigation5({ className, landing = false }: { className?: string
 
               <LiquidNavLink
                 href={sectionHref("system")}
-                isAnchor={true}
+                isAnchor={atHome}
                 plain={landing}
                 onClick={closeAndFollowAnchor}
                 reduceMotion={reduceMotion}
@@ -675,21 +676,21 @@ export function Navigation5({ className, landing = false }: { className?: string
 
               {/* Navigation Links */}
               <div className={landing ? "lp-sheet-links" : "flex flex-1 flex-col gap-1.5 overflow-y-auto py-4"}>
-                <a
+                <SectionLink
                   href={sectionHref("practice")}
                   className="rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-muted)] transition-colors"
                   onClick={closeAndFollowAnchor}
                 >
                   Practice
-                </a>
+                </SectionLink>
 
-                <a
+                <SectionLink
                   href={sectionHref("system")}
                   className="rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-muted)] transition-colors"
                   onClick={closeAndFollowAnchor}
                 >
                   How it works
-                </a>
+                </SectionLink>
 
                 {/* Mobile Collapsible Platform section */}
                 <div>
