@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from app.agents.providers.rate_limit import CanaryBudgetGuard
+from app.agents.providers.rate_limit import CanaryBudgetGuard, DailyUsageGuard
 from app.core.config import get_settings
 from app.core.errors import ApiError
 from app.features.interview.agent.safeguards import gate_numerical_scores
@@ -122,6 +122,7 @@ def test_stt_format_size_and_budget_guard(tmp_path: Path) -> None:
 async def test_youtube_api_caching_and_quota_accounting(tmp_path: Path) -> None:
     _YOUTUBE_CACHE.clear()
     guard = CanaryBudgetGuard("s4-yt-test", state_path=tmp_path / "yt.json")
+    daily_guard = DailyUsageGuard(state_path=tmp_path / "daily.json")
     settings = get_settings().model_copy(
         update={
             "youtube_api_key": "yt_test_key_123456",
@@ -153,6 +154,7 @@ async def test_youtube_api_caching_and_quota_accounting(tmp_path: Path) -> None:
 
     with (
         patch("app.agents.providers.rate_limit.get_canary_budget_guard", return_value=guard),
+        patch("app.agents.providers.rate_limit.get_daily_usage_guard", return_value=daily_guard),
         patch("httpx.AsyncClient.get", new=AsyncMock(return_value=_FakeResp())),
     ):
         v1 = await search_youtube_videos(settings, query="docker tutorial", gap="docker")
