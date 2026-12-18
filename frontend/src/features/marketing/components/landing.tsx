@@ -1,264 +1,258 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { BrandMark } from "@/components/ui/brand-mark";
-import { CopilotIcon, type CopilotIconName } from "@/components/ui/copilot-icons";
-import { Navigation5 } from "@/components/ui/navigation-5";
-import { prefetchRoute, warmUpBackend } from "@/shared/route-prefetch";
+import { useEffect, useRef, useState } from "react";
+import { motion, useInView, useReducedMotion, useSpring } from "motion/react";
+import onest from "@fontsource-variable/onest/files/onest-latin-wght-normal.woff2?url";
+import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { Link } from "@/shared/ui/router-link";
+import { MarketingLayout } from "./marketing-layout";
 import { InterviewDemo } from "./interview-demo";
-import "../landing.css";
 
-const workflow = [
-  { icon: "resume", title: "Compare your resume.", copy: "See how your experience aligns with the requirements of a specific job." },
-  { icon: "interview", title: "Prepare your answers.", copy: "Use the comparison to focus your preparation on the skills and experience that matter." },
-  { icon: "learning", title: "Build a skill.", copy: "Follow a learning path for the skills you want to strengthen." },
-  { icon: "jobs", title: "Keep track of roles.", copy: "Save relevant opportunities and track the roles you are considering." },
-] as const;
+const roles = [
+  { name:"Software", job:"AI Engineer", terms:["Python","FastAPI","RAG","Docker"],
+    lines:["Built Python services for document processing.","Developed FastAPI endpoints for search.","Implemented a RAG workflow for internal search."] },
+  { name:"Data", job:"Data Analyst", terms:["SQL","pandas","Tableau","Spark"],
+    lines:["Wrote SQL queries for cohort analysis.","Cleaned sales records in pandas.","Created Tableau dashboards for regional teams."] },
+  { name:"Marketing", job:"Growth Marketer", terms:["SEO","GA4","HubSpot","Figma"],
+    lines:["Led SEO audits for product pages.","Tracked campaign conversions in GA4.","Designed email campaigns in HubSpot."] },
+];
 
-const sampleEvidence = [
-  ["Python", "Built Python services for document processing."],
-  ["FastAPI", "Developed FastAPI endpoints for search."],
-  ["RAG", "Implemented a RAG workflow for internal knowledge search."],
-] as const;
-
-function PrimaryLink() {
-  return (
-    <Link
-      href="/sign-up"
-      className="lp-button lp-primary"
-      onMouseEnter={() => prefetchRoute("/sign-up")}
-      onFocus={() => prefetchRoute("/sign-up")}
-    >
-      Get started <CopilotIcon name="go" size={16} />
-    </Link>
-  );
+function Title({text}:{text:string}) {
+  let index = 0;
+  return <span className="kinetic" aria-label={text}>
+    {text.split(" ").map((word,i) => <span key={i} aria-hidden="true">
+      {[...word].map((letter,j) => <span key={j} style={{animationDelay:index++*30+"ms"}}>{letter}</span>)}{" "}
+    </span>)}
+  </span>;
 }
 
-function ProtectedLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <Link href={href} className="lp-text-action" onMouseEnter={() => prefetchRoute(href)} onFocus={() => prefetchRoute(href)}>
-      {children} <CopilotIcon name="go" size={16} />
-    </Link>
-  );
-}
+function Proof() {
+  const hero = useRef<HTMLElement>(null);
+  const visible = useInView(hero);
+  const reduced = useReducedMotion();
+  const [role,setRole] = useState(0);
+  const [active,setActive] = useState(0);
+  const [auto,setAuto] = useState(true);
+  const [past,setPast] = useState(false);
+  const [hidden,setHidden] = useState(document.hidden);
+  const [pass,setPass] = useState(0);
+  const {job,terms,lines} = roles[role];
 
-function SampleRow({ icon, title, description, status }: { icon: CopilotIconName; title: string; description: string; status: string }) {
-  return (
-    <li className="lp-sample-row">
-      <span className="lp-row-icon"><CopilotIcon name={icon} size={18} /></span>
-      <div>
-        <strong>{title}</strong>
-        <p>{description}</p>
-      </div>
-      <span className="lp-caption">{status}</span>
-    </li>
-  );
-}
+  useEffect(() => {
+    const update = () => setPast((hero.current?.getBoundingClientRect().bottom ?? 1) <= 0);
+    const visibility = () => setHidden(document.hidden);
+    update();
+    window.addEventListener("scroll",update);
+    document.addEventListener("visibilitychange",visibility);
+    return () => {
+      window.removeEventListener("scroll",update);
+      document.removeEventListener("visibilitychange",visibility);
+    };
+  }, []);
 
-function PracticePreview() {
-  return (
-    <article className="lp-card lp-sample" aria-labelledby="practice-example-title">
-      <header className="lp-sample-heading">
-        <h3 id="practice-example-title">Session history</h3>
-        <span className="lp-tag">Example only</span>
-      </header>
-      <div className="lp-history-total">
-        <strong>03</strong>
-        <span>Sample completed sessions</span>
-        <span className="lp-history-marks" aria-hidden="true"><i /><i /><i /></span>
-      </div>
-      <ul className="lp-sample-rows">
-        <SampleRow icon="check" title="Camera and microphone" description="Readiness checked before the session" status="Ready" />
-        <SampleRow icon="history" title="Session review" description="Available after the session" status="Saved" />
-      </ul>
-    </article>
-  );
-}
+  useEffect(() => {
+    if (!visible || reduced || hidden || !auto || active >= 3) return;
+    const timer = setTimeout(() => setActive(active+1),900);
+    return () => clearTimeout(timer);
+  }, [visible,reduced,hidden,auto,active,pass]);
 
-function ProfilePreview() {
-  return (
-    <article className="lp-card lp-sample lp-profile-card" aria-labelledby="profile-example-title">
-      <header className="lp-sample-heading lp-profile-heading">
-        <span className="lp-avatar" aria-hidden="true">YP</span>
+  function select(i:number) {
+    setAuto(false);
+    setActive(i);
+  }
+
+  return <>
+    <section ref={hero} className="lp-frame proof" aria-labelledby="home-hero-title">
+      <div className="intro">
+        <h1 id="home-hero-title" aria-label="What does your resume prove?"><Title text="What does your resume prove?" /></h1>
         <div>
-          <h3 id="profile-example-title">Sample profile</h3>
-          <p className="lp-caption">Not your data</p>
-        </div>
-        <span className="lp-tag">Example only</span>
-      </header>
-      <ul className="lp-sample-rows">
-        <SampleRow icon="resume" title="Resume" description="One file uploaded" status="Saved" />
-        <SampleRow icon="interview" title="Practice" description="Three example sessions" status="Sample" />
-        <SampleRow icon="jobs" title="Saved jobs" description="One example role" status="Sample" />
-      </ul>
-    </article>
-  );
-}
-
-function LandingFooter() {
-  return (
-    <footer className="lp-footer">
-      <div className="lp-frame">
-        <div className="lp-footer-grid">
-          <div>
-            <Link href="/" className="lp-nav-brand" aria-label="Career Copilot home">
-              <BrandMark compact currentThemeOnly /> <span>Career Copilot</span>
-            </Link>
-            <p>A clearer way to prepare for your next career move.</p>
-          </div>
-          <nav className="lp-footer-links" aria-label="Product">
-            <p className="lp-footer-group" aria-hidden="true">Product</p>
-            <a href="#practice">Video practice</a>
-            <a href="#system">How it works</a>
-            <Link href="/teams">Team</Link>
-          </nav>
-          <nav className="lp-footer-links" aria-label="Account">
-            <p className="lp-footer-group" aria-hidden="true">Account</p>
-            <Link href="/sign-in">Sign in</Link>
-            <Link href="/sign-up">Get started</Link>
-          </nav>
-        </div>
-        <div className="lp-footer-meta">
-          <span>© 2026 Career Copilot</span>
-          <span>Built for candidates</span>
+          <p>Check your resume against a job post. See the evidence line by line.</p>
+          <Link href="/resume-analysis?tab=upload" className="lp-button lp-primary">Check my resume <CopilotIcon name="go" size={16}/></Link>
+          <button className="demo-control" onClick={() => { setPass(pass+1); setActive(0); setAuto(true); }}>Replay</button>
         </div>
       </div>
-    </footer>
-  );
+      <div className="roles" role="group" aria-label="Sample role">
+        {roles.map(({name},i) => <button key={name} aria-pressed={role===i} onClick={() => {setRole(i);select(0);}}>{name}</button>)}
+      </div>
+      <div className="sheets" key={role+"-"+pass}>
+        <article>
+          <h2><CopilotIcon name="jobs" size={20}/> Sample job post</h2>
+          <h3>{job} · Requirements</h3>
+          <div className="requirements">
+            {terms.map((term,i) => <button key={term} aria-pressed={active===i}
+              onPointerEnter={event => {if(event.pointerType==="mouse") select(i);}}
+              onClick={() => select(i)}>{term}</button>)}
+          </div>
+        </article>
+        <article>
+          <h2><CopilotIcon name="resume" size={20}/> Sample resume</h2>
+          <h3>Experience &amp; projects</h3>
+          {lines.map((line,i) => {
+            const [before,after] = line.split(terms[i]);
+            return <p key={line} data-lit={active===i}><span>{before}<mark>{terms[i]}</mark>{after}</span></p>;
+          })}
+        </article>
+        {active<3 && <svg key={active} className="trace" style={{top:131+64*active}} viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+          <path pathLength="1" d="M0 10H99" stroke="currentColor" strokeWidth="2"/>
+          <circle cx="98" cy="10" r="3"/>
+        </svg>}
+      </div>
+      <div className="result" role="status">{active===3
+        ? <span>{terms[3]} not found. Only add it if you can point to work you did.</span>
+        : <span>{terms[active]} matched. {lines[active]}</span>}</div>
+    </section>
+    {past && <div className="mobile-check"><Link className="lp-button lp-primary" href="/resume-analysis?tab=upload">Check my resume</Link></div>}
+  </>;
+}
+
+const steps = [
+  ["Resume","Compare your resume.","See which requirements your experience supports.","Python","Built Python services for document processing."],
+  ["Interview","Prepare your answers.","Practise explaining the work behind each claim.","How did you improve search?","I compared results against a set of sample queries."],
+  ["Learn","Build a skill.","Follow a learning path for the skills you want to strengthen.","Docker basics","Write a Dockerfile","Build an image","Run a container"],
+  ["Apply","Keep track of roles.","Save opportunities and track the roles you are considering.","AI Engineer","Backend Engineer","Saved jobs"],
+];
+
+function Journey() {
+  const root = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = root.current!;
+    const observer = new IntersectionObserver(entries => {
+      for(const entry of entries) entry.target.toggleAttribute("data-seen",entry.intersectionRatio>=.4);
+    },{threshold:.4});
+    el.querySelectorAll("article").forEach(page => observer.observe(page));
+    function update() {
+      const rect = el.getBoundingClientRect();
+      if(rect.bottom<0 || rect.top>innerHeight) return;
+      const progress = Math.max(0,Math.min(1,-rect.top/Math.max(1,rect.height-innerHeight)));
+      el.style.setProperty("--progress",String(progress));
+      el.dataset.step = String(Math.round(progress*3));
+    }
+    update();
+    window.addEventListener("scroll",update);
+    window.addEventListener("resize",update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll",update);
+      window.removeEventListener("resize",update);
+    };
+  },[]);
+  return <section ref={root} id="system" tabIndex={-1} className="proof-journey" aria-label="How it works">
+    <div className="lp-frame">
+      <div className="track" aria-hidden="true">{steps.map(([stage]) => <b key={stage}>{stage}</b>)}</div>
+      {steps.map(([stage,title,copy,...rows],i) => <article key={title}>
+        <div><strong>{stage}</strong><h2>{title}</h2><p>{copy}</p></div>
+        <div className={"art art"+i}>
+          {rows.map((row,j) => <div key={row} style={{animationDelay:j*60+"ms"}}>{row}</div>)}
+          {i===1 && <div className="wave" aria-hidden="true">{Array.from({length:32},(_,k) =>
+            <i key={k} style={{height:10+(k*19)%45,animationDelay:k*25+"ms"}}/>)}</div>}
+        </div>
+      </article>)}
+      <small>Sample workflow</small>
+    </div>
+  </section>;
+}
+
+const tiles = [
+  ["Resume evidence","3 of 4 requirements found","1","2","3"],
+  ["Learning plan","Docker basics","Read","Build","Run"],
+  ["Saved jobs","AI Engineer","Shortlist","→","Saved"],
+  ["Profile","One file uploaded","Resume.pdf","→","Profile"],
+];
+
+function Features() {
+  const [paused,setPaused] = useState(false);
+  const reduced = useReducedMotion();
+  return <section className="lp-frame features" data-paused={paused}>
+    <h2>Keep your progress in one place.</h2>
+    <p>Example only · Not your data</p>
+    {!reduced && <button className="demo-control" onClick={()=>setPaused(!paused)}>{paused?"Resume":"Pause"} examples</button>}
+    <div className="tiles">
+      {tiles.map(([name,caption,...beats],i) => <article key={name}><h3>{name}</h3>
+        <div aria-hidden="true" className={"meter meter-"+i}>{beats.map((beat,j) => <i key={j} style={{animationDelay:j*60+"ms"}}>{beat}</i>)}</div>
+        <strong>{caption}</strong>
+      </article>)}
+    </div>
+    <Link className="lp-text-action" href="/resume-analysis?tab=upload">Sign in to upload a resume</Link>
+  </section>;
+}
+
+function Finish() {
+  const reduced = useReducedMotion();
+  const x = useSpring(0,{stiffness:160,damping:22});
+  const y = useSpring(0,{stiffness:160,damping:22});
+  return <section className="lp-frame finish">
+    <h2 aria-label="Know your fit. Show up ready."><Title text="Know your fit. Show up ready."/></h2>
+    <p>Create an account to save your work.</p>
+    <motion.div style={{x,y,width:"fit-content"}} onPointerMove={e=>{
+      if(reduced || e.pointerType!=="mouse") return;
+      const box=e.currentTarget.getBoundingClientRect();
+      x.set((e.clientX-box.left-box.width/2)*.1);
+      y.set((e.clientY-box.top-box.height/2)*.15);
+    }} onPointerLeave={()=>{x.set(0);y.set(0);}}>
+      <Link href="/sign-up" className="lp-button lp-primary">Check my resume <CopilotIcon name="go" size={16}/></Link>
+    </motion.div>
+    <p>Already have an account? <Link href="/sign-in">Sign in</Link></p>
+  </section>;
 }
 
 export function LandingPage() {
-  const [checked, setChecked] = useState(false);
   useEffect(() => {
-    function revealMatch() {
-      if (window.scrollY < 120) return;
-      setChecked(true);
-      window.removeEventListener("scroll", revealMatch);
+    const page = document.querySelector(".home-page")!;
+    const observer = new IntersectionObserver(entries => {
+      for(const entry of entries) {
+        entry.target.toggleAttribute("data-live",entry.isIntersecting);
+        if(entry.isIntersecting) entry.target.setAttribute("data-entered","");
+      }
+    });
+    page.querySelectorAll(".proof,.finish,.features,.promise p,.art").forEach(el=>observer.observe(el));
+    const words = page.querySelectorAll<HTMLElement>(".promise h2 span");
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    function brighten() {
+      const top = words[0].parentElement!.getBoundingClientRect().top;
+      const count = (innerHeight*.9-top)/(innerHeight*.45)*words.length;
+      words.forEach((word,index)=>{
+        word.style.color = preference.matches || index<count ? "var(--lp-text)" : "var(--lp-text-muted)";
+      });
     }
-    window.addEventListener("scroll", revealMatch, { passive: true });
-    return () => window.removeEventListener("scroll", revealMatch);
-  }, []);
-
-  useEffect(() => { warmUpBackend(); }, []);
-
-  return (
-    <div className="landing-page">
-      <a href="#main-content" className="skip-link" tabIndex={0}>Skip to main content</a>
-      <Navigation5 landing />
-
-      <main id="main-content" tabIndex={-1}>
-        <section className="match-demo lp-frame" aria-labelledby="home-hero-title" data-checked={checked}>
-          <div className="match-intro">
-            <h1 className="ui-word" id="home-hero-title">What does your<br /> resume prove?</h1>
-            <div className="match-prompt">
-              <p>See which job requirements your resume backs up, line by line.</p>
-              <button type="button" className="lp-button lp-primary" aria-controls="sample-documents"
-                aria-pressed={checked} onClick={() => setChecked(value => !value)}>
-                {checked ? "Clear marks" : "Check the match"}
-              </button>
-            </div>
-          </div>
-          <div className="match-documents" id="sample-documents">
-            <article>
-              <h2><CopilotIcon name="resume" size={19} /> Sample resume</h2>
-              <h3>Experience</h3>
-              {sampleEvidence.map(([term, line], index) => {
-                const [before, after] = line.split(term);
-                return (
-                  <div key={term}>
-                    {index === 2 && <h3>Projects</h3>}
-                    <p className="sample-line">
-                      <span aria-hidden="true">0{index + 1}</span>
-                      <span>{before}<mark>{term}</mark>{after}</span>
-                      {checked && <span className="match-tick" aria-label="Matched">✓</span>}
-                    </p>
-                  </div>
-                );
-              })}
-            </article>
-            <article>
-              <h2><CopilotIcon name="jobs" size={19} /> Sample job post</h2>
-              <h3>AI Engineer</h3>
-              <p className="job-excerpt">Build search services with <mark>Python</mark> and <mark>FastAPI</mark>. Work with <mark>RAG</mark> and deploy with <span className="sample-gap">Docker</span>.</p>
-              <div className="match-note" role="status">
-                {checked ? (
-                  <>
-                    <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M36 34Q5 35 8 5M1 15 8 4 18 14" /></svg>
-                    <div><strong>Docker is missing.</strong><p>Only add it if you can point to work you did.</p></div>
-                  </>
-                ) : <span>Check the match to see what’s missing.</span>}
-              </div>
-            </article>
-          </div>
-          <div className="match-foot">
-            <a href="#practice" className="lp-text-action">See an example</a>
-            <ProtectedLink href="/resume-analysis?tab=upload">Check your own resume</ProtectedLink>
-          </div>
-        </section>
-
-        <section id="practice" tabIndex={-1} className="lp-section lp-practice" aria-labelledby="practice-title">
-          <div className="lp-frame lp-split">
-            <div className="lp-copy">
-              <p className="lp-eyebrow">01 / Interview practice</p>
-              <h2 id="practice-title">Confidence comes with practice.</h2>
-              <p>Practise realistic interview questions on camera and review your session before the real conversation.</p>
-              <ul className="lp-checklist">
-                {["Camera and microphone readiness", "Feedback on individual answers", "A clear session review"].map(text => (
-                  <li key={text}><CopilotIcon name="check" size={16} /> {text}</li>
-                ))}
-              </ul>
-              <ProtectedLink href="/mock-interview/preparation">Sign in to start a practice interview</ProtectedLink>
-            </div>
-            <InterviewDemo />
-          </div>
-        </section>
-
-        <section id="system" tabIndex={-1} className="lp-section lp-system" aria-labelledby="system-title">
-          <div className="lp-frame">
-            <div className="lp-copy lp-system-intro">
-              <p className="lp-eyebrow">02 / Your career workflow</p>
-              <h2 id="system-title">From resume to interview readiness.</h2>
-              <p>Understand what a role needs, identify the gaps in your experience, and prepare for the conversations that follow.</p>
-            </div>
-            <div className="lp-split lp-workflow">
-              <ol className="lp-stages">
-                {workflow.map(({ icon, title, copy }) => (
-                  <li key={title}>
-                    <div className="lp-stage-icon"><CopilotIcon name={icon} size={20} /></div>
-                    <div><h3>{title}</h3><p>{copy}</p></div>
-                  </li>
-                ))}
-              </ol>
-              <PracticePreview />
-            </div>
-          </div>
-        </section>
-
-        <section className="lp-section lp-profile home-profile" aria-labelledby="profile-title">
-          <div className="lp-frame lp-split lp-profile-grid">
-            <div className="lp-copy">
-              <p className="lp-eyebrow">03 / Everything connected</p>
-              <h2 id="profile-title">See your progress in one place.</h2>
-              <p>Keep your resume, interview practice and saved opportunities connected as you prepare for your next role.</p>
-              <ProtectedLink href="/resume-analysis?tab=upload">Sign in to upload a resume</ProtectedLink>
-            </div>
-            <ProfilePreview />
-          </div>
-        </section>
-
-        <section className="lp-final" aria-labelledby="final-title">
-          <div className="lp-frame">
-            <div className="lp-final-card">
-              <p className="lp-eyebrow">Your next step</p>
-              <h2 id="final-title">Make your next move count.</h2>
-              <p>Bring your resume, prepare for your next interview, and move forward with a clearer understanding of your career.</p>
-              <PrimaryLink />
-              <p className="lp-final-account">Already have an account? <Link href="/sign-in">Sign in</Link></p>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <LandingFooter />
-    </div>
-  );
+    const update = () => page.toggleAttribute("data-hidden",document.hidden);
+    update();
+    brighten();
+    preference.addEventListener("change",brighten);
+    window.addEventListener("scroll",brighten);
+    document.addEventListener("visibilitychange",update);
+    return () => {
+      observer.disconnect();
+      preference.removeEventListener("change",brighten);
+      window.removeEventListener("scroll",brighten);
+      document.removeEventListener("visibilitychange",update);
+    };
+  },[]);
+  return <MarketingLayout className="home-page">
+    <link rel="preload" href={onest} as="font" type="font/woff2" crossOrigin="anonymous"/>
+    <Proof/>
+    <Journey/>
+    <section id="practice" tabIndex={-1} className="lp-section lp-practice" aria-labelledby="practice-title">
+      <div className="lp-frame lp-split">
+        <div className="lp-copy">
+          <h2 id="practice-title">Confidence comes with practice.</h2>
+          <p>Practise realistic interview questions on camera and review your session before the real conversation.</p>
+          <ul className="lp-checklist">
+            {["Camera and microphone readiness","Feedback on individual answers","A clear session review"].map(text=>
+              <li key={text}><CopilotIcon name="check" size={16}/> {text}</li>)}
+          </ul>
+          <Link href="/mock-interview/preparation" className="lp-text-action">Sign in to start a practice interview</Link>
+          <p>Sample session with six AI-generated candidates.</p>
+        </div>
+        <InterviewDemo/>
+      </div>
+    </section>
+    <Features/>
+    <section className="lp-frame promise">
+      <h2 aria-label="We show the evidence. Not a verdict.">
+        {"We show the evidence. Not a verdict.".split(" ").map(word=><span key={word} aria-hidden="true">{word} </span>)}
+      </h2>
+      <h3>What we do not do</h3>
+      {["Readiness is not a chance of being hired.","Missing means not found in your resume, not a judgement.","Interview reports show evidence only, with no performance score."].map(line=>
+        <p key={line}><svg width="24" height="20" aria-hidden="true"><path d="M2 10l6 6L21 2" fill="none" stroke="currentColor" strokeWidth="3" pathLength="1"/></svg>{line}</p>)}
+    </section>
+    <Finish/>
+  </MarketingLayout>;
 }
