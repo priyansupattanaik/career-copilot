@@ -9,6 +9,9 @@ export default defineConfig({
   retries: 0,
   workers: 1,
   reporter: [["list"]],
+  // Lazy route chunks can take longer than the 5 s default to compile on a cold local Vite dev server.
+  // This only extends the wait for each assertion; every assertion still has to pass.
+  expect: { timeout: 15_000 },
   use: {
     baseURL: e2eBase,
     trace: "on-first-retry",
