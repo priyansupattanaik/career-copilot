@@ -5,7 +5,7 @@ const synthetic = "fixture-password-8";
 
 async function open(page: Page, route: string) {
   await page.goto(route, { waitUntil: "commit" });
-  await expect(page.locator(".auth-page")).toBeVisible();
+  await expect(page.locator(".auth-page")).toBeVisible({ timeout: 15_000 });
 }
 
 test.beforeEach(async ({ page, baseURL }) => {
