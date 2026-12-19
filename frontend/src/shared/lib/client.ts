@@ -182,3 +182,87 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   return execute;
 }
+
+/**
+ * Perform an unauthenticated HTTP request to a public API endpoint with
+ * consistent timeout, abort propagation, idempotent retry, and ApiError normalization.
+ */
+export async function publicApiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  if (isDemoSession()) return demoApiRequest<T>(path, options);
+
+  const method = (options.method || "GET").toUpperCase();
+  const timeoutDuration =
+    options.timeoutMs || (hasMadeInitialRequest ? SUBSEQUENT_REQUEST_TIMEOUT_MS : INITIAL_REQUEST_TIMEOUT_MS);
+  hasMadeInitialRequest = true;
+
+  const performFetch = async (retryCount = 0): Promise<T> => {
+    const internalAbortController = new AbortController();
+    let requestTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const onCallerAbort = () => internalAbortController.abort();
+    if (options.signal) {
+      if (options.signal.aborted) {
+        throw new DOMException("Aborted", "AbortError");
+      }
+      options.signal.addEventListener("abort", onCallerAbort, { once: true });
+    }
+
+    let didTimeout = false;
+    requestTimeoutTimer = setTimeout(() => {
+      didTimeout = true;
+      internalAbortController.abort();
+    }, timeoutDuration);
+
+    const base = resolveApiBase();
+    let response: Response;
+
+    try {
+      response = await fetch(`${base}${path}`, {
+        ...options,
+        signal: internalAbortController.signal,
+        headers: {
+          ...(options.body != null && !(options.body instanceof FormData)
+            ? { "Content-Type": "application/json" }
+            : {}),
+          ...options.headers,
+        },
+      });
+    } catch (error) {
+      if (didTimeout) throw createTimeoutError(timeoutDuration);
+      if (options.signal?.aborted || (isAbortError(error) && !didTimeout)) {
+        throw error instanceof Error ? error : new DOMException("Aborted", "AbortError");
+      }
+      if (method === "GET" && !options.skipRetry && retryCount < MAX_IDEMPOTENT_RETRIES) {
+        const backoff = RETRY_BASE_DELAY_MS * Math.pow(2, retryCount);
+        await new Promise((res) => setTimeout(res, backoff));
+        return performFetch(retryCount + 1);
+      }
+      throw createNetworkError(error, `base=${base} path=${path}`);
+    } finally {
+      if (requestTimeoutTimer) clearTimeout(requestTimeoutTimer);
+      if (options.signal) {
+        options.signal.removeEventListener("abort", onCallerAbort);
+      }
+    }
+
+    if (!response.ok) {
+      const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
+      if (
+        method === "GET" &&
+        !options.skipRetry &&
+        retryCount < MAX_IDEMPOTENT_RETRIES &&
+        (response.status === 502 || response.status === 503 || response.status === 504)
+      ) {
+        const backoff = RETRY_BASE_DELAY_MS * Math.pow(2, retryCount);
+        await new Promise((res) => setTimeout(res, backoff));
+        return performFetch(retryCount + 1);
+      }
+      throw apiRequestErrorFromBody(response.status, body);
+    }
+
+    if (response.status === 204) return undefined as T;
+    return response.json() as Promise<T>;
+  };
+
+  return performFetch();
+}

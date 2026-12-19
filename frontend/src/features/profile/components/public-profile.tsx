@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Link } from "@/shared/ui/router-link";
-import { ACCESS_TOKEN_STORAGE_KEY, resolveApiBase } from "@/shared/config";
-import { demoApiRequest, isDemoSession } from "@/features/auth/demo-session";
-import { isAbortError } from "@/shared/lib/client";
+import { usePublicProfile } from "@/features/profile/hooks/use-public-profile";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { copyTextToClipboard } from "@/shared/utils/clipboard";
@@ -27,8 +25,6 @@ const GENERIC_DESCRIPTION =
 const UNAVAILABLE_COPY = "This profile is unavailable.";
 const FAILURE_COPY = "We couldn't load this profile. Please try again.";
 
-type Status = "loading" | "ready" | "unavailable" | "failure";
-
 type PublicProfilePayload = {
   profile: Record<string, unknown>;
   sections: {
@@ -40,12 +36,6 @@ type PublicProfilePayload = {
     certifications?: Array<Record<string, unknown>>;
     languages?: Array<Record<string, unknown>>;
   };
-};
-
-type ViewState = {
-  username: string;
-  status: Status;
-  data: PublicProfilePayload | null;
 };
 
 function initialsFor(name: string): string {
@@ -138,69 +128,11 @@ function PageChrome({
 
 export function PublicProfile({ username }: { username: string }) {
   const requested = normalizePublicProfileUsername(username);
-  const [view, setView] = useState<ViewState>({ username: "", status: "loading", data: null });
   const [attempt, setAttempt] = useState(0);
   const [copied, setCopied] = useState(false);
-  const [sessionUsername, setSessionUsername] = useState<string | null>(null);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const generation = useRef(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const restoreFocus = useRef(false);
-  const active = view.username === requested ? view : { username: requested, status: "loading" as const, data: null };
-
-  useEffect(() => {
-    const demo = isDemoSession();
-    const hasToken = Boolean(window.localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY));
-    setIsLoggedIn(demo || hasToken);
-    if (!hasToken || demo) return;
-    let ignore = false;
-    const token = window.localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
-    if (!token) return;
-    fetch(`${resolveApiBase()}/profile`, { headers: { Authorization: `Bearer ${token}` } })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((payload) => {
-        if (!ignore && payload?.profile?.username) setSessionUsername(String(payload.profile.username));
-      })
-      .catch(() => undefined);
-    return () => {
-      ignore = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    const requestId = ++generation.current;
-    const path = `/public/profiles/${encodeURIComponent(requested)}`;
-    const load = isDemoSession()
-      ? demoApiRequest<PublicProfilePayload>(path)
-      : fetch(`${resolveApiBase()}${path}`, { cache: "no-store" }).then(async (response) => {
-          if (response.status === 404) throw Object.assign(new Error("unavailable"), { status: 404 });
-          if (!response.ok) throw Object.assign(new Error("failure"), { status: response.status });
-          return response.json() as Promise<PublicProfilePayload>;
-        });
-    load
-      .then((payload) => {
-        if (requestId !== generation.current) return;
-        const returned = normalizePublicProfileUsername(String(payload?.profile?.username || ""));
-        if (!returned || returned !== requested) {
-          setView({ username: requested, status: "unavailable", data: null });
-          return;
-        }
-        setView({ username: requested, status: "ready", data: payload });
-      })
-      .catch((reason: unknown) => {
-        if (requestId !== generation.current || isAbortError(reason)) return;
-        const status = typeof reason === "object" && reason && "status" in reason ? Number((reason as { status?: number }).status) : 0;
-        setView({
-          username: requested,
-          status: status === 404 ? "unavailable" : "failure",
-          data: null,
-        });
-      });
-    return () => {
-      // A response that already succeeded must not paint after the username changes.
-      generation.current += 1;
-    };
-  }, [requested, attempt]);
+  const { view: active, isLoggedIn, sessionUsername } = usePublicProfile<PublicProfilePayload>(requested, attempt);
 
   useEffect(() => {
     if (!restoreFocus.current) return;
@@ -242,7 +174,6 @@ export function PublicProfile({ username }: { username: string }) {
 
   function retry() {
     restoreFocus.current = true;
-    setView({ username: requested, status: "loading", data: null });
     setAttempt((value) => value + 1);
   }
 

@@ -86,3 +86,29 @@ export function apiRequestErrorFromBody(status: number, body: ApiErrorBody): Api
     technicalDetails: isDevBuild && body.error?.details ? String(body.error.details) : undefined,
   });
 }
+
+/**
+ * Returns true when the error represents an expired or invalid session (HTTP 401).
+ */
+export function isAuthError(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 401 || error.code === "session_expired");
+}
+
+/**
+ * Normalizes any thrown value into a safe, user-facing error message.
+ */
+export function getUserErrorMessage(
+  error: unknown,
+  fallback = "Something went wrong. Please try again.",
+): string {
+  if (error instanceof ApiError) {
+    return error.userMessage || fallback;
+  }
+  if (error instanceof Error && error.message.trim()) {
+    return error.message.trim();
+  }
+  if (typeof error === "string" && error.trim()) {
+    return error.trim();
+  }
+  return fallback;
+}

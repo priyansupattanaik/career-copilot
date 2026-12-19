@@ -283,10 +283,11 @@ function ProtectedRoute() {
 }
 
 function WorkspaceRoute() {
+  const location = useLocation();
   return (
     <WorkspaceBootstrapProvider>
       <WorkspaceShell>
-        <ErrorBoundary workspace>
+        <ErrorBoundary workspace resetKeys={[location.pathname]}>
           <Suspense fallback={<WorkspacePageFallback />}>
             <Outlet />
           </Suspense>

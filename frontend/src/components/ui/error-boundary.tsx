@@ -9,6 +9,8 @@ export interface ErrorBoundaryProps {
   onError?: (error: Error, errorInfo: ErrorInfo) => void;
   onReset?: () => void;
   workspace?: boolean;
+  /** When any value in resetKeys changes, a caught error automatically resets. */
+  resetKeys?: ReadonlyArray<unknown>;
 }
 
 interface ErrorBoundaryState {
@@ -35,6 +37,16 @@ export class ErrorBoundary extends Component<
     });
     if (this.props.onError) {
       this.props.onError(error, errorInfo);
+    }
+  }
+
+  componentDidUpdate(prevProps: ErrorBoundaryProps): void {
+    if (!this.state.hasError || !this.props.resetKeys || !prevProps.resetKeys) return;
+    const changed =
+      this.props.resetKeys.length !== prevProps.resetKeys.length ||
+      this.props.resetKeys.some((item, index) => !Object.is(item, prevProps.resetKeys?.[index]));
+    if (changed) {
+      this.setState({ hasError: false, error: null });
     }
   }
 

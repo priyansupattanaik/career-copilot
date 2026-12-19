@@ -8,7 +8,8 @@ import { authMessage, usernameTaken, type AuthOperation } from "@/features/auth/
 import { APP_AUTH_TIMEOUT_MS, withTimeout } from "@/features/auth/api/timeout";
 import { passwordRevealName } from "@/features/auth/password-reveal";
 import { entryHref, returnDestination, safeRedirectPath } from "@/features/auth/safe-path";
-import { ACCESS_TOKEN_STORAGE_KEY, resolveApiBase } from "@/shared/config";
+import { useUsernameAvailability } from "@/features/auth/hooks/use-username-availability";
+import { ACCESS_TOKEN_STORAGE_KEY } from "@/shared/config";
 import { prefetchRoute, warmUpBackend } from "@/shared/route-prefetch";
 import { composePhone, isValidPhone, PhoneField, type PhoneValue } from "@/shared/ui/phone-field";
 import { Link } from "@/shared/ui/router-link";
@@ -242,7 +243,6 @@ function SignInScreen() {
   );
 }
 
-type UsernameCheck = { key: string; state: "checking" | "available" | "unavailable" | "failed"; reason?: string; suggestions?: string[] };
 function normalizedUsername(value: string) { return value.trim().toLowerCase().replace(/^@/, ""); }
 const usernamePattern = /^[a-z0-9][a-z0-9_]{1,28}[a-z0-9]$/;
 
@@ -252,7 +252,6 @@ function SignUpScreen() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
-  const [check, setCheck] = useState<UsernameCheck>();
   const [phone, setPhone] = useState<PhoneValue>({ iso2: "IN", national: "" });
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -262,7 +261,7 @@ function SignUpScreen() {
   const { pending, run } = usePending();
   const userKey = normalizedUsername(username);
   const usernameValid = usernamePattern.test(userKey);
-  const usernameCheck = check?.key === userKey ? check : undefined;
+  const { check: usernameCheck, setCheck } = useUsernameAvailability(userKey, usernameValid, usernamePattern);
   const suggestion = name.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim().split(/\s+/).filter(Boolean).slice(0, 2).join("_");
   const mismatch = attempted && password !== confirmation ? "Passwords do not match." : undefined;
   const mobileError = attempted && !isValidPhone(phone) ? "Enter a mobile number with 6–15 digits." : undefined;
@@ -270,37 +269,6 @@ function SignUpScreen() {
   const usernameError = (attempted || userKey.length >= 3) && !usernameValid ? "Use 3–30 letters, numbers or underscores. Start and end with a letter or number."
     : usernameCheck?.state === "unavailable" ? usernameCheck.reason ?? "This username is unavailable. Try another." : undefined;
 
-  useEffect(() => {
-    if (!usernameValid) return;
-    const controller = new AbortController();
-    let settled = false;
-    const debounce = window.setTimeout(() => {
-      setCheck({ key: userKey, state: "checking" });
-      void fetch(resolveApiBase() + "/public/username-availability?" + new URLSearchParams({ username: userKey }), { signal: controller.signal })
-        .then(async response => {
-          if (!response.ok) throw new Error("Availability request failed");
-          const result: { available?: boolean; reason?: string; suggestions?: unknown } = await response.json();
-          if (controller.signal.aborted) return;
-          if (typeof result.available !== "boolean") throw new Error("Availability response incomplete");
-          settled = true;
-          const suggestions = Array.isArray(result.suggestions) ? result.suggestions.filter((item): item is string => typeof item === "string" && usernamePattern.test(item)) : [];
-          const reason = result.reason === "That username is reserved." ? "This username is reserved. Try another."
-            : result.reason === "Username is already taken." || suggestions.length ? "This username is already taken. Try another." : undefined;
-          setCheck({ key: userKey, state: result.available ? "available" : "unavailable", reason, suggestions });
-        })
-        .catch(() => {
-          settled = true;
-          if (!controller.signal.aborted) setCheck({ key: userKey, state: "failed" });
-        });
-    }, 180);
-    const deadline = window.setTimeout(() => {
-      if (!settled) {
-        controller.abort();
-        setCheck({ key: userKey, state: "failed" });
-      }
-    }, APP_AUTH_TIMEOUT_MS);
-    return () => { window.clearTimeout(debounce); window.clearTimeout(deadline); controller.abort(); };
-  }, [userKey, usernameValid]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
