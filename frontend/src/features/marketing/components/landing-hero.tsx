@@ -1,388 +1,251 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { Link } from "@/shared/ui/router-link";
-import { CopilotIcon } from "@/components/ui/copilot-icons";
+import { useEffect, useRef, useState } from "react";
+import { ArrowDownRight, ArrowRight, CheckCircle2, CircleAlert, Sparkles } from "lucide-react";
+
+import { Button } from "./landing-kit";
 import { HERO_ROLES, type HeroRole } from "../landing-data";
-import { KineticWords, MagneticButton, SampleTag } from "./landing-kit";
 
-type TraceGeometry = { width: number; height: number; x1: number; y1: number; x2: number; y2: number };
+const PROOF_STRIP = [
+  "Line-by-line resume mapping",
+  "On-camera STAR rehearsal",
+  "Gap-only study plan",
+] as const;
 
-const PIPELINE_NODES = [
-  { icon: "resume" as const, title: "Resume Evidence", detail: "Line-to-requirement proof" },
-  { icon: "interview" as const, title: "Interview Studio", detail: "Live STAR camera feedback" },
-  { icon: "learning" as const, title: "Gap Study Plan", detail: "Lessons only for real gaps" },
-  { icon: "jobs" as const, title: "Job Pipeline", detail: "Track saved & active roles" },
-];
+const MARQUEE_ITEMS = [
+  "01 · Line-by-line resume proof",
+  "02 · Honest missing-skill gaps",
+  "03 · On-camera STAR interview studio",
+  "04 · Word-by-word captions & evidence marks",
+  "05 · Targeted gap lessons",
+  "06 · Role pipeline tracker",
+] as const;
 
-export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => void }) {
-  const [roleIndex, setRoleIndex] = useState(0);
-  const [active, setActive] = useState(0);
-  const [hover, setHover] = useState<number | null>(null);
-  const [playing, setPlaying] = useState(true);
-  const [trace, setTrace] = useState<TraceGeometry | null>(null);
-  const [inView, setInView] = useState(true);
-
+export function HeroBoard({ onPastChange }: { onPastChange?: (past: boolean) => void }) {
   const heroRef = useRef<HTMLElement>(null);
-  const boardRef = useRef<HTMLDivElement>(null);
-  const termRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const lineRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const [roleIndex, setRoleIndex] = useState(0);
+  const [matchIndex, setMatchIndex] = useState(0);
+  const [autoPlay, setAutoPlay] = useState(true);
 
-  const role: HeroRole = HERO_ROLES[roleIndex];
-  const shown = hover ?? active;
-  const shownMatch = role.matches[shown];
-  const evidencedCount = role.matches.filter((m) => m.found).length;
+  const role: HeroRole = HERO_ROLES[roleIndex] ?? HERO_ROLES[0];
+  const activeMatch = role.matches[matchIndex] ?? role.matches[0];
+  const matchedCount = role.matches.filter(m => m.found).length;
 
   useEffect(() => {
-    const hero = heroRef.current;
-    if (!hero) return;
+    const el = heroRef.current;
+    if (!el || !onPastChange) return;
     const observer = new IntersectionObserver(
-      (entries) => {
+      entries => {
         const entry = entries[0];
-        setInView(entry.isIntersecting);
-        onPastChange(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+        if (entry) onPastChange(!entry.isIntersecting);
       },
       { threshold: 0.08 },
     );
-    observer.observe(hero);
+    observer.observe(el);
     return () => observer.disconnect();
   }, [onPastChange]);
 
   useEffect(() => {
-    if (!playing || !inView || hover !== null) return;
+    if (!autoPlay) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const id = window.setInterval(() => {
-      setActive((prev) => (prev + 1) % role.matches.length);
-    }, 2800);
+      setMatchIndex(prev => (prev + 1) % role.matches.length);
+    }, 3400);
     return () => window.clearInterval(id);
-  }, [playing, inView, hover, role.matches.length]);
+  }, [autoPlay, role.matches.length]);
 
-  useLayoutEffect(() => {
-    const measure = () => {
-      const board = boardRef.current;
-      const from = termRefs.current[shown];
-      const to = lineRefs.current[shown];
-      if (!board || !from || !to) {
-        setTrace(null);
-        return;
-      }
-      const b = board.getBoundingClientRect();
-      const f = from.getBoundingClientRect();
-      const t = to.getBoundingClientRect();
-      if (!b.width || !f.width || !t.width) {
-        setTrace(null);
-        return;
-      }
-      setTrace({
-        width: b.width,
-        height: b.height,
-        x1: f.right - b.left + 8,
-        y1: f.top + f.height / 2 - b.top,
-        x2: t.left - b.left - 8,
-        y2: t.top + t.height / 2 - b.top,
-      });
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    const raf = window.requestAnimationFrame(measure);
-    return () => {
-      window.removeEventListener("resize", measure);
-      window.cancelAnimationFrame(raf);
-    };
-  }, [shown, roleIndex]);
+  const handleSelectRole = (idx: number) => {
+    setRoleIndex(idx);
+    setMatchIndex(0);
+    setAutoPlay(true);
+  };
 
-  function selectRole(nextIndex: number) {
-    setRoleIndex(nextIndex);
-    setActive(0);
-    setHover(null);
-    setPlaying(true);
-  }
-
-  function replayTrace() {
-    setHover(null);
-    setActive(0);
-    setPlaying(true);
-  }
-
-  const curvePath = trace
-    ? `M ${trace.x1} ${trace.y1} C ${trace.x1 + (trace.x2 - trace.x1) * 0.48} ${trace.y1}, ${trace.x1 + (trace.x2 - trace.x1) * 0.52} ${trace.y2}, ${trace.x2} ${trace.y2}`
-    : "";
+  const handleSelectMatch = (idx: number) => {
+    setMatchIndex(idx);
+    setAutoPlay(false);
+  };
 
   return (
-    <section ref={heroRef} className="lp-hero lp-hero-v4" aria-labelledby="home-hero-title">
-      <div className="lp-frame lp-hero-v4-frame">
-        {/* Calm editorial centered hero header */}
-        <div className="lp-hero-v4-head">
-          <h1 id="home-hero-title" className="lp-hero-v4-title">
-            <span className="lp-hero-v4-line-one">
-              <KineticWords text="What does your" />
-            </span>
-            <span className="lp-hero-v4-line-two">
-              <KineticWords text="resume prove?" start={3} />
-            </span>
-          </h1>
+    <>
+      <section ref={heroRef} className="lp5-hero" aria-labelledby="home-hero-title">
+        <div className="lp5-shell lp5-hero-grid">
+          {/* Left Editorial Column */}
+          <div className="lp5-hero-copy">
+            <div className="lp5-eyebrow">
+              <span className="lp5-eyebrow-dot" aria-hidden="true" />
+              <span>Career Evidence Workspace</span>
+            </div>
 
-          <p className="lp-hero-v4-sub">
-            See which exact resume line backs every job requirement, practise explaining it on camera, and study only
-            what is missing.
-          </p>
+            <h1 id="home-hero-title" className="lp5-hero-title">
+              <span className="lp5-title-line lp5-line-1">Know what your</span>
+              <span className="lp5-title-line lp5-line-2">
+                resume <span className="lp5-title-accent">proves</span>
+              </span>
+              <span className="lp5-title-line lp5-line-3">before you apply.</span>
+            </h1>
 
-          <div className="lp-hero-v4-actions">
-            <MagneticButton>
-              <Link href="/resume-analysis?tab=upload" className="lp-button lp-primary">
+            <p className="lp5-hero-lead">
+              See which exact resume line backs every job requirement, practise explaining your work
+              on camera, and spend time only on the skills genuinely missing.
+            </p>
+
+            <div className="lp5-hero-actions">
+              <Button href="/resume-analysis?tab=upload" variant="primary">
                 <span>Check my resume</span>
-                <CopilotIcon name="go" size={16} aria-hidden="true" />
-              </Link>
-            </MagneticButton>
-            <button type="button" className="lp-hero-v4-ghost" onClick={replayTrace}>
-              <span className="lp-hero-v4-play-dot" aria-hidden="true" />
-              <span>Replay live trace</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Editorial Visual + Frosted Product Showcase Frame */}
-        <div className="lp-stage-v4" role="region" aria-label="Interactive resume evidence workspace preview">
-          {/* Blended studio visual backdrop with gentle ambient drift */}
-          <div className="lp-stage-v4-art" aria-hidden="true">
-            <img
-              src="/landing/visuals/hero-evidence.webp"
-              alt=""
-              className="lp-stage-v4-art-img"
-              loading="eager"
-              decoding="async"
-            />
-            <div className="lp-stage-v4-art-veil" />
-          </div>
-
-          {/* Crisp minimal toolbar */}
-          <div className="lp-stage-v4-chrome">
-            <div className="lp-stage-v4-chrome-left">
-              <span className="lp-stage-v4-beacon">
-                <span className="lp-stage-v4-pulse" aria-hidden="true" />
-                Live proof trace
-              </span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </Button>
+              <a href="#system" className="lp5-ghost-btn">
+                <span>See how it works</span>
+                <ArrowDownRight size={15} aria-hidden="true" />
+              </a>
             </div>
 
-            <div className="lp-stage-v4-tabs" role="tablist" aria-label="Sample roles">
-              {HERO_ROLES.map((item, i) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={i === roleIndex}
-                  className={"lp-stage-v4-tab" + (i === roleIndex ? " is-active" : "")}
-                  onClick={() => selectRole(i)}
-                >
-                  {item.label}
-                </button>
+            <ul className="lp5-hero-strip" aria-label="Core capabilities">
+              {PROOF_STRIP.map(item => (
+                <li key={item}>
+                  <Sparkles size={13} aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
               ))}
-            </div>
-
-            <div className="lp-stage-v4-chrome-right">
-              <SampleTag label="Example · Not your data" />
-            </div>
+            </ul>
           </div>
 
-          {/* Frosted-glass 2-pane interactive workspace */}
-          <div
-            ref={boardRef}
-            className="lp-stage-v4-canvas"
-            onMouseLeave={() => setHover(null)}
-          >
-            {/* Left pane: Job post */}
-            <div className="lp-stage-v4-pane">
-              <div className="lp-stage-v4-pane-head">
-                <span className="lp-stage-v4-pane-label">
-                  <CopilotIcon name="jobs" size={14} aria-hidden="true" />
-                  Job post
-                </span>
-                <span className="lp-stage-v4-pane-meta">{role.jobTitle}</span>
-              </div>
-
-              <p className="lp-stage-v4-prose">
-                {role.jobParts.map((part, idx) => {
-                  if (typeof part === "string") return <span key={idx}>{part}</span>;
-                  const m = role.matches[part.match];
-                  const isCurrent = shown === part.match;
-                  return (
-                    <button
-                      key={idx}
-                      ref={(el) => {
-                        termRefs.current[part.match] = el;
-                      }}
-                      type="button"
-                      className={
-                        "lp-stage-v4-term" +
-                        (isCurrent ? " is-active" : "") +
-                        (!m.found ? " is-missing" : "")
-                      }
-                      aria-pressed={isCurrent}
-                      onMouseEnter={() => setHover(part.match)}
-                      onFocus={() => setHover(part.match)}
-                      onClick={() => {
-                        setActive(part.match);
-                        setPlaying(false);
-                      }}
-                    >
-                      {m.term}
-                    </button>
-                  );
-                })}
-              </p>
-
-              <div className="lp-stage-v4-pane-foot">
-                Click or hover any highlighted requirement to trace its resume proof.
-              </div>
-            </div>
-
-            {/* Subtle animated sage-emerald SVG connector */}
-            {trace && (
-              <svg
-                className="lp-stage-v4-svg"
-                width={trace.width}
-                height={trace.height}
-                viewBox={`0 0 ${trace.width} ${trace.height}`}
-                aria-hidden="true"
-              >
-                <path
-                  d={curvePath}
-                  fill="none"
-                  stroke={shownMatch.found ? "rgba(15, 118, 110, 0.16)" : "rgba(180, 83, 9, 0.18)"}
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                />
-                <path
-                  key={`${role.id}-${shown}`}
-                  d={curvePath}
-                  fill="none"
-                  stroke={shownMatch.found ? "#0f766e" : "#b45309"}
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeDasharray={shownMatch.found ? "7 6" : "4 6"}
-                  className="lp-stage-v4-beam"
-                />
-                <circle cx={trace.x1} cy={trace.y1} r="4" fill={shownMatch.found ? "#0f766e" : "#b45309"} />
-                <circle cx={trace.x2} cy={trace.y2} r="4.5" fill={shownMatch.found ? "#059669" : "#d97706"} />
-                <circle
-                  cx={trace.x2}
-                  cy={trace.y2}
-                  r="10"
-                  fill="none"
-                  stroke={shownMatch.found ? "rgba(5, 150, 105, 0.35)" : "rgba(217, 119, 6, 0.35)"}
-                  strokeWidth="1.5"
-                  className="lp-stage-v4-ring"
-                />
-              </svg>
-            )}
-
-            {/* Right pane: Resume evidence */}
-            <div className="lp-stage-v4-pane">
-              <div className="lp-stage-v4-pane-head">
-                <span className="lp-stage-v4-pane-label">
-                  <CopilotIcon name="resume" size={14} aria-hidden="true" />
-                  Resume evidence
-                </span>
-                <span className="lp-stage-v4-pane-meta">Experience &amp; projects</span>
-              </div>
-
-              <ul className="lp-stage-v4-lines">
-                {role.matches.map((m, idx) => {
-                  const isCurrent = shown === idx;
-                  return (
-                    <li
-                      key={m.term}
-                      ref={(el) => {
-                        lineRefs.current[idx] = el;
-                      }}
-                      className={
-                        "lp-stage-v4-line" +
-                        (isCurrent ? " is-active" : "") +
-                        (!m.found ? " is-missing" : "")
-                      }
-                      onMouseEnter={() => setHover(idx)}
-                      onClick={() => {
-                        setActive(idx);
-                        setPlaying(false);
-                      }}
-                    >
-                      <span className="lp-stage-v4-line-dot" aria-hidden="true" />
-                      <div className="lp-stage-v4-line-copy">
-                        <span className="lp-stage-v4-line-text">
-                          {m.found ? (
-                            <>
-                              {m.before}
-                              <mark>{m.highlight}</mark>
-                              {m.after}
-                            </>
-                          ) : (
-                            <>
-                              No line names <mark>{m.term}</mark> yet — queued for your gap study plan.
-                            </>
-                          )}
-                        </span>
-                        <span className="lp-stage-v4-line-verdict">
-                          {m.found ? `Evidenced · ${m.verdict}` : "Not found in resume · Honest gap"}
-                        </span>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          </div>
-
-          {/* Quiet telemetry footer */}
-          <div className="lp-stage-v4-footer">
-            <div className="lp-stage-v4-status">
-              <span
-                className={"lp-stage-v4-status-dot" + (shownMatch.found ? " is-found" : " is-gap")}
-                aria-hidden="true"
+          {/* Right Studio Visual + Blended Motion Overlay */}
+          <div className="lp5-hero-stage" aria-label="Interactive sample resume evidence workspace">
+            <div className="lp5-hero-photo-frame">
+              <img
+                src="/landing/visuals/hero-workspace.webp"
+                alt="Minimalist desk with laptop, printed resume, and cobalt crystal refraction"
+                className="lp5-hero-photo"
+                width={1080}
+                height={810}
+                fetchPriority="high"
               />
-              <span>
-                {shownMatch.found
-                  ? `${shownMatch.term} matched — ${shownMatch.before}${shownMatch.highlight}${shownMatch.after}`
-                  : `${shownMatch.term} not found yet. Only add it if you can point to real work you did.`}
-              </span>
-            </div>
-            <div className="lp-stage-v4-meter" aria-label={`${evidencedCount} of ${role.matches.length} requirements evidenced`}>
-              <span className="lp-stage-v4-meter-track">
-                <span
-                  className="lp-stage-v4-meter-fill"
-                  style={{ "--pct": `${Math.round((evidencedCount / role.matches.length) * 100)}%` } as CSSProperties}
-                />
-              </span>
-              <span className="lp-stage-v4-meter-label">
-                {evidencedCount} of {role.matches.length} evidenced
-              </span>
+              <div className="lp5-hero-photo-veil" aria-hidden="true" />
+
+              {/* Top floating role bar */}
+              <div className="lp5-stage-topbar">
+                <div className="lp5-role-pills" role="tablist" aria-label="Sample roles">
+                  {HERO_ROLES.map((r, i) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={i === roleIndex}
+                      className={i === roleIndex ? "lp5-role-pill is-active" : "lp5-role-pill"}
+                      onClick={() => handleSelectRole(i)}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+                <span className="lp5-sample-pill">Example · Not your data</span>
+              </div>
+
+              {/* Bottom frosted interactive evidence trace card */}
+              <div className="lp5-trace-card">
+                <div className="lp5-trace-head">
+                  <div className="lp5-trace-meta">
+                    <span className="lp5-live-pulse" aria-hidden="true" />
+                    <span className="lp5-trace-role">{role.jobTitle}</span>
+                  </div>
+                  <span className="lp5-trace-count">
+                    {matchedCount} of {role.matches.length} evidenced
+                  </span>
+                </div>
+
+                {/* Requirement selector chips */}
+                <div className="lp5-req-row" role="tablist" aria-label="Job requirements">
+                  {role.matches.map((m, idx) => {
+                    const isActive = idx === matchIndex;
+                    return (
+                      <button
+                        key={m.term}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        className={[
+                          "lp5-req-chip",
+                          isActive ? "is-active" : "",
+                          !m.found ? "is-gap" : "is-match",
+                        ]
+                          .filter(Boolean)
+                          .join(" ")}
+                        onClick={() => handleSelectMatch(idx)}
+                      >
+                        {!m.found ? (
+                          <CircleAlert size={13} aria-hidden="true" />
+                        ) : (
+                          <CheckCircle2 size={13} aria-hidden="true" />
+                        )}
+                        <span>{m.term}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Animated connector + matched resume evidence */}
+                <div className="lp5-trace-body" key={`${role.id}-${activeMatch.term}`}>
+                  <div className="lp5-trace-beam" aria-hidden="true">
+                    <svg viewBox="0 0 24 34" width="24" height="34" fill="none">
+                      <path
+                        d="M12 2 V30"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeDasharray="3 3"
+                        className="lp5-beam-path"
+                      />
+                      <circle cx="12" cy="4" r="3" fill="currentColor" />
+                      <circle cx="12" cy="30" r="3" fill="currentColor" />
+                    </svg>
+                  </div>
+                  <div className="lp5-trace-detail">
+                    <div className="lp5-trace-status-row">
+                      <span className={!activeMatch.found ? "lp5-badge is-gap" : "lp5-badge is-match"}>
+                        {!activeMatch.found ? "Honest gap" : "Resume proof"}
+                      </span>
+                      <span className="lp5-trace-note">{activeMatch.verdict}</span>
+                    </div>
+                    <p className="lp5-trace-line">
+                      {!activeMatch.found
+                        ? `No resume line names ${activeMatch.term} yet — added directly to your gap study plan.`
+                        : `${activeMatch.before}${activeMatch.highlight}${activeMatch.after}`}
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
+      </section>
 
-        {/* Calm 4-stage workflow strip */}
-        <div className="lp-pipeline-v4" aria-label="Career Copilot connected workflow">
-          {PIPELINE_NODES.map((node) => (
-            <div key={node.title} className="lp-pipeline-v4-node">
-              <span className="lp-pipeline-v4-ico" aria-hidden="true">
-                <CopilotIcon name={node.icon} size={16} />
-              </span>
-              <div className="lp-pipeline-v4-copy">
-                <strong>{node.title}</strong>
-                <span>{node.detail}</span>
-              </div>
+      {/* Quiet Kinetic Capability Ribbon */}
+      <div className="lp5-marquee" aria-label="Workspace capabilities">
+        <div className="lp5-marquee-track">
+          {[0, 1].map(loop => (
+            <div className="lp5-marquee-group" key={loop} aria-hidden={loop === 1}>
+              {MARQUEE_ITEMS.map(item => (
+                <span className="lp5-marquee-item" key={`${loop}-${item}`}>
+                  {item}
+                </span>
+              ))}
             </div>
           ))}
         </div>
       </div>
-    </section>
+    </>
   );
 }
 
 export function MobileCheckBar({ visible }: { visible: boolean }) {
   return (
-    <div className={"lp-mobile-bar" + (visible ? " is-visible" : "")} aria-hidden={!visible}>
-      <Link href="/resume-analysis?tab=upload" className="lp-mobile-cta" tabIndex={visible ? 0 : -1}>
+    <div className={visible ? "lp5-mobile-bar is-visible" : "lp5-mobile-bar"} aria-hidden={!visible}>
+      <a
+        href="/resume-analysis?tab=upload"
+        className="lp5-mobile-bar-link"
+        tabIndex={visible ? 0 : -1}
+      >
         <span>Check my resume</span>
-        <CopilotIcon name="go" size={16} aria-hidden="true" />
-      </Link>
+        <ArrowRight size={15} aria-hidden="true" />
+      </a>
     </div>
   );
 }

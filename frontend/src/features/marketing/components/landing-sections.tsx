@@ -1,11 +1,10 @@
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
+import { ArrowRight, CheckCircle2, CircleAlert, Clock3, Layers, Mic, Target } from "lucide-react";
+
 import { Link } from "@/shared/ui/router-link";
-import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { InterviewDemo } from "./interview-demo";
-import { KineticWords, MagneticButton, SampleTag } from "./landing-kit";
+import { Button } from "./landing-kit";
 import {
-  CLOSE_HEADING,
-  FEATURES,
   JOURNEY_STEPS,
   MANIFESTO_HEADING,
   PRACTICE_POINTS,
@@ -13,90 +12,146 @@ import {
   RESUME_MAP_ROWS,
   SAVED_JOBS_COLUMNS,
   STUDY_STEPS,
-  type FeatureKey,
   type StageKey,
 } from "../landing-data";
 
-const WAVE_BARS = [24, 52, 74, 42, 86, 62, 78, 38, 68, 50, 76, 32];
+const STAGE_VISUALS: Record<
+  StageKey,
+  { src: string; alt: string; caption: string; tag: string }
+> = {
+  resume: {
+    src: "/landing/visuals/evidence-desk.webp",
+    alt: "Textured paper sheets with an optical glass magnifying bar refracting cobalt light",
+    caption: "Every job requirement paired with its exact resume line.",
+    tag: "Stage 01 · Evidence",
+  },
+  interview: {
+    src: "/landing/visuals/interview-studio.webp",
+    alt: "Calm minimalist desk set up with a studio monitor and microphone for video interview practice",
+    caption: "Practise out loud on camera with word-by-word captions.",
+    tag: "Stage 02 · Studio",
+  },
+  learn: {
+    src: "/landing/visuals/growth-plan.webp",
+    alt: "Three ascending linen-bound study notebooks beside a brushed stylus and glass prism",
+    caption: "Short, focused lessons generated strictly for missing skills.",
+    tag: "Stage 03 · Study Plan",
+  },
+  apply: {
+    src: "/landing/visuals/hero-workspace.webp",
+    alt: "Minimalist desk with laptop, printed resume, and crystal paperweight",
+    caption: "Move saved roles from Saved to Applied to Interviewing.",
+    tag: "Stage 04 · Pipeline",
+  },
+};
 
-function ResumeMapView() {
-  return (
-    <div className="v4-mock">
-      <div className="v4-mock-bar">
-        <span className="v4-mock-title">AI Engineer · Requirement map</span>
-        <span className="v4-mock-pill">3 of 4 evidenced</span>
-      </div>
-      <div className="v4-mock-rows">
-        {RESUME_MAP_ROWS.map((row) => (
-          <div key={row.req} className={"v4-mock-row" + (!row.found ? " is-gap" : "")}>
-            <span className="v4-mock-req">{row.req}</span>
-            <span className="v4-mock-connector" aria-hidden="true" />
-            <span className="v4-mock-proof">{row.proof}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+const ROLE_TRACKS = [
+  {
+    id: "eng",
+    label: "Software & AI",
+    role: "AI Engineer",
+    proof: "Built Python services for document processing and shipped FastAPI endpoints.",
+    gap: "Docker containerization not yet listed — 12 min multi-stage Dockerfile lesson queued.",
+    prompt: "Walk me through a search or retrieval feature you shipped in production.",
+  },
+  {
+    id: "data",
+    label: "Data & Analytics",
+    role: "Data Analyst",
+    proof: "Wrote recurring SQL cohort queries and built executive KPI dashboards in Power BI.",
+    gap: "A/B experiment design not named on resume — hypothesis-testing drill queued.",
+    prompt: "Tell me about an analysis where the data contradicted a stakeholder's assumption.",
+  },
+  {
+    id: "growth",
+    label: "Product & Growth",
+    role: "Growth Specialist",
+    proof: "Ran onboarding email lifecycle campaigns and tracked activation funnels in GA4.",
+    gap: "Paid acquisition attribution model missing — multi-touch breakdown lesson queued.",
+    prompt: "Describe an experiment you ran to improve activation and what you changed next.",
+  },
+] as const;
 
-function InterviewCardView() {
-  return (
-    <div className="v4-mock">
-      <div className="v4-mock-bar">
-        <span className="v4-mock-title">Live practice · Evidence review</span>
-        <span className="v4-mock-sub">No score</span>
+function StageLivePreview({ stage }: { stage: StageKey }) {
+  if (stage === "resume") {
+    return (
+      <div className="lp5-preview-box">
+        <div className="lp5-preview-head">
+          <span>AI Engineer · Requirement map</span>
+          <span className="lp5-pill-ok">3 of 4 evidenced</span>
+        </div>
+        <ul className="lp5-preview-list">
+          {RESUME_MAP_ROWS.map(row => (
+            <li key={row.req} className={!row.found ? "is-gap" : "is-match"}>
+              <span className="lp5-preview-key">
+                {!row.found ? <CircleAlert size={14} aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}
+                {row.req}
+              </span>
+              <span className="lp5-preview-val">{row.proof}</span>
+            </li>
+          ))}
+        </ul>
       </div>
-      <p className="v4-mock-question">“Walk me through a search feature you shipped.”</p>
-      <div className="v4-mock-wave" aria-hidden="true">
-        {WAVE_BARS.map((h, i) => (
-          <span key={i} style={{ "--h": `${h}%`, "--d": `${i * 80}ms` } as CSSProperties} />
-        ))}
-      </div>
-      <p className="v4-mock-answer">
-        The internal search was slow, so I shipped a FastAPI service that retrieves the matching documents in under
-        200ms.
-      </p>
-      <div className="v4-mock-chips">
-        <span className="v4-chip">Situation</span>
-        <span className="v4-chip">Action</span>
-        <span className="v4-chip">Result</span>
-      </div>
-    </div>
-  );
-}
+    );
+  }
 
-function StudyPlanView() {
-  return (
-    <div className="v4-mock">
-      <div className="v4-mock-bar">
-        <span className="v4-mock-title">Docker · Gap study plan</span>
-        <span className="v4-mock-sub">2 of 3 done</span>
+  if (stage === "interview") {
+    return (
+      <div className="lp5-preview-box">
+        <div className="lp5-preview-head">
+          <span>Camera session · Evidence review</span>
+          <span className="lp5-pill-neutral">No performance score</span>
+        </div>
+        <p className="lp5-preview-quote">
+          “Walk me through a search feature you shipped and what changed after launch.”
+        </p>
+        <p className="lp5-preview-transcript">
+          “The internal search was slow at 1.4s, so I built a FastAPI retrieval service with hybrid
+          ranking that brought median response time under 200ms.”
+        </p>
+        <div className="lp5-star-tags">
+          <span>Situation</span>
+          <span>Action</span>
+          <span>Result</span>
+        </div>
       </div>
-      <div className="v4-progress-track" aria-hidden="true">
-        <span className="v4-progress-fill" />
-      </div>
-      <ul className="v4-study-list">
-        {STUDY_STEPS.map((step) => (
-          <li key={step.text} className={step.done ? "is-done" : ""}>
-            <span className="v4-study-dot" aria-hidden="true" />
-            <span className="v4-study-text">{step.text}</span>
-            <span className="v4-study-time">{step.time}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
+    );
+  }
 
-function SavedJobsView() {
+  if (stage === "learn") {
+    return (
+      <div className="lp5-preview-box">
+        <div className="lp5-preview-head">
+          <span>Docker · Targeted gap study plan</span>
+          <span className="lp5-pill-ok">2 of 3 complete</span>
+        </div>
+        <ul className="lp5-study-list">
+          {STUDY_STEPS.map(step => (
+            <li key={step.text} className={step.done ? "is-done" : "is-next"}>
+              <span className="lp5-study-title">{step.text}</span>
+              <span className="lp5-study-time">
+                <Clock3 size={12} aria-hidden="true" />
+                {step.time}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
   return (
-    <div className="v4-mock">
-      <div className="v4-kanban">
-        {SAVED_JOBS_COLUMNS.map((col) => (
-          <div key={col.label} className="v4-kanban-col">
-            <span className="v4-kanban-label">{col.label}</span>
-            {col.items.map((item) => (
-              <div key={item.title} className="v4-kanban-card">
+    <div className="lp5-preview-box">
+      <div className="lp5-preview-head">
+        <span>Active roles · Application pipeline</span>
+        <span className="lp5-pill-neutral">3 stages</span>
+      </div>
+      <div className="lp5-pipeline-grid">
+        {SAVED_JOBS_COLUMNS.map(col => (
+          <div key={col.label} className="lp5-pipeline-col">
+            <p className="lp5-pipeline-label">{col.label}</p>
+            {col.items.map(item => (
+              <div key={item.title} className="lp5-pipeline-item">
                 <strong>{item.title}</strong>
                 <span>{item.meta}</span>
               </div>
@@ -108,208 +163,343 @@ function SavedJobsView() {
   );
 }
 
-function StagePreview({ stage }: { stage: StageKey | FeatureKey }) {
-  switch (stage) {
-    case "resume":
-      return <ResumeMapView />;
-    case "interview":
-      return <InterviewCardView />;
-    case "learn":
-      return <StudyPlanView />;
-    case "apply":
-    case "jobs":
-      return <SavedJobsView />;
-  }
-}
-
-export function LandingSections() {
-  const [stageIndex, setStageIndex] = useState(0);
-  const currentStage = JOURNEY_STEPS[stageIndex];
+function WorkspaceTheater() {
+  const [active, setActive] = useState<StageKey>("resume");
+  const currentStep = JOURNEY_STEPS.find(s => s.key === active) ?? JOURNEY_STEPS[0];
+  const visual = STAGE_VISUALS[active];
 
   return (
-    <>
-      {/* Band 2: Interactive 4-stage workflow paired with architectural staircase visual */}
-      <section id="system" className="lp-journey lp-journey-v4 lp-section" aria-labelledby="system-heading">
-        <div className="lp-frame">
-          <div className="lp-section-head-v4">
-            <h2 id="system-heading">From resume to application.</h2>
-            <p>Four connected stages in one workspace. Every preview is labelled Sample — never your data.</p>
+    <section id="system" className="lp5-section lp5-theater" aria-labelledby="system-heading">
+      <div className="lp5-shell">
+        <div className="lp5-section-header">
+          <p className="lp5-kicker">The Workspace</p>
+          <h2 id="system-heading" className="lp5-h2">
+            Four connected stages, one quiet workflow.
+          </h2>
+          <p className="lp5-subhead">
+            Move from raw resume to prepared interview without switching tools. Every preview below
+            is an Example — Not your data.
+          </p>
+        </div>
+
+        {/* Horizontal Architectural Tab Rail */}
+        <div className="lp5-tab-rail" role="tablist" aria-label="Workspace stages">
+          {JOURNEY_STEPS.map((step, idx) => {
+            const isSelected = step.key === active;
+            return (
+              <button
+                key={step.key}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                className={isSelected ? "lp5-tab-btn is-active" : "lp5-tab-btn"}
+                onClick={() => setActive(step.key)}
+              >
+                <span className="lp5-tab-num">0{idx + 1}</span>
+                <span className="lp5-tab-label">{step.tag}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Split Visual + Interactive Stage Panel */}
+        <div className="lp5-theater-card" key={active}>
+          <div className="lp5-theater-media">
+            <img
+              src={visual.src}
+              alt={visual.alt}
+              className="lp5-theater-img"
+              width={1080}
+              height={810}
+              loading="lazy"
+            />
+            <div className="lp5-theater-img-veil" aria-hidden="true" />
+            <div className="lp5-theater-img-badge">
+              <span>{visual.tag}</span>
+              <p>{visual.caption}</p>
+            </div>
           </div>
 
-          <div className="lp-journey-v4-grid">
-            <div className="lp-journey-v4-steps" role="tablist" aria-label="Product workflow stages">
-              {JOURNEY_STEPS.map((step, i) => {
-                const isActive = i === stageIndex;
-                return (
-                  <button
-                    key={step.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    className={"lp-journey-v4-step" + (isActive ? " is-active" : "")}
-                    onClick={() => setStageIndex(i)}
-                  >
-                    <span className="lp-journey-v4-step-bar" aria-hidden="true" />
-                    <span className="lp-journey-v4-step-tag">{step.tag}</span>
-                    <strong className="lp-journey-v4-step-title">{step.title}</strong>
-                    <span className="lp-journey-v4-step-copy">{step.copy}</span>
-                  </button>
-                );
-              })}
+          <div className="lp5-theater-body">
+            <div className="lp5-theater-meta-row">
+              <span className="lp5-theater-kicker">{currentStep.tag}</span>
+              <span className="lp5-sample-inline">Example · Not your data</span>
             </div>
-
-            <div className="lp-journey-v4-viewport">
-              <div className="lp-journey-v4-art">
-                <img
-                  src="/landing/visuals/workflow-steps.webp"
-                  alt=""
-                  className="lp-journey-v4-art-img"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <div className="lp-journey-v4-art-veil" />
-                <div className="lp-journey-v4-art-bar">
-                  <span className="lp-journey-v4-stage-name">{currentStage.shot}</span>
-                  <SampleTag label="Sample" />
-                </div>
-              </div>
-              <div key={currentStage.key} className="lp-journey-v4-body">
-                <StagePreview stage={currentStage.key} />
-              </div>
-            </div>
+            <h3 className="lp5-h3">{currentStep.title}</h3>
+            <p className="lp5-body">{currentStep.copy}</p>
+            <StageLivePreview stage={active} />
           </div>
         </div>
-      </section>
+      </div>
+    </section>
+  );
+}
 
-      {/* Band 3: Refined Camera Interview Studio */}
-      <section id="practice" className="lp-practice lp-practice-v4 lp-stage-band" aria-labelledby="practice-heading">
-        <div className="lp-frame">
-          <div className="lp-practice-grid">
-            <div className="lp-practice-copy">
-              <h2 id="practice-heading">Practise saying what your resume says.</h2>
-              <p>
-                Answer a realistic question on camera. The session report marks where you gave a situation, an action
-                and a result. It shows evidence only, with no performance score.
+function EditorialStories() {
+  return (
+    <section className="lp5-section lp5-stories" aria-label="Product walkthrough">
+      <div className="lp5-shell lp5-stories-stack">
+        {/* Story 1: Resume Evidence Desk */}
+        <article className="lp5-story-row">
+          <div className="lp5-story-media">
+            <img
+              src="/landing/visuals/evidence-desk.webp"
+              alt="Optical glass magnifier highlighting a line on textured cream resume paper"
+              className="lp5-story-img"
+              width={1080}
+              height={810}
+              loading="lazy"
+            />
+            <div className="lp5-story-float">
+              <div className="lp5-float-icon">
+                <Target size={15} aria-hidden="true" />
+              </div>
+              <div>
+                <strong>Line-level match trace</strong>
+                <span>3 requirements evidenced · 1 honest gap</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="lp5-story-copy">
+            <p className="lp5-kicker">01 · Resume Proof</p>
+            <h2 className="lp5-h2">See every claim backed by real work.</h2>
+            <p className="lp5-body">
+              Instead of reducing your background to an opaque percentage, Career Copilot lines up
+              each requirement in a job posting against the exact sentence on your resume that
+              proves it—and flags what is genuinely missing.
+            </p>
+            <ul className="lp5-check-list">
+              <li>
+                <CheckCircle2 size={16} aria-hidden="true" />
+                <span>Direct requirement-to-bullet verification with zero black-box scoring</span>
+              </li>
+              <li>
+                <CheckCircle2 size={16} aria-hidden="true" />
+                <span>Honest gap detection so you only add skills you actually built</span>
+              </li>
+            </ul>
+            <Link href="/resume-analysis?tab=upload" className="lp5-text-link">
+              <span>Upload a resume to try it</span>
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+        </article>
+
+        {/* Story 2: On-Camera Interview Studio (#practice) */}
+        <article id="practice" className="lp5-practice-band" aria-labelledby="practice-heading">
+          <div className="lp5-practice-head">
+            <div>
+              <p className="lp5-kicker lp5-kicker-light">02 · Video Interview Studio</p>
+              <h2 id="practice-heading" className="lp5-h2 lp5-h2-light">
+                Practise saying what your resume says.
+              </h2>
+            </div>
+            <div className="lp5-practice-aside">
+              <p className="lp5-body lp5-body-light">
+                Answer realistic role questions on camera. Review your word-by-word transcript with
+                Situation, Action, and Result evidence marks—never an arbitrary grade.
               </p>
-              <ul className="lp-practice-points">
-                {PRACTICE_POINTS.map((point) => (
-                  <li key={point}>{point}</li>
+              <ul className="lp5-practice-points">
+                {PRACTICE_POINTS.map(point => (
+                  <li key={point}>
+                    <Mic size={13} aria-hidden="true" />
+                    <span>{point}</span>
+                  </li>
                 ))}
               </ul>
-              <Link href="/mock-interview/preparation" className="lp-text-action">
-                Sign in to start a practice interview
-                <CopilotIcon name="go" size={15} aria-hidden="true" />
-              </Link>
-              <p className="lp-caption lp-on-stage-caption">
-                Sample session with six example candidates. Not a recording of a real user.
-              </p>
             </div>
+          </div>
+
+          <div className="lp5-practice-stage">
             <InterviewDemo />
           </div>
-        </div>
-      </section>
+        </article>
 
-      {/* Band 4: Editorial Manifesto with Optical Prism Studio Visual */}
-      <section className="promise lp-manifesto lp-manifesto-v4" aria-labelledby="manifesto-heading">
-        <div className="lp-frame">
-          <div className="lp-manifesto-v4-hero">
-            <div className="lp-manifesto-v4-copy">
-              <h2 id="manifesto-heading" className="lp-manifesto-v4-title">
-                <KineticWords text={MANIFESTO_HEADING} />
-              </h2>
-              <p className="lp-manifesto-v4-lead">
-                Hiring decisions belong to teams. Our job is to show the exact line-by-line proof your resume already
-                holds—and the concrete gaps worth closing before you apply.
-              </p>
-            </div>
-            <div className="lp-manifesto-v4-visual" aria-hidden="true">
-              <img
-                src="/landing/visuals/manifesto-prism.webp"
-                alt=""
-                className="lp-manifesto-v4-img"
-                loading="lazy"
-                decoding="async"
-              />
+        {/* Story 3: Study Plan & Growth */}
+        <article className="lp5-story-row lp5-story-reverse">
+          <div className="lp5-story-media">
+            <img
+              src="/landing/visuals/growth-plan.webp"
+              alt="Ascending linen notebooks and glass prism on warm limestone"
+              className="lp5-story-img"
+              width={1080}
+              height={810}
+              loading="lazy"
+            />
+            <div className="lp5-story-float">
+              <div className="lp5-float-icon">
+                <Layers size={15} aria-hidden="true" />
+              </div>
+              <div>
+                <strong>Gap-only study sprint</strong>
+                <span>Docker multi-stage build · 12 min · Next up</span>
+              </div>
             </div>
           </div>
 
-          <div className="lp-manifesto-v4-grid">
-            {PROMISES.map((item) => (
-              <article key={item.title} className="lp-pillar-v4">
-                <h3>{item.title}</h3>
-                <p>{item.copy}</p>
-              </article>
+          <div className="lp5-story-copy">
+            <p className="lp5-kicker">03 · Targeted Growth</p>
+            <h2 className="lp5-h2">Study only what is missing, then track every role.</h2>
+            <p className="lp5-body">
+              Every missing requirement turns into a compact, practical lesson so your next
+              application carries verifiable proof. Keep all saved, applied, and interviewing roles
+              organized in one calm workspace.
+            </p>
+            <ul className="lp5-check-list">
+              <li>
+                <CheckCircle2 size={16} aria-hidden="true" />
+                <span>Focused 12–18 minute modules tied directly to real job gaps</span>
+              </li>
+              <li>
+                <CheckCircle2 size={16} aria-hidden="true" />
+                <span>Clean Saved, Applied, and Interviewing role tracker</span>
+              </li>
+            </ul>
+            <Link href="/learning" className="lp5-text-link">
+              <span>Explore study plans</span>
+              <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+        </article>
+      </div>
+    </section>
+  );
+}
+
+function RoleTrackExplorer() {
+  const [trackId, setTrackId] = useState<(typeof ROLE_TRACKS)[number]["id"]>("eng");
+  const track = ROLE_TRACKS.find(t => t.id === trackId) ?? ROLE_TRACKS[0];
+
+  return (
+    <section className="lp5-section lp5-tracks" aria-labelledby="tracks-heading">
+      <div className="lp5-shell">
+        <div className="lp5-tracks-top">
+          <div>
+            <p className="lp5-kicker">Across Disciplines</p>
+            <h2 id="tracks-heading" className="lp5-h2">
+              See what Career Copilot uncovers for your track.
+            </h2>
+          </div>
+          <div className="lp5-track-pills" role="tablist" aria-label="Career tracks">
+            {ROLE_TRACKS.map(t => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={t.id === trackId}
+                className={t.id === trackId ? "lp5-track-pill is-active" : "lp5-track-pill"}
+                onClick={() => setTrackId(t.id)}
+              >
+                {t.label}
+              </button>
             ))}
           </div>
         </div>
-      </section>
 
-      {/* Band 5: Calm Harmonized 12-Column Product Bento */}
-      <section className="features lp-features lp-features-v4" aria-labelledby="features-heading">
-        <div className="lp-frame">
-          <div className="lp-section-head-v4">
-            <h2 id="features-heading">What you get.</h2>
-            <p>Every preview below is a sample. Not your data.</p>
+        <div className="lp5-track-grid" key={track.id}>
+          <div className="lp5-track-card">
+            <span className="lp5-badge is-match">Evidenced on resume</span>
+            <h3>{track.role} · Verified proof</h3>
+            <p>{track.proof}</p>
           </div>
-
-          <div className="lp-bento-v4">
-            {FEATURES.map((item, idx) => {
-              const spanClass = idx === 0 || idx === 3 ? "is-wide" : "is-narrow";
-              return (
-                <article key={item.key} className={"lp-bento-v4-card " + spanClass}>
-                  <div className="lp-bento-v4-head">
-                    <h3>{item.title}</h3>
-                    <SampleTag label="Sample" />
-                  </div>
-                  <div className="lp-bento-v4-stage">
-                    <StagePreview stage={item.key} />
-                  </div>
-                  <p className="lp-bento-v4-caption">{item.caption}</p>
-                </article>
-              );
-            })}
+          <div className="lp5-track-card">
+            <span className="lp5-badge is-gap">Honest gap queued</span>
+            <h3>Targeted study module</h3>
+            <p>{track.gap}</p>
           </div>
-
-          <div className="lp-features-v4-foot">
-            <Link href="/resume-analysis?tab=upload" className="lp-text-action">
-              Sign in to upload a resume
-              <CopilotIcon name="go" size={15} aria-hidden="true" />
-            </Link>
+          <div className="lp5-track-card">
+            <span className="lp5-badge is-neutral">On-camera rehearsal</span>
+            <h3>Likely interview prompt</h3>
+            <p>“{track.prompt}”</p>
           </div>
         </div>
-      </section>
+      </div>
+    </section>
+  );
+}
 
-      {/* Band 6: Serene Atmospheric Closing CTA */}
-      <section className="lp-close lp-close-v4 finish lp-stage-band" aria-labelledby="close-heading">
-        <div className="lp-close-v4-bg" aria-hidden="true">
-          <img src="/landing/visuals/manifesto-prism.webp" alt="" loading="lazy" decoding="async" />
-          <div className="lp-close-v4-veil" />
-        </div>
-        <div className="lp-frame lp-close-v4-inner">
-          <h2 id="close-heading" className="lp-close-v4-title">
-            <span className="lp-close-v4-line-one">
-              <KineticWords text={CLOSE_HEADING[0]} />
-            </span>
-            <span className="lp-close-v4-line-two">
-              <KineticWords text={CLOSE_HEADING[1]} start={3} />
-            </span>
+function EditorialPrinciples() {
+  return (
+    <section className="lp5-section lp5-principles" aria-labelledby="principles-heading">
+      <div className="lp5-shell lp5-principles-grid">
+        <div className="lp5-principles-lead">
+          <p className="lp5-kicker">Our Standard</p>
+          <h2 id="principles-heading" className="lp5-h2">
+            {MANIFESTO_HEADING}
           </h2>
-          <p className="lp-close-v4-sub">
-            Create a free account, then sign in to check your resume against any job post.
+          <p className="lp5-body">
+            Hiring decisions belong to teams. Our job is to show the exact line-by-line proof your
+            resume already holds—and the concrete gaps worth closing before you apply.
           </p>
-          <div className="lp-close-v4-cta">
-            <MagneticButton>
-              <Link href="/resume-analysis?tab=upload" className="lp-button lp-primary">
+        </div>
+
+        <ol className="lp5-principles-list">
+          {PROMISES.map((item, idx) => (
+            <li key={item.title} className="lp5-principle-item">
+              <span className="lp5-principle-num">0{idx + 1}</span>
+              <div>
+                <h3>{item.title}</h3>
+                <p>{item.copy}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+function ClosingBanner() {
+  return (
+    <section className="lp5-section lp5-close-wrap" aria-labelledby="closing-heading">
+      <div className="lp5-shell">
+        <div className="lp5-close-banner">
+          <img
+            src="/landing/visuals/hero-workspace.webp"
+            alt=""
+            aria-hidden="true"
+            className="lp5-close-bg"
+            width={1080}
+            height={810}
+            loading="lazy"
+          />
+          <div className="lp5-close-veil" aria-hidden="true" />
+          <div className="lp5-close-content">
+            <div className="lp5-close-copy">
+              <p className="lp5-kicker lp5-kicker-light">Get Started</p>
+              <h2 id="closing-heading" className="lp5-close-title">
+                Walk into your next application with proof.
+              </h2>
+              <p className="lp5-close-sub">
+                Create a free account to map your resume against any job post and practise on
+                camera.
+              </p>
+            </div>
+            <div className="lp5-close-actions">
+              <Button href="/resume-analysis?tab=upload" variant="primary">
                 <span>Check my resume</span>
-                <CopilotIcon name="go" size={16} aria-hidden="true" />
-              </Link>
-            </MagneticButton>
-            <p className="lp-close-v4-account">
-              Already have an account? <Link href="/sign-in">Sign in</Link>
-            </p>
+                <ArrowRight size={16} aria-hidden="true" />
+              </Button>
+              <p className="lp5-close-signin">
+                Already have an account? <Link href="/sign-in">Sign in</Link>
+              </p>
+            </div>
           </div>
         </div>
-      </section>
+      </div>
+    </section>
+  );
+}
+
+export function LandingSections() {
+  return (
+    <>
+      <WorkspaceTheater />
+      <EditorialStories />
+      <RoleTrackExplorer />
+      <EditorialPrinciples />
+      <ClosingBanner />
     </>
   );
 }
