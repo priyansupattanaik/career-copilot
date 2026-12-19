@@ -669,7 +669,7 @@ function DeleteAccountCard({ identity }: { identity: AccountIdentity }) {
         email: confirmEmail.trim(),
       });
       await createClient()?.auth.signOut();
-      navigate("/");
+      navigate("/sign-in?signedOut=1", { replace: true });
     } catch (err) {
       setError((err as Error).message);
       setDeleting(false);

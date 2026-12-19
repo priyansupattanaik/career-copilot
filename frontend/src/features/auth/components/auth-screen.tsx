@@ -26,16 +26,18 @@ function Shell({ children, wide = false, status = false }: { children: ReactNode
             <span>Career Copilot</span>
           </Link>
           <div className="auth-header-right">
-            <Link className="auth-home-link" href="/">Home</Link>
+            <Link className="auth-home-link" href="/">Back to home</Link>
             <ThemeToggle compact />
           </div>
         </div>
       </header>
-      <main id="main-content" className="auth-rail entry-layout">
+      <main id="main-content" className="auth-stage">
         <EntryPreview />
-        <div className={"auth-surface" + (wide ? " auth-surface-wide" : "") + (status ? " auth-status" : "")}>
-          {children}
-        </div>
+        <section className="auth-panel" aria-label="Authentication">
+          <div className={"auth-surface" + (wide ? " auth-surface-wide" : "") + (status ? " auth-status" : "")}>
+            {children}
+          </div>
+        </section>
       </main>
     </div>
   );
@@ -78,11 +80,19 @@ function useEntry() {
 
 function AuthModeTabs({ mode, next }: { mode: "signin" | "signup"; next: string | null }) {
   return (
-    <nav className="tr-auth-tabs" aria-label="Authentication mode">
-      <Link className={`tr-auth-tab${mode === "signin" ? " is-active" : ""}`} href={entryHref("/sign-in", next)} aria-current={mode === "signin" ? "page" : undefined}>
+    <nav className="auth-mode-tabs" aria-label="Authentication mode">
+      <Link
+        className={`auth-mode-tab${mode === "signin" ? " is-active" : ""}`}
+        href={entryHref("/sign-in", next)}
+        aria-current={mode === "signin" ? "page" : undefined}
+      >
         Sign in
       </Link>
-      <Link className={`tr-auth-tab${mode === "signup" ? " is-active" : ""}`} href={entryHref("/sign-up", next)} aria-current={mode === "signup" ? "page" : undefined}>
+      <Link
+        className={`auth-mode-tab${mode === "signup" ? " is-active" : ""}`}
+        href={entryHref("/sign-up", next)}
+        aria-current={mode === "signup" ? "page" : undefined}
+      >
         Create account
       </Link>
     </nav>
@@ -136,7 +146,12 @@ function Action({ children, busy, disabled, secondary, type = "button", onClick 
 
 function Feedback({ children, tone = "error" }: { children: ReactNode; tone?: "error" | "success" | "warning" }) {
   if (!children) return null;
-  return <p role={tone === "error" ? "alert" : "status"} className={"auth-feedback auth-feedback-" + tone}>{children}</p>;
+  return (
+    <p role={tone === "error" ? "alert" : "status"} className={"auth-feedback auth-feedback-" + tone}>
+      <span className="auth-feedback-dot" aria-hidden="true" />
+      <span>{children}</span>
+    </p>
+  );
 }
 
 type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
@@ -153,9 +168,17 @@ function Field({ id, label, labelAction, hint, error, password, resetReveal = 0,
   const [shownAt, setShownAt] = useState<number | null>(null);
   const shown = shownAt === resetReveal;
   const describedBy = [hint && id + "-hint", error && id + "-error", props["aria-describedby"]].filter(Boolean).join(" ");
-  const field = <input {...props} id={id} name={props.name ?? id} className={["auth-input", className].filter(Boolean).join(" ")}
-    type={password ? shown ? "text" : "password" : props.type} aria-describedby={describedBy || undefined}
-    aria-invalid={error ? true : props["aria-invalid"]} />;
+  const field = (
+    <input
+      {...props}
+      id={id}
+      name={props.name ?? id}
+      className={["auth-input", className].filter(Boolean).join(" ")}
+      type={password ? (shown ? "text" : "password") : props.type}
+      aria-describedby={describedBy || undefined}
+      aria-invalid={error ? true : props["aria-invalid"]}
+    />
+  );
   return (
     <div className="auth-field">
       {labelAction ? (
@@ -169,8 +192,14 @@ function Field({ id, label, labelAction, hint, error, password, resetReveal = 0,
       {password ? (
         <div className="auth-password">
           {field}
-          <button type="button" className="auth-reveal" aria-label={passwordRevealName(shown, label)}
-            aria-controls={id} aria-pressed={shown} onClick={() => setShownAt(shown ? null : resetReveal)}>
+          <button
+            type="button"
+            className="auth-reveal"
+            aria-label={passwordRevealName(shown, label)}
+            aria-controls={id}
+            aria-pressed={shown}
+            onClick={() => setShownAt(shown ? null : resetReveal)}
+          >
             <CopilotIcon name={shown ? "hide" : "show"} size={18} />
           </button>
         </div>
@@ -179,6 +208,17 @@ function Field({ id, label, labelAction, hint, error, password, resetReveal = 0,
       {error && <p className="auth-field-error" id={id + "-error"}>{error}</p>}
     </div>
   );
+}
+
+function passwordStrength(value: string): { score: number; label: string } {
+  if (!value) return { score: 0, label: "" };
+  let score = 0;
+  if (value.length >= 8) score += 1;
+  if (/[A-Z]/.test(value) && /[a-z]/.test(value)) score += 1;
+  if (/\d/.test(value)) score += 1;
+  if (/[^A-Za-z0-9]/.test(value) || value.length >= 12) score += 1;
+  const labels = ["", "Weak", "Fair", "Good", "Strong"];
+  return { score, label: labels[score] };
 }
 
 function focusField(id: string) {
@@ -234,7 +274,7 @@ function SignInScreen() {
         return;
       }
       prefetchRoute(destination);
-      navigate(destination);
+      navigate(destination, { replace: true });
     }, setError);
   }
 
@@ -243,8 +283,13 @@ function SignInScreen() {
     <Shell>
       <AuthModeTabs mode="signin" next={next} />
       <Heading
+        eyebrow={signedOut ? "Session ended" : "Workspace access"}
         title={signedOut ? "You're signed out." : "Welcome back."}
-        description={signedOut ? "Your session ended cleanly. Sign back in whenever you're ready." : "Sign in to access your resume, interview practice and saved jobs."}
+        description={
+          signedOut
+            ? "Your session closed cleanly. Sign back in whenever you're ready to pick up where you left off."
+            : "Sign in with your email, username, or phone number to open your workspace."
+        }
         cue={intentCopy(next, "Sign in")}
       />
       <form className="auth-form" onSubmit={submit} aria-busy={busy}>
@@ -252,16 +297,45 @@ function SignInScreen() {
           {signedOut && <Feedback tone="success">Signed out successfully. Enter your credentials to sign back in.</Feedback>}
           {created && <Feedback tone="success">Account ready. Sign in with your credentials to continue.</Feedback>}
           {verified && <Feedback tone="success">Email verified. Sign in to continue.</Feedback>}
-          <Field id="identifier" name="username" label="Email, phone, or username" required autoComplete="username" autoCapitalize="none" spellCheck={false}
-            placeholder="Enter your identifier" value={identifier} onChange={event => setIdentifier(event.target.value)} />
-          <Field id="password" label="Password" labelAction={<Link className="auth-forgot" href={(next ? "/forgot-password?" + new URLSearchParams({ next }).toString() : "/forgot-password")}>Forgot password?</Link>} password resetReveal={resetReveal} required autoComplete="current-password"
-            placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)} />
+          <Field
+            id="identifier"
+            name="username"
+            label="Email, phone, or username"
+            required
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="you@example.com or @username"
+            value={identifier}
+            onChange={event => setIdentifier(event.target.value)}
+          />
+          <Field
+            id="password"
+            label="Password"
+            labelAction={
+              <Link className="auth-forgot" href={next ? "/forgot-password?" + new URLSearchParams({ next }).toString() : "/forgot-password"}>
+                Forgot password?
+              </Link>
+            }
+            password
+            resetReveal={resetReveal}
+            required
+            autoComplete="current-password"
+            placeholder="Enter your password"
+            value={password}
+            onChange={event => setPassword(event.target.value)}
+          />
           <Feedback>{error}</Feedback>
         </div>
-        <Action type="submit" disabled={busy} busy={pending === "signin" && "Signing in…"}>Sign in</Action>
+        <Action type="submit" disabled={busy} busy={pending === "signin" && "Signing in…"}>
+          <span>Sign in to workspace</span>
+          <span className="auth-action-arrow" aria-hidden="true">→</span>
+        </Action>
       </form>
       <span className="auth-sr" role="status">{busy ? "Signing in…" : ""}</span>
-      <p className="auth-switch">New here? <Link href={entryHref("/sign-up", next)}>Create an account</Link></p>
+      <p className="auth-switch">
+        New to Career Copilot? <Link href={entryHref("/sign-up", next)}>Create an account</Link>
+      </p>
     </Shell>
   );
 }
@@ -289,9 +363,13 @@ function SignUpScreen() {
   const mismatch = attempted && password !== confirmation ? "Passwords do not match." : undefined;
   const mobileError = attempted && !isValidPhone(phone) ? "Enter a mobile number with 6–15 digits." : undefined;
   const nameError = attempted && name.trim().length < 2 ? "Enter your full name." : undefined;
-  const usernameError = (attempted || userKey.length >= 3) && !usernameValid ? "Use 3–30 letters, numbers or underscores. Start and end with a letter or number."
-    : usernameCheck?.state === "unavailable" ? usernameCheck.reason ?? "This username is unavailable. Try another." : undefined;
-
+  const usernameError = (attempted || userKey.length >= 3) && !usernameValid
+    ? "Use 3–30 letters, numbers or underscores. Start and end with a letter or number."
+    : usernameCheck?.state === "unavailable"
+      ? usernameCheck.reason ?? "This username is unavailable. Try another."
+      : undefined;
+  const strength = passwordStrength(password);
+  const destination = safeRedirectPath(next);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -304,71 +382,180 @@ function SignUpScreen() {
       setResetReveal(value => value + 1);
       setError("");
       const address = email.trim();
-      const result = await createClient().auth.signUp({
-        email: address, password,
+      const client = createClient();
+      const result = await client.auth.signUp({
+        email: address,
+        password,
         options: { data: { full_name: name.trim(), username: userKey }, phone: composePhone(phone) },
       });
       if (result.error) {
         if (usernameTaken(result.error)) {
           setCheck({ key: userKey, state: "unavailable", reason: "This username is already taken. Try another." });
           focusField("signup-username");
-        } else setError(authMessage("signup", result.error));
+        } else {
+          setError(authMessage("signup", result.error));
+        }
         return;
       }
+      // Immediately sign the newly created account in so there is no extra step or verification gate.
+      const login = await client.auth.signInWithPassword({ identifier: address, password });
       setPassword("");
       setConfirmation("");
+      if (!login.error && login.data?.session) {
+        prefetchRoute(destination);
+        navigate(destination, { replace: true });
+        return;
+      }
       navigate(entryHref("/sign-in", next), { replace: true, state: { accountCreated: true, email: address } });
     }, setError);
   }
 
-  const availability = { checking: "Checking availability…", available: "Username is available.", unavailable: "", failed: "Couldn't check availability. Try again." }[usernameCheck?.state ?? "unavailable"];
+  const availability = {
+    checking: "Checking availability…",
+    available: "Username is available.",
+    unavailable: "",
+    failed: "Couldn't check availability. Try again.",
+  }[usernameCheck?.state ?? "unavailable"];
+
   return (
     <Shell wide>
       <AuthModeTabs mode="signup" next={next} />
-      <Heading title="Create your account."
-        description="Create your workspace and run your first resume check in under two minutes." cue={intentCopy(next, "Create an account")} />
+      <Heading
+        eyebrow="Free workspace"
+        title="Create your account."
+        description="Set up your Career Copilot workspace in under a minute—no email confirmation wall."
+        cue={intentCopy(next, "Create an account")}
+      />
       <form className="auth-form" onSubmit={submit} aria-busy={pending !== null}>
         <div className="auth-form-fields">
-          <h2 className="auth-step">Your details</h2>
-          <div className="auth-row">
-            <Field id="full-name" name="name" label="Full name" required minLength={2} autoComplete="name" placeholder="Your full name"
-              value={name} error={nameError} onChange={event => setName(event.target.value)} />
-            <Field id="signup-email" name="email" label="Email" required type="email" autoComplete="email" placeholder="you@example.com"
-              value={email} onChange={event => setEmail(event.target.value)} />
+          <div className="auth-row auth-row-2">
+            <Field
+              id="full-name"
+              name="name"
+              label="Full name"
+              required
+              minLength={2}
+              autoComplete="name"
+              placeholder="Your full name"
+              value={name}
+              error={nameError}
+              onChange={event => setName(event.target.value)}
+            />
+            <Field
+              id="signup-email"
+              name="email"
+              label="Email"
+              required
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={event => setEmail(event.target.value)}
+            />
           </div>
+
           <div>
-            <Field id="signup-username" name="username" label="Username" required minLength={3} maxLength={30} autoComplete="username" autoCapitalize="none" spellCheck={false}
-              value={username} error={usernameError} aria-describedby="username-availability" placeholder={suggestion || "your_name"}
+            <Field
+              id="signup-username"
+              name="username"
+              label="Username"
+              required
+              minLength={3}
+              maxLength={30}
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={username}
+              error={usernameError}
+              aria-describedby="username-availability"
+              placeholder={suggestion || "your_name"}
               onChange={event => {
                 const value = event.target.value;
                 setUsername(value);
                 if (normalizedUsername(value) !== userKey) setCheck(undefined);
-              }} />
+              }}
+            />
             <div id="username-availability" className="auth-hint auth-username-status" role="status" data-available={usernameCheck?.state === "available"}>
-              {usernameError ? (usernameCheck?.state === "unavailable" ? "Username unavailable." : "") : availability || "Choose a username for your public profile."}
+              {usernameError ? (usernameCheck?.state === "unavailable" ? "Username unavailable." : "") : availability || "Used for your Career Copilot profile handle."}
             </div>
-            {!!usernameCheck?.suggestions?.length && <div className="auth-suggestions">Try
-              {usernameCheck.suggestions.map(item => <button type="button" key={item} onClick={() => { setCheck(undefined); setUsername(item); focusField("signup-username"); }}>{item}</button>)}
-            </div>}
+            {!!usernameCheck?.suggestions?.length && (
+              <div className="auth-suggestions">
+                <span>Try</span>
+                {usernameCheck.suggestions.map(item => (
+                  <button
+                    type="button"
+                    key={item}
+                    onClick={() => {
+                      setCheck(undefined);
+                      setUsername(item);
+                      focusField("signup-username");
+                    }}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
+
           <div className="auth-phone">
-            <PhoneField id="mobile-number" required value={phone} onChange={setPhone}
-              inputAccessibility={{ invalid: !!mobileError, describedBy: mobileError ? "mobile-number-error" : undefined }} />
+            <PhoneField
+              id="mobile-number"
+              required
+              value={phone}
+              onChange={setPhone}
+              inputAccessibility={{ invalid: !!mobileError, describedBy: mobileError ? "mobile-number-error" : undefined }}
+            />
             {mobileError && <p id="mobile-number-error" className="auth-field-error">{mobileError}</p>}
           </div>
-          <h2 className="auth-step">Password</h2>
-          <div className="auth-row">
-            <Field id="signup-password" label="Password" password resetReveal={resetReveal} required minLength={8} autoComplete="new-password"
-              hint="Use at least 8 characters." placeholder="Enter password" value={password} onChange={event => setPassword(event.target.value)} />
-            <Field id="signup-confirmation" label="Confirm password" password resetReveal={resetReveal} required autoComplete="new-password"
-              placeholder="Repeat password" value={confirmation} error={mismatch} onChange={event => setConfirmation(event.target.value)} />
+
+          <div className="auth-row auth-row-2">
+            <div>
+              <Field
+                id="signup-password"
+                label="Password"
+                password
+                resetReveal={resetReveal}
+                required
+                minLength={8}
+                autoComplete="new-password"
+                placeholder="Min. 8 characters"
+                value={password}
+                onChange={event => setPassword(event.target.value)}
+              />
+              {password.length > 0 && (
+                <div className="auth-strength" data-level={strength.score} aria-live="polite">
+                  <div className="auth-strength-bars" aria-hidden="true">
+                    <span /><span /><span /><span />
+                  </div>
+                  <span className="auth-strength-label">{strength.label}</span>
+                </div>
+              )}
+            </div>
+            <Field
+              id="signup-confirmation"
+              label="Confirm password"
+              password
+              resetReveal={resetReveal}
+              required
+              autoComplete="new-password"
+              placeholder="Repeat password"
+              value={confirmation}
+              error={mismatch}
+              onChange={event => setConfirmation(event.target.value)}
+            />
           </div>
           <Feedback>{error}</Feedback>
         </div>
-        <Action type="submit" disabled={!!pending} busy={pending === "signup" && "Creating account…"}>Create account</Action>
+        <Action type="submit" disabled={!!pending} busy={pending === "signup" && "Creating account…"}>
+          <span>Create account &amp; enter</span>
+          <span className="auth-action-arrow" aria-hidden="true">→</span>
+        </Action>
       </form>
       <span className="auth-sr" role="status">{pending === "signup" ? "Creating account…" : ""}</span>
-      <p className="auth-switch">Already have an account? <Link href={entryHref("/sign-in", next)}>Sign in</Link></p>
+      <p className="auth-switch">
+        Already have an account? <Link href={entryHref("/sign-in", next)}>Sign in</Link>
+      </p>
     </Shell>
   );
 }
@@ -381,14 +568,19 @@ export function VerifyEmailScreen() {
 export function PasswordScreen({ reset = false }: { reset?: boolean }) {
   const { next } = useEntry();
   if (!reset) {
-    return <AuthStatus tone="warning" title="Password recovery" description="Password recovery is currently unavailable.">
-      <p className="auth-status-copy">Return to sign in to access your account.</p><ReturnLink next={next} />
-    </AuthStatus>;
+    return (
+      <AuthStatus tone="warning" title="Password recovery" description="Password recovery is currently unavailable.">
+        <p className="auth-status-copy">Return to sign in to access your account.</p>
+        <ReturnLink next={next} />
+      </AuthStatus>
+    );
   }
   if (!window.localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY)) {
-    return <AuthStatus tone="info" title="Update your password." description="Sign in to update your password. You'll need your current password.">
-      <ReturnLink next="/reset-password" />
-    </AuthStatus>;
+    return (
+      <AuthStatus tone="info" title="Update your password." description="Sign in to update your password. You'll need your current password.">
+        <ReturnLink next="/reset-password" />
+      </AuthStatus>
+    );
   }
   return <PasswordUpdate next={next} />;
 }
@@ -404,8 +596,11 @@ function PasswordUpdate({ next }: { next: string | null }) {
   const [resetReveal, setResetReveal] = useState(0);
   const { pending, run } = usePending();
   const mismatch = attempted && password !== confirmation ? "Passwords do not match." : undefined;
-  const currentError = attempted && !current.trim() ? "Enter your current password."
-    : currentPasswordRejected ? "The current password is incorrect. Check it and try again." : undefined;
+  const currentError = attempted && !current.trim()
+    ? "Enter your current password."
+    : currentPasswordRejected
+      ? "The current password is incorrect. Check it and try again."
+      : undefined;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -485,13 +680,23 @@ export function AuthRedirectRoute() {
   }, [location.key, location.pathname, location.search, location.hash, navigate, next, verification]);
 
   if (failure === location.key) {
-    return <AuthStatus tone="error" title={verification ? "We couldn't verify your email." : "We couldn't complete your sign-in."}
-      description={verification ? "The link couldn't be confirmed. Return to sign in." : "Something interrupted the process. Return to sign in and try again."}>
-      <ReturnLink next={next} />
-    </AuthStatus>;
+    return (
+      <AuthStatus
+        tone="error"
+        title={verification ? "We couldn't verify your email." : "We couldn't complete your sign-in."}
+        description={verification ? "The link couldn't be confirmed. Return to sign in." : "Something interrupted the process. Return to sign in and try again."}
+      >
+        <ReturnLink next={next} />
+      </AuthStatus>
+    );
   }
-  return <AuthStatus tone="pending" title={verification ? "Verifying your email…" : "Completing your sign-in…"}
-    description="Please wait while we finish connecting your account.">
-    <span className="auth-sr" role="status">{verification ? "Checking your verification link." : "Connecting your account."}</span>
-  </AuthStatus>;
+  return (
+    <AuthStatus
+      tone="pending"
+      title={verification ? "Verifying your email…" : "Completing your sign-in…"}
+      description="Please wait while we finish connecting your account."
+    >
+      <span className="auth-sr" role="status">{verification ? "Checking your verification link." : "Connecting your account."}</span>
+    </AuthStatus>
+  );
 }

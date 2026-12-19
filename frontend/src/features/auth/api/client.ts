@@ -54,13 +54,18 @@ function clearAccountClientState() {
     for (let index = 0; index < store.length; index += 1) {
       const key = store.key(index);
       if (!key || keep.has(key)) continue;
-      if (key.startsWith("career_copilot") || key.startsWith("career-copilot")) {
+      if (
+        key.startsWith("career_copilot") ||
+        key.startsWith("career-copilot") ||
+        key.startsWith("sb-")
+      ) {
         keys.push(key);
       }
     }
     keys.forEach((key) => store.removeItem(key));
   }
   document.cookie = `career_copilot_session=; Max-Age=0; Path=/; SameSite=Lax`;
+  document.cookie = `career_copilot_demo=; Max-Age=0; Path=/; SameSite=Lax`;
 }
 
 function authFailure(error: unknown): NonNullable<AuthError> {
@@ -314,15 +319,27 @@ export function createClient() {
         return run;
       },
       async signOut() {
+        const wasDemo = isDemoCookiePresent();
         window.localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
         clearAccountClientState();
-        try {
-          await (await supabaseAuthClient()).auth.signOut();
-        } catch {
-          // Supabase sign-out is best-effort if offline
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("career-copilot:auth-expired"));
         }
-        if (isDemoCookiePresent()) return { error: null as AuthError };
-        await request("/auth/sign-out").catch(() => undefined);
+        try {
+          await withTimeout(
+            supabaseAuthClient().then((client) => client.auth.signOut({ scope: "local" })),
+            "Supabase sign-out",
+            2000,
+          );
+        } catch {
+          // Best-effort local Supabase sign-out; never block navigation
+        }
+        if (wasDemo) return { error: null as AuthError };
+        await withTimeout(
+          request("/auth/sign-out").catch(() => undefined),
+          "App sign-out",
+          2500,
+        ).catch(() => undefined);
         return { error: null as AuthError };
       },
     },

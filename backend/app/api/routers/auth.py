@@ -142,7 +142,7 @@ def _supabase_email_is_confirmed(settings: Settings, *, email: str, supabase_uid
 def _supabase_password_identity(email: str, password: str, settings: Settings) -> dict[str, Any] | None:
     """Return the GoTrue user when this email/password is valid. None otherwise."""
     base_url = settings.resolved_supabase_url
-    api_key = settings.supabase_publishable_key or settings.supabase_server_key
+    api_key = getattr(settings, "supabase_publishable_key", "") or getattr(settings, "supabase_server_key", "")
     if not base_url or not api_key or "@" not in email or not password:
         return None
     try:
@@ -419,6 +419,45 @@ def _sync_profile_identity(client, user_id: str, *, full_name: str | None, phone
         client.table("profiles").update(values).eq("id", user_id).execute()
 
 
+def _ensure_supabase_email_confirmed(email: str, settings: Settings) -> str | None:
+    """If a Supabase Auth account exists for this email and is unconfirmed, confirm it via Admin API."""
+    headers = _supabase_admin_headers(settings)
+    base_url = settings.resolved_supabase_url
+    email_clean = email.strip().lower()
+    if not headers or not base_url or "@" not in email_clean:
+        return None
+    try:
+        res = httpx.get(
+            f"{base_url}/auth/v1/admin/users",
+            headers=headers,
+            params={"page": 1, "per_page": 200, "email": email_clean},
+            timeout=15,
+        )
+        if res.status_code != 200:
+            return None
+        payload = res.json()
+        users = payload.get("users") if isinstance(payload, dict) else payload
+        if not isinstance(users, list):
+            return None
+        for row in users:
+            if not isinstance(row, dict):
+                continue
+            if str(row.get("email") or "").strip().lower() != email_clean:
+                continue
+            uid = _parse_uuid(row.get("id"))
+            if uid and not _identity_is_confirmed(row):
+                httpx.put(
+                    f"{base_url}/auth/v1/admin/users/{uid}",
+                    headers={**headers, "Content-Type": "application/json"},
+                    json={"email_confirm": True},
+                    timeout=15,
+                )
+            return uid
+    except (httpx.HTTPError, ValueError):
+        return None
+    return None
+
+
 @router.post("/auth/sign-in")
 def auth_sign_in(payload: dict[str, Any] = Body(...), settings: Settings = Depends(get_settings)):
     import time
@@ -431,20 +470,63 @@ def auth_sign_in(payload: dict[str, Any] = Body(...), settings: Settings = Depen
     total_ms = (time.perf_counter() - t_start) * 1000
     if total_ms > 1500:
         logger.warning("sign_in_total_slow lookup=%s identifier=%s total_ms=%.0f", lookup, identifier[:40], total_ms)
+
+    # Fallback: if user exists in Supabase Auth (even if unconfirmed) but not yet in public.users,
+    # verify password against Supabase Auth and auto-provision their app record.
     if not rows:
+        if identifier_uses_email_lookup(identifier) and password:
+            email_clean = identifier.lower()
+            identity = _supabase_password_identity(email_clean, password, settings)
+            if not identity:
+                if _ensure_supabase_email_confirmed(email_clean, settings):
+                    identity = _supabase_password_identity(email_clean, password, settings)
+            if identity:
+                granted_uid = _parse_uuid(identity.get("id"))
+                metadata = identity.get("user_metadata") if isinstance(identity.get("user_metadata"), dict) else {}
+                full_name = str(metadata.get("full_name") or metadata.get("name") or "").strip()[:120] or None
+                phone = sanitize_signup_phone(metadata.get("phone"))
+                username = None
+                if metadata.get("username"):
+                    try:
+                        candidate_u = validate_username(str(metadata["username"]))
+                        if not client.table("profiles").select("id").ilike("username", candidate_u).limit(1).execute().data:
+                            username = candidate_u
+                    except ValueError:
+                        username = None
+                user_id = granted_uid or str(uuid.uuid5(uuid.NAMESPACE_URL, f"career-copilot:{email_clean}"))
+                user = _create_user_records(
+                    client,
+                    {
+                        "id": user_id,
+                        "email": email_clean,
+                        "full_name": full_name,
+                        "password_hash": _password_hash(password),
+                        "token_version": 0,
+                        "phone": phone,
+                        "username": username,
+                        **({"supabase_uid": granted_uid} if granted_uid else {}),
+                    },
+                )
+                return _auth_payload(user, settings)
         logger.info("sign_in_no_user lookup=%s identifier=%s", lookup, identifier[:40])
         raise ApiError(401, "invalid_credentials", "Email, phone, username, or password is incorrect.")
+
     user = rows[0]
     stored_hash = str(user.get("password_hash") or "")
     email = str(user.get("email") or "").strip().lower()
     authenticated = bool(stored_hash and _password_matches(password, stored_hash))
-    if not authenticated and not stored_hash:
+    if not authenticated and email and password:
         identity = _supabase_password_identity(email, password, settings)
+        if not identity:
+            if _ensure_supabase_email_confirmed(email, settings):
+                identity = _supabase_password_identity(email, password, settings)
         granted_uid = str((identity or {}).get("id") or "").strip()
         existing_uid = str(user.get("supabase_uid") or "").strip()
-        if identity and existing_uid and existing_uid == granted_uid:
+        if identity and (not existing_uid or existing_uid == granted_uid):
             digest = _password_hash(password)
             patch: dict[str, Any] = {"password_hash": digest}
+            if granted_uid and not existing_uid:
+                patch["supabase_uid"] = granted_uid
             client.table("users").update(patch).eq("id", str(user["id"])).execute()
             user.update(patch)
             authenticated = True
@@ -460,10 +542,6 @@ def auth_sign_in(payload: dict[str, Any] = Body(...), settings: Settings = Depen
         else:
             logger.info("sign_in_password_mismatch user_id=%s lookup=%s", str(user.get("id"))[:8], lookup)
         raise ApiError(401, "invalid_credentials", "Email, phone, username, or password is incorrect.")
-    # A stored provider label is not an authenticated identity. Password
-    # sign-in uses the password check above and the same confirmation rule
-    # for every account. OAuth entry remains the verified token exchange.
-    # Immediate credential sign-in enabled (no email verification gate).
     return _auth_payload(user, settings)
 
 
