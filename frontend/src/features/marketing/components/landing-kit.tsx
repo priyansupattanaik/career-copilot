@@ -1,335 +1,596 @@
 import {
-  useCallback,
   useEffect,
   useRef,
   useState,
-  type CSSProperties, type ReactNode,
+  type MouseEvent,
+  type ReactNode,
 } from "react";
-import { Link } from "@/shared/ui/router-link";
-import { CopilotIcon, type CopilotIconName } from "@/components/ui/copilot-icons";
+import { useNavigate } from "react-router-dom";
 
-/* Shared presentational system for the public landing page. */
+import { LandingIcon, type LandingIconName } from "./landing-icons";
+
+export function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(mq.matches);
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return reduced;
+}
 
 export function Section({
   id,
-  labelledBy,
+  surface = "canvas",
   className = "",
-  tone = "canvas",
+  label,
+  dataFaq,
+  dataSpace,
+  dataSection,
   children,
 }: {
   id?: string;
-  labelledBy?: string;
+  surface?: "canvas" | "stage";
   className?: string;
-  tone?: "canvas" | "stage";
+  label?: string;
+  dataFaq?: boolean;
+  dataSpace?: boolean;
+  dataSection?: string;
   children: ReactNode;
 }) {
   return (
     <section
       id={id}
-      tabIndex={id ? -1 : undefined}
-      aria-labelledby={labelledBy}
-      className={`lp-section ${tone === "stage" ? "lp-stage-band" : ""} ${className}`.trim()}
-      data-tone={tone}
+      data-surface={surface}
+      data-faq={dataFaq ? "" : undefined}
+      data-space={dataSpace ? "" : undefined}
+      data-section={dataSection ?? id}
+      aria-label={label}
+      className={["lr-section", surface === "stage" ? "lr-stage" : "lr-canvas", className]
+        .filter(Boolean)
+        .join(" ")}
     >
-      <div className="lp-frame">{children}</div>
+      <div className="lr-frame">{children}</div>
     </section>
   );
 }
 
-export function ProofNode({ label }: { label: string }) {
-  return (
-    <span className="lp-node">
-      <i aria-hidden="true" />
-      <span>{label}</span>
-    </span>
-  );
-}
+/**
+ * True-black Stage band with scroll-scrubbed clip-path curtain entry.
+ */
+export function Stage({
+  id,
+  className = "",
+  label,
+  dataSection,
+  children,
+}: {
+  id?: string;
+  className?: string;
+  label?: string;
+  dataSection?: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  const reduced = useReducedMotion();
+  const [insetPct, setInsetPct] = useState(0);
 
-/** One irregular lime stroke. The same path is the only decoration on the page. */
-export function Highlighter({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    if (reduced) {
+      setInsetPct(0);
+      return;
+    }
+    const el = ref.current;
+    if (!el) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 900;
+      // Scrub from 4% horizontal inset down to 0% as the band enters the viewport
+      const progress = Math.min(1, Math.max(0, (vh - rect.top) / (vh * 0.42)));
+      setInsetPct(Number(((1 - progress) * 3.5).toFixed(2)));
+    };
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [reduced]);
+
+  const clipStyle =
+    !reduced && insetPct > 0.05
+      ? { clipPath: `inset(0 ${insetPct}% 0 ${insetPct}% round 20px)` }
+      : undefined;
+
   return (
-    <span className="lp-mark">
-      {children}
-      <svg className="lp-highlighter" viewBox="0 0 140 14" preserveAspectRatio="none" aria-hidden="true">
-        <path pathLength="1" d="M1 9 C 14 3, 24 13, 40 7 S 64 2, 86 9 S 114 4, 138 8" />
-      </svg>
-    </span>
+    <section
+      ref={ref}
+      id={id}
+      data-surface="stage"
+      data-section={dataSection ?? id}
+      aria-label={label}
+      style={clipStyle}
+      className={["lr-section", "lr-stage", className].filter(Boolean).join(" ")}
+    >
+      <div className="lr-frame">{children}</div>
+    </section>
   );
 }
 
 export function SectionHeader({
-  titleId,
-  title,
-  copy,
-  node,
-  className = "",
-  ariaLabel,
+  heading,
+  line,
+  headingId,
+  align = "left",
 }: {
-  titleId: string;
-  title: ReactNode;
-  copy?: ReactNode;
-  node?: string;
-  className?: string;
-  ariaLabel?: string;
+  heading: ReactNode;
+  line?: string;
+  headingId?: string;
+  align?: "left" | "center";
 }) {
   return (
-    <div className={"lp-head " + className}>
-      {node ? <ProofNode label={node} /> : null}
-      <h2 id={titleId} className="lp-h2" aria-label={ariaLabel}>
-        {title}
+    <header className={align === "center" ? "lr-header is-center" : "lr-header"}>
+      <h2 id={headingId} className="lr-h2">
+        {heading}
       </h2>
-      {copy ? <p className="lp-lede">{copy}</p> : null}
-    </div>
+      {line ? <p className="lr-line">{line}</p> : null}
+    </header>
   );
 }
 
 export function Card({
-  children,
   className = "",
-  as: Tag = "div",
-  cardRef,
-  ...rest
+  children,
 }: {
-  children: ReactNode;
   className?: string;
-  as?: "div" | "article" | "figure";
-  cardRef?: React.Ref<HTMLElement>;
-} & Record<string, unknown>) {
-  return (
-    <Tag className={"lp-card " + className} ref={cardRef as never} {...rest}>
-      {children}
-    </Tag>
-  );
+  children: ReactNode;
+}) {
+  return <div className={["lr-card", className].filter(Boolean).join(" ")}>{children}</div>;
 }
 
 export function Chip({
-  children,
   tone = "neutral",
+  icon,
+  children,
   className = "",
 }: {
+  tone?: "neutral" | "lime" | "green" | "violet";
+  icon?: LandingIconName;
   children: ReactNode;
-  tone?: "neutral" | "match" | "confirmed" | "missing" | "sample";
   className?: string;
 }) {
   return (
-    <span className={"lp-chip " + className} data-tone={tone}>
-      {children}
+    <span className={["lr-chip", `is-${tone}`, className].filter(Boolean).join(" ")}>
+      {icon ? <LandingIcon name={icon} size={15} /> : null}
+      <span>{children}</span>
     </span>
   );
 }
 
-export function SampleBadge({ className = "" }: { className?: string }) {
-  return (
-    <span className={"lp-chip lp-sample " + className} data-tone="sample">
-      Sample
-    </span>
-  );
-}
-
-export function Button({
+/**
+ * Inline highlighter using background-image gradient + box-decoration-break: clone.
+ * Never an absolutely positioned overlay.
+ */
+export function Highlighter({
   children,
+  active = true,
+}: {
+  children: ReactNode;
+  active?: boolean;
+}) {
+  return (
+    <span className={active ? "lr-hl is-drawn" : "lr-hl"}>{children}</span>
+  );
+}
+
+/**
+ * Primary / Quiet button with optional magnetic offset (max 8px) and View Transitions navigation.
+ */
+export function Button({
   href,
   onClick,
   variant = "primary",
-  magnetic = false,
   icon,
+  magnetic = false,
   className = "",
   type = "button",
+  viewTransitionName,
+  children,
 }: {
-  children: ReactNode;
   href?: string;
   onClick?: () => void;
   variant?: "primary" | "quiet";
+  icon?: LandingIconName;
   magnetic?: boolean;
-  icon?: CopilotIconName;
   className?: string;
   type?: "button" | "submit";
+  viewTransitionName?: string;
+  children: ReactNode;
 }) {
-  const magnetRef = useRef<HTMLSpanElement | null>(null);
-  const handlePointerMove = useCallback(
-    (event: React.PointerEvent<HTMLSpanElement>) => {
-      if (!magnetic || event.pointerType === "touch") return;
-      const el = magnetRef.current;
-      if (!el) return;
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      const inner = el.querySelector<HTMLElement>(".lp-button");
-      if (!inner) return;
-      const rect = inner.getBoundingClientRect();
-      const dx = event.clientX - (rect.left + rect.width / 2);
-      const dy = event.clientY - (rect.top + rect.height / 2);
-      const range = Math.max(rect.width, rect.height) / 2 + 60;
-      const dist = Math.hypot(dx, dy);
-      const strength = dist < range ? (1 - dist / range) * 6 : 0;
-      const scale = dist > 0 ? strength / dist : 0;
-      el.style.setProperty("--mx", `${(dx * scale).toFixed(2)}px`);
-      el.style.setProperty("--my", `${(dy * scale).toFixed(2)}px`);
-    },
-    [magnetic],
-  );
-  const handlePointerLeave = useCallback(() => {
-    magnetRef.current?.style.setProperty("--mx", "0px");
-    magnetRef.current?.style.setProperty("--my", "0px");
-  }, []);
-  const classes = `lp-button ${variant === "primary" ? "lp-primary" : "lp-quiet"} ${className}`.trim();
-  const content = (
+  const navigate = useNavigate();
+  const reduced = useReducedMotion();
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+
+  const handleMove = (e: MouseEvent<HTMLElement>) => {
+    if (!magnetic || reduced) return;
+    if (window.matchMedia("(pointer: coarse)").matches) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const dx = ((e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2)) * 8;
+    const dy = ((e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2)) * 8;
+    setOffset({
+      x: Math.max(-8, Math.min(8, dx)),
+      y: Math.max(-8, Math.min(8, dy)),
+    });
+  };
+
+  const handleLeave = () => {
+    if (offset.x !== 0 || offset.y !== 0) setOffset({ x: 0, y: 0 });
+  };
+
+  const cls = [
+    "lr-btn",
+    variant === "primary" ? "lp-primary lr-btn-primary" : "lr-btn-quiet",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const style =
+    offset.x || offset.y || viewTransitionName
+      ? {
+          transform: offset.x || offset.y ? `translate3d(${offset.x}px, ${offset.y}px, 0)` : undefined,
+          viewTransitionName,
+        }
+      : undefined;
+
+  const inner = (
     <>
       <span>{children}</span>
-      {icon ? <CopilotIcon name={icon} size={16} /> : null}
+      {icon ? <LandingIcon name={icon} size={16} /> : null}
     </>
   );
-  const control = href ? (
-    <Link href={href} className={classes}>
-      {content}
-    </Link>
-  ) : (
-    <button type={type} onClick={onClick} className={classes}>
-      {content}
+
+  if (href) {
+    const isInternal = href.startsWith("/");
+    return (
+      <a
+        href={href}
+        className={cls}
+        style={style}
+        onMouseMove={handleMove}
+        onMouseLeave={handleLeave}
+        onClick={e => {
+          if (!isInternal || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          const doc = document as Document & {
+            startViewTransition?: (cb: () => void) => void;
+          };
+          if (!reduced && typeof doc.startViewTransition === "function") {
+            doc.startViewTransition(() => navigate(href));
+          } else {
+            navigate(href);
+          }
+        }}
+      >
+        {inner}
+      </a>
+    );
+  }
+
+  return (
+    <button
+      type={type}
+      className={cls}
+      style={style}
+      onClick={onClick}
+      onMouseMove={handleMove}
+      onMouseLeave={handleLeave}
+    >
+      {inner}
     </button>
   );
-  if (!magnetic) return control;
+}
+
+/**
+ * MediaFrame: wraps every visual with a dedicated non-overlapping caption row ("Sample" + 3-8 word caption).
+ */
+export function MediaFrame({
+  caption,
+  badge = "Sample",
+  className = "",
+  children,
+}: {
+  caption: string;
+  badge?: string;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <span
-      className="lp-magnet"
-      ref={magnetRef}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-    >
-      {control}
-    </span>
+    <figure className={["lr-media-frame", className].filter(Boolean).join(" ")}>
+      <div className="lr-media-canvas" data-visual-sample="">
+        {children}
+      </div>
+      <figcaption className="lr-media-caption">
+        <span className="lr-sample-pill">{badge}</span>
+        <span className="lr-caption-text">{caption}</span>
+      </figcaption>
+    </figure>
   );
 }
 
-export function Stage({
-  children,
+export function Reveal({
   className = "",
+  delay = 0,
+  children,
 }: {
-  children: ReactNode;
   className?: string;
+  delay?: number;
+  children: ReactNode;
 }) {
-  return <div className={"lp-stage " + className}>{children}</div>;
-}
-
-const RAIL_NODES = ["Resume", "Interview", "Learn", "Apply"] as const;
-
-/**
- * One continuous 2px rail in the page margin on wide screens. Nodes for
- * Resume, Interview, Learn and Apply light as their sections pass.
- */
-export function ProofRail() {
-  const railRef = useRef<HTMLDivElement>(null);
-  const nodeRefs = useRef<Record<string, HTMLSpanElement | null>>({});
-  const [active, setActive] = useState(-1);
+  const ref = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState(reduced);
 
   useEffect(() => {
-    const rail = railRef.current;
-    if (!rail) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const doc = document.documentElement;
-      const max = Math.max(1, doc.scrollHeight - innerHeight);
-      const progress = Math.min(1, Math.max(0, scrollY / max));
-      rail.style.setProperty("--p", progress.toFixed(4));
-      let next = -1;
-      let lastY = -Infinity;
-      for (let i = 0; i < RAIL_NODES.length; i++) {
-        const label = RAIL_NODES[i];
-        const anchor = document.querySelector<HTMLElement>(`[data-rail-anchor="${label}"]`);
-        const target = nodeRefs.current[label];
-        if (!anchor || !target) continue;
-        const rect = anchor.getBoundingClientRect();
-        const minY = 88;
-        const maxY = innerHeight - 28;
-        let y = Math.max(lastY + 36, rect.top + rect.height * 0.3);
-        const onScreen = rect.bottom > 0 && rect.top < innerHeight && y <= maxY + 8;
-        if (onScreen) y = Math.min(maxY, Math.max(minY, y));
-        lastY = onScreen ? y : lastY;
-        target.style.transform = `translateY(${y.toFixed(1)}px)`;
-        target.dataset.visible = onScreen ? "true" : "false";
-        if (rect.top < innerHeight * 0.55) next = i;
-      }
-      // End dot reaches the CTA when scroll approaches the final section.
-      const finish = document.querySelector<HTMLElement>(".lp-close");
-      const endDot = rail.querySelector<HTMLElement>(".lp-rail-end");
-      if (finish && endDot) {
-        const rect = finish.getBoundingClientRect();
-        endDot.style.transform = `translateY(${(rect.top + 48).toFixed(1)}px)`;
-        endDot.dataset.visible = rect.top < innerHeight ? "true" : "false";
-      }
-      setActive(next);
-    };
-    const onScroll = () => {
-      if (!frame && !document.hidden) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    const onVisibility = () => {
-      if (!document.hidden) onScroll();
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    if (reduced.addEventListener) reduced.addEventListener("change", onScroll);
-    return () => {
-      if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      document.removeEventListener("visibilitychange", onVisibility);
-      if (reduced.removeEventListener) reduced.removeEventListener("change", onScroll);
-    };
-  }, []);
+    if (reduced) {
+      setShown(true);
+      return;
+    }
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      entries => {
+        if (entries[0]?.isIntersecting) {
+          setShown(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.15 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [reduced]);
 
   return (
-    <div className="lp-rail" ref={railRef} aria-hidden="true">
-      <svg className="lp-rail-line" viewBox="0 0 2 100" preserveAspectRatio="none">
-        <path d="M1 0 V100" pathLength="1" />
-      </svg>
-      {RAIL_NODES.map((label, index) => (
-        <span
-          key={label}
-          className="lp-rail-node"
-          data-active={active >= index}
-          ref={(el) => {
-            nodeRefs.current[label] = el;
-          }}
-        >
-          <i />
-          <span>{label}</span>
-        </span>
-      ))}
-      <span className="lp-rail-end" data-active={active >= RAIL_NODES.length - 1}>
-        <i />
-      </span>
+    <div
+      ref={ref}
+      style={delay ? { transitionDelay: `${delay}ms` } : undefined}
+      className={["lr-reveal", shown ? "is-shown" : "", className].filter(Boolean).join(" ")}
+    >
+      {children}
     </div>
   );
 }
 
-export function KineticWords({ text, start = 0 }: { text: string; start?: number }) {
+/**
+ * KineticText: splits words/letters for masked rise + optional cursor-proximity variable weight shift.
+ * Keeps full sentence on aria-label and pieces aria-hidden so screen readers read cleanly.
+ */
+export function KineticText({
+  text,
+  as = "h1",
+  id,
+  mode = "words",
+  weightHover = false,
+  className = "",
+}: {
+  text: string;
+  as?: "h1" | "h2" | "p" | "span";
+  id?: string;
+  mode?: "words" | "letters";
+  weightHover?: boolean;
+  className?: string;
+}) {
+  const reduced = useReducedMotion();
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const tokens = mode === "letters" ? Array.from(text) : text.split(" ");
+  const Tag = as;
+
   return (
-    <>
-      {text.split(" ").map((word, index) => (
-        <span
-          key={`${word}-${index}`}
-          className="lp-word"
-          style={{ "--i": start + index } as CSSProperties}
-        >
-          {word}
-          {index < text.split(" ").length - 1 ? " " : ""}
-        </span>
-      ))}
-    </>
+    <Tag id={id} aria-label={text} className={["lr-kinetic", className].filter(Boolean).join(" ")}>
+      {tokens.map((tok, i) => {
+        const dist = hoverIdx === null ? 99 : Math.abs(hoverIdx - i);
+        const wght =
+          weightHover && !reduced && hoverIdx !== null
+            ? dist === 0
+              ? 780
+              : dist === 1
+                ? 680
+                : 580
+            : undefined;
+        return (
+          <span
+            key={`${tok}-${i}`}
+            aria-hidden="true"
+            className="lr-kinetic-mask"
+            onMouseEnter={weightHover ? () => setHoverIdx(i) : undefined}
+            onMouseLeave={weightHover ? () => setHoverIdx(null) : undefined}
+          >
+            <span
+              className="lr-kinetic-tok"
+              style={{
+                transitionDelay: reduced ? undefined : `${Math.min(i * 35, 320)}ms`,
+                fontVariationSettings: wght ? `"wght" ${wght}` : undefined,
+              }}
+            >
+              {tok === " " ? "\u00A0" : tok}
+              {mode === "words" && i < tokens.length - 1 ? "\u00A0" : ""}
+            </span>
+          </span>
+        );
+      })}
+    </Tag>
   );
 }
 
-export function MagneticButton({ children }: { children: ReactNode }) {
-  return <span className="lp-magnetic">{children}</span>;
+export function ProofLine({
+  matched,
+  missing,
+  dimmed,
+  children,
+}: {
+  matched?: boolean;
+  missing?: boolean;
+  dimmed?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={[
+        "lr-proof-line",
+        matched ? "is-matched" : "",
+        missing ? "is-missing" : "",
+        dimmed ? "is-dimmed" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      {children}
+    </div>
+  );
 }
 
-export function SampleTag({ label = "Sample" }: { label?: string }) {
+export function Counter({
+  value,
+  suffix = "",
+  duration = 600,
+}: {
+  value: number;
+  suffix?: string;
+  duration?: number;
+}) {
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState(value);
+  const prevRef = useRef(value);
+
+  useEffect(() => {
+    if (reduced) {
+      setShown(value);
+      prevRef.current = value;
+      return;
+    }
+    const startVal = prevRef.current;
+    const delta = value - startVal;
+    if (delta === 0) return;
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setShown(Math.round(startVal + delta * eased));
+      if (t < 1) {
+        raf = window.requestAnimationFrame(tick);
+      } else {
+        prevRef.current = value;
+      }
+    };
+    raf = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(raf);
+  }, [value, duration, reduced]);
+
   return (
-    <span className="lp-sample" aria-label={label}>
-      <span>Sample</span>
-      {label !== "Sample" && <span className="lp-sample-note">{label}</span>}
+    <span className="lr-counter">
+      {shown}
+      {suffix}
     </span>
+  );
+}
+
+/**
+ * DOM-measured SVG connector with neon casing in light mode and neon lime stroke in dark mode.
+ */
+export function Connector({
+  from,
+  to,
+  active,
+  width,
+  height,
+}: {
+  from: { x: number; y: number } | null;
+  to: { x: number; y: number } | null;
+  active: boolean;
+  width: number;
+  height: number;
+}) {
+  if (!from || !to || !active || width <= 0 || height <= 0) return null;
+  const midX = (from.x + to.x) / 2;
+  const d = `M ${from.x} ${from.y} C ${midX} ${from.y}, ${midX} ${to.y}, ${to.x} ${to.y}`;
+  return (
+    <svg
+      className="lr-connector-svg"
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      aria-hidden="true"
+    >
+      {/* Neon casing under-stroke (visible in light mode so neon reads with AA ink core) */}
+      <path d={d} className="lr-connector-casing" pathLength={1} />
+      <path d={d} className="lr-connector-core" pathLength={1} />
+      <circle cx={from.x} cy={from.y} r="4.5" className="lr-connector-dot" />
+      <circle cx={to.x} cy={to.y} r="4.5" className="lr-connector-dot" />
+    </svg>
+  );
+}
+
+/**
+ * V11 — Continuous 2px vertical proof rail in the >= 1440px margin.
+ */
+export function ProofRail() {
+  const [progress, setProgress] = useState(0);
+  const reduced = useReducedMotion();
+
+  useEffect(() => {
+    if (reduced) {
+      setProgress(1);
+      return;
+    }
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      setProgress(Math.min(1, Math.max(0, window.scrollY / max)));
+    };
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [reduced]);
+
+  const stops = [0.12, 0.36, 0.62, 0.86];
+
+  return (
+    <aside className="lr-proof-rail" aria-hidden="true">
+      <div className="lr-rail-track">
+        <div
+          className="lr-rail-fill"
+          style={{ transform: `scaleY(${progress})` }}
+        />
+        {stops.map((stop, idx) => (
+          <span
+            key={stop}
+            className={progress >= stop ? "lr-rail-dot is-lit" : "lr-rail-dot"}
+            style={{ top: `${stop * 100}%` }}
+            data-idx={idx}
+          />
+        ))}
+      </div>
+    </aside>
   );
 }

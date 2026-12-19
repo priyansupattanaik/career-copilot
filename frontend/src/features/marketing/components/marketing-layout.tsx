@@ -4,8 +4,8 @@ import { BrandMark } from "@/components/ui/brand-mark";
 import { LiquidHeader } from "./liquid-header";
 import { warmUpBackend } from "@/shared/route-prefetch";
 import { Link } from "@/shared/ui/router-link";
-import "../landing.css";
-import "../landing-redesign.css";
+import "../landing-interview.css";
+import "../landing-rehaul.css";
 
 function LandingFooter() {
   const { pathname } = useLocation();
@@ -13,14 +13,13 @@ function LandingFooter() {
   const home = pathname === "/" ? "" : "/";
   return (
     <footer className="lp-footer">
-      <div className="lp-frame">
+      <div className="lr-frame">
         <div className="lp-footer-grid">
           <div className="lp-footer-brand">
             <Link href="/" className="lp-nav-brand" aria-label="Career Copilot home">
               <BrandMark compact currentThemeOnly /> <span>Career Copilot</span>
             </Link>
-            <p>Which parts of your resume prove what a job asks for, and what is missing.</p>
-            <p className="lp-caption">Evidence, not a verdict.</p>
+            <p className="lr-footer-tag">Evidence, not a verdict.</p>
           </div>
           <nav className="lp-footer-links" aria-label="Product">
             <p className="lp-footer-group">Product</p>
@@ -44,7 +43,7 @@ function LandingFooter() {
         </div>
         <div className="lp-footer-meta">
           <span>© 2026 Career Copilot</span>
-          <span>All product previews on this page use sample data. Not your data.</span>
+          <span>Sample previews only. Not your data.</span>
         </div>
       </div>
     </footer>
@@ -54,6 +53,20 @@ function LandingFooter() {
 export function MarketingLayout({ children, className = "" }: { children: ReactNode; className?: string }) {
   const { hash, pathname } = useLocation();
   useEffect(() => { warmUpBackend(); }, []);
+
+  // Sync <meta name="theme-color"> to #000000 (dark) / #FFFFFF (light) on public pages
+  useEffect(() => {
+    const syncMeta = () => {
+      const dark = document.documentElement.dataset.theme === "dark";
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", dark ? "#000000" : "#FFFFFF");
+    };
+    syncMeta();
+    const obs = new MutationObserver(syncMeta);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => obs.disconnect();
+  }, []);
+
   useEffect(() => {
     const id = hash.replace(/^#/, "");
     if (!id) return;

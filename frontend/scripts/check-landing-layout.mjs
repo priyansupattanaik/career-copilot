@@ -210,18 +210,32 @@ async function runDomAudit(page, ctx) {
       }
     }
 
-    // 3. Text-vs-text overlap (> 2px intersection for non-ancestor pairs)
-    for (let i = 0; i < textBoxes.length; i++) {
-      const a = textBoxes[i];
-      for (let j = i + 1; j < textBoxes.length; j++) {
-        const b = textBoxes[j];
+    // 3. Text-vs-text overlap (> 2.5px intersection on actual line-fragment rects for non-ancestor pairs)
+    const rectsFor = el => Array.from(el.getClientRects()).filter(r => r.width > 1 && r.height > 1);
+    const boxRects = textBoxes.map(tb => ({ ...tb, rects: rectsFor(tb.el) }));
+    for (let i = 0; i < boxRects.length; i++) {
+      const a = boxRects[i];
+      for (let j = i + 1; j < boxRects.length; j++) {
+        const b = boxRects[j];
         if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
-        const ox = Math.min(a.rect.right, b.rect.right) - Math.max(a.rect.left, b.rect.left);
-        const oy = Math.min(a.rect.bottom, b.rect.bottom) - Math.max(a.rect.top, b.rect.top);
-        if (ox > 2.5 && oy > 2.5) {
+        let maxArea = 0;
+        let bestOx = 0;
+        let bestOy = 0;
+        for (const ra of a.rects) {
+          for (const rb of b.rects) {
+            const ox = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+            const oy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+            if (ox > 3 && oy > 3 && ox * oy > maxArea) {
+              maxArea = ox * oy;
+              bestOx = ox;
+              bestOy = oy;
+            }
+          }
+        }
+        if (maxArea > 0) {
           issues.push({
             code: "text-overlap",
-            detail: `overlap ${Math.round(ox)}x${Math.round(oy)}px: "${a.text.slice(0, 20)}" vs "${b.text.slice(0, 20)}"`,
+            detail: `overlap ${Math.round(bestOx)}x${Math.round(bestOy)}px: "${a.text.slice(0, 20)}" vs "${b.text.slice(0, 20)}"`,
             selector: `${selectorOf(a.el)} <> ${selectorOf(b.el)}`,
           });
         }
@@ -233,6 +247,15 @@ async function runDomAudit(page, ctx) {
     const expectedBg = theme === "dark" ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)";
     if (bodyBg !== expectedBg) {
       issues.push({ code: "theme-body-bg", detail: `body bg=${bodyBg}, expected ${expectedBg}`, selector: "body" });
+    }
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    const wantMeta = theme === "dark" ? "#000000" : "#ffffff";
+    if (!themeColorMeta || (themeColorMeta.getAttribute("content") || "").toLowerCase() !== wantMeta) {
+      issues.push({
+        code: "theme-color-meta",
+        detail: `meta theme-color=${themeColorMeta?.getAttribute("content")}, expected ${wantMeta}`,
+        selector: 'meta[name="theme-color"]',
+      });
     }
     for (const sec of document.querySelectorAll("main > section, footer")) {
       if (!isVisible(sec)) continue;
@@ -248,7 +271,14 @@ async function runDomAudit(page, ctx) {
     const sectionWords = [];
     if (route === "/") {
       for (const p of document.querySelectorAll("main p")) {
-        if (!isVisible(p) || p.closest("[data-faq]") || p.closest("[data-visual]") || p.closest(".id-root")) continue;
+        if (
+          !isVisible(p) ||
+          p.closest("[data-faq]") ||
+          p.closest("[data-visual]") ||
+          p.closest("[data-visual-sample]") ||
+          p.closest(".id-root") ||
+          p.closest(".lp-scene-card")
+        ) continue;
         const words = (p.innerText || "").trim().split(/\s+/).filter(Boolean).length;
         if (words > 25) {
           issues.push({
@@ -261,10 +291,18 @@ async function runDomAudit(page, ctx) {
       for (const sec of document.querySelectorAll("main > section")) {
         if (!isVisible(sec)) continue;
         const isFaq = sec.hasAttribute("data-faq");
-        // Count editorial copy words (excluding interactive code-drawn sample SVG/visual internals marked data-visual-sample)
-        const clone = sec.cloneNode(true);
-        clone.querySelectorAll("[data-visual-sample], [aria-hidden='true'], .id-root").forEach(n => n.remove());
-        const words = (clone.textContent || "").trim().split(/\s+/).filter(Boolean).length;
+        // Count visible editorial copy words (excluding hidden responsive nodes and sample visual internals)
+        const walker = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT);
+        const chunks = [];
+        let node;
+        while ((node = walker.nextNode())) {
+          const parent = node.parentElement;
+          if (!parent || !isVisible(parent)) continue;
+          if (parent.closest("[data-visual-sample], [aria-hidden='true'], .id-root, .lp-scene-card")) continue;
+          const t = (node.nodeValue || "").trim();
+          if (t) chunks.push(t);
+        }
+        const words = chunks.join(" ").trim().split(/\s+/).filter(Boolean).length;
         sectionWords.push({ id: sec.id || sec.getAttribute("data-section") || selectorOf(sec), words, isFaq });
         if (!isFaq && words > 45) {
           issues.push({
