@@ -961,8 +961,8 @@ html[data-theme="dark"] .lr-gap-underline,
   border-radius: 12px;
   border: 1px solid var(--lr-border);
   font-size: 16px;
-  opacity: 0.45;
-  transition: opacity 300ms ease, border-color 300ms ease;
+  opacity: 1;
+  transition: border-color 300ms ease, background-color 300ms ease;
 }
 
 .lr-v3-row.is-lit {
@@ -1539,7 +1539,7 @@ html[data-theme="dark"] .lr-gap-underline,
 
 .lr-m-word {
   color: var(--lr-ink-muted);
-  opacity: 0.42;
+  opacity: 1;
   transition: opacity 320ms ease, color 320ms ease;
 }
 
@@ -2202,5 +2202,32 @@ html[data-theme="dark"] .landing-page .lr-v1-panel,
     max-height: 200px;
     object-fit: cover;
     object-position: center 20%;
+  }
+}
+
+
+@media (min-width: 1024px) and (max-height: 820px) {
+  .lr-hero {
+    min-height: auto;
+    padding-top: 84px;
+    padding-bottom: 24px;
+  }
+  .lr-hero-grid {
+    gap: 20px;
+  }
+  .lr-v1-board {
+    padding: 16px;
+    gap: 12px;
+  }
+  .lr-v1-panel {
+    padding: 12px;
+  }
+  .lr-v1-job-text {
+    line-height: 1.5;
+    font-size: 15px;
+  }
+  .lr-v1-line {
+    padding: 8px 10px;
+    font-size: 14px;
   }
 }
