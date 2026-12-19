@@ -17,49 +17,21 @@ import {
   type StageKey,
 } from "../landing-data";
 
-const WAVE_BARS = [24, 52, 78, 44, 92, 68, 86, 38, 72, 54, 82, 34];
-
-function PillarIcon({ index }: { index: number }) {
-  if (index === 0) {
-    return (
-      <svg className="lp-pillar-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-        <rect x="3" y="6" width="12" height="24" rx="3" stroke="currentColor" strokeWidth="1.75" />
-        <rect x="21" y="6" width="12" height="24" rx="3" stroke="currentColor" strokeWidth="1.75" />
-        <path d="M15 14C17.5 14 18.5 22 21 22" stroke="#84cc16" strokeWidth="2" strokeLinecap="round" />
-        <circle cx="15" cy="14" r="2" fill="#84cc16" />
-        <circle cx="21" cy="22" r="2" fill="#10b981" />
-      </svg>
-    );
-  }
-  if (index === 1) {
-    return (
-      <svg className="lp-pillar-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-        <circle cx="18" cy="18" r="13" stroke="currentColor" strokeWidth="1.75" strokeDasharray="4 3" />
-        <path d="M13 18.5L16.5 22L23.5 14.5" stroke="#10b981" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  }
-  return (
-    <svg className="lp-pillar-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-      <rect x="4" y="8" width="28" height="20" rx="4" stroke="currentColor" strokeWidth="1.75" />
-      <path d="M10 18H13L15.5 13L18.5 23L21 16L23 18H26" stroke="#84cc16" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+const WAVE_BARS = [24, 52, 74, 42, 86, 62, 78, 38, 68, 50, 76, 32];
 
 function ResumeMapView() {
   return (
-    <div className="v3-mock v3-mock-resume">
-      <div className="v3-mock-bar">
-        <span className="v3-mock-title">AI Engineer · Requirement map</span>
-        <span className="v3-mock-pill">3 of 4 evidenced</span>
+    <div className="v4-mock">
+      <div className="v4-mock-bar">
+        <span className="v4-mock-title">AI Engineer · Requirement map</span>
+        <span className="v4-mock-pill">3 of 4 evidenced</span>
       </div>
-      <div className="v3-mock-rows">
+      <div className="v4-mock-rows">
         {RESUME_MAP_ROWS.map((row) => (
-          <div key={row.req} className={"v3-mock-row" + (!row.found ? " is-gap" : "")}>
-            <span className="v3-mock-req">{row.req}</span>
-            <span className="v3-mock-connector" aria-hidden="true" />
-            <span className="v3-mock-proof">{row.proof}</span>
+          <div key={row.req} className={"v4-mock-row" + (!row.found ? " is-gap" : "")}>
+            <span className="v4-mock-req">{row.req}</span>
+            <span className="v4-mock-connector" aria-hidden="true" />
+            <span className="v4-mock-proof">{row.proof}</span>
           </div>
         ))}
       </div>
@@ -69,25 +41,25 @@ function ResumeMapView() {
 
 function InterviewCardView() {
   return (
-    <div className="v3-mock v3-mock-interview">
-      <div className="v3-mock-bar">
-        <span className="v3-mock-title">Live practice · Evidence review</span>
-        <span className="v3-mock-sub">No score</span>
+    <div className="v4-mock">
+      <div className="v4-mock-bar">
+        <span className="v4-mock-title">Live practice · Evidence review</span>
+        <span className="v4-mock-sub">No score</span>
       </div>
-      <p className="v3-mock-question">“Walk me through a search feature you shipped.”</p>
-      <div className="v3-mock-wave" aria-hidden="true">
+      <p className="v4-mock-question">“Walk me through a search feature you shipped.”</p>
+      <div className="v4-mock-wave" aria-hidden="true">
         {WAVE_BARS.map((h, i) => (
-          <span key={i} style={{ "--h": `${h}%`, "--d": `${i * 75}ms` } as CSSProperties} />
+          <span key={i} style={{ "--h": `${h}%`, "--d": `${i * 80}ms` } as CSSProperties} />
         ))}
       </div>
-      <p className="v3-mock-answer">
+      <p className="v4-mock-answer">
         The internal search was slow, so I shipped a FastAPI service that retrieves the matching documents in under
         200ms.
       </p>
-      <div className="v3-mock-chips">
-        <span className="v3-chip is-s">Situation</span>
-        <span className="v3-chip is-a">Action</span>
-        <span className="v3-chip is-r">Result</span>
+      <div className="v4-mock-chips">
+        <span className="v4-chip">Situation</span>
+        <span className="v4-chip">Action</span>
+        <span className="v4-chip">Result</span>
       </div>
     </div>
   );
@@ -95,20 +67,20 @@ function InterviewCardView() {
 
 function StudyPlanView() {
   return (
-    <div className="v3-mock v3-mock-learn">
-      <div className="v3-mock-bar">
-        <span className="v3-mock-title">Docker · Gap study plan</span>
-        <span className="v3-mock-sub">2 of 3 done</span>
+    <div className="v4-mock">
+      <div className="v4-mock-bar">
+        <span className="v4-mock-title">Docker · Gap study plan</span>
+        <span className="v4-mock-sub">2 of 3 done</span>
       </div>
-      <div className="v3-progress-track" aria-hidden="true">
-        <span className="v3-progress-fill" />
+      <div className="v4-progress-track" aria-hidden="true">
+        <span className="v4-progress-fill" />
       </div>
-      <ul className="v3-study-list">
+      <ul className="v4-study-list">
         {STUDY_STEPS.map((step) => (
           <li key={step.text} className={step.done ? "is-done" : ""}>
-            <span className="v3-study-dot" aria-hidden="true" />
-            <span className="v3-study-text">{step.text}</span>
-            <span className="v3-study-time">{step.time}</span>
+            <span className="v4-study-dot" aria-hidden="true" />
+            <span className="v4-study-text">{step.text}</span>
+            <span className="v4-study-time">{step.time}</span>
           </li>
         ))}
       </ul>
@@ -118,13 +90,13 @@ function StudyPlanView() {
 
 function SavedJobsView() {
   return (
-    <div className="v3-mock v3-mock-jobs">
-      <div className="v3-kanban">
+    <div className="v4-mock">
+      <div className="v4-kanban">
         {SAVED_JOBS_COLUMNS.map((col) => (
-          <div key={col.label} className="v3-kanban-col">
-            <span className="v3-kanban-label">{col.label}</span>
+          <div key={col.label} className="v4-kanban-col">
+            <span className="v4-kanban-label">{col.label}</span>
             {col.items.map((item) => (
-              <div key={item.title} className="v3-kanban-card">
+              <div key={item.title} className="v4-kanban-card">
                 <strong>{item.title}</strong>
                 <span>{item.meta}</span>
               </div>
@@ -156,16 +128,16 @@ export function LandingSections() {
 
   return (
     <>
-      {/* Band 2: Interactive 4-stage product architecture */}
-      <section id="system" className="lp-journey lp-journey-v3 lp-section" aria-labelledby="system-heading">
+      {/* Band 2: Interactive 4-stage workflow paired with architectural staircase visual */}
+      <section id="system" className="lp-journey lp-journey-v4 lp-section" aria-labelledby="system-heading">
         <div className="lp-frame">
-          <div className="lp-section-head-v3">
+          <div className="lp-section-head-v4">
             <h2 id="system-heading">From resume to application.</h2>
             <p>Four connected stages in one workspace. Every preview is labelled Sample — never your data.</p>
           </div>
 
-          <div className="lp-journey-v3-grid">
-            <div className="lp-journey-v3-steps" role="tablist" aria-label="Product workflow stages">
+          <div className="lp-journey-v4-grid">
+            <div className="lp-journey-v4-steps" role="tablist" aria-label="Product workflow stages">
               {JOURNEY_STEPS.map((step, i) => {
                 const isActive = i === stageIndex;
                 return (
@@ -174,31 +146,34 @@ export function LandingSections() {
                     type="button"
                     role="tab"
                     aria-selected={isActive}
-                    className={"lp-journey-v3-step" + (isActive ? " is-active" : "")}
+                    className={"lp-journey-v4-step" + (isActive ? " is-active" : "")}
                     onClick={() => setStageIndex(i)}
                   >
-                    <span className="lp-journey-v3-step-bar" aria-hidden="true" />
-                    <span className="lp-journey-v3-step-tag">{step.tag}</span>
-                    <strong className="lp-journey-v3-step-title">{step.title}</strong>
-                    <span className="lp-journey-v3-step-copy">{step.copy}</span>
+                    <span className="lp-journey-v4-step-bar" aria-hidden="true" />
+                    <span className="lp-journey-v4-step-tag">{step.tag}</span>
+                    <strong className="lp-journey-v4-step-title">{step.title}</strong>
+                    <span className="lp-journey-v4-step-copy">{step.copy}</span>
                   </button>
                 );
               })}
             </div>
 
-            <div className="lp-journey-v3-viewport">
-              <div className="lp-journey-v3-chrome">
-                <div className="lp-journey-v3-chrome-left">
-                  <span className="lp-theater-dots" aria-hidden="true">
-                    <i />
-                    <i />
-                    <i />
-                  </span>
-                  <span className="lp-journey-v3-stage-name">{currentStage.shot}</span>
+            <div className="lp-journey-v4-viewport">
+              <div className="lp-journey-v4-art">
+                <img
+                  src="/landing/visuals/workflow-steps.webp"
+                  alt=""
+                  className="lp-journey-v4-art-img"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div className="lp-journey-v4-art-veil" />
+                <div className="lp-journey-v4-art-bar">
+                  <span className="lp-journey-v4-stage-name">{currentStage.shot}</span>
+                  <SampleTag label="Sample" />
                 </div>
-                <SampleTag label="Sample" />
               </div>
-              <div key={currentStage.key} className="lp-journey-v3-body v3-obsidian-surface">
+              <div key={currentStage.key} className="lp-journey-v4-body">
                 <StagePreview stage={currentStage.key} />
               </div>
             </div>
@@ -206,8 +181,8 @@ export function LandingSections() {
         </div>
       </section>
 
-      {/* Band 3: Cinema-grade camera interview studio */}
-      <section id="practice" className="lp-practice lp-practice-v3 lp-stage-band" aria-labelledby="practice-heading">
+      {/* Band 3: Refined Camera Interview Studio */}
+      <section id="practice" className="lp-practice lp-practice-v4 lp-stage-band" aria-labelledby="practice-heading">
         <div className="lp-frame">
           <div className="lp-practice-grid">
             <div className="lp-practice-copy">
@@ -234,23 +209,33 @@ export function LandingSections() {
         </div>
       </section>
 
-      {/* Band 4: Architectural Manifesto */}
-      <section className="promise lp-manifesto lp-manifesto-v3" aria-labelledby="manifesto-heading">
+      {/* Band 4: Editorial Manifesto with Optical Prism Studio Visual */}
+      <section className="promise lp-manifesto lp-manifesto-v4" aria-labelledby="manifesto-heading">
         <div className="lp-frame">
-          <div className="lp-manifesto-v3-top">
-            <h2 id="manifesto-heading" className="lp-manifesto-v3-title">
-              <KineticWords text={MANIFESTO_HEADING} />
-            </h2>
-            <p className="lp-manifesto-v3-lead">
-              Hiring decisions belong to teams. Our job is to show the exact line-by-line proof your resume already
-              holds—and the concrete gaps worth closing before you apply.
-            </p>
+          <div className="lp-manifesto-v4-hero">
+            <div className="lp-manifesto-v4-copy">
+              <h2 id="manifesto-heading" className="lp-manifesto-v4-title">
+                <KineticWords text={MANIFESTO_HEADING} />
+              </h2>
+              <p className="lp-manifesto-v4-lead">
+                Hiring decisions belong to teams. Our job is to show the exact line-by-line proof your resume already
+                holds—and the concrete gaps worth closing before you apply.
+              </p>
+            </div>
+            <div className="lp-manifesto-v4-visual" aria-hidden="true">
+              <img
+                src="/landing/visuals/manifesto-prism.webp"
+                alt=""
+                className="lp-manifesto-v4-img"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
           </div>
 
-          <div className="lp-manifesto-v3-grid">
-            {PROMISES.map((item, idx) => (
-              <article key={item.title} className="lp-pillar-v3">
-                <PillarIcon index={idx} />
+          <div className="lp-manifesto-v4-grid">
+            {PROMISES.map((item) => (
+              <article key={item.title} className="lp-pillar-v4">
                 <h3>{item.title}</h3>
                 <p>{item.copy}</p>
               </article>
@@ -259,41 +244,33 @@ export function LandingSections() {
         </div>
       </section>
 
-      {/* Band 5: Flagship 12-Column Asymmetric Obsidian + Porcelain Bento */}
-      <section className="features lp-features lp-features-v3" aria-labelledby="features-heading">
+      {/* Band 5: Calm Harmonized 12-Column Product Bento */}
+      <section className="features lp-features lp-features-v4" aria-labelledby="features-heading">
         <div className="lp-frame">
-          <div className="lp-section-head-v3">
+          <div className="lp-section-head-v4">
             <h2 id="features-heading">What you get.</h2>
             <p>Every preview below is a sample. Not your data.</p>
           </div>
 
-          <div className="lp-bento-v3">
+          <div className="lp-bento-v4">
             {FEATURES.map((item, idx) => {
-              const isObsidian = idx === 0 || idx === 3;
               const spanClass = idx === 0 || idx === 3 ? "is-wide" : "is-narrow";
               return (
-                <article
-                  key={item.key}
-                  className={
-                    "lp-bento-v3-card " +
-                    spanClass +
-                    (isObsidian ? " is-obsidian v3-obsidian-surface" : " is-porcelain v3-porcelain-surface")
-                  }
-                >
-                  <div className="lp-bento-v3-head">
+                <article key={item.key} className={"lp-bento-v4-card " + spanClass}>
+                  <div className="lp-bento-v4-head">
                     <h3>{item.title}</h3>
                     <SampleTag label="Sample" />
                   </div>
-                  <div className="lp-bento-v3-stage">
+                  <div className="lp-bento-v4-stage">
                     <StagePreview stage={item.key} />
                   </div>
-                  <p className="lp-bento-v3-caption">{item.caption}</p>
+                  <p className="lp-bento-v4-caption">{item.caption}</p>
                 </article>
               );
             })}
           </div>
 
-          <div className="lp-features-v3-foot">
+          <div className="lp-features-v4-foot">
             <Link href="/resume-analysis?tab=upload" className="lp-text-action">
               Sign in to upload a resume
               <CopilotIcon name="go" size={15} aria-hidden="true" />
@@ -302,28 +279,32 @@ export function LandingSections() {
         </div>
       </section>
 
-      {/* Band 6: High-Impact Dark Horizon Closing CTA */}
-      <section className="lp-close lp-close-v3 finish lp-stage-band" aria-labelledby="close-heading">
-        <div className="lp-close-v3-grid" aria-hidden="true" />
-        <div className="lp-close-v3-glow" aria-hidden="true" />
-        <div className="lp-frame lp-close-v3-inner">
-          <h2 id="close-heading" className="lp-close-v3-title">
-            <span className="lp-close-v3-line-one"><KineticWords text={CLOSE_HEADING[0]} /></span>
-            <span className="lp-close-v3-line-two">
+      {/* Band 6: Serene Atmospheric Closing CTA */}
+      <section className="lp-close lp-close-v4 finish lp-stage-band" aria-labelledby="close-heading">
+        <div className="lp-close-v4-bg" aria-hidden="true">
+          <img src="/landing/visuals/manifesto-prism.webp" alt="" loading="lazy" decoding="async" />
+          <div className="lp-close-v4-veil" />
+        </div>
+        <div className="lp-frame lp-close-v4-inner">
+          <h2 id="close-heading" className="lp-close-v4-title">
+            <span className="lp-close-v4-line-one">
+              <KineticWords text={CLOSE_HEADING[0]} />
+            </span>
+            <span className="lp-close-v4-line-two">
               <KineticWords text={CLOSE_HEADING[1]} start={3} />
             </span>
           </h2>
-          <p className="lp-close-v3-sub">
+          <p className="lp-close-v4-sub">
             Create a free account, then sign in to check your resume against any job post.
           </p>
-          <div className="lp-close-v3-cta">
+          <div className="lp-close-v4-cta">
             <MagneticButton>
               <Link href="/resume-analysis?tab=upload" className="lp-button lp-primary">
                 <span>Check my resume</span>
                 <CopilotIcon name="go" size={16} aria-hidden="true" />
               </Link>
             </MagneticButton>
-            <p className="lp-close-v3-account">
+            <p className="lp-close-v4-account">
               Already have an account? <Link href="/sign-in">Sign in</Link>
             </p>
           </div>
