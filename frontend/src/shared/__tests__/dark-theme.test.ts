@@ -18,15 +18,15 @@ describe("Modern dark theme tokens", () => {
   });
 
   it("distinguishes panels from inset controls", () => {
-    expect(dark).toContain("--wb-panel: #1C2130;");
-    expect(dark).toContain("--wb-secondary: #28292C;");
+    expect(dark).toContain("--wb-panel: #050505;");
+    expect(dark).toContain("--wb-secondary: #0A0A0A;");
     expect(cssContent).toContain("--surface-raised: var(--wb-raised);");
     expect(cssContent).toContain("--surface-selected: var(--wb-selected);");
   });
 
   it("provides distinct borders for controls and separators", () => {
-    expect(dark).toContain("--wb-divider: #42454C;");
-    expect(dark).toContain("--wb-control: #9599A2;");
+    expect(dark).toContain("--wb-divider: #1F1F1F;");
+    expect(dark).toContain("--wb-control: #9A9A9A;");
     expect(cssContent).toContain("--border-subtle: var(--wb-divider);");
   });
 
@@ -52,7 +52,7 @@ describe("Modern dark theme tokens", () => {
   });
 
   it("uses the themed panel for the sidebar", () => {
-    expect(tokens).toContain("--wb-sidebar: var(--wb-panel);");
+    expect(tokens).toContain("--wb-sidebar: var(--wb-canvas);");
     expect(dark).not.toMatch(/#101c2d|#0b1220/i);
   });
 
