@@ -6,6 +6,7 @@ import { queryClient } from "@/shared/lib/query-client";
 import { App } from "./App";
 import "@fontsource-variable/onest";
 import "./globals.css";
+import "./styles/total-rehaul.css";
 import { ThemeProvider } from "@/shared/theme";
 import { installGlobalErrorHandlers } from "@/shared/lib/global-error-handlers";
 

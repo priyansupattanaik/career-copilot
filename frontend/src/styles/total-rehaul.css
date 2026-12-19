@@ -1,0 +1,639 @@
+/* ============================================================================
+   Career Copilot — Whole-Product Total Rehaul (v3)
+   Linear + Notion + Airbnb + Duolingo + Pentagram + Muji + Aesop
+   Unified NEON on White (Light) & True-Black AMOLED (Dark)
+   Zero !important except reduced-motion. Zero gradients, glass, or resting shadows.
+   ============================================================================ */
+
+html,
+body {
+  background-color: var(--wb-canvas);
+  color: var(--wb-text);
+  font-family: var(--wb-interface);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Tabular numerals for scores, metrics, counts, and timestamps */
+.tabular-nums,
+[data-tabular],
+time,
+.metric-value,
+.score-value,
+.wb-stat-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Calm focus ring across entire product */
+:is(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--wb-focus);
+  outline-offset: 2px;
+}
+
+/* ============================================================================
+   True-Black AMOLED & Crisp Light Surface Unification (Muji Cut List)
+   ============================================================================ */
+.workspace,
+.workbench-shell,
+.modern-rail,
+.workbench-topbar,
+.auth-page,
+.origin,
+.wb-main,
+.wb-content {
+  background-color: var(--wb-canvas);
+  background-image: none;
+  color: var(--wb-text);
+}
+
+.auth-surface,
+.origin-card,
+.wb-card,
+.wb-panel,
+.card,
+.panel,
+.surface-card,
+.workspace-search {
+  background-color: var(--wb-panel);
+  border: 1px solid var(--wb-divider);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+[data-theme="dark"] .wb-skip-link {
+  background-color: #050505;
+  color: #ededed;
+  border: 1px solid #1f1f1f;
+}
+
+[data-theme="dark"] :is(input, textarea, select, .auth-input, .auth-password, .wb-input) {
+  background-color: #050505;
+  border-color: #1f1f1f;
+  color: #ededed;
+}
+
+[data-theme="dark"] :is(input, textarea, select, .auth-input, .auth-password, .wb-input):focus,
+[data-theme="dark"] :is(input, textarea, select, .auth-input, .auth-password, .wb-input):focus-within {
+  border-color: #3de0ff;
+}
+
+/* Primary NEON action button across the app */
+.wb-btn-primary,
+.auth-submit,
+.origin-submit,
+.button-primary,
+button.primary {
+  background-color: #c6ff1a;
+  color: #0a0a0a;
+  border: 1px solid #0a0a0a;
+  border-radius: 999px;
+  font-weight: 600;
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+
+.wb-btn-primary:hover,
+.auth-submit:hover,
+.origin-submit:hover,
+.button-primary:hover,
+button.primary:hover {
+  background-color: #d4ff4d;
+  box-shadow: var(--wb-active-glow);
+}
+
+.wb-btn-primary:active,
+.auth-submit:active,
+.origin-submit:active,
+.button-primary:active,
+button.primary:active {
+  transform: scale(0.97);
+}
+
+/* ============================================================================
+   App Shell: Collapsible Sidebar, Slim Topbar, Mobile Bottom Bar
+   ============================================================================ */
+.tr-shell-collapse-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--wb-divider);
+  background: var(--wb-panel);
+  color: var(--wb-text-secondary);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.tr-shell-collapse-btn:hover {
+  color: var(--wb-text);
+  border-color: var(--wb-text);
+}
+
+.workspace.is-sidebar-collapsed {
+  --rail-width: 72px;
+}
+
+.workspace.is-sidebar-collapsed .modern-rail {
+  width: 72px;
+  min-width: 72px;
+  padding-inline: 10px;
+}
+
+.workspace.is-sidebar-collapsed .modern-rail-label,
+.workspace.is-sidebar-collapsed .modern-rail-brand-text,
+.workspace.is-sidebar-collapsed .modern-rail-section-title,
+.workspace.is-sidebar-collapsed .modern-rail-kbd {
+  display: none;
+}
+
+.modern-rail-kbd {
+  margin-left: auto;
+  font-family: var(--wb-mono);
+  font-size: 11px;
+  color: var(--wb-text-secondary);
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--wb-divider);
+}
+
+/* Global Search Pill (Airbnb / Linear) */
+.tr-search-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--wb-divider);
+  background-color: var(--wb-panel);
+  color: var(--wb-text-secondary);
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+
+.tr-search-pill:hover {
+  border-color: var(--wb-text);
+  color: var(--wb-text);
+}
+
+.tr-search-pill kbd {
+  font-family: var(--wb-mono);
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--wb-divider);
+  color: var(--wb-text-secondary);
+}
+
+/* Command Palette & Shortcut Help Sheet */
+.tr-palette-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: rgba(0, 0, 0, 0.72);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 88px 16px 24px;
+}
+
+.tr-palette-sheet {
+  width: 100%;
+  max-width: 620px;
+  background-color: var(--wb-canvas);
+  border: 1px solid var(--wb-divider);
+  border-radius: 20px;
+  overflow: hidden;
+  animation: tr-palette-in 180ms var(--ease-out) both;
+}
+
+@keyframes tr-palette-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.tr-palette-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--wb-divider);
+}
+
+.tr-palette-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--wb-text);
+  font-size: 16px;
+  outline: none;
+}
+
+.tr-palette-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--wb-divider);
+  overflow-x: auto;
+}
+
+.tr-palette-tab {
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--wb-divider);
+  background: var(--wb-panel);
+  color: var(--wb-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tr-palette-tab.is-active {
+  background-color: #c6ff1a;
+  border-color: #0a0a0a;
+  color: #0a0a0a;
+}
+
+.tr-palette-list {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.tr-palette-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--wb-text);
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tr-palette-item.is-selected,
+.tr-palette-item:hover {
+  background-color: var(--wb-panel);
+  border-color: var(--wb-divider);
+}
+
+.tr-palette-item-meta {
+  font-family: var(--wb-mono);
+  font-size: 12px;
+  color: var(--wb-text-secondary);
+}
+
+.tr-palette-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 18px;
+  border-top: 1px solid var(--wb-divider);
+  font-family: var(--wb-mono);
+  font-size: 12px;
+  color: var(--wb-text-secondary);
+}
+
+/* ============================================================================
+   Dashboard ("Today") Notion-Style Blocks
+   ============================================================================ */
+.tr-blocks-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px 0 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.tr-block {
+  background-color: var(--wb-canvas);
+  border: 1px solid var(--wb-divider);
+  border-radius: 20px;
+  padding: 22px 24px;
+}
+
+.tr-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.tr-block-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--wb-text);
+}
+
+.tr-block-mono {
+  font-family: var(--wb-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--wb-text-secondary);
+}
+
+.tr-block-toggle {
+  opacity: 0.65;
+  border: 1px solid var(--wb-divider);
+  background: var(--wb-panel);
+  color: var(--wb-text-secondary);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: opacity var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+
+.tr-block:hover .tr-block-toggle,
+.tr-block-toggle:focus-visible {
+  opacity: 1;
+  border-color: var(--wb-text);
+  color: var(--wb-text);
+}
+
+/* ============================================================================
+   Duolingo-Style Full-Screen Step Onboarding
+   ============================================================================ */
+.tr-onboard {
+  min-height: 100vh;
+  background-color: var(--wb-canvas);
+  color: var(--wb-text);
+  display: flex;
+  flex-direction: column;
+}
+
+.tr-onboard-top {
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 24px 20px 12px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.tr-onboard-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--wb-divider);
+  overflow: hidden;
+}
+
+.tr-onboard-fill {
+  height: 100%;
+  background-color: #c6ff1a;
+  transition: width 300ms var(--ease-out);
+}
+
+.tr-onboard-body {
+  flex: 1;
+  max-width: 580px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 40px 20px 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+}
+
+.tr-onboard-step-label {
+  font-family: var(--wb-mono);
+  font-size: 13px;
+  color: var(--wb-text-secondary);
+}
+
+.tr-onboard-heading {
+  margin: 0;
+  font-size: clamp(30px, 4.5vw, 44px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.tr-onboard-input,
+.tr-onboard-textarea {
+  width: 100%;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--wb-divider);
+  background-color: var(--wb-panel);
+  color: var(--wb-text);
+  font-size: 18px;
+  font-family: var(--wb-interface);
+}
+
+.tr-onboard-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tr-onboard-chip {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--wb-divider);
+  background: var(--wb-panel);
+  color: var(--wb-text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tr-onboard-chip.is-picked {
+  background-color: #c6ff1a;
+  border-color: #0a0a0a;
+  color: #0a0a0a;
+}
+
+.tr-onboard-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+/* ============================================================================
+   Airbnb-Style Expanding Search Pill (Jobs & Community)
+   ============================================================================ */
+.tr-expand-pill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--wb-divider);
+  background-color: var(--wb-panel);
+}
+
+.tr-expand-seg {
+  flex: 1 1 160px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+}
+
+.tr-expand-seg:focus-within {
+  border-color: var(--wb-divider);
+  background-color: var(--wb-canvas);
+}
+
+.tr-expand-seg label {
+  font-family: var(--wb-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--wb-text-secondary);
+}
+
+.tr-expand-seg input {
+  border: 0;
+  background: transparent;
+  color: var(--wb-text);
+  font-size: 14px;
+  outline: none;
+  min-width: 0;
+}
+
+/* ============================================================================
+   Landing Overhaul Fixes: Floating Inset Header, Unnested Hero, Try-Before-Signup
+   ============================================================================ */
+.landing-page .lh-bar.lp-pill-wrap {
+  width: calc(100% - 32px);
+  max-width: 1248px;
+  margin: 12px auto 0;
+  border-radius: 999px;
+  border: 1px solid var(--lr-border);
+  background-color: #ffffff;
+}
+
+html[data-theme="dark"] .landing-page .lh-bar.lp-pill-wrap {
+  background-color: #000000;
+  border-color: #1f1f1f;
+}
+
+html[data-theme="dark"] .landing-page .lh-root {
+  background: transparent;
+}
+
+/* Remove legacy decorative left rail & overhanging curtain clip-path */
+.landing-page .lr-proof-rail {
+  display: none;
+}
+
+.landing-page .lr-stage {
+  clip-path: none;
+  margin-top: 0;
+  padding-top: 96px;
+}
+
+/* Unnested single-surface Hero Proof Board (Stripe + Framer) */
+.landing-page .lr-v1-board {
+  background-color: var(--lr-bg);
+  border: 1px solid var(--lr-border);
+  border-radius: 20px;
+  transition: transform 220ms var(--ease-out);
+  will-change: transform;
+}
+
+.landing-page .lr-v1-panel {
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  padding: 14px 16px;
+}
+
+.landing-page .lr-v1-panel + .lr-v1-panel {
+  border-left: 1px solid var(--lr-border);
+}
+
+@media (max-width: 960px) {
+  .landing-page .lr-v1-panel + .lr-v1-panel {
+    border-left: 0;
+    border-top: 1px solid var(--lr-border);
+  }
+}
+
+/* Try-before-signup lightweight modal/drawer on landing */
+.tr-try-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.tr-try-card {
+  width: 100%;
+  max-width: 640px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background-color: var(--wb-canvas);
+  color: var(--wb-text);
+  border: 1px solid var(--wb-divider);
+  border-radius: 20px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+@media (max-width: 640px) {
+  .tr-palette-backdrop {
+    padding: 0;
+    align-items: stretch;
+  }
+  .tr-palette-sheet {
+    max-width: none;
+    height: 100vh;
+    border-radius: 0;
+    border: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .tr-palette-list {
+    flex: 1;
+    max-height: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tr-palette-sheet,
+  .tr-onboard-fill,
+  .landing-page .lr-v1-board {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}

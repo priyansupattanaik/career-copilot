@@ -11,7 +11,7 @@ describe("Modern dark theme tokens", () => {
   const dark = tokens.split('[data-theme="dark"] {')[1].split("}")[0];
 
   it("uses the dark canvas for the application background", () => {
-    expect(dark).toContain("--wb-canvas: #10131B;");
+    expect(dark).toContain("--wb-canvas: #000000;");
     expect(cssContent).toContain("--background: var(--wb-canvas);");
     expect(cssContent).toContain("--background-subtle: var(--wb-secondary);");
     expect(cssContent).toContain("--background-accent: var(--wb-secondary);");
@@ -127,17 +127,17 @@ describe("applyThemeToDocument", () => {
     delete (globalThis as unknown as { document?: unknown }).document;
   });
 
-  it("applies dark theme, colorScheme, and #10131B meta theme-color", () => {
+  it("applies dark theme, colorScheme, and #000000 meta theme-color", () => {
     applyThemeToDocument("dark");
     expect(docMock.documentElement.getAttribute("data-theme")).toBe("dark");
     expect(docMock.documentElement.style.colorScheme).toBe("dark");
-    expect(docMock.metaMock.getAttribute("content")).toBe("#10131B");
+    expect(docMock.metaMock.getAttribute("content")).toBe("#000000");
   });
 
   it("applies light theme, colorScheme, and light meta theme-color", () => {
     applyThemeToDocument("light");
     expect(docMock.documentElement.getAttribute("data-theme")).toBe("light");
     expect(docMock.documentElement.style.colorScheme).toBe("light");
-    expect(docMock.metaMock.getAttribute("content")).toBe("#EEF0F4");
+    expect(docMock.metaMock.getAttribute("content")).toBe("#ffffff");
   });
 });

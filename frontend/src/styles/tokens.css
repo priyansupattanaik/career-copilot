@@ -1,33 +1,40 @@
 :root {
-  /* Public marketing surfaces. Signed-in workspace colors stay on --wb-*. */
-  --mkt-canvas: #f9fafb;
-  --mkt-card: #ffffff;
-  --mkt-recess: #f1f3f6;
-  --mkt-ink: #0d1017;
-  --mkt-ink-2: #475467;
-  --mkt-line: rgba(13, 16, 23, 0.09);
-  --mkt-stage: #0d1017;
-  --body-face: "Onest Variable", system-ui, sans-serif;
-  --title-face: "Onest Variable", system-ui, sans-serif;
-  --night: #0D1017;
-  --paper: #FFFFFF;
-  --violet: #3157FF;
-  --mango: #FFB000;
-  --coral: #FF6A4D;
-  --mint: #14C99A;
-  --sky: #35B6FF;
-  --pink: #FF72B6;
-  --area: #C9F53B;
-  --area-text: var(--night);
+  /* Unified Career Copilot Design Tokens — NEON on White (Light) & NEON on True Black AMOLED (Dark) */
+  --body-face: "Onest Variable", system-ui, -apple-system, sans-serif;
+  --title-face: "Onest Variable", system-ui, -apple-system, sans-serif;
   --wb-interface: var(--body-face);
   --wb-display: var(--title-face);
-  --wb-mono: ui-monospace, monospace;
-  --wb-action: var(--violet);
-  --wb-action-text: var(--paper);
-  --wb-action-hover: #192AC1;
-  --wb-action-active: #14249C;
-  --wb-header: var(--wb-panel);
-  --wb-sidebar: var(--wb-panel);
+  --wb-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Core brand & semantic accents */
+  --night: #0A0A0A;
+  --paper: #FFFFFF;
+  --neon: #C6FF1A;
+  --neon-ink: #0A0A0A;
+  --area: #C6FF1A;
+  --area-text: #0A0A0A;
+  --violet: #B07CFF;
+  --mint: #19E67A;
+  --sky: #3DE0FF;
+  --mango: #F59E0B;
+  --coral: #EF4444;
+  --pink: #EC4899;
+
+  /* Motion tokens */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 150ms;
+  --dur-base: 300ms;
+  --dur-slow: 600ms;
+  --dur-cinematic: 900ms;
+
+  /* Shared layout & component aliases */
+  --wb-action: #C6FF1A;
+  --wb-action-text: #0A0A0A;
+  --wb-action-hover: #D4FF4D;
+  --wb-action-active: #B2E614;
+  --wb-header: var(--wb-canvas);
+  --wb-sidebar: var(--wb-canvas);
   --wb-input: var(--wb-panel);
   --wb-raised: var(--wb-panel);
   --wb-muted-surface: var(--wb-secondary);
@@ -37,48 +44,67 @@
   --wb-hover: var(--wb-secondary);
   --wb-graphic: var(--wb-accent);
   --wb-focus: var(--wb-accent);
-  --wb-shadow: 0 1px 2px #0d10170a, 0 12px 32px -16px #0d101726;
-  --wb-overlay: rgb(16 17 20 / 60%);
+  --wb-shadow: none;
+  --wb-overlay: rgba(0, 0, 0, 0.78);
 }
-:root, [data-theme="light"] {
-  --wb-canvas: #EEF0F4;
-  --wb-panel: var(--paper);
-  --wb-secondary: #E6E9F0;
-  --wb-text: var(--night);
-  --wb-text-secondary: #4E5666;
-  --wb-text-muted: #4E5666;
-  --wb-divider: #E0E4EC;
-  --wb-control: #737782;
-  --wb-accent: #3157FF;
-  --wb-success: #076D50;
-  --wb-success-surface: #DCF9EF;
-  --wb-warning: #774300;
-  --wb-warning-surface: #FFF0C8;
-  --wb-error: #C12B20;
-  --wb-error-surface: #FFE9EF;
+
+:root,
+[data-theme="light"] {
+  --mkt-canvas: #FFFFFF;
+  --mkt-card: #FFFFFF;
+  --mkt-recess: #F5F5F5;
+  --mkt-ink: #0A0A0A;
+  --mkt-ink-2: #5A5A5A;
+  --mkt-line: #E4E4E4;
+  --mkt-stage: #000000;
+
+  --wb-canvas: #FFFFFF;
+  --wb-panel: #FFFFFF;
+  --wb-secondary: #F5F5F5;
+  --wb-text: #0A0A0A;
+  --wb-text-secondary: #5A5A5A;
+  --wb-text-muted: #5A5A5A;
+  --wb-divider: #E4E4E4;
+  --wb-control: #5A5A5A;
+  --wb-accent: #0A0A0A;
+  --wb-success: #047857;
+  --wb-success-surface: #ECFDF5;
+  --wb-warning: #92400E;
+  --wb-warning-surface: #FFFBEB;
+  --wb-error: #B91C1C;
+  --wb-error-surface: #FEF2F2;
+  --wb-gap: #B07CFF;
+  --wb-confirmed: #19E67A;
+  --wb-active-glow: none;
 }
+
 [data-theme="dark"] {
-  --mkt-canvas: #0b0e14;
-  --mkt-card: #131822;
-  --mkt-recess: #0b0e14;
-  --mkt-ink: #f8fafc;
-  --mkt-ink-2: #94a3b8;
-  --mkt-line: rgba(255, 255, 255, 0.1);
-  --mkt-stage: #0d1017;
-  --wb-canvas: #10131B;
-  --wb-panel: #1C2130;
-  --wb-secondary: #28292C;
-  --wb-text: #F5F7FC;
-  --wb-shadow:0 1px 2px #0002,0 12px 32px -16px #0008;
-  --wb-text-secondary: #C6C8CD;
-  --wb-text-muted: #B6BBC4;
-  --wb-divider: #42454C;
-  --wb-control: #9599A2;
-  --wb-accent: #9AAAFF;
-  --wb-success: #62DBAB;
-  --wb-success-surface: #153D38;
-  --wb-warning: #FFD577;
-  --wb-warning-surface: #473610;
-  --wb-error: #FF857A;
-  --wb-error-surface: #4B1D34;
+  --mkt-canvas: #000000;
+  --mkt-card: #050505;
+  --mkt-recess: #000000;
+  --mkt-ink: #EDEDED;
+  --mkt-ink-2: #9A9A9A;
+  --mkt-line: #1F1F1F;
+  --mkt-stage: #000000;
+
+  --wb-canvas: #000000;
+  --wb-panel: #050505;
+  --wb-secondary: #0A0A0A;
+  --wb-text: #EDEDED;
+  --wb-text-secondary: #9A9A9A;
+  --wb-text-muted: #9A9A9A;
+  --wb-divider: #1F1F1F;
+  --wb-control: #9A9A9A;
+  --wb-accent: #C6FF1A;
+  --wb-focus: #3DE0FF;
+  --wb-success: #19FF8C;
+  --wb-success-surface: #050505;
+  --wb-warning: #FBBF24;
+  --wb-warning-surface: #050505;
+  --wb-error: #F87171;
+  --wb-error-surface: #050505;
+  --wb-gap: #B88CFF;
+  --wb-confirmed: #19FF8C;
+  --wb-shadow: none;
+  --wb-active-glow: 0 0 0 1px #C6FF1A, 0 0 14px rgba(198, 255, 26, 0.25);
 }
