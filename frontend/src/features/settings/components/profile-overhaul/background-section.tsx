@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { Surface } from "@/shared/ui/workbench";
 import { DEGREE_OPTIONS, FIELD_OF_STUDY_OPTIONS } from "@/features/profile/model/profile-options";
-import type { CandidateExperience, CandidateEducation } from "./types";
+import type { CandidateExperience, CandidateEducation } from "./profile-overhaul.types";
 
 interface BackgroundSectionProps {
   experiences: CandidateExperience[];

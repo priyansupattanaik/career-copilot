@@ -2,11 +2,11 @@ import { Dialog } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { Link } from "@/shared/ui/router-link";
-import { apiRequest } from "@/shared/api/client";
-import { getJob } from "../api";
+import { apiRequest } from "@/shared/lib/client";
+import { getJob } from "../jobs.api";
 import { currentJobsSession } from "../use-jobs-session";
-import type { Job, Recommendation, SavedJobStatus } from "../model/job-types";
-import { applicationDestination, evidenceLabel, formatDisplayDate, recommendationStrengthInfo, salaryStatus } from "../model/job-types";
+import type { Job, Recommendation, SavedJobStatus } from "../model/jobs.types";
+import { applicationDestination, evidenceLabel, formatDisplayDate, recommendationStrengthInfo, salaryStatus } from "../model/jobs.types";
 
 export type JobAction = "toggle-save" | "applied" | "rejected" | "dismissed";
 

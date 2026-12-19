@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applicationDestination, evidenceLabel, formatDisplayDate, recommendationStrengthInfo, salaryLabel, salaryStatus, type Job } from "../model/job-types";
+import { applicationDestination, evidenceLabel, formatDisplayDate, recommendationStrengthInfo, salaryLabel, salaryStatus, type Job } from "../model/jobs.types";
 
 const fixture: Job = { id: "fixture", title: "Fictional role", company: "Fictional company" };
 

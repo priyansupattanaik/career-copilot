@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { apiRequest } from "@/shared/api/client";
+import { apiRequest } from "@/shared/lib/client";
 import LoadingState from "@/components/ui/loading-state";
 import {
   computeProfileCompleteness8,
@@ -29,7 +29,7 @@ import type {
   CandidatePreferences,
   CandidateSkill,
   ResumeItem,
-} from "./types";
+} from "./profile-overhaul.types";
 
 interface ProfileFormData {
   full_name: string;

@@ -1,5 +1,5 @@
-import type { Job, Recommendation, SavedJobStatus } from "../model/job-types";
-import { evidenceLabel, formatDisplayDate, recommendationStrengthInfo, salaryLabel } from "../model/job-types";
+import type { Job, Recommendation, SavedJobStatus } from "../model/jobs.types";
+import { evidenceLabel, formatDisplayDate, recommendationStrengthInfo, salaryLabel } from "../model/jobs.types";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 
 export function JobCard({ job, recommendation, status, busy, onOpen, onToggleSave }: {

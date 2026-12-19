@@ -9,7 +9,7 @@
  * number, or any other assessment. It only labels data that already exists.
  */
 
-import type { Session } from "@/features/interview/types";
+import type { Session } from "@/features/interview/interview.types";
 
 export type StatusTone = "neutral" | "accent" | "success" | "warning" | "danger";
 

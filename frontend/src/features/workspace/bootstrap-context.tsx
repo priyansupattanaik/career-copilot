@@ -9,7 +9,9 @@ import {
   type ReactNode,
 } from "react";
 import { useLocation } from "react-router-dom";
-import { loadWorkspaceBootstrap } from "@/features/workspace/api";
+import { loadWorkspaceBootstrap } from "@/features/workspace/workspace.api";
+import { BOOTSTRAP_STORAGE_KEY } from "@/shared/config/constants";
+import { logger } from "@/shared/lib/logger";
 import {
   PROFILE_UPDATED_EVENT,
   extractMissing,
@@ -114,8 +116,6 @@ export type WorkspaceBootstrap = {
   };
 };
 
-const BOOTSTRAP_STORAGE_KEY = "career_copilot_bootstrap_cache";
-
 function readCachedBootstrap(): WorkspaceBootstrap | null {
   if (typeof window === "undefined") return null;
   try {
@@ -184,7 +184,11 @@ export function WorkspaceBootstrapProvider({
         }
         // Keep last-good snapshot so a flaky refresh does not blank the shell/dashboard.
         setError(err?.message || "Could not load workspace bootstrap.");
-        console.warn("[workspace] bootstrap failed:", err?.message || err);
+        logger.warn("workspace", "Bootstrap request failed", {
+          scopeName: bootstrapScope,
+          errorName: err?.name ?? "Error",
+          errorMessage: err?.message ?? String(err),
+        });
       })
       .finally(() => {
         if (gen === fetchGen.current) setLoading(false);

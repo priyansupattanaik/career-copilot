@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { discoveryState } from "../model/discovery";
-import { evidenceLabel } from "../model/job-types";
+import { evidenceLabel } from "../model/jobs.types";
 
 describe("stored catalog navigation", () => {
   it("validates sort, mode, page and filter values and drops private fields", () => {

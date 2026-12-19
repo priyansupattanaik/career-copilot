@@ -1,5 +1,5 @@
-import { apiRequest } from "@/shared/api/client";
-import type { Job, Recommendation, SavedJobRow, SavedJobStatus } from "./model/job-types";
+import { apiRequest } from "@/shared/lib/client";
+import type { Job, Recommendation, SavedJobRow, SavedJobStatus } from "./model/jobs.types";
 import type { DiscoveryPreferences } from "./model/discovery";
 import { isDemoSession } from "@/features/auth/demo-session";
 

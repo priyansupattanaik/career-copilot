@@ -2,7 +2,7 @@ import { EntryPreview } from "@/shared/ui/entry-preview";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { getProfile, patchProfile } from "@/features/profile/api";
+import { getProfile, patchProfile } from "@/features/profile/profile.api";
 import { notifyProfileUpdated } from "@/features/profile/model/profile-completion";
 import { ACCESS_TOKEN_STORAGE_KEY } from "@/shared/config";
 

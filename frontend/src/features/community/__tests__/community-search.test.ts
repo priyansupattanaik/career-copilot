@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeSearchQuery, searchPath } from "@/features/community/api";
+import { normalizeSearchQuery, searchPath } from "@/features/community/community.api";
 
 describe("Community Phase 2 search helpers", () => {
   it("normalizes leading @ and collapses whitespace", () => {

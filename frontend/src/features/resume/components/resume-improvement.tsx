@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { Button } from "@/shared/ui/primitives";
 import { Link } from "@/shared/ui/router-link";
-import { ApiError, apiRequest } from "@/shared/api/client";
+import { ApiError, apiRequest } from "@/shared/lib/client";
 import {
   applyResumeImprovement,
   compareResumeVersions,
@@ -18,7 +18,7 @@ import {
   type ImprovementSuggestion,
   type ResumeComparison,
   type ResumeVersionRecord,
-} from "../api";
+} from "../resume.api";
 import {
   MAX_IMPROVEMENT_SECTIONS as MAX_SECTIONS,
   availableImprovementSections,

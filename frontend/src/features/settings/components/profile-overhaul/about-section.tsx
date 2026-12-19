@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
-import { apiRequest } from "@/shared/api/client";
+import { checkUsernameAvailability } from "@/features/settings/settings.api";
 import { Surface } from "@/shared/ui/workbench";
 import {
   LOCATION_OPTIONS,
@@ -12,7 +12,7 @@ import {
   isPublicProfileUsername,
   normalizePublicProfileUsername,
 } from "@/features/profile/model/public-profile-username";
-import type { CandidateLink } from "./types";
+import type { CandidateLink } from "./profile-overhaul.types";
 
 interface AboutSectionProps {
   fullName: string;
@@ -116,9 +116,7 @@ export function AboutSection({
     setCheckingUsername(true);
     debounceTimerRef.current = window.setTimeout(async () => {
       try {
-        const res = await apiRequest<{ available?: boolean; reason?: string | null }>(
-          `/profile/username/availability?username=${encodeURIComponent(normalized)}`
-        );
+        const res = await checkUsernameAvailability(normalized);
         setAvailability({
           available: Boolean(res?.available),
           reason: res?.reason,

@@ -1,7 +1,7 @@
 import { useState, useRef, type ChangeEvent } from "react";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { Checkbox, Surface } from "@/shared/ui/workbench";
-import type { ResumeItem } from "./types";
+import type { ResumeItem } from "./profile-overhaul.types";
 
 interface ResumeSectionProps {
   resumes: ResumeItem[];

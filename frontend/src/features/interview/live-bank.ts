@@ -1,4 +1,4 @@
-import type { Question } from "@/features/interview/types";
+import type { Question } from "@/features/interview/interview.types";
 
 const ROLE = "{role}";
 

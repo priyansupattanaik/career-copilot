@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apiRequestErrorFromBody } from "@/shared/api/errors";
+import { apiRequestErrorFromBody } from "@/shared/lib/errors";
 
 describe("apiRequestErrorFromBody", () => {
   it("keeps the server message and code", () => {

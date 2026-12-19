@@ -4,8 +4,15 @@ import { Link } from "@/shared/ui/router-link";
 import LoadingState from "@/components/ui/loading-state";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { apiRequest } from "@/shared/api/client";
-import { deleteAccount as deleteAccountRequest, saveSettingsRecord } from "../api";
+import {
+  checkUsernameAvailability,
+  deleteAccount as deleteAccountRequest,
+  fetchAuthSession,
+  fetchProfileUsername,
+  fetchSettingsOverview,
+  saveSettingsRecord,
+  updateUsername,
+} from "../settings.api";
 import { createClient } from "@/features/auth/api/client";
 import { Button, Card, Input, PageHeader, Select } from "@/shared/ui/primitives";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
@@ -129,7 +136,7 @@ function useStoredRecord<T>(
     // A failed GET must never mount a form with writable defaults.
     setSaved(null);
     setDraft(null);
-    apiRequest<any>("/settings")
+    fetchSettingsOverview()
       .then((response) => {
         if (!activeRef.current || current !== generation.current) return;
         const next = normalize(response?.[kind] || {});
@@ -325,7 +332,7 @@ function UsernameChangeCard() {
     setLoaded(false);
     setLoadFailed(false);
     setDraft("");
-    void apiRequest<{ profile?: { username?: string | null } }>("/profile")
+    void fetchProfileUsername()
       .then((result) => {
         if (!active) return;
         const username = normalizePublicProfileUsername(
@@ -365,10 +372,7 @@ function UsernameChangeCard() {
       return;
     }
     const timer = window.setTimeout(() => {
-      void apiRequest<{
-        available?: boolean;
-        reason?: string | null;
-      }>(`/profile/username/availability?username=${encodeURIComponent(value)}`)
+      void checkUsernameAvailability(value)
         .then((result) =>
           setAvailability({
             available: Boolean(result.available),
@@ -398,10 +402,7 @@ function UsernameChangeCard() {
     }
     setSaving(true);
     try {
-      const result = await apiRequest<{ username?: string }>("/profile/username", {
-        method: "PATCH",
-        body: JSON.stringify({ username }),
-      });
+      const result = await updateUsername(username);
       const saved = normalizePublicProfileUsername(
         String(result.username || username),
       );
@@ -540,9 +541,7 @@ function useAccountIdentity(): AccountIdentity {
       }
       if (!email) {
         try {
-          const session = await apiRequest<{
-            user?: { email?: string | null; auth_provider?: string | null };
-          }>("/auth/session", { method: "POST" });
+          const session = await fetchAuthSession();
           email = session?.user?.email || "";
           provider = session?.user?.auth_provider || "unknown";
         } catch {
@@ -999,7 +998,7 @@ function PrivacySettingsForm() {
 
   useEffect(() => {
     let active = true;
-    void apiRequest<{ profile?: { username?: string | null } }>("/profile")
+    void fetchProfileUsername()
       .then((result) => {
         if (!active) return;
         setUsername(normalizePublicProfileUsername(String(result.profile?.username || "")));

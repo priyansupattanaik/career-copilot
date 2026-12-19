@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent } from "react";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { Surface } from "@/shared/ui/workbench";
-import type { CandidatePreferences } from "./types";
+import type { CandidatePreferences } from "./profile-overhaul.types";
 
 interface PreferencesSectionProps {
   preferences: CandidatePreferences;

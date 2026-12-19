@@ -5,10 +5,10 @@ import {
   VITE_PUBLIC_APP_ORIGIN,
   VITE_SUPABASE_PUBLISHABLE_KEY,
   VITE_SUPABASE_URL,
-} from "./config/env";
+} from "./env";
 
 export { isProductionBuild };
-export * from "./config/env";
+export * from "./env";
 
 export const BROWSER_API_PROXY_PREFIX = "/api/backend";
 

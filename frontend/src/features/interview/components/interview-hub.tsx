@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@/shared/ui/router-link";
-import { apiRequest, isAbortError } from "@/shared/api/client";
+import { apiRequest, isAbortError } from "@/shared/lib/client";
 import { Button, PageHeader } from "@/shared/ui/workbench";
-import { deleteInterview } from "../api";
+import { deleteInterview } from "../interview.api";
 import { loadLiveInterview } from "../live-store";
 import { useInterviewOwner } from "../use-interview-owner";
-import type { Session } from "../types";
+import type { Session } from "../interview.types";
 import {
   formatSessionDate,
   historyStatus,

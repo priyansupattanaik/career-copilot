@@ -1,4 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { isDevBuild } from "@/shared/config/env";
+import { logger } from "@/shared/lib/logger";
 import { SystemErrorPanel } from "./error-6";
 
 export interface ErrorBoundaryProps {
@@ -28,6 +30,9 @@ export class ErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
+    logger.error(this.props.workspace ? "error-boundary.workspace" : "error-boundary", "Render error caught", error, {
+      componentStack: isDevBuild ? errorInfo.componentStack : undefined,
+    });
     if (this.props.onError) {
       this.props.onError(error, errorInfo);
     }
@@ -55,7 +60,9 @@ export class ErrorBoundary extends Component<
           eyebrow="Application Error"
           title="Something unexpected happened"
           description={
-            !this.props.workspace && this.state.error?.message &&
+            isDevBuild &&
+            !this.props.workspace &&
+            this.state.error?.message &&
             !this.state.error.message.includes("Object")
               ? this.state.error.message
               : "We encountered an unexpected issue while rendering this section. Your stored data is unaffected."

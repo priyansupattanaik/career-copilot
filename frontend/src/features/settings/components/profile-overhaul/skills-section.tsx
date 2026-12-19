@@ -2,7 +2,7 @@ import { useState, type KeyboardEvent } from "react";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { Surface } from "@/shared/ui/workbench";
 import { POPULAR_SKILL_OPTIONS } from "@/features/profile/model/profile-options";
-import type { CandidateSkill } from "./types";
+import type { CandidateSkill } from "./profile-overhaul.types";
 
 interface SkillsSectionProps {
   skills: CandidateSkill[];

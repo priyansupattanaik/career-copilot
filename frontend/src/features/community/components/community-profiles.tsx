@@ -15,7 +15,7 @@ import {
   sessionFingerprint,
   type PublicProfileResult,
   type SearchFailure,
-} from "../api";
+} from "../community.api";
 import "../community.css";
 
 const LAST_QUERY_KEY = "career_copilot_community_query";

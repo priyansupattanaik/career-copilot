@@ -1,6 +1,6 @@
 import { Link } from "@/shared/ui/router-link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { apiRequest } from "@/shared/api/client";
+import { apiRequest } from "@/shared/lib/client";
 import { Button, PageHeader } from "@/shared/ui/workbench";
 import {
   createInterviewPreparation,
@@ -9,7 +9,7 @@ import {
   type InterviewPreparation,
   type PreparationQuestion,
 } from "@/features/interview/preparation";
-import type { InterviewCapabilities } from "../types";
+import type { InterviewCapabilities } from "../interview.types";
 import "@/features/interview/interview-phase-four.css";
 
 function sourceLabel(source: PreparationQuestion["source"]) {

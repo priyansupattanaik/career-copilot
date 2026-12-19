@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Link } from "@/shared/ui/router-link";
-import { apiRequest } from "@/shared/api/client";
+import { apiRequest } from "@/shared/lib/client";
 import { Button, PageHeader } from "@/shared/ui/workbench";
 import {
   acceptLiveAnswer, clearLiveInterview, isLiveSessionId, loadLiveInterview, saveLiveInterview,
@@ -9,7 +9,7 @@ import {
 } from "@/features/interview/live-store";
 import { speakInterviewLine } from "@/features/interview/interview-tts";
 import { interviewAuthentication, useInterviewOwner } from "@/features/interview/use-interview-owner";
-import type { PreparedQuestion, Session } from "@/features/interview/types";
+import type { PreparedQuestion, Session } from "@/features/interview/interview.types";
 import { InterviewDeviceCheck } from "./interview-device-check";
 import { countWords, difficultyLabel, modeLabel, progressPercent, questionTypeLabel } from "../presentation";
 import "@/features/interview/interview-phase-four.css";

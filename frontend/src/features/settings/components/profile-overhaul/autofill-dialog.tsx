@@ -1,11 +1,11 @@
 import { useEffect, useState, useRef } from "react";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
-import { apiRequest } from "@/shared/api/client";
+import { applyProfileAutofill, parseProfileAutofill } from "@/features/settings/settings.api";
 import type {
   AutofillParseResponse,
   AutofillApplyPayload,
   AutofillProposalField,
-} from "./types";
+} from "./profile-overhaul.types";
 
 interface AutofillDialogProps {
   resumeId: string | null;
@@ -129,12 +129,9 @@ export function AutofillDialog({
     }, 80000);
 
     try {
-      const res = await apiRequest<AutofillParseResponse>("/profile/autofill/parse", {
-        method: "POST",
-        body: JSON.stringify({
-          resume_id: resumeId,
-          only_fill_empty: onlyFillEmpty,
-        }),
+      const res = await parseProfileAutofill({
+        resumeId,
+        onlyFillEmpty,
         signal: controller.signal,
       });
 
@@ -304,20 +301,9 @@ export function AutofillDialog({
         changes.links = linkList;
       }
 
-      const applyRes = await apiRequest<{
-        applied?: {
-          about: boolean;
-          skills: number;
-          experience: number;
-          education: number;
-          links: number;
-        };
-      }>("/profile/autofill/apply", {
-        method: "POST",
-        body: JSON.stringify({
-          resume_id: resumeId,
-          changes,
-        }),
+      const applyRes = await applyProfileAutofill({
+        resumeId,
+        changes,
       });
 
       // Invalidate and refresh profile

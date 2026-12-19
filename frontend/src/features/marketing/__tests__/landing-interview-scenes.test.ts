@@ -6,7 +6,7 @@ import {
   interviewDemoCopy,
   interviewMarkLabels,
   interviewScenes,
-} from "../landingInterviewScenes";
+} from "../landing-interview-scenes";
 
 const assetDir = fileURLToPath(new URL("../../../../public/landing/interview/", import.meta.url));
 

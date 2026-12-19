@@ -15,7 +15,7 @@ import {
   type AnswerMark,
   type ClipKind,
   type InterviewScene,
-} from "../landingInterviewScenes";
+} from "../landing-interview-scenes";
 import "../landing-interview.css";
 
 const SCENE_MS = 15_000;

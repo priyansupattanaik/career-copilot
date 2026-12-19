@@ -58,7 +58,7 @@ export function validateClientEnv(): void {
   if (!VITE_SUPABASE_PUBLISHABLE_KEY) missing.push("VITE_SUPABASE_PUBLISHABLE_KEY (or VITE_SUPABASE_ANON_KEY)");
 
   if (missing.length > 0) {
-    console.error(
+    throw new Error(
       `[Environment Config Error] Missing required browser environment variables:\n` +
         missing.map((v) => `  - ${v}`).join("\n") +
         `\nPlease configure these in your deployment dashboard (e.g. Vercel) or .env file.`,

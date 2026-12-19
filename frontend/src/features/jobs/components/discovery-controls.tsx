@@ -4,7 +4,7 @@ import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { Button } from "@/shared/ui/workbench";
 import { controls, discoveryState } from "../model/discovery";
 import type { DiscoveryPreferences } from "../model/discovery";
-import { getDiscoveryPreferences, setDiscoveryPreferences } from "../api";
+import { getDiscoveryPreferences, setDiscoveryPreferences } from "../jobs.api";
 import { currentJobsSession } from "../use-jobs-session";
 
 export function DiscoveryControls({ state, onChange }: {

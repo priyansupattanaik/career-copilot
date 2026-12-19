@@ -1,4 +1,4 @@
-﻿import { apiRequest } from "@/shared/api/client";
+﻿import { apiRequest } from "@/shared/lib/client";
 
 export type PreparationQuestion = {
   question: string;

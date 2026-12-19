@@ -12,9 +12,9 @@ import { FLUID_SPRING_TRANSITION } from "@/components/ui/motion-system";
 import "../resume.css";
 import "../marked-report.css";
 
-import { ApiError, apiRequest } from "@/shared/api/client";
+import { ApiError, apiRequest } from "@/shared/lib/client";
 import { evidenceOrigin, evidenceStatus, formatReportDate as formatDate, reportMetrics, scoreValue, type EvidenceRow, type SourceIntegrity } from "../report-metrics";
-import { deleteAtsAnalysis, deleteResume as deleteResumeRequest } from "../api";
+import { deleteAtsAnalysis, deleteResume as deleteResumeRequest } from "../resume.api";
 import { jdLabel, resumeLabel } from "@/features/resume/analysis-labels";
 import { isValidCareerFile } from "@/shared/utils";
 import { BookLoader } from "@/shared/ui/book-loader";

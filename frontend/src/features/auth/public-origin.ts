@@ -7,7 +7,8 @@ import { returnDestination } from "./safe-path";
  * are opened on another device/network and 127.0.0.1 is unreachable there.
  */
 
-export const CANONICAL_APP_ORIGIN = "https://careercopilotai.vercel.app";
+/** Fallback public origin, sourced from VITE_PUBLIC_APP_ORIGIN (see shared/config/env.ts). */
+export const CANONICAL_APP_ORIGIN = vitePublicAppOrigin();
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "0.0.0.0", "[::1]"]);
 /** Retired deploy host. It must never be used for public profile or auth links. */

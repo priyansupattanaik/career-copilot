@@ -1,4 +1,4 @@
-import { apiRequest } from "@/shared/api/client";
+import { apiRequest } from "@/shared/lib/client";
 
 export function deleteResume(resumeId: string) {
   return apiRequest<void>(`/resumes/${resumeId}`, { method: "DELETE" });

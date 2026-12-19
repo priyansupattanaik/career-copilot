@@ -2,7 +2,7 @@ import { Link } from "@/shared/ui/router-link";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
-import { apiRequest, isAbortError } from "@/shared/api/client";
+import { apiRequest, isAbortError } from "@/shared/lib/client";
 import {
   commitLearningPlan,
   deleteLearningPath,
@@ -11,7 +11,7 @@ import {
   getLearningPath,
   listLearningPaths,
   previewLearningPlan,
-} from "../api";
+} from "../learning.api";
 import LoadingState from "@/components/ui/loading-state";
 import {
   Sheet,
@@ -34,7 +34,7 @@ import type {
   Path,
   Resource,
   ResourceProgressResponse,
-} from "@/features/learning/learning-types";
+} from "@/features/learning/learning.types";
 import {
   applyHeartbeat,
   extractYoutubeVideoId,

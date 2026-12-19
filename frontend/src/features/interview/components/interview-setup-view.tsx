@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Link } from "@/shared/ui/router-link";
-import { apiRequest } from "@/shared/api/client";
+import { apiRequest } from "@/shared/lib/client";
 import { Button, PageHeader } from "@/shared/ui/workbench";
 import {
   clearLiveInterview, createLiveInterview, loadLiveInterview, saveLiveInterview, type LiveSetup,
 } from "@/features/interview/live-store";
 import { interviewAuthentication, useInterviewOwner } from "@/features/interview/use-interview-owner";
 import { InterviewDeviceCheck } from "./interview-device-check";
-import type { InterviewCapabilities, PreparedQuestion } from "../types";
+import type { InterviewCapabilities, PreparedQuestion } from "../interview.types";
 import { difficultyLabel, difficultyNote, modeLabel, sourceLabel } from "../presentation";
 import "@/features/interview/interview-phase-four.css";
 

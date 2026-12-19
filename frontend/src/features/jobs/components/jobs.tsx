@@ -5,9 +5,9 @@ import { Link } from "@/shared/ui/router-link";
 import { Button, Collapsible, CollapsibleContent, CollapsibleTrigger, EmptyState, PageHeader } from "@/shared/ui/workbench";
 import { Card } from "@/shared/ui/primitives";
 import { useWorkspaceBootstrapOptional } from "@/features/workspace/bootstrap-context";
-import { generateJobRecommendations, searchCatalog, getJob, listResumeRows, listSavedJobs, saveJob, syncExternalJobs, unsaveJob, updateSavedJobStatus } from "../api";
-import type { Job, Recommendation, SavedJobRow, SavedJobStatus } from "../model/job-types";
-import { isPipelineStatus } from "../model/job-types";
+import { generateJobRecommendations, searchCatalog, getJob, listResumeRows, listSavedJobs, saveJob, syncExternalJobs, unsaveJob, updateSavedJobStatus } from "../jobs.api";
+import type { Job, Recommendation, SavedJobRow, SavedJobStatus } from "../model/jobs.types";
+import { isPipelineStatus } from "../model/jobs.types";
 import { currentJobsSession, useJobsSession } from "../use-jobs-session";
 import { JobCard } from "./job-card";
 import { JobCardSkeleton } from "./job-card-skeleton";
@@ -16,7 +16,7 @@ import { DiscoveryControls, PreferencesForm } from "./discovery-controls";
 import { DISCOVERY_ALGORITHM, discoveryState, PAGE_SIZE } from "../model/discovery";
 import "./jobs.css";
 
-export type { Job, Recommendation } from "../model/job-types";
+export type { Job, Recommendation } from "../model/jobs.types";
 
 const pipeline = [["saved", "Saved"], ["applied", "Applied"], ["rejected", "Rejected"]] as const;
 const pendingWrites = new Set<string>();

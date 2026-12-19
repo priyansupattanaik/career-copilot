@@ -1,5 +1,5 @@
 import { buildLiveQuestions } from "@/features/interview/live-bank";
-import type { Question } from "@/features/interview/types";
+import type { Question } from "@/features/interview/interview.types";
 
 export const LIVE_SESSION_PREFIX = "local-";
 export const MAX_ANSWER_LENGTH = 20_000;

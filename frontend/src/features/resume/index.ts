@@ -4,4 +4,4 @@ export {
   NewAnalysis,
 } from "./components/resume-flow";
 export * from "./analysis-labels";
-export * from "./api";
+export * from "./resume.api";

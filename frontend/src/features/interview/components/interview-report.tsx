@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Link } from "@/shared/ui/router-link";
-import { apiRequest } from "@/shared/api/client";
+import { apiRequest } from "@/shared/lib/client";
 import { Button, PageHeader } from "@/shared/ui/workbench";
-import type { InterviewAssessment, InterviewCapabilities, InterviewReportPayload, Session } from "@/features/interview/types";
+import type { InterviewAssessment, InterviewCapabilities, InterviewReportPayload, Session } from "@/features/interview/interview.types";
 import { useInterviewOwner } from "@/features/interview/use-interview-owner";
 import {
   answerCaption,

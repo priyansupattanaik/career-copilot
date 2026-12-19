@@ -1,2 +1,2 @@
 export { LearningHome, LearningPath } from "./components/learning";
-export * from "./learning-types";
+export * from "./learning.types";

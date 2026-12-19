@@ -7,6 +7,9 @@ import { App } from "./App";
 import "@fontsource-variable/onest";
 import "./globals.css";
 import { ThemeProvider } from "@/shared/theme";
+import { installGlobalErrorHandlers } from "@/shared/lib/global-error-handlers";
+
+installGlobalErrorHandlers();
 
 const root = document.getElementById("root");
 if (!root) {

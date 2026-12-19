@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Link } from "@/shared/ui/router-link";
 import { ACCESS_TOKEN_STORAGE_KEY, resolveApiBase } from "@/shared/config";
 import { demoApiRequest, isDemoSession } from "@/features/auth/demo-session";
-import { isAbortError } from "@/shared/api/client";
+import { isAbortError } from "@/shared/lib/client";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { copyTextToClipboard } from "@/shared/utils/clipboard";
