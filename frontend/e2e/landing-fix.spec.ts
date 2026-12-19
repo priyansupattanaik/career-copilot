@@ -45,7 +45,7 @@ test("keyboard trace draws lime from the focused requirement and dims the others
   await expect(page.locator(".trace")).toHaveCount(0);
   await expect(requirements.last()).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".result")).toContainText("Only add it");
-  await expect(page.locator(".result")).toContainText("3 of 4 requirements found");
+  await expect(page.locator(".result")).toContainText("3 of 4 requirements evidenced");
 });
 
 test("reduced motion shows static final frames and does not autoplay", async ({ page }) => {

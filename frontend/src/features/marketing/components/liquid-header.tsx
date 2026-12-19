@@ -534,7 +534,7 @@ export function LiquidHeader({ className }: { className?: string }) {
   }, [menuMounted, menuOpen]);
 
   useEffect(() => {
-    if (!menuMounted) return;
+    if (!menuMounted || !menuOpen) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const page = document.querySelector(".landing-page");
@@ -544,7 +544,7 @@ export function LiquidHeader({ className }: { className?: string }) {
       document.body.style.overflow = previous;
       targets.forEach((el) => el.removeAttribute("inert"));
     };
-  }, [menuMounted]);
+  }, [menuMounted, menuOpen]);
 
   useEffect(() => {
     if (!menuOpen || !menuMounted) return;
@@ -553,7 +553,13 @@ export function LiquidHeader({ className }: { className?: string }) {
     const getFocusable = () =>
       Array.from(sheet.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'))
         .filter((el) => el.getClientRects().length > 0);
-    const initial = window.setTimeout(() => getFocusable()[0]?.focus(), 10);
+    const focusFirst = () => {
+      const visible = getFocusable()[0];
+      const fallback = sheet.querySelector<HTMLElement>("a[href], button:not([disabled])");
+      (visible ?? fallback)?.focus();
+    };
+    focusFirst();
+    const initial = window.setTimeout(focusFirst, 40);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") { closeMenu(); return; }
       if (event.key !== "Tab") return;

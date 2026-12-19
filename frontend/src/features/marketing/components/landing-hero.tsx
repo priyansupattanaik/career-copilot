@@ -103,9 +103,10 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
   const [pageVisible, setPageVisible] = useState(() =>
     typeof document === "undefined" ? true : !document.hidden,
   );
+  const gutterRef = useRef<HTMLDivElement>(null);
   const [trace, setTrace] = useState<Trace | null>(null);
-  const [foundCount, setFoundCount] = useState(0);
   const current = roles[role];
+  const foundCount = current.lines.length;
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -138,28 +139,10 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
     return () => window.clearTimeout(timer);
   }, [entered, inView, pageVisible, reduced, auto, active, pass]);
 
-  // Count up "found" once the board is entered.
-  useEffect(() => {
-    if (!entered) return;
-    if (reduced) {
-      setFoundCount(3);
-      return;
-    }
-    let frame = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / 600);
-      setFoundCount(Math.round(t * 3));
-      if (t < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [entered, reduced]);
-
-  // Trace from the active requirement to its matching resume line (desktop only).
+  // The connector lives only in the center gutter, so it never crosses copy.
   const measureTrace = () => {
-    const board = boardRef.current;
-    if (!board || active >= 3 || reduced) {
+    const gutter = gutterRef.current;
+    if (!gutter || active >= 3 || reduced) {
       setTrace(null);
       return;
     }
@@ -173,20 +156,22 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
       setTrace(null);
       return;
     }
-    const b = board.getBoundingClientRect();
-    const r = req.getBoundingClientRect();
-    const l = line.getBoundingClientRect();
-    const x1 = r.right - b.left + 4;
-    const y1 = r.top + r.height / 2 - b.top;
-    const x2 = l.left - b.left - 6;
-    const y2 = l.top + l.height / 2 - b.top;
-    const bend = Math.max(24, Math.min(80, (x2 - x1) * 0.5));
+    const g = gutter.getBoundingClientRect();
+    if (g.width < 8) {
+      setTrace(null);
+      return;
+    }
+    const y1 = req.getBoundingClientRect().top + req.getBoundingClientRect().height / 2 - g.top;
+    const y2 = line.getBoundingClientRect().top + line.getBoundingClientRect().height / 2 - g.top;
+    const width = g.width;
+    const height = g.height;
+    const mid = width / 2;
     setTrace({
-      path: `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + bend).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - bend).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`,
-      x2,
+      path: `M 0 ${y1.toFixed(1)} C ${mid.toFixed(1)} ${y1.toFixed(1)}, ${mid.toFixed(1)} ${y2.toFixed(1)}, ${width.toFixed(1)} ${y2.toFixed(1)}`,
+      x2: width,
       y2,
-      width: b.width,
-      height: b.height,
+      width,
+      height,
     });
   };
 
@@ -219,7 +204,7 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
   const missing = active === 3;
   const isMatched = !missing;
   const resultText = missing
-    ? `${current.terms[3]} not found. Only add it if you can point to work you did.`
+    ? `${current.terms[3]} not found yet. Only add it if you can point to real work you did.`
     : `${current.terms[active]} matched. ${current.lines[active]}`;
 
   return (
@@ -229,13 +214,15 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
           <h1 id="home-hero-title" className="lp-display">
             What does your resume <Highlighter>prove?</Highlighter>
           </h1>
-          <p className="lp-hero-lede">Which line proves each requirement.</p>
+          <p className="lp-hero-lede">
+            See which resume line proves each requirement, practise saying it, and study what is not found yet.
+          </p>
           <div className="lp-actions">
             <Button href="/resume-analysis?tab=upload" icon="go">
               Check my resume
             </Button>
             <Button variant="quiet" onClick={replay}>
-              Replay
+              Replay trace
             </Button>
           </div>
         </div>
@@ -303,6 +290,19 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
               </div>
             </div>
 
+            <div className="lp-gutter" ref={gutterRef} aria-hidden="true">
+              {trace ? (
+                <svg
+                  key={`${role}-${active}-${pass}`}
+                  className="trace"
+                  viewBox={`0 0 ${trace.width} ${trace.height}`}
+                >
+                  <path pathLength="1" d={trace.path} />
+                  <circle cx={trace.x2} cy={trace.y2} r="3.5" />
+                </svg>
+              ) : null}
+            </div>
+
             <div className="lp-sheet lp-sheet-resume">
               <header className="lp-sheet-head">
                 <Chip tone="neutral">
@@ -342,25 +342,13 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
                 </p>
               </div>
             </div>
-
-            {trace ? (
-              <svg
-                key={`${role}-${active}-${pass}`}
-                className="trace"
-                viewBox={`0 0 ${trace.width} ${trace.height}`}
-                aria-hidden="true"
-              >
-                <path pathLength="1" d={trace.path} />
-                <circle cx={trace.x2} cy={trace.y2} r="4" />
-              </svg>
-            ) : null}
           </div>
 
           <div className="lp-result result" role="status" data-missing={missing}>
             <span className="lp-result-mark" aria-hidden="true" data-missing={missing} />
             <p>{resultText}</p>
             <p className="lp-result-count">
-              <strong>{foundCount}</strong> of 4 requirements found
+              <strong>{foundCount}</strong> of 4 requirements evidenced
             </p>
           </div>
         </Card>

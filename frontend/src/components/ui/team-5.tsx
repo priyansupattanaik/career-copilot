@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { CopilotIcon, type CopilotIconName } from "@/components/ui/copilot-icons";
 
 export type Team5SocialPlatform =
@@ -164,6 +164,15 @@ function MemberSocialLinks({
   );
 }
 
+function initialsFor(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(part => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 function MemberCard({
   member,
   renderLink,
@@ -171,18 +180,27 @@ function MemberCard({
   member: Team5Member;
   renderLink?: Team5Props["renderLink"];
 }) {
+  const [photoFailed, setPhotoFailed] = useState(!member.image);
   return (
     <article className="teams-card">
       <div className="teams-photo-frame">
-        <img
-          src={member.image}
-          alt={`Portrait of ${member.name}`}
-          className="teams-photo"
-          width={819}
-          height={1024}
-          loading="lazy"
-          decoding="async"
-        />
+        {photoFailed ? (
+          <div className="teams-monogram" role="img" aria-label={`Monogram for ${member.name}`}>
+            <span className="teams-monogram-mark">{initialsFor(member.name)}</span>
+            <span className="teams-monogram-role">{member.role ?? "Team"}</span>
+          </div>
+        ) : (
+          <img
+            src={member.image}
+            alt={`Portrait of ${member.name}`}
+            className="teams-photo"
+            width={819}
+            height={1024}
+            loading="lazy"
+            decoding="async"
+            onError={() => setPhotoFailed(true)}
+          />
+        )}
       </div>
       <div className="teams-card-body">
         <h2 className="teams-name">{member.name}</h2>

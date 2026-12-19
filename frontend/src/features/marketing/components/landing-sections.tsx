@@ -9,14 +9,11 @@ import {
   Section,
   SectionHeader,
 } from "./landing-kit";
-import { ProductShot, type ShotName } from "./product-shot";
 
 type JourneyStep = {
   stage: string;
   title: string;
   copy: string;
-  shot: ShotName;
-  alt: string;
 };
 
 const journeySteps: JourneyStep[] = [
@@ -24,35 +21,109 @@ const journeySteps: JourneyStep[] = [
     stage: "Resume",
     title: "Compare line by line.",
     copy: "Each requirement points at the resume line that proves it.",
-    shot: "report",
-    alt: "Sample resume analysis report",
   },
   {
     stage: "Interview",
     title: "Practise the explanation.",
     copy: "The report marks situation, action and result. No score.",
-    shot: "interview",
-    alt: "Sample live interview session",
   },
   {
     stage: "Learn",
     title: "Study what is missing.",
     copy: "A short plan for each gap, so the next application has more proof.",
-    shot: "roadmap",
-    alt: "Sample learning roadmap",
   },
   {
     stage: "Apply",
     title: "Track the roles you save.",
     copy: "Move saved roles through your own pipeline.",
-    shot: "jobs",
-    alt: "Sample saved jobs pipeline",
   },
 ];
 
+function ResumeMiniature() {
+  return (
+    <div className="view view-resume-map" aria-hidden="true">
+      <div className="view-proof-line" data-found="true">
+        <span className="view-req">Python</span>
+        <span className="view-connector" />
+        <span className="view-resume">Built Python services for document processing.</span>
+      </div>
+      <div className="view-proof-line" data-found="true">
+        <span className="view-req">FastAPI</span>
+        <span className="view-connector" />
+        <span className="view-resume">Developed FastAPI endpoints for search.</span>
+      </div>
+      <div className="view-proof-line" data-found="false">
+        <span className="view-req">Docker</span>
+        <span className="view-connector" />
+        <span className="view-resume">Not found yet in this resume.</span>
+      </div>
+    </div>
+  );
+}
+
+function InterviewMiniature() {
+  return (
+    <div className="view view-interview" aria-hidden="true">
+      <p className="view-question">Walk me through a search feature you shipped.</p>
+      <div className="lp-wave" aria-hidden="true">
+        <i /><i /><i /><i /><i /><i /><i /><i />
+      </div>
+      <p className="view-answer">
+        The internal search was slow, so I shipped a <mark>FastAPI</mark> service that retrieves the matching documents.
+      </p>
+      <div className="view-row">
+        <span className="lp-chip" data-tone="confirmed">Situation</span>
+        <span className="lp-chip" data-tone="confirmed">Action</span>
+        <span className="lp-chip" data-tone="confirmed">Result</span>
+      </div>
+    </div>
+  );
+}
+
+function LearnMiniature() {
+  return (
+    <div className="view" aria-hidden="true">
+      <div className="view-road-head">
+        <strong>Docker, three lessons</strong>
+        <span className="view-label">Sample plan</span>
+      </div>
+      <ol className="view-steps">
+        <li data-done="true"><span className="view-step-dot">1</span>Write a Dockerfile for the API</li>
+        <li data-done="true"><span className="view-step-dot">2</span>Run the service locally</li>
+        <li data-done="false"><span className="view-step-dot">3</span>Note the command on your resume</li>
+      </ol>
+    </div>
+  );
+}
+
+function JobsMiniature() {
+  return (
+    <div className="view view-jobs" aria-hidden="true">
+      <div className="view-column">
+        <span className="view-label">Saved</span>
+        <div className="view-job"><strong>AI Engineer</strong><span>Northstar Labs</span></div>
+      </div>
+      <div className="view-column">
+        <span className="view-label">Applied</span>
+        <div className="view-job"><strong>Data Analyst</strong><span>Harbor</span></div>
+      </div>
+      <div className="view-column">
+        <span className="view-label">Interviewing</span>
+        <div className="view-job"><strong>Growth</strong><span>Fieldnote</span></div>
+      </div>
+    </div>
+  );
+}
+
+function StageMiniature({ stage }: { stage: string }) {
+  if (stage === "Interview") return <InterviewMiniature />;
+  if (stage === "Learn") return <LearnMiniature />;
+  if (stage === "Apply") return <JobsMiniature />;
+  return <ResumeMiniature />;
+}
+
 function Journey() {
   const sectionRef = useRef<HTMLElement>(null);
-  const trackRef = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(0);
   const [reduced, setReduced] = useState(
     () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -66,22 +137,27 @@ function Journey() {
   }, []);
 
   useEffect(() => {
-    if (reduced) return;
-    const track = trackRef.current;
     const section = sectionRef.current;
-    if (!track || !section) return;
+    if (!section) return;
+    section.style.setProperty("--journey", ((step + 1) / journeySteps.length).toFixed(4));
+  }, [step]);
+
+  useEffect(() => {
+    if (reduced) return;
+    const section = sectionRef.current;
+    if (!section) return;
     let frame = 0;
     const update = () => {
       frame = 0;
       if (typeof matchMedia === "function" && !matchMedia("(min-width: 1024px)").matches) return;
-      const rect = track.getBoundingClientRect();
-      const span = Math.max(1, rect.height - innerHeight);
-      const progress = Math.min(1, Math.max(0, -rect.top / span));
-      const index = Math.min(journeySteps.length - 1, Math.floor(progress * journeySteps.length));
-      const local = progress * journeySteps.length - index;
-      setStep(index);
-      track.style.setProperty("--journey", progress.toFixed(4));
-      section.style.setProperty("--shift", ((local - 0.5) * 16).toFixed(2));
+      const buttons = [...section.querySelectorAll<HTMLElement>(".journey-steps li")];
+      if (!buttons.length) return;
+      const mark = 160;
+      let next = 0;
+      buttons.forEach((button, index) => {
+        if (button.getBoundingClientRect().top <= mark) next = index;
+      });
+      setStep(next);
     };
     const onScroll = () => {
       if (!frame && !document.hidden) frame = requestAnimationFrame(update);
@@ -126,28 +202,16 @@ function Journey() {
           titleId="journey-title"
           node="Interview"
           title={<>From resume to <Highlighter>application.</Highlighter></>}
-          copy="Four sample screens from the product. Each one is labelled Sample."
+          copy="Four samples. Each one is labelled Sample. Not your data."
         />
-      </div>
-      <div className="journey-track" ref={trackRef}>
-        <div className="journey-sticky" data-rail-anchor="Interview">
-          <div className="lp-frame journey-layout">
-            <div className="journey-step-col">
+        <div className="journey-layout">
+          <div className="journey-step-col">
             <ol className="journey-steps" aria-label="Steps">
               {journeySteps.map((item, index) => (
                 <li key={item.stage} data-active={index === step} data-done={index <= step}>
                   <button
                     type="button"
-                    onClick={() => {
-                      const track = trackRef.current;
-                      if (!track || (typeof matchMedia === "function" && !matchMedia("(min-width: 1024px)").matches)) return;
-                      const top = track.getBoundingClientRect().top + window.scrollY;
-                      const span = Math.max(1, track.offsetHeight - window.innerHeight);
-                      window.scrollTo({
-                        top: top + ((index + 0.5) / journeySteps.length) * span,
-                        behavior: reduced ? "auto" : "smooth",
-                      });
-                    }}
+                    onClick={() => setStep(index)}
                     aria-current={index === step ? "step" : undefined}
                   >
                     <ProofNode label={item.stage} />
@@ -157,27 +221,26 @@ function Journey() {
                 </li>
               ))}
             </ol>
-            </div>
-            <div className="journey-scenes">
-              {journeySteps.map((item, index) => (
-                <article
-                  key={item.stage}
-                  className="journey-scene"
-                  data-index={index}
-                  data-active={index === step}
-                >
-                  <div className="journey-scene-copy">
-                    <ProofNode label={item.stage} />
-                    <h3>{item.title}</h3>
-                    <p>{item.copy}</p>
-                  </div>
-                  <figure className="journey-shot">
-                    <ProductShot name={item.shot} alt={item.alt} />
-                    <SampleBadge />
-                  </figure>
-                </article>
-              ))}
-            </div>
+          </div>
+          <div className="journey-scenes" data-rail-anchor="Interview">
+            {journeySteps.map((item, index) => (
+              <article
+                key={item.stage}
+                className="journey-scene"
+                data-index={index}
+                data-active={index === step}
+              >
+                <div className="journey-scene-copy">
+                  <ProofNode label={item.stage} />
+                  <h3>{item.title}</h3>
+                  <p>{item.copy}</p>
+                </div>
+                <figure className="journey-shot">
+                  <StageMiniature stage={item.stage} />
+                  <SampleBadge />
+                </figure>
+              </article>
+            ))}
           </div>
         </div>
       </div>
@@ -243,7 +306,7 @@ function DrawIcon({ kind }: { kind: "strike" | "tick" }) {
 
 function ManifestoSection() {
   return (
-    <Section className="promise lp-manifesto lp-stage-band" tone="stage" labelledBy="manifesto-title">
+    <Section className="promise lp-manifesto" tone="canvas" labelledBy="manifesto-title">
       <div className="lp-manifesto-stage">
         <SectionHeader
           titleId="manifesto-title"
@@ -283,36 +346,32 @@ function ManifestoSection() {
 
 const bento = [
   {
-    className: "lp-bento-report",
-    shot: "report" as const,
-    alt: "Sample resume analysis report",
-    caption: "Resume analysis report",
+    className: "lp-bento-report lp-feature",
+    caption: "Resume evidence",
     detail: "Each requirement is tied to a resume line, or marked not found.",
-    anchor: undefined as string | undefined,
+    anchor: "Resume" as string | undefined,
+    stage: "Resume",
   },
   {
-    className: "lp-bento-phone",
-    shot: "interview-mobile" as const,
-    alt: "Sample interview session on a phone",
-    caption: "Live interview session",
+    className: "lp-bento-phone lp-feature",
+    caption: "Live interview",
     detail: "A question, your answer, and evidence marks. No performance score.",
     anchor: undefined,
+    stage: "Interview",
   },
   {
-    className: "lp-bento-jobs",
-    shot: "jobs" as const,
-    alt: "Sample saved jobs pipeline",
-    caption: "Saved jobs pipeline",
-    detail: "Roles you save, in the stages you move them through.",
-    anchor: "Apply",
-  },
-  {
-    className: "lp-bento-roadmap",
-    shot: "roadmap" as const,
-    alt: "Sample learning roadmap",
-    caption: "Learning roadmap",
+    className: "lp-bento-roadmap lp-feature",
+    caption: "Gap study plan",
     detail: "A study plan for a gap, with lessons you can actually open.",
     anchor: "Learn",
+    stage: "Learn",
+  },
+  {
+    className: "lp-bento-jobs lp-feature",
+    caption: "Saved jobs",
+    detail: "Roles you save, in the stages you move them through.",
+    anchor: "Apply",
+    stage: "Apply",
   },
 ];
 
@@ -322,17 +381,19 @@ function FeaturesSection() {
       <SectionHeader
         titleId="features-title"
         title={<>What you <Highlighter>get.</Highlighter></>}
-        copy="Every screen below is a sample from the product, not your data."
+        copy="Every preview below is a sample. Not your data."
       />
       <div className="lp-bento">
         {bento.map(item => (
           <figure key={item.caption} className={"lp-bento-item " + item.className} tabIndex={0} role="group" aria-label={item.caption} data-rail-anchor={item.anchor}>
-            <ProductShot name={item.shot} alt={item.alt} />
             <figcaption>
               <span className="lp-bento-caption">{item.caption}</span>
-              <span className="lp-bento-detail">{item.detail}</span>
+              <SampleBadge />
             </figcaption>
-            <SampleBadge />
+            <div className="lp-bento-stage">
+              <StageMiniature stage={item.stage} />
+            </div>
+            <p className="lp-bento-detail">{item.detail}</p>
           </figure>
         ))}
       </div>
@@ -374,7 +435,7 @@ function CloseSection() {
               </span>
             </>
           }
-          copy="Create an account, then sign in to check your resume against a real job post."
+          copy="Create a free account, then sign in to check your resume against any job post."
         />
         <Button href="/sign-up" icon="go" magnetic className="lp-close-cta">
           Check my resume

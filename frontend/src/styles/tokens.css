@@ -1,4 +1,12 @@
 :root {
+  /* Public marketing surfaces. Signed-in workspace colors stay on --wb-*. */
+  --mkt-canvas: #f9fafb;
+  --mkt-card: #ffffff;
+  --mkt-recess: #f1f3f6;
+  --mkt-ink: #0d1017;
+  --mkt-ink-2: #475467;
+  --mkt-line: rgba(13, 16, 23, 0.09);
+  --mkt-stage: #0d1017;
   --body-face: "Onest Variable", system-ui, sans-serif;
   --title-face: "Onest Variable", system-ui, sans-serif;
   --night: #0D1017;
@@ -50,6 +58,13 @@
   --wb-error-surface: #FFE9EF;
 }
 [data-theme="dark"] {
+  --mkt-canvas: #0b0e14;
+  --mkt-card: #131822;
+  --mkt-recess: #0b0e14;
+  --mkt-ink: #f8fafc;
+  --mkt-ink-2: #94a3b8;
+  --mkt-line: rgba(255, 255, 255, 0.1);
+  --mkt-stage: #0d1017;
   --wb-canvas: #10131B;
   --wb-panel: #1C2130;
   --wb-secondary: #28292C;

@@ -159,7 +159,7 @@ export function Button({
       const dy = event.clientY - (rect.top + rect.height / 2);
       const range = Math.max(rect.width, rect.height) / 2 + 60;
       const dist = Math.hypot(dx, dy);
-      const strength = dist < range ? (1 - dist / range) * 8 : 0;
+      const strength = dist < range ? (1 - dist / range) * 6 : 0;
       const scale = dist > 0 ? strength / dist : 0;
       el.style.setProperty("--mx", `${(dx * scale).toFixed(2)}px`);
       el.style.setProperty("--my", `${(dy * scale).toFixed(2)}px`);

@@ -43,7 +43,7 @@ function LandingFooter() {
         </div>
         <div className="lp-footer-meta">
           <span>© 2026 Career Copilot</span>
-          <span>All product views on this site are labelled samples.</span>
+          <span>All product previews on this page use sample data. Not your data.</span>
         </div>
       </div>
     </footer>
