@@ -818,3 +818,21 @@ html[data-theme="dark"] .landing-page .lh-root {
 ) {
   background-color: #000000;
 }
+
+
+/* Final touch-target & true-black AMOLED closure */
+@media (max-width: 768px) {
+  .landing-page [data-section="closing"] a,
+  .landing-page .lr-closing a {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+[data-theme="dark"] .workspace :is(section, article, form, aside, main, header, nav),
+[data-theme="dark"] .auth-page :is(section, article, form, main, header) {
+  background-color: #000000;
+}
