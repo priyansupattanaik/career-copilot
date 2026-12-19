@@ -115,6 +115,9 @@ function Failure({ message, onRetry }: { message: string; onRetry: () => void })
 export function Dashboard() {
   const { data, error, loading, refresh } = useWorkspaceBootstrap();
   const [disclosureOpen, setDisclosureOpen] = useState(false);
+  const [workView, setWorkView] = useState<"cards" | "table">("cards");
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const toggleBlock = (key: string) => setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }));
 
   if (!data) {
     if (loading && !error) return <DashboardSkeleton />;
@@ -164,13 +167,48 @@ export function Dashboard() {
             <small>A preparation summary, not a chance of being hired</small>
           </> : <p>{view.readiness.status === "unavailable" ? view.readiness.reason : "Unavailable"}</p>}
         </aside>
-        <section className="dash-prep" aria-label="Your work">
-          <PreparationPath step={view.next.step} />
-          <div className="dash-metrics">
-            <MetricLink metric={view.resume} icon="resume" />
-            <MetricLink metric={view.interview} icon="interview" />
-            <MetricLink metric={view.saved} icon="save" />
+        <section className="dash-prep tr-block" aria-label="Your work">
+          <div className="tr-block-head">
+            <h2 className="tr-block-title">Your work</h2>
+            <div style={{ display: "flex", gap: "6px" }}>
+              <button type="button" className="tr-block-toggle" aria-pressed={workView === "cards"} onClick={() => setWorkView("cards")}>Cards</button>
+              <button type="button" className="tr-block-toggle" aria-pressed={workView === "table"} onClick={() => setWorkView("table")}>Table</button>
+              <button type="button" className="tr-block-toggle" aria-expanded={!collapsed.work} onClick={() => toggleBlock("work")}>{collapsed.work ? "Expand" : "Hide"}</button>
+            </div>
           </div>
+          {!collapsed.work ? (
+            <>
+              <PreparationPath step={view.next.step} />
+              {workView === "cards" ? (
+                <div className="dash-metrics">
+                  <MetricLink metric={view.resume} icon="resume" />
+                  <MetricLink metric={view.interview} icon="interview" />
+                  <MetricLink metric={view.saved} icon="save" />
+                </div>
+              ) : (
+                <div style={{ overflowX: "auto", marginTop: "12px" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "14px" }}>
+                    <thead>
+                      <tr style={{ borderBottom: "1px solid var(--wb-divider)", textAlign: "left", color: "var(--wb-text-secondary)" }}>
+                        <th style={{ padding: "8px 10px" }}>Area</th>
+                        <th style={{ padding: "8px 10px" }}>Status</th>
+                        <th style={{ padding: "8px 10px" }}>Note</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[view.resume, view.interview, view.saved].map((m) => (
+                        <tr key={m.label} style={{ borderBottom: "1px solid var(--wb-divider)" }}>
+                          <td style={{ padding: "10px" }}><Link href={m.href}>{m.label}</Link></td>
+                          <td style={{ padding: "10px", fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>{m.value}</td>
+                          <td style={{ padding: "10px", color: "var(--wb-text-secondary)" }}>{m.context}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          ) : null}
         </section>
         <section className="dash-info ui-card">
         <section className="dash-profile" aria-label="Profile completion">
