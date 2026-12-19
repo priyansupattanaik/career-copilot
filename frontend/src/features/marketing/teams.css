@@ -1,214 +1,132 @@
-/* Team roster within the shared marketing layout. */
+/* Team roster in the shared marketing system. */
 
 .landing-page.teams-page {
-  --teams-canvas: var(--wb-canvas);
-  --teams-surface: var(--wb-panel);
-  --teams-text: var(--wb-text);
-  --teams-secondary: var(--wb-text-secondary);
-  --teams-line: var(--wb-divider);
-  --teams-control: var(--lp-primary);
-  --teams-control-text: var(--lp-primary-text);
-  --teams-focus: var(--wb-focus);
-  background: var(--teams-canvas);
-  color: var(--teams-text);
-  font-family: var(--body-face);
+  background: var(--lp-bg);
+  color: var(--lp-text);
   overflow-anchor: none;
 }
 
-
-
-.teams-page #main-content {
-  scroll-margin-top: 88px;
-}
+.teams-page #main-content { scroll-margin-top: calc(var(--lp-header-height) + 36px); }
 
 .teams-roster {
   width: min(1200px, 100% - 2 * var(--lp-gutter));
   margin: 0 auto;
-  padding: var(--lp-section-space) 0;
+  padding-block: var(--lp-section-space);
 }
 
-.teams-intro {
-  max-width: 38rem;
-  margin: 0 auto 36px;
-  text-align: center;
-}
-
-.teams-kicker,
-.teams-lede,
-.teams-link,
-.teams-link-text {
-  font-family: var(--body-face);
-}
-
-.teams-heading,
-.teams-name {
-  margin: 0;
-  color: var(--teams-text);
-  font-family: var(--body-face);
-  font-weight: 750;
-  letter-spacing: -0.03em;
-}
+.teams-intro { max-width: 760px; margin-bottom: 48px; }
 
 .teams-heading {
+  margin: 0;
+  color: var(--lp-text);
   font-family: var(--lp-display);
-  font-size: clamp(2.375rem, 4.6vw, 4.25rem);
-  line-height: 0.96;
+  font-size: clamp(36px, 4.6vw, 56px);
+  font-weight: 700;
+  line-height: 1.03;
+  letter-spacing: -0.038em;
+  text-wrap: balance;
 }
 
 .teams-lede {
-  margin: 14px auto 0;
-  max-width: 34rem;
-  color: var(--teams-secondary);
-  font-size: 1rem;
+  margin: 16px 0 0;
+  max-width: 52ch;
+  color: var(--lp-text-secondary);
+  font-size: 18px;
   line-height: 1.5;
 }
 
 .teams-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
   align-items: stretch;
 }
 
 .teams-card {
   display: flex;
-  flex-direction: column;
   min-width: 0;
-  border: 1px solid var(--teams-line);
-  border-radius: 24px;
-  box-shadow: var(--wb-shadow);
-  background: var(--teams-surface);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--lp-border);
+  border-radius: 20px;
+  background: var(--lp-surface);
 }
 
 .teams-photo-frame {
   overflow: hidden;
-  border-radius: 23px 23px 0 0;
-  border-bottom: 1px solid var(--teams-line);
+  border-bottom: 1px solid var(--lp-border);
+  background: var(--lp-bg);
 }
 
 .teams-photo {
-  height: auto;
   display: block;
   width: 100%;
+  height: auto;
   aspect-ratio: 4 / 5;
   object-fit: cover;
   object-position: center 24%;
-  background: var(--wb-secondary);
+  background: var(--lp-bg);
   filter: grayscale(1);
-  transition: filter 150ms ease;
+  transition: filter 150ms var(--lp-ease);
 }
 
 .teams-card:hover .teams-photo,
-.teams-card:focus-within .teams-photo {
-  filter: none;
-}
+.teams-card:focus-within .teams-photo { filter: none; }
 
 .teams-card-body {
-  flex: 1;
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: flex-start;
   gap: 12px;
-  padding: 14px 14px 16px;
-  border-radius: 0 0 23px 23px;
+  padding: 16px;
 }
 
 .teams-name {
-  font-size: clamp(1.125rem, 1.3vw, 1.375rem);
-  line-height: 1.15;
+  margin: 0;
+  color: var(--lp-text);
+  font-family: var(--lp-font);
+  font-size: clamp(18px, 1.7vw, 24px);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
-.teams-links {
-  width:100%;
-  display: flex;
-  margin-top: auto;
-}
+.teams-links { display: flex; width: 100%; margin-top: auto; }
 
 .teams-link {
-  width:100%;
   display: inline-flex;
+  width: 100%;
+  min-width: 44px;
+  min-height: 44px;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 12px;
-  border-radius: var(--lp-radius-button);
-  background: var(--teams-control);
-  color: var(--teams-control-text);
-  font-size: 1rem;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--marker);
+  color: var(--night);
+  font-family: var(--lp-font);
+  font-size: 16px;
   font-weight: 600;
   line-height: 1;
   text-decoration: none;
+  transition: background-color 150ms var(--lp-ease);
 }
 
-.teams-link:hover { background: var(--lp-primary-hover); }
-.teams-link:active { background: var(--lp-primary-active); }
+.teams-link:hover { background: #dcff79; }
+.teams-link:active { background: #b5dc38; }
+.teams-link:focus-visible { outline: 2px solid var(--wb-focus); outline-offset: 3px; }
 
-.teams-link:focus-visible {
-  outline: 2px solid var(--teams-focus);
-  outline-offset: 3px;
+@media (min-width: 600px) {
+  .teams-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 }
-
-@media (max-width: 1099px) {
-  .teams-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .teams-card {
-    grid-column: span 2;
-  }
-
-  .teams-card:nth-child(4) {
-    grid-column: 2 / span 2;
-  }
-
-  .teams-card:nth-child(5) {
-    grid-column: 4 / span 2;
-  }
-}
-
-@media (max-width: 719px) {
-  .teams-roster {
-    padding-top: 40px;
-  }
-
-  .teams-intro {
-    margin-bottom: 24px;
-  }
-
-  .teams-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-
-  .teams-card,
-  .teams-card:nth-child(4),
-  .teams-card:nth-child(5) {
-    grid-column: auto;
-  }
-
-  .teams-card:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-    justify-self: center;
-    width: calc(50% - 8px);
-  }
-}
-
-@media (max-width: 399px) {
-  .teams-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .teams-card:last-child:nth-child(odd) {
-    grid-column: auto;
-    width: auto;
-  }
+@media (min-width: 1024px) {
+  .teams-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; }
+  .teams-lede { font-size: 18px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .teams-photo {
-    transition: none;
-  }
+  .teams-photo, .teams-link { transition: none; }
 }

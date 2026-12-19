@@ -1,0 +1,384 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { CopilotIcon } from "@/components/ui/copilot-icons";
+import { Link } from "@/shared/ui/router-link";
+import {
+  Button,
+  Card,
+  Chip,
+  SampleBadge,
+  Section,
+} from "./landing-kit";
+
+type Role = {
+  name: string;
+  job: string;
+  post: [string, string, string, string, string];
+  terms: [string, string, string, string];
+  lines: [string, string, string];
+};
+
+const roles: Role[] = [
+  {
+    name: "Software",
+    job: "AI Engineer",
+    post: [
+      "We are hiring an AI Engineer. You will write ",
+      " services for document processing, ship ",
+      " endpoints for search, connect a ",
+      " workflow for internal search and package it with ",
+      " for local deployments.",
+    ],
+    terms: ["Python", "FastAPI", "RAG", "Docker"],
+    lines: [
+      "Built Python services for document processing.",
+      "Developed FastAPI endpoints for search.",
+      "Implemented a RAG workflow for internal search.",
+    ],
+  },
+  {
+    name: "Data",
+    job: "Data Analyst",
+    post: [
+      "We are hiring a Data Analyst. You will write ",
+      " queries for cohort analysis, clean sales records in ",
+      ", build ",
+      " dashboards for regional teams and model larger datasets with ",
+      ".",
+    ],
+    terms: ["SQL", "pandas", "Tableau", "Spark"],
+    lines: [
+      "Wrote SQL queries for cohort analysis.",
+      "Cleaned sales records in pandas.",
+      "Created Tableau dashboards for regional teams.",
+    ],
+  },
+  {
+    name: "Marketing",
+    job: "Growth Marketer",
+    post: [
+      "We are hiring a Growth Marketer. You will lead ",
+      " audits for product pages, track campaign conversions in ",
+      ", design email campaigns in ",
+      " and outline landing tests in ",
+      ".",
+    ],
+    terms: ["SEO", "GA4", "HubSpot", "Figma"],
+    lines: [
+      "Led SEO audits for product pages.",
+      "Tracked campaign conversions in GA4.",
+      "Designed email campaigns in HubSpot.",
+    ],
+  },
+];
+
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(
+    () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  useEffect(() => {
+    const query = matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduced(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+  return reduced;
+}
+
+type Trace = { path: string; x2: number; y2: number; width: number; height: number };
+
+export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => void }) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const reqRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const lineRefs = useRef<Array<HTMLParagraphElement | null>>([]);
+  const reduced = useReducedMotion();
+  const [role, setRole] = useState(0);
+  const [active, setActive] = useState(0);
+  const [auto, setAuto] = useState(true);
+  const [pass, setPass] = useState(0);
+  const [entered, setEntered] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [pageVisible, setPageVisible] = useState(() =>
+    typeof document === "undefined" ? true : !document.hidden,
+  );
+  const [trace, setTrace] = useState<Trace | null>(null);
+  const [foundCount, setFoundCount] = useState(0);
+  const current = roles[role];
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      entries => {
+        for (const entry of entries) {
+          const past = entry.boundingClientRect.bottom <= 0;
+          onPastChange(past);
+          if (entry.isIntersecting) setEntered(true);
+          setInView(entry.isIntersecting && entry.intersectionRatio >= 0.4);
+        }
+      },
+      { threshold: [0, 0.4] },
+    );
+    observer.observe(el);
+    const onVisibility = () => setPageVisible(!document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [onPastChange]);
+
+  // Autoplay once when 40% visible; stop on first interaction.
+  useEffect(() => {
+    if (!entered || !inView || !pageVisible || reduced || !auto) return;
+    if (active >= 3) return;
+    const timer = window.setTimeout(() => setActive(value => Math.min(3, value + 1)), 900);
+    return () => window.clearTimeout(timer);
+  }, [entered, inView, pageVisible, reduced, auto, active, pass]);
+
+  // Count up "found" once the board is entered.
+  useEffect(() => {
+    if (!entered) return;
+    if (reduced) {
+      setFoundCount(3);
+      return;
+    }
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / 600);
+      setFoundCount(Math.round(t * 3));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [entered, reduced]);
+
+  // Trace from the active requirement to its matching resume line (desktop only).
+  const measureTrace = () => {
+    const board = boardRef.current;
+    if (!board || active >= 3 || reduced) {
+      setTrace(null);
+      return;
+    }
+    if (typeof matchMedia === "function" && matchMedia("(max-width: 767px)").matches) {
+      setTrace(null);
+      return;
+    }
+    const req = reqRefs.current[active];
+    const line = lineRefs.current[active];
+    if (!req || !line) {
+      setTrace(null);
+      return;
+    }
+    const b = board.getBoundingClientRect();
+    const r = req.getBoundingClientRect();
+    const l = line.getBoundingClientRect();
+    const x1 = r.right - b.left + 4;
+    const y1 = r.top + r.height / 2 - b.top;
+    const x2 = l.left - b.left - 6;
+    const y2 = l.top + l.height / 2 - b.top;
+    const bend = Math.max(24, Math.min(80, (x2 - x1) * 0.5));
+    setTrace({
+      path: `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + bend).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - bend).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`,
+      x2,
+      y2,
+      width: b.width,
+      height: b.height,
+    });
+  };
+
+  useLayoutEffect(() => {
+    measureTrace();
+    const board = boardRef.current;
+    if (!board) return;
+    const ro = new ResizeObserver(() => measureTrace());
+    ro.observe(board);
+    window.addEventListener("resize", measureTrace);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measureTrace);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, role, reduced, pass]);
+
+  const select = (index: number) => {
+    setAuto(false);
+    setActive(index);
+  };
+
+  const replay = () => {
+    setPass(value => value + 1);
+    setActive(0);
+    setAuto(true);
+    setEntered(true);
+  };
+
+  const missing = active === 3;
+  const isMatched = !missing;
+  const resultText = missing
+    ? `${current.terms[3]} not found. Only add it if you can point to work you did.`
+    : `${current.terms[active]} matched. ${current.lines[active]}`;
+
+  return (
+    <Section className="lp-hero proof" labelledBy="home-hero-title">
+      <div ref={sectionRef as never} className="lp-hero-inner">
+        <div className="lp-hero-copy">
+          <h1 id="home-hero-title" className="lp-display">
+            What does your <span>resume prove?</span>
+          </h1>
+          <p className="lp-hero-lede">
+            Pick a job. See which line of your resume proves each requirement, and what is
+            still missing. Evidence, not a verdict.
+          </p>
+          <div className="lp-actions">
+            <Button href="/resume-analysis?tab=upload" icon="go">
+              Check my resume
+            </Button>
+            <Button variant="quiet" onClick={replay}>
+              Replay
+            </Button>
+          </div>
+        </div>
+
+        <div className="lp-hero-controls">
+          <div className="lp-segmented roles" role="group" aria-label="Sample role">
+            {roles.map(({ name }, index) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={role === index}
+                onClick={() => {
+                  setRole(index);
+                  select(0);
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <div className="lp-hero-meta">
+            <SampleBadge />
+            <span className="lp-caption">One sample job, one sample resume</span>
+          </div>
+        </div>
+
+        <Card
+          className="lp-board"
+          cardRef={boardRef}
+          data-rail-anchor="Resume"
+        >
+          <div className="lp-board-grid" key={`${role}-${pass}`} data-matched={isMatched ? "true" : "false"}>
+            <div className="lp-sheet lp-sheet-job">
+              <header className="lp-sheet-head">
+                <Chip tone="neutral">
+                  <CopilotIcon name="jobs" size={16} /> Job post
+                </Chip>
+                <span className="lp-caption">{current.job}</span>
+              </header>
+              <div className="requirements" role="group" aria-label="Job requirements">
+                <p className="lp-post">
+                  {current.post[0]}
+                  {current.terms.map((term, index) => (
+                    <span key={term}>
+                      <button
+                        type="button"
+                        ref={el => {
+                          reqRefs.current[index] = el;
+                        }}
+                        className="req"
+                        aria-pressed={active === index}
+                        data-missing={index === 3 ? "true" : undefined}
+                        onPointerEnter={event => {
+                          if (event.pointerType === "mouse") select(index);
+                        }}
+                        onFocus={() => select(index)}
+                        onClick={() => select(index)}
+                      >
+                        {term}
+                      </button>
+                      {current.post[index + 1]}
+                    </span>
+                  ))}
+                </p>
+              </div>
+            </div>
+
+            <div className="lp-sheet lp-sheet-resume">
+              <header className="lp-sheet-head">
+                <Chip tone="neutral">
+                  <CopilotIcon name="resume" size={16} /> Resume
+                </Chip>
+                <span className="lp-caption">Experience &amp; projects</span>
+              </header>
+              <div className="lp-resume-lines">
+                {current.lines.map((line, index) => {
+                  const [before, after] = line.split(current.terms[index]);
+                  const lit = active === index && isMatched;
+                  return (
+                    <p
+                      key={line}
+                      ref={el => {
+                        lineRefs.current[index] = el;
+                      }}
+                      data-lit={lit}
+                      data-dim={active !== index && isMatched}
+                    >
+                      <span>
+                        {before}
+                        <mark>{current.terms[index]}</mark>
+                        {after}
+                      </span>
+                      <span className="lp-line-why">
+                        Proves {current.terms[index]} with named work.
+                      </span>
+                    </p>
+                  );
+                })}
+                <p className="lp-resume-empty" data-lit={missing ? "false" : undefined}>
+                  <span>
+                    No line names {current.terms[3]} yet.{" "}
+                    <span className="lp-missing-mark">{current.terms[3]}</span> stays not found.
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            {trace ? (
+              <svg
+                key={`${role}-${active}-${pass}`}
+                className="trace"
+                viewBox={`0 0 ${trace.width} ${trace.height}`}
+                aria-hidden="true"
+              >
+                <path pathLength="1" d={trace.path} />
+                <circle cx={trace.x2} cy={trace.y2} r="4" />
+              </svg>
+            ) : null}
+          </div>
+
+          <div className="lp-result result" role="status" data-missing={missing}>
+            <span className="lp-result-mark" aria-hidden="true" data-missing={missing} />
+            <p>{resultText}</p>
+            <p className="lp-result-count">
+              <strong>{foundCount}</strong> of 4 requirements found
+            </p>
+          </div>
+        </Card>
+      </div>
+    </Section>
+  );
+}
+
+export function MobileCheckBar({ visible }: { visible: boolean }) {
+  if (!visible) return null;
+  return (
+    <div className="mobile-check">
+      <Link className="lp-button lp-primary" href="/resume-analysis?tab=upload">
+        <span>Check my resume</span>
+        <CopilotIcon name="go" size={16} />
+      </Link>
+    </div>
+  );
+}

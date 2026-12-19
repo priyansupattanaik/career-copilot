@@ -1,10 +1,25 @@
-Branch codex/landing-revamp. Existing dirty public implementation including clips is the starting point. Both named prompts absent. Reviewer identified filtered CTA gradient, missing pause and JPEG portraits.
+# Landing fix loop — state
 
-## Implementation and review
-- Base 419e0b0 on feat/liquid-landing-header. The supplied working tree included a new marketing layout, header, interview scene, media, tests and validator changes. Scoped public files are included in the commits. Shared brand component, auth, workspace, backend and unrelated edits remain outside these commits.
-- Consulted docs/API.md, docs/ARCHITECTURE.md, existing marketing files, styles/tokens.css, the header, validation scripts and interview scene tests. Kept learning paths, saved jobs and profile upload grounded in those flows. The profile example shows a file upload because publishing was not established by the profile API.
-- Header and team 7eb1b4b. Removed filtered lime and added safe-area space. Converted five portraits to WebP. Interview 6a4dd2f. Retained existing recordings, captions and visibility gates. Added a manual pause. Both requested prompt files absent. Clip provenance not independently confirmed.
-- Round 1 self-review. Desktop journey inherited a global grid. Screenshot capture raced the last team portrait. Feature previews used indistinguishable meters. Timed touch playback failed during capture. The sample headline and mobile CTA fit at 320. No stock art, testimonials or invented statistics introduced.
-- Round 2 self-review. Scoped the journey, waited for image decoding, distinguished tile content and added the candidate disclosure. A Windows encoding error truncated the component during editing. Restored in UTF-8 and repeated build and checks. Initial scroll captures missed pinned stops. Corrected scroll coordinates and recaptured desktop. Pin offsets measured 1.25, 0, 0 and -0.75 CSS px. Review of corrected desktop and mobile samples showed the intended layouts. Short samples cannot establish absence of jitter, text blur or late swaps across devices.
-- Round 3. Verified all three new browser scenarios. Captured a desktop and mobile tour, key interactions and mobile/desktop samples in both themes. See REPORT.md for remaining budget and verification gaps. No push or deployment.
-- Round 4. Touch playback passed on rerun but switching motion preference while viewing practice timed out. Gave reduced-motion desktop steps the same total height as the pinned view. New concurrent changes to header height, header rendering and interview preference handling are excluded from this patch. Performance samples varied widely under host load and missed budgets. See the packaged report for the final run.
+Branch: `feat/landing-proof-redesign` (base `1dd8b46` on `main`). No push, no deploy.
+Task: consistency and proof redesign for `/` and `/teams` only. Scope kept to `frontend/src/features/marketing/` plus docs, tests and capture scripts.
+
+## Current state (this run)
+- Design system written first: `docs/landing/SPEC.md`; motion contract rewritten in `docs/landing/MOTION.md`.
+- Shared components in `landing-kit.tsx`: Section, SectionHeader, Card, Chip, Button (magnetic wrapper), Stage, ProofNode, ProofRail. No section hand-rolls its own card/section shell.
+- Hero (`landing-hero.tsx`): "What does your resume prove?", one interactive sample board, inline requirement marks in the job post, resume lines at one scale, lime SVG trace (600 ms) to the matched line, dimmed non-active requirements/lines, violet dashed Docker with honest copy, counting result strip, segmented role control with sheet flip, autoplay once at 40% visibility and stop on interaction, Replay, Sample label, mobile inline expand, sticky phone "Check my resume" bar after the hero.
+- Journey (`landing-sections.tsx`): pinned 320vh scroll-scrubbed desktop stage with four real app views (resume report, interview waveform, study roadmap, saved jobs pipeline), mobile stacked scenes with inline copy, each labelled Sample. Steps are keyboard buttons that scroll the track.
+- Practice: inverted stage band, keeps the interview film/captions/evidence labels/picker, pause control moved into the card header with full aria-label, compact visible text, 44 px target.
+- Manifesto: large word-brighten title plus three drawn icons and honest statements.
+- Features: asymmetric 12-col layout (7/5 then 4/8) with four live sample loops, one card style, no invented data.
+- Close: second inverted stage, kinetic two-line "Know your fit. Show up ready.", magnetic primary (max 8 px), sign-up reassurance, rich four-column footer in the same system.
+- Header: solid theme surface pill, hidden legacy smear layers, goo confined to hover blob and Get started droplet, 12 px top offset, phone logo + round menu button, static header logo using `#still` asset.
+- Proof line: fixed left margin rail on wide screens that draws with scroll, nodes Resume, Interview, Learn, Apply, ends at close; hidden below 1440 px where section headers show inline nodes. Node labels keep a 32 px minimum gap so Learn/Apply never overlap.
+- `/teams`: same header, even 5-up portrait grid, same H2 scale, rich footer.
+
+## Loop notes
+- Self-review round 1 (1440/390 light+dark screenshots): fixed dark-on-dark practice H2, overlapping Learn/Apply rail labels, tall feature card dead space, journey mobile duplicate step list, trace stroke not lime, missing requirement dimming, word spacing in manifesto/close.
+- Self-review round 2 (recapture): fixed feature grid placement (7/5 + 4/8), pause button wrapping, teams capture waiting for image decode, verified header logo in both themes.
+- Check-fix round: `landing-regression` font stack check required hero span to inherit the same Onest stack; lint `react-hooks/refs` required inlining the magnetic ref/handlers in `Button`; new e2e spec corrected keyboard path and checked the 0.6 s animation duration.
+- Performance round: hero action grid and equal segmented columns removed two CLS sources; remaining CLS is 0.00665 from the late Onest swap resizing inline marks. LCP 2.0 s and INP 24–32 ms under simulated slow 4G + 4x CPU on the production build.
+- Commands (final run, logs in `audit-output/landing-fix/gallery/logs/`): lint 0 errors, typecheck pass, typecheck:test pass, unit tests 196/196, build pass, `validate:landing` 37/37, Playwright 19/19 (landing-revamp 3, liquid-header 11, landing-fix 5).
+- Deliverable built as `audit-output/landing-fix.zip` with gallery, screenshots, recordings, SPEC, MOTION, REPORT, raw logs and `changes.bundle`. See REPORT for the one OPEN item (CLS target 0) and NOT VERIFIED items.

@@ -50,14 +50,12 @@ function useMedia(query: string) {
   return matches;
 }
 
-// The header blobs are dark in both themes, so the mark always uses the dark-surface artwork.
+// The bar surface follows the theme, so the mark uses the theme-matched artwork.
 function HeaderMark() {
+  const { resolvedTheme } = useTheme();
   return (
     <span className="brand-mark brand-mark-compact" aria-hidden="true">
-      <picture style={{ display: "contents" }}>
-        <source media="(prefers-reduced-motion: reduce)" srcSet="/brand/career-copilot-dark.svg#still" />
-        <img className="brand-mark-image" src="/brand/career-copilot-dark.svg" alt="" />
-      </picture>
+      <img className="brand-mark-image" src={`/brand/career-copilot-${resolvedTheme}.svg#still`} alt="" />
     </span>
   );
 }

@@ -14,26 +14,36 @@ function LandingFooter() {
     <footer className="lp-footer">
       <div className="lp-frame">
         <div className="lp-footer-grid">
-          <div>
+          <div className="lp-footer-brand">
             <Link href="/" className="lp-nav-brand" aria-label="Career Copilot home">
               <BrandMark compact currentThemeOnly /> <span>Career Copilot</span>
             </Link>
-            <p>Compare your resume, practise interviews and track opportunities.</p>
+            <p>Which parts of your resume prove what a job asks for, and what is missing.</p>
+            <p className="lp-caption">Evidence, not a verdict.</p>
           </div>
           <nav className="lp-footer-links" aria-label="Product">
-            <p className="lp-footer-group" aria-hidden="true">Product</p>
-            <SectionLink href={home + "#practice"}>Video practice</SectionLink>
+            <p className="lp-footer-group">Product</p>
+            <Link href="/resume-analysis?tab=upload">Resume check</Link>
+            <Link href="/mock-interview/preparation">Practice interview</Link>
+            <Link href="/learning">Study plan</Link>
+            <Link href="/jobs">Jobs</Link>
+          </nav>
+          <nav className="lp-footer-links" aria-label="Explore">
+            <p className="lp-footer-group">Explore</p>
             <SectionLink href={home + "#system"}>How it works</SectionLink>
+            <SectionLink href={home + "#practice"}>Video practice</SectionLink>
+            <Link href="/community">Community</Link>
             <Link href="/teams">Team</Link>
           </nav>
           <nav className="lp-footer-links" aria-label="Account">
-            <p className="lp-footer-group" aria-hidden="true">Account</p>
+            <p className="lp-footer-group">Account</p>
             <Link href="/sign-in">Sign in</Link>
             <Link href="/sign-up">Get started</Link>
           </nav>
         </div>
         <div className="lp-footer-meta">
           <span>© 2026 Career Copilot</span>
+          <span>All product views on this site are labelled samples.</span>
         </div>
       </div>
     </footer>

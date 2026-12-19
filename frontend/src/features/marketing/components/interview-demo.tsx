@@ -482,6 +482,16 @@ export function InterviewDemo() {
                   >
                     {clock}
                   </time>
+                  {!staticMode && (
+                    <button
+                      type="button"
+                      className="demo-control lp-scene-pause"
+                      aria-label={paused ? "Resume practice demo" : "Pause practice demo"}
+                      onClick={() => setPaused(value => !value)}
+                    >
+                      {paused ? "Resume" : "Pause"}
+                    </button>
+                  )}
                 </div>
               </header>
 
@@ -577,9 +587,6 @@ export function InterviewDemo() {
         </div>
       </figure>
 
-      {!staticMode && <button className="demo-control" onClick={() => setPaused(value => !value)}>
-        {paused ? "Resume" : "Pause"} practice demo
-      </button>}
       <div className="lp-scene-picker" role="group" aria-label={interviewDemoCopy.pickerLabel}>
         {interviewScenes.map((candidate, index) => {
           const active = index === sceneIndex;

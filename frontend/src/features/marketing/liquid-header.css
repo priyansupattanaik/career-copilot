@@ -1,15 +1,19 @@
 /* Liquid landing header. Uses the existing landing tokens only. */
 .landing-page .lp-header.lh {
   --lh-h: 64px;
-  --lh-blob: #0d1017;
-  --lh-blob-ink: #f5f7fc;
-  --lh-blob-ink-2: #c6c8cd;
-  --lh-indicator: color-mix(in srgb, var(--lh-blob-ink) 28%, var(--lh-blob));
+  --lh-surface: var(--lp-surface);
+  --lh-ink: var(--lp-text);
+  --lh-ink-2: var(--lp-text-secondary);
+  --lh-blob: var(--lh-surface);
+  --lh-blob-ink: var(--lh-ink);
+  --lh-blob-ink-2: var(--lh-ink-2);
+  --lh-indicator: color-mix(in srgb, var(--lh-ink) 12%, var(--lh-surface));
   --lh-cta: var(--lp-primary);
   --lh-cta-ink: var(--lp-primary-text);
   --lh-pad: 6px;
   position: sticky;
-  top: 0;
+  top: 12px;
+  margin-top: 12px;
   z-index: 50;
   /* 64px below 768, 72px from there. The notch inset sits inside that box. */
   height: calc(var(--lh-h) + env(safe-area-inset-top, 0px));
@@ -19,8 +23,8 @@
   transition: transform 320ms var(--lp-ease);
 }
 [data-theme="dark"] .landing-page .lp-header.lh {
-  --lh-blob: #1c2130;
-  --lh-indicator: color-mix(in srgb, var(--lh-blob-ink) 24%, var(--lh-blob));
+  --lh-blob: var(--lh-surface);
+  --lh-indicator: color-mix(in srgb, var(--lh-ink) 12%, var(--lh-surface));
 }
 @media (min-width: 768px) {
   .landing-page .lp-header.lh { --lh-h: 72px; }
@@ -35,6 +39,18 @@
   width: min(1200px, 100% - 2 * var(--lp-gutter));
   height: var(--lh-h);
   margin-inline: auto;
+  border-radius: 999px;
+}
+.landing-page .lh .lh-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border: 1px solid var(--lp-border);
+  border-radius: 999px;
+  background: var(--lh-surface);
+  box-shadow: 0 8px 24px -18px rgb(13 16 23 / 35%);
+  pointer-events: none;
 }
 
 /* Liquid layer: only solid shapes, filtered. */
@@ -44,7 +60,7 @@
   height: var(--lh-h);
   pointer-events: none;
   filter: url(#goo);
-  z-index: 0;
+  z-index: 1;
   contain: layout style;
 }
 .landing-page .lh[data-flat="true"] .goo { filter: none; }
@@ -53,6 +69,8 @@
   .landing-page .lh .goo { filter: none; }
 }
 .lh-blob { position: absolute; display: block; background: var(--lh-blob); border-radius: 999px; }
+/* One connected solid bar: the goo filter is kept only for the hover blob and lime droplet. */
+.lh-b-logo, .lh-b-nav, .lh-b-act, .lh-b-menu, .lh-neck, .lh-drop, .lh-fill { display: none !important; }
 .lh-b-logo { left: var(--logo-x, 0); top: var(--logo-y, 8px); width: var(--logo-w, 0); height: var(--logo-h, 48px); }
 .lh-b-nav { left: var(--nav-x, 0); top: var(--nav-y, 8px); width: var(--nav-w, 0); height: var(--nav-h, 48px); }
 .lh-b-act { left: var(--act-x, 0); top: var(--act-y, 8px); width: var(--act-w, 0); height: var(--act-h, 48px); }
@@ -103,7 +121,7 @@
 /* Content layer: never filtered. */
 .landing-page .lh .lh-content {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -206,7 +224,7 @@
 .lh-cta:hover .lh-arrow-a, .lh-cta:focus-visible .lh-arrow-a { transform: translateX(140%); }
 .lh-cta:hover .lh-arrow-b, .lh-cta:focus-visible .lh-arrow-b { transform: none; }
 
-.lh-menu-button { color: var(--lh-blob-ink); background: transparent; border: 0; }
+.lh-menu-button { color: var(--lh-blob-ink); background: transparent; border: 1px solid var(--lp-border); border-radius: 50%; }
 .landing-page .lh .lh-menu-button:hover { background: transparent; }
 .lh-burger { display: grid; gap: 6px; width: 20px; color: var(--lh-blob-ink); }
 .lh-burger i { display: block; height: 2px; border-radius: 2px; background: currentColor; transition: transform 240ms var(--lp-ease), width 240ms var(--lp-ease); }
@@ -214,9 +232,7 @@
 .lh-menu-button:hover .lh-burger i:last-child { width: 20px; }
 
 /* Focus ring on the real element. */
-.landing-page .lh :focus-visible, .lh-sheet :focus-visible { outline: 2px solid var(--lp-primary); outline-offset: 2px; }
-[data-theme="light"] .landing-page .lh .lh-content :focus-visible,
-[data-theme="light"] .lh-sheet :focus-visible { outline-color: var(--lp-primary); }
+.landing-page .lh :focus-visible, .lh-sheet :focus-visible { outline: 2px solid var(--lp-focus); outline-offset: 2px; }
 
 /* Platform panel content */
 .lh-panel {
