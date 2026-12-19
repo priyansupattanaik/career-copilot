@@ -123,13 +123,14 @@ function Feedback({ children, tone = "error" }: { children: ReactNode; tone?: "e
 type FieldProps = InputHTMLAttributes<HTMLInputElement> & {
   id: string;
   label: string;
+  labelAction?: ReactNode;
   hint?: ReactNode;
   error?: string;
   password?: boolean;
   resetReveal?: number;
 };
 
-function Field({ id, label, hint, error, password, resetReveal = 0, className, ...props }: FieldProps) {
+function Field({ id, label, labelAction, hint, error, password, resetReveal = 0, className, ...props }: FieldProps) {
   const [shownAt, setShownAt] = useState<number | null>(null);
   const shown = shownAt === resetReveal;
   const describedBy = [hint && id + "-hint", error && id + "-error", props["aria-describedby"]].filter(Boolean).join(" ");
@@ -138,7 +139,14 @@ function Field({ id, label, hint, error, password, resetReveal = 0, className, .
     aria-invalid={error ? true : props["aria-invalid"]} />;
   return (
     <div className="auth-field">
-      <label htmlFor={id}>{label}</label>
+      {labelAction ? (
+        <div className="auth-label-row">
+          <label htmlFor={id}>{label}</label>
+          {labelAction}
+        </div>
+      ) : (
+        <label htmlFor={id}>{label}</label>
+      )}
       {password ? (
         <div className="auth-password">
           {field}
@@ -222,7 +230,7 @@ function SignInScreen() {
           {verified && <Feedback tone="success">Email verified. Sign in to continue.</Feedback>}
           <Field id="identifier" name="username" label="Email, phone, or username" required autoComplete="username" autoCapitalize="none" spellCheck={false}
             placeholder="Enter your identifier" value={identifier} onChange={event => setIdentifier(event.target.value)} />
-          <Field id="password" label="Password" password resetReveal={resetReveal} required autoComplete="current-password"
+          <Field id="password" label="Password" labelAction={<Link className="auth-forgot" href={(next ? "/forgot-password?" + new URLSearchParams({ next }).toString() : "/forgot-password")}>Forgot password?</Link>} password resetReveal={resetReveal} required autoComplete="current-password"
             placeholder="Enter your password" value={password} onChange={event => setPassword(event.target.value)} />
           <Feedback>{error}</Feedback>
         </div>
@@ -326,7 +334,7 @@ function SignUpScreen() {
   return (
     <Shell wide>
       <Heading title="Create your account."
-        description="Start preparing for your next career move." cue={intentCopy(next, "Create an account")} />
+        description="Create your workspace and run your first resume check in under two minutes." cue={intentCopy(next, "Create an account")} />
       <form className="auth-form" onSubmit={submit} aria-busy={pending !== null}>
         <div className="auth-form-fields">
           <h2 className="auth-step">Your details</h2>

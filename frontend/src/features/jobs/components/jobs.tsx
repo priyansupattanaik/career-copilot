@@ -98,7 +98,6 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
   const [selected, setSelected] = useState<Selection | null>(null);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
-  const [finderOpen, setFinderOpen] = useState(true);
   const [params, setParams] = useSearchParams();
   const refreshController = useRef<AbortController | null>(null);
   const request = useRef<AbortController | null>(null);
@@ -268,37 +267,38 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
         </nav>
       ) : (
         <div className="jobs-tools">
-          <h1 className="sr-only">{personalized ? "Recommended jobs" : "Explore jobs"}</h1>
-          <details
-            className="jobs-finder"
-            open={finderOpen || Boolean(query.q) || personalized}
-            onToggle={(event) => setFinderOpen(event.currentTarget.open)}
-          >
-            <summary>Search role, company or skill</summary>
-            <section className="jobs-toolbar" aria-label="Job discovery controls">
-              <Button variant="secondary" disabled={searching} onClick={() => void refresh()} data-testid="freehire-sync">
-                <CopilotIcon name="refresh" size={16} />{searching ? "Refreshing…" : "Refresh listings"}
-              </Button>
-              {personalized && <p>Ranked using term evidence from your confirmed resume.</p>}
-          {session !== "demo" && <nav className="jobs-tabs" aria-label="Job discovery mode">
-            <Button variant="ghost" aria-pressed={!personalized} onClick={() => changeMode("explore")}>Explore</Button>
-            <Button variant="ghost" aria-pressed={personalized} onClick={() => changeMode("recommended")}>Recommendations</Button>
-          </nav>}
-          <DiscoveryControls state={query} onChange={changeSearch} />
-          {personalized && session !== "demo" ? (
-            <div className="jobs-rec-controls">
-              <PreferencesForm session={session} onSaved={() => { if (query.page !== 1) changePage(1); else setSearchVersion(value => value + 1); }} />
-              <Collapsible className="jobs-disclosure">
-                <CollapsibleTrigger type="button">How recommendations work</CollapsibleTrigger>
-                <CollapsibleContent>
-                  Role terms and supported mentions in your confirmed resume influence relevance. Explicit conflicts and unknown eligibility are shown separately. Recommendations assess at most 400 filtered listings.
-                </CollapsibleContent>
-              </Collapsible>
-            </div>
-          ) : null}
-            </section>
-          </details>
-          <Link href="/jobs/saved">Saved ({saved.filter(row => isPipelineStatus(row.status)).length})</Link>
+          <PageHeader
+            title={personalized ? "Recommended jobs" : "Explore jobs"}
+            description={personalized ? "Ranked using term evidence from your confirmed resume." : "Search open roles, check eligibility details, and save jobs to your pipeline."}
+            actions={
+              <div className="jobs-actions">
+                <Button variant="secondary" disabled={searching} onClick={() => void refresh()} data-testid="freehire-sync">
+                  <CopilotIcon name="refresh" size={16} />{searching ? "Refreshing…" : "Refresh listings"}
+                </Button>
+                <Link className="wb-button wb-button-secondary" href="/jobs/saved">
+                  <CopilotIcon name="save" size={16} />Saved ({saved.filter(row => isPipelineStatus(row.status)).length})
+                </Link>
+              </div>
+            }
+          />
+          <section className="jobs-toolbar ui-card" aria-label="Job discovery controls">
+            {session !== "demo" && <nav className="jobs-tabs" aria-label="Job discovery mode">
+              <Button variant="ghost" aria-pressed={!personalized} onClick={() => changeMode("explore")}>Explore</Button>
+              <Button variant="ghost" aria-pressed={personalized} onClick={() => changeMode("recommended")}>Recommendations</Button>
+            </nav>}
+            <DiscoveryControls state={query} onChange={changeSearch} />
+            {personalized && session !== "demo" ? (
+              <div className="jobs-rec-controls">
+                <PreferencesForm session={session} onSaved={() => { if (query.page !== 1) changePage(1); else setSearchVersion(value => value + 1); }} />
+                <Collapsible className="jobs-disclosure">
+                  <CollapsibleTrigger type="button">How recommendations work</CollapsibleTrigger>
+                  <CollapsibleContent>
+                    Role terms and supported mentions in your confirmed resume influence relevance. Explicit conflicts and unknown eligibility are shown separately. Recommendations assess at most 400 filtered listings.
+                  </CollapsibleContent>
+                </Collapsible>
+              </div>
+            ) : null}
+          </section>
         </div>
       )}
 

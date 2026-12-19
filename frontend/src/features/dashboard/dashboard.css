@@ -1,5 +1,5 @@
 .dash-board {margin-top:0;}
-.dash-action {grid-column:span 8;}
+.dash-action {grid-column:span 8;min-height:280px;}
 .dash-action h1 {text-wrap:wrap;max-width:none;}
 .dash-action p {font:400 15px/1.45 var(--body-face);letter-spacing:normal;}
 .dash-board small {font-size:.83333em;line-height:1.45;}
@@ -20,6 +20,8 @@
 .dash-metric b {display:block;font-size:48px;letter-spacing:-.04em;margin-top:18px;}
 .dash-metric b[data-word=true] {font-size:26px;}
 .dash-info,.dash-activity-block {grid-column:span 6;display:grid;align-content:start;gap:16px;}
+.dash-info:last-child {grid-column:1/-1;}
+.dash-profile {padding-bottom:12px;border-bottom:1px solid var(--rule);}
 .dash-profile,.dash-contrib-top,.dash-activity li {display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;}
 .dash-info a,.dash-info summary,.today-path a:hover {color:var(--link-ink);cursor:pointer;}
 .dash-info summary {font-weight:600;}

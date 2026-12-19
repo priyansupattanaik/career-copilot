@@ -1,4 +1,7 @@
+import { BrandMark } from "@/components/ui/brand-mark";
 import { EntryPreview } from "@/shared/ui/entry-preview";
+import { Link } from "@/shared/ui/router-link";
+import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -27,6 +30,15 @@ const FIELD_LABEL: Record<OriginField, string> = {
 };
 
 const SHORT_FIELDS: OriginField[] = ["full_name", "headline", "phone", "location", "current_role"];
+
+const FIELD_PLACEHOLDER: Record<OriginField, string> = {
+  full_name: "e.g. Priya Sharma",
+  headline: "e.g. Backend Engineer · Python & FastAPI",
+  phone: "e.g. +91 98765 43210",
+  location: "e.g. Bengaluru, India",
+  current_role: "e.g. Software Engineer",
+  bio: "Briefly describe your recent work and target role.",
+};
 
 function sessionToken(): string {
   if (typeof window === "undefined") return "";
@@ -189,12 +201,26 @@ export function Onboarding() {
   const dirty = loaded && originIsDirty(baseline, draft);
 
   return (
-    <main id="main-content" className="origin entry-layout">
+    <div className="origin">
+      <header className="origin-header">
+        <div className="origin-header-inner">
+          <Link className="origin-brand-link" href="/dashboard" aria-label="Career Copilot workspace">
+            <BrandMark compact currentThemeOnly />
+            <span>Career Copilot</span>
+          </Link>
+          <ThemeToggle compact />
+        </div>
+      </header>
+      <main id="main-content" className="origin-main entry-layout">
         <EntryPreview />
       <div className="origin-card">
+        <div className="origin-step-bar">
+          <span>Step 1 of 2 · Profile</span>
+          <span className="origin-step-next">Next: First resume check</span>
+        </div>
         <h1 className="origin-title">Set up your profile</h1>
         <p className="origin-lead">
-          Only your name is required. Profile visibility stays the same. Leaving or refreshing discards unsaved changes.
+          Only your name is required. You can edit everything later in Settings.
         </p>
 
         <section className="origin-panel" aria-busy={loading || saving}>
@@ -230,6 +256,7 @@ export function Onboarding() {
                       id={`origin-${key}`}
                       name={key}
                       value={draft[key]}
+                      placeholder={FIELD_PLACEHOLDER[key]}
                       autoComplete={key === "full_name" ? "name" : key === "phone" ? "tel" : "on"}
                       aria-invalid={key === "full_name" && nameError ? true : undefined}
                       aria-describedby={key === "full_name" && nameError ? "origin-name-error" : undefined}
@@ -246,6 +273,7 @@ export function Onboarding() {
                     id="origin-bio"
                     name="bio"
                     value={draft.bio}
+                    placeholder={FIELD_PLACEHOLDER.bio}
                     onChange={(event) => updateField("bio", event.target.value)}
                   />
                 </label>
@@ -272,7 +300,7 @@ export function Onboarding() {
               ) : null}
               <div className="origin-actions">
                 <button type="submit" className="origin-primary" disabled={saving}>
-                  {saving ? "Saving…" : saveError ? "Retry save" : "Save profile"}
+                  {saving ? "Saving…" : saveError ? "Retry save" : "Save & check my resume"}
                 </button>
                 <button type="button" className="origin-secondary-action" onClick={skip} disabled={saving}>
                   Skip for now
@@ -282,7 +310,8 @@ export function Onboarding() {
           ) : null}
         </section>
       </div>
-    </main>
+      </main>
+    </div>
   );
 }
 

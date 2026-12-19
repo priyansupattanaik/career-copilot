@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { matchPath, useLocation, useNavigate } from "react-router-dom";
+import { BrandMark } from "@/components/ui/brand-mark";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { createClient } from "@/features/auth/api/client";
 import { isDemoSession } from "@/features/auth/demo-session";
@@ -10,6 +11,7 @@ import { DEMO_COOKIE_NAME } from "@/shared/config";
 import { prefetchRoute, prefetchWorkspace } from "@/shared/route-prefetch";
 import { routes } from "@/shared/routes";
 import { Link } from "@/shared/ui/router-link";
+import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -78,6 +80,7 @@ function WorkspaceLogo({ onNavigate }: { onNavigate: (event: MouseEvent<HTMLAnch
       aria-label="Career Copilot dashboard"
     >
 
+      <BrandMark compact currentThemeOnly />
       <span className="workbench-logo-text">Career Copilot</span>
     </Link>
   );
@@ -111,7 +114,7 @@ function WorkspaceSearch() {
   }, []);
   return (
     <Sheet open={open} onOpenChange={(value) => { setOpen(value); setQuery(""); }}>
-      <SheetTrigger className="workspace-search" aria-keyshortcuts="Control+k Meta+k">Search</SheetTrigger>
+      <SheetTrigger className="workspace-search" aria-keyshortcuts="Control+k Meta+k"><CopilotIcon name="search" size={16} /><span>Search</span><kbd className="workspace-search-kbd">⌘K</kbd></SheetTrigger>
       <SheetContent className="workspace-palette" title="Search workspace" showHandle={false} aria-describedby={undefined}>
         <input aria-label="Find a page or action" placeholder="Find a page or action" value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -278,11 +281,12 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
           <div className="workbench-main">
             <header className={`workbench-topbar${isScrolled ? " is-scrolled" : ""}`}>
               <div className="workbench-topbar-inner">
-                <span className="workspace-context" data-jobs={pathname === routes.jobs}>{pathname === routes.dashboard
+                <span className="workspace-context" data-subpage={pathname !== routes.dashboard ? "true" : undefined}>{pathname === routes.dashboard
                   ? bootstrap?.profile?.full_name?.trim() ? "Good to see you, " + fullName.split(/\s+/)[0] : "Today"
-                  : pathname === routes.jobs ? "Jobs" : "Career Copilot"}</span>
+                  : currentTitle}</span>
                 <div className="workbench-topbar-actions">
                   <WorkspaceSearch />
+                  <ThemeToggle compact />
                   {isDemoSession() ? <span className="workbench-demo-badge">Demo workspace</span> : null}
                   <DropdownMenu onOpenChange={(open) => { if (open) overlayOrigin.current = pathname; }}>
                     <DropdownMenuTrigger asChild>

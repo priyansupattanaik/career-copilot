@@ -211,8 +211,33 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
     <Section className="lp-hero proof" labelledBy="home-hero-title">
       <div ref={sectionRef as never} className="lp-hero-inner">
         <div className="lp-hero-copy">
-          <h1 id="home-hero-title" className="lp-display">
-            What does your resume <Highlighter>prove?</Highlighter>
+          <h1
+            id="home-hero-title"
+            className="lp-display"
+            aria-label="What does your resume prove?"
+          >
+            {["What", "does", "your", "resume"].map((word, index) => (
+              <span
+                key={word}
+                aria-hidden="true"
+                className="lp-hero-word-clip"
+              >
+                <span
+                  className="lp-hero-word"
+                  style={{ "--wi": index } as React.CSSProperties}
+                >
+                  {word}
+                </span>
+              </span>
+            ))}
+            <span aria-hidden="true" className="lp-hero-word-clip lp-hero-word-mark">
+              <span
+                className="lp-hero-word"
+                style={{ "--wi": 4 } as React.CSSProperties}
+              >
+                <Highlighter>prove?</Highlighter>
+              </span>
+            </span>
           </h1>
           <p className="lp-hero-lede">
             See which resume line proves each requirement, practise saying it, and study what is not found yet.

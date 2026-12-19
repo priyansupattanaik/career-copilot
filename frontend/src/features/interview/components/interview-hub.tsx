@@ -124,7 +124,7 @@ function InterviewHistory({ ownerId }: { ownerId: string | null }) {
           <section className="mi-card mi-start-card" aria-labelledby="mi-generic-title">
             <div className="mi-card-head">
 
-              <h2 id="mi-generic-title">Generic practice</h2>
+              <h2 id="mi-generic-title">Structured practice</h2>
               <p>
                 Choose a focus and a fixed number of questions. The round runs entirely in this browser tab;
                 nothing is sent to an AI provider until you explicitly allow it.

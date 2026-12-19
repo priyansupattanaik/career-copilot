@@ -42,6 +42,10 @@ const journeySteps: JourneyStep[] = [
 function ResumeMiniature() {
   return (
     <div className="view view-resume-map" aria-hidden="true">
+      <div className="view-meta-bar">
+        <span className="view-meta-title">AI Engineer · Requirement map</span>
+        <span className="view-meta-pill">3 of 4 evidenced</span>
+      </div>
       <div className="view-proof-line" data-found="true">
         <span className="view-req">Python</span>
         <span className="view-connector" />
@@ -52,10 +56,15 @@ function ResumeMiniature() {
         <span className="view-connector" />
         <span className="view-resume">Developed FastAPI endpoints for search.</span>
       </div>
+      <div className="view-proof-line" data-found="true">
+        <span className="view-req">RAG</span>
+        <span className="view-connector" />
+        <span className="view-resume">Implemented a RAG workflow for internal search.</span>
+      </div>
       <div className="view-proof-line" data-found="false">
         <span className="view-req">Docker</span>
         <span className="view-connector" />
-        <span className="view-resume">Not found yet in this resume.</span>
+        <span className="view-resume">Not found yet — add only if you can point to real work.</span>
       </div>
     </div>
   );
@@ -64,12 +73,16 @@ function ResumeMiniature() {
 function InterviewMiniature() {
   return (
     <div className="view view-interview" aria-hidden="true">
-      <p className="view-question">Walk me through a search feature you shipped.</p>
+      <div className="view-meta-bar">
+        <span className="view-meta-title">Live practice · Evidence review</span>
+        <span className="view-meta-pill">No score</span>
+      </div>
+      <p className="view-question">“Walk me through a search feature you shipped.”</p>
       <div className="lp-wave" aria-hidden="true">
         <i /><i /><i /><i /><i /><i /><i /><i />
       </div>
       <p className="view-answer">
-        The internal search was slow, so I shipped a <mark>FastAPI</mark> service that retrieves the matching documents.
+        The internal search was slow, so I shipped a <mark>FastAPI</mark> service that retrieves the matching documents in under 200ms.
       </p>
       <div className="view-row">
         <span className="lp-chip" data-tone="confirmed">Situation</span>
@@ -82,15 +95,27 @@ function InterviewMiniature() {
 
 function LearnMiniature() {
   return (
-    <div className="view" aria-hidden="true">
+    <div className="view view-learn" aria-hidden="true">
       <div className="view-road-head">
-        <strong>Docker, three lessons</strong>
-        <span className="view-label">Sample plan</span>
+        <strong>Docker · Gap study plan</strong>
+        <span className="view-meta-pill">2 of 3 done</span>
       </div>
       <ol className="view-steps">
-        <li data-done="true"><span className="view-step-dot">1</span>Write a Dockerfile for the API</li>
-        <li data-done="true"><span className="view-step-dot">2</span>Run the service locally</li>
-        <li data-done="false"><span className="view-step-dot">3</span>Note the command on your resume</li>
+        <li data-done="true">
+          <span className="view-step-dot">✓</span>
+          <span className="view-step-text">Write a multi-stage Dockerfile for the FastAPI service</span>
+          <span className="view-step-time">12m</span>
+        </li>
+        <li data-done="true">
+          <span className="view-step-dot">✓</span>
+          <span className="view-step-text">Run and verify the container locally with compose</span>
+          <span className="view-step-time">18m</span>
+        </li>
+        <li data-done="false">
+          <span className="view-step-dot">3</span>
+          <span className="view-step-text">Add the verified project bullet to your resume</span>
+          <span className="view-step-time">Next</span>
+        </li>
       </ol>
     </div>
   );
@@ -101,15 +126,32 @@ function JobsMiniature() {
     <div className="view view-jobs" aria-hidden="true">
       <div className="view-column">
         <span className="view-label">Saved</span>
-        <div className="view-job"><strong>AI Engineer</strong><span>Northstar Labs</span></div>
+        <div className="view-job">
+          <strong>AI Engineer</strong>
+          <span>Northstar Labs</span>
+          <em>Bengaluru · Hybrid</em>
+        </div>
+        <div className="view-job">
+          <strong>Backend Intern</strong>
+          <span>Kiteworks</span>
+          <em>Remote</em>
+        </div>
       </div>
       <div className="view-column">
         <span className="view-label">Applied</span>
-        <div className="view-job"><strong>Data Analyst</strong><span>Harbor</span></div>
+        <div className="view-job" data-active="true">
+          <strong>Data Analyst</strong>
+          <span>Harbor Systems</span>
+          <em>Hyderabad · On-site</em>
+        </div>
       </div>
       <div className="view-column">
         <span className="view-label">Interviewing</span>
-        <div className="view-job"><strong>Growth</strong><span>Fieldnote</span></div>
+        <div className="view-job" data-confirmed="true">
+          <strong>Growth Analyst</strong>
+          <span>Fieldnote</span>
+          <em>Round 1 · Thu</em>
+        </div>
       </div>
     </div>
   );
@@ -236,8 +278,11 @@ function Journey() {
                   <p>{item.copy}</p>
                 </div>
                 <figure className="journey-shot">
+                  <div className="journey-shot-bar">
+                    <span className="journey-shot-stage">{item.stage}</span>
+                    <SampleBadge />
+                  </div>
                   <StageMiniature stage={item.stage} />
-                  <SampleBadge />
                 </figure>
               </article>
             ))}

@@ -298,7 +298,7 @@ p {
   box-shadow: var(--shadow-md);
   border-color: color-mix(in srgb, var(--primary-strong) 40%, var(--border));
 }
-/* Instant press feedback (Apple Ã‚Â§1) Ã¢â‚¬â€ interruptible; no input lock */
+/* Instant press feedback (Apple §1) — interruptible; no input lock */
 .button:active {
   box-shadow: var(--shadow-sm);
   transform: scale(0.985);
@@ -657,7 +657,7 @@ p {
   transform: translateY(16px);
 }
 .journey article:not(:last-child)::after {
-  content: "Ã¢â€ â€™";
+  content: "→";
   position: absolute;
   z-index: 2;
   right: -18px;
@@ -715,8 +715,8 @@ p {
   50% { opacity: 0.9; }
 }
 
-/* Workspace shell Ã¢â‚¬â€ left sidebar + header */
-/* In-flow account menu (above profile button) Ã¢â‚¬â€ never clipped by absolute/overflow bugs */
+/* Workspace shell — left sidebar + header */
+/* In-flow account menu (above profile button) — never clipped by absolute/overflow bugs */
 /* Collapsed rail: keep account menu readable over content */
 
 /* ==========================================================================
@@ -1399,7 +1399,7 @@ select option {
   margin: 0 0 6px;
 }
 
-/* Ã¢â‚¬â€Ã¢â‚¬â€ Mock interview progress (dashboard charts) Ã¢â‚¬â€Ã¢â‚¬â€ */
+/* —— Mock interview progress (dashboard charts) —— */
 .progress-delta-badge {
   display: grid;
   gap: 2px;
@@ -1664,7 +1664,7 @@ select option {
   opacity: 0.75;
 }
 
-/* Job recommendation cards Ã¢â‚¬â€ layout + chrome defined earlier (.jobs-grid / .job-card) */
+/* Job recommendation cards — layout + chrome defined earlier (.jobs-grid / .job-card) */
 
 .path-card {
   display: flex;
@@ -1716,7 +1716,7 @@ select option {
 }
 
 /* ==========================================================================
-   Apple Design Ã¢â‚¬â€ app surfaces only (workspace + auth)
+   Apple Design — app surfaces only (workspace + auth)
    Landing page styles stay separate from the application shell.
    overrides here. Variables cascade only under .workspace and .auth-shell.
    ========================================================================== */
@@ -1920,7 +1920,7 @@ select option {
 
 /* Auth: frosted form, soft system material aside */
 
-/* Page enter Ã¢â‚¬â€ cross-fade (interruptible; reduced motion stays opacity-only) */
+/* Page enter — cross-fade (interruptible; reduced motion stays opacity-only) */
 @keyframes page-enter-fade {
   from {
     opacity: 0;
@@ -1969,7 +1969,7 @@ select option {
 /* Mobile sidebar sheet feel */
 
 /* ==========================================================================
-   CAREER NAVIGATION SYSTEM Ã¢â‚¬â€ LANDING PAGE DESIGN SYSTEM & TOKENS
+   CAREER NAVIGATION SYSTEM — LANDING PAGE DESIGN SYSTEM & TOKENS
    ========================================================================== */
 
 /* 03 Signal Strip (Section 3) */
@@ -2071,7 +2071,7 @@ select option {
 }
 
 /* ==========================================================================
-   CAREER ATLAS Ã¢â‚¬â€ complete landing direction
+   CAREER ATLAS — complete landing direction
 
 /* Keep auth-specific contrast above the legacy landing polish cascade. */
 
@@ -3443,7 +3443,7 @@ select option {
     border-radius: 17px;
   }
 }
-/* Candidate profile Ã¢â‚¬â€ focused, index-card layout aligned with the landing system. */
+/* Candidate profile — focused, index-card layout aligned with the landing system. */
 .workspace .feature-page:has(.profile-page-body) {
   --profile-paper: #f7f7f5;
   --profile-surface: #ffffff;
@@ -3533,7 +3533,7 @@ select option {
   }
 }
 
-/* Candidate profile v2 Ã¢â‚¬â€ an intentional editing flow, not a stack of equal cards. */
+/* Candidate profile v2 — an intentional editing flow, not a stack of equal cards. */
 .workspace .feature-page:has(.profile-page-body) {
   --profile-paper: #f6f6f3;
   --profile-surface: #ffffff;
@@ -3629,7 +3629,7 @@ select option {
   }
 }
 
-/* Candidate profile v3 Ã¢â‚¬â€ one quiet canvas with editorial sections and a clear reading order. */
+/* Candidate profile v3 — one quiet canvas with editorial sections and a clear reading order. */
 .workspace .feature-page:has(.profile-page-body) {
   --profile-paper: #f4f4f1;
   --profile-surface: #ffffff;
@@ -3700,7 +3700,7 @@ select option {
   }
 }
 
-/* Candidate profile v4 Ã¢â‚¬â€ profile-first overview inspired by familiar job-profile flows. */
+/* Candidate profile v4 — profile-first overview inspired by familiar job-profile flows. */
 
 .workspace .profile-overview-copy > p:not(.eyebrow) {
   max-width: 58ch;
@@ -3721,7 +3721,7 @@ select option {
   content: "";
   transform: translateY(-50%);
 }
-/* Candidate profile final surface Ã¢â‚¬â€ compact, quiet, and data-first. */
+/* Candidate profile final surface — compact, quiet, and data-first. */
 .workspace .feature-page:has(.profile-page-body) {
   --profile-paper: #f5f5f2;
   --profile-surface: #ffffff;
@@ -4105,7 +4105,7 @@ select option {
 }
 
 /* ==========================================================================
-   Candidate profile Ã¢â‚¬â€ dossier layout on the product paper-blue palette.
+   Candidate profile — dossier layout on the product paper-blue palette.
    Replaces stacked lime/olive profile skins. Tokens alias existing
    --background / --surface / --text / --primary-strong values only.
    ========================================================================== */
@@ -4237,7 +4237,7 @@ select option {
    block intentionally overrides every earlier collapsed/drawer rule. ====== */
 
 /* ==========================================================================
-   Settings Ã¢â‚¬â€ Apple-style grouped lists on the product paper-blue palette.
+   Settings — Apple-style grouped lists on the product paper-blue palette.
    8px rhythm, hairline groups, one reading column. No lime/olive tokens.
    ========================================================================== */
 
@@ -4434,7 +4434,7 @@ select option {
 }
 
 /* ==========================================================================
-   Settings & profile â€” aligned to the shared app design language.
+   Settings & profile — aligned to the shared app design language.
    The landing page is the source of truth (paper, deep navy text, blue wayfinding,
    soft panels). This scope aliases the legacy generic tokens onto the
    --app-* palette so every settings surface (profile, account,

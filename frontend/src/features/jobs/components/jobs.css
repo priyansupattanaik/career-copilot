@@ -477,7 +477,7 @@
 }
 
 .jobs-radar-page > *, .jobs-results,.jobs-search-form,.jobs-tools,.jobs-finder,.jobs-listing-copy {min-width:0;}
-.jobs-tools {display:flex;align-items:start;gap:12px;justify-content:space-between;}
+.jobs-tools { display: grid; gap: 14px; min-width: 0; }
 .jobs-finder {flex:1;}
 .jobs-finder summary {list-style:none;display:inline-block;cursor:pointer;background:var(--sheet);color:var(--pencil);padding:11px 16px;border-radius:14px;box-shadow:var(--wb-shadow);}
 .jobs-tools > a {padding-block:11px;color:var(--link-ink);font-weight:600;}
@@ -493,7 +493,7 @@
 .jobs-preview .jobs-detail-summary {gap:12px;}
 .jobs-preview .jobs-detail-panel {padding-top:4px;}
 @media(max-width:540px) {
- .jobs-radar-page .jobs-tools {font-size:14px;}
+ .jobs-radar-page .jobs-tools { display: grid; gap: 14px; min-width: 0; }
  .jobs-radar-page .jobs-save {padding:2px;min-width:24px;}
  .jobs-listing-meta {font-size:12px;}
 }

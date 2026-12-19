@@ -5,7 +5,7 @@
   padding:24px; min-width:0;
 }
 .ui-grid { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:16px; }
-.ui-hero { background:var(--hero); color:white; display:flex; flex-direction:column; align-items:start; justify-content:space-between; gap:28px; min-height:300px; }
+.ui-hero { background:var(--hero); color:white; display:flex; flex-direction:column; align-items:start; justify-content:space-between; gap:20px; padding:32px; min-height:0; }
 .ui-hero :is(h1,h2) { color:white; font:800 clamp(32px,4.4vw,58px)/1.05 var(--body-face); letter-spacing:-.035em; }
 .ui-hero p { color:#b9c0ce; margin-top:12px; max-width:46ch; }
 .ui-button, .workbench-shell .wb-button, .workbench-shell .button, [data-workspace-overlay] .wb-button {
@@ -49,16 +49,129 @@ body:has(:is(input,textarea,[contenteditable=true]):focus) :is(.ui-enter,.ui-wor
 
 .entry-preview.ui-hero { display: none; }
 @media (min-width: 1000px) {
-  :is(.auth-page .auth-rail.entry-layout, .origin.entry-layout) {
+  :is(.auth-page .auth-rail.entry-layout, .origin-main.entry-layout) {
     display: grid;
-    grid-template-columns: minmax(0, 500px) minmax(0, 600px);
+    grid-template-columns: minmax(0, 480px) minmax(0, 560px);
     justify-content: center;
-    align-items: start;
+    align-items: stretch;
     gap: 24px;
-    padding: 40px;
+    padding: clamp(28px, 4.5vh, 52px) 32px 56px;
   }
-  .entry-preview.ui-hero { display: grid; gap: 12px; align-content: center; padding: 36px; min-height: 520px; }
-  .entry-preview strong { font-size: clamp(42px,4vw,64px); letter-spacing: -.055em; line-height: 1; margin-bottom: 24px; }
-  .entry-preview div { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 16px; background: #20242d; font-weight: 650; }
-  .entry-preview span { color: var(--marker); font-variant-numeric: tabular-nums; }
+  .entry-preview.ui-hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 28px;
+    padding: 36px;
+    min-height: 520px;
+    border: 1px solid rgb(255 255 255 / 9%);
+    background: var(--hero);
+    color: #f8fafc;
+  }
+  .entry-preview-head {
+    display: grid;
+    gap: 12px;
+  }
+  .entry-preview-head strong {
+    font: 750 clamp(32px, 3.2vw, 44px)/1.04 var(--title-face);
+    letter-spacing: -.04em;
+    color: #ffffff;
+    text-wrap: balance;
+  }
+  .entry-preview-lede {
+    margin: 0;
+    color: #b4bdce;
+    font: 400 15px/1.55 var(--body-face);
+    max-width: 38ch;
+  }
+  .entry-preview-board {
+    display: grid;
+    gap: 12px;
+    padding: 18px;
+    border-radius: 18px;
+    background: #151923;
+    border: 1px solid rgb(255 255 255 / 10%);
+  }
+  .entry-preview-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgb(255 255 255 / 8%);
+  }
+  .entry-preview-role {
+    font: 600 13px/1.3 var(--body-face);
+    color: #e2e8f0;
+  }
+  .entry-preview-sample {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 8%);
+    color: #cbd5e1;
+    font: 600 11px/1.2 var(--body-face);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .entry-preview-list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .entry-preview-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    background: rgb(255 255 255 / 4%);
+    border: 1px solid rgb(255 255 255 / 6%);
+  }
+  .entry-preview-dot {
+    width: 8px;
+    height: 8px;
+    margin-top: 6px;
+    border-radius: 50%;
+    flex: 0 0 8px;
+    background: #14c99a;
+  }
+  .entry-preview-row[data-matched="false"] .entry-preview-dot {
+    background: #f5b544;
+  }
+  .entry-preview-row-copy {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .entry-preview-term {
+    font: 700 13px/1.3 var(--body-face);
+    color: #ffffff;
+  }
+  .entry-preview-proof {
+    font: 400 13px/1.4 var(--body-face);
+    color: #a6b0c3;
+  }
+  .entry-preview-pillars {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .entry-preview-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 6%);
+    border: 1px solid rgb(255 255 255 / 10%);
+    color: #dbe3f0;
+    font: 550 12.5px/1.2 var(--body-face);
+  }
+  .entry-preview-pill svg {
+    color: var(--marker);
+  }
 }

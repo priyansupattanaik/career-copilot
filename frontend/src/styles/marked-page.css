@@ -16,23 +16,54 @@
 [data-theme=dark] { --hero:#070910; --track:#373e50; }
 
 .workspace.workbench-shell {
-  display:grid; grid-template-columns:232px minmax(0,1fr);
+  display:grid; grid-template-columns:236px minmax(0,1fr);
   background:var(--wb-canvas); color:var(--pen); min-height:100dvh;
   font:400 15px/1.45 var(--body-face);
 }
-.modern-rail { position:sticky; top:0; height:100dvh; padding:20px 14px; overflow:auto; }
-.workbench-logo-link { display:block; padding:6px 12px 22px; font-size:18px; font-weight:800; color:var(--pen); }
+.modern-rail {
+  position:sticky; top:0; height:100dvh; padding:20px 14px; overflow:auto;
+  border-right:1px solid var(--wb-divider);
+  background:var(--wb-canvas);
+}
+.workbench-logo-link {
+  display:inline-flex; align-items:center; gap:9px;
+  padding:6px 12px 22px; font-size:16px; font-weight:800; letter-spacing:-.015em; color:var(--pen);
+  text-decoration:none;
+}
 .marked-nav { display:grid; gap:4px; }
-.modern-rail .marked-nav a { display:flex; align-items:center; gap:10px; color:var(--pencil); padding:11px 14px; font-weight:600; border-radius:999px; transition:background .2s,color .2s; }
+.modern-rail .marked-nav a {
+  display:flex; align-items:center; gap:10px; color:var(--pencil);
+  padding:10px 14px; font-weight:600; border-radius:14px;
+  transition:background .18s var(--ease-standard), color .18s var(--ease-standard);
+}
 .workbench-rail-icon { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; }
-.marked-nav a:hover { background:var(--sheet); }
+.marked-nav a:hover { background:var(--sheet); color:var(--pen); }
 .modern-rail .marked-nav a[aria-current] { background:var(--pen); color:var(--sheet); }
-.workbench-main { min-width:0; width:100%; max-width:1280px; padding:28px clamp(16px,3vw,40px) 110px; }
+.workbench-main { min-width:0; width:100%; max-width:1280px; padding:24px clamp(16px,3vw,40px) 110px; }
 .workbench-topbar { background:var(--wb-canvas); margin-bottom:20px; }
 .workbench-topbar-inner,.workbench-topbar-actions { display:flex; align-items:center; gap:8px; }
 .workbench-topbar-inner { justify-content:space-between; }
-.workspace-context { font-size:18px; font-weight:800; letter-spacing:-.01em; overflow-wrap:anywhere; }
-.workbench-topbar .workspace-search { background:var(--sheet); border-radius:14px; box-shadow:var(--wb-shadow); color:var(--pencil); padding:11px 16px; font:400 15px/1.45 var(--body-face); }
+.workspace-context { font-size:18px; font-weight:800; letter-spacing:-.015em; overflow-wrap:anywhere; }
+.workspace-context[data-subpage="true"] { font-size:13.5px; font-weight:600; letter-spacing:0; color:var(--wb-text-secondary); }
+.workbench-topbar .workspace-search {
+  display:inline-flex; align-items:center; gap:8px;
+  background:var(--sheet); border:1px solid var(--wb-divider); border-radius:12px;
+  box-shadow:var(--wb-shadow); color:var(--pencil);
+  padding:9px 12px; font:500 14px/1.3 var(--body-face);
+  transition:border-color .16s var(--ease-standard), color .16s var(--ease-standard);
+}
+.workbench-topbar .workspace-search:hover { border-color:var(--wb-control); color:var(--pen); }
+.workspace-search-kbd {
+  display:inline-flex; align-items:center; padding:2px 6px; border-radius:6px;
+  border:1px solid var(--wb-divider); background:var(--wb-canvas);
+  color:var(--wb-text-muted); font:600 11px/1.1 var(--body-face);
+}
+.workbench-topbar .theme-toggle {
+  display:grid; place-items:center; width:40px; height:40px; padding:0;
+  border:1px solid var(--wb-divider); border-radius:50%;
+  background:var(--sheet); color:var(--pen);
+}
+.workbench-topbar .theme-toggle:hover { border-color:var(--wb-control); }
 .workbench-topbar .workbench-demo-badge { display:none; }
 .workbench-content, .workbench-route-content { min-width:0; }
 .workbench-content :is(h1,h2,h3,p,ul,ol,dl) {margin:0;}
@@ -47,6 +78,7 @@
  .workspace.workbench-shell {display:block;}
  .modern-rail {display:none;}
  .workbench-main {padding-bottom:calc(110px + env(safe-area-inset-bottom));}
+ .workspace-search-kbd {display:none;}
  .workbench-bottom-bar {
    position:fixed; z-index:40; display:grid; grid-template-columns:repeat(5,minmax(0,1fr));
    inset:auto max(12px, env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-right));
@@ -86,4 +118,4 @@
  .workbench-bottom-bar, .workbench-bottom-bar .workbench-tab-slot, .workbench-bottom-bar .workbench-tab-icon {transition:none;}
 }
 
-.workspace-context[data-jobs=true] {font-size:clamp(28px,3.2vw,40px);letter-spacing:-.035em;line-height:1.05;}
+
