@@ -3,7 +3,7 @@ import {
   useEffect,
   useRef,
   useState,
-  type ReactNode,
+  type CSSProperties, type ReactNode,
 } from "react";
 import { Link } from "@/shared/ui/router-link";
 import { CopilotIcon, type CopilotIconName } from "@/components/ui/copilot-icons";
@@ -301,5 +301,35 @@ export function ProofRail() {
         <i />
       </span>
     </div>
+  );
+}
+
+export function KineticWords({ text, start = 0 }: { text: string; start?: number }) {
+  return (
+    <>
+      {text.split(" ").map((word, index) => (
+        <span
+          key={`${word}-${index}`}
+          className="lp-word"
+          style={{ "--i": start + index } as CSSProperties}
+        >
+          {word}
+          {index < text.split(" ").length - 1 ? " " : ""}
+        </span>
+      ))}
+    </>
+  );
+}
+
+export function MagneticButton({ children }: { children: ReactNode }) {
+  return <span className="lp-magnetic">{children}</span>;
+}
+
+export function SampleTag({ label = "Sample" }: { label?: string }) {
+  return (
+    <span className="lp-sample" aria-label={label}>
+      <span>Sample</span>
+      {label !== "Sample" && <span className="lp-sample-note">{label}</span>}
+    </span>
   );
 }

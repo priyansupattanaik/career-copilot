@@ -1,482 +1,334 @@
-import { useEffect, useRef, useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Link } from "@/shared/ui/router-link";
+import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { InterviewDemo } from "./interview-demo";
+import { KineticWords, MagneticButton, SampleTag } from "./landing-kit";
 import {
-  Button,
-  Highlighter,
-  ProofNode,
-  SampleBadge,
-  Section,
-  SectionHeader,
-} from "./landing-kit";
+  CLOSE_HEADING,
+  FEATURES,
+  JOURNEY_STEPS,
+  MANIFESTO_HEADING,
+  PRACTICE_POINTS,
+  PROMISES,
+  RESUME_MAP_ROWS,
+  SAVED_JOBS_COLUMNS,
+  STUDY_STEPS,
+  type FeatureKey,
+  type StageKey,
+} from "../landing-data";
 
-type JourneyStep = {
-  stage: string;
-  title: string;
-  copy: string;
-};
+const WAVE_BARS = [24, 52, 78, 44, 92, 68, 86, 38, 72, 54, 82, 34];
 
-const journeySteps: JourneyStep[] = [
-  {
-    stage: "Resume",
-    title: "Compare line by line.",
-    copy: "Each requirement points directly at the resume line that proves it — or flags it honestly as not found.",
-  },
-  {
-    stage: "Interview",
-    title: "Practise the explanation.",
-    copy: "Answer on camera and see where you gave a situation, an action and a result. No arbitrary score.",
-  },
-  {
-    stage: "Learn",
-    title: "Study only what is missing.",
-    copy: "A focused gap plan with real lessons so your next application carries verifiable proof.",
-  },
-  {
-    stage: "Apply",
-    title: "Track the roles you save.",
-    copy: "Move shortlisted roles cleanly from Saved to Applied to Interviewing in one workspace.",
-  },
-];
-
-function ResumeMiniature() {
-  return (
-    <div className="view view-resume-map" aria-hidden="true">
-      <div className="view-meta-bar">
-        <span className="view-meta-title">AI Engineer · Requirement map</span>
-        <span className="view-meta-pill">3 of 4 evidenced</span>
-      </div>
-      <div className="view-proof-line" data-found="true">
-        <span className="view-req">Python</span>
-        <span className="view-connector" />
-        <span className="view-resume">Built Python services for document processing.</span>
-      </div>
-      <div className="view-proof-line" data-found="true">
-        <span className="view-req">FastAPI</span>
-        <span className="view-connector" />
-        <span className="view-resume">Developed FastAPI endpoints for search.</span>
-      </div>
-      <div className="view-proof-line" data-found="true">
-        <span className="view-req">RAG</span>
-        <span className="view-connector" />
-        <span className="view-resume">Implemented a RAG workflow for internal search.</span>
-      </div>
-      <div className="view-proof-line" data-found="false">
-        <span className="view-req">Docker</span>
-        <span className="view-connector" />
-        <span className="view-resume">Not found yet — add only if you can point to real work.</span>
-      </div>
-    </div>
-  );
-}
-
-function InterviewMiniature() {
-  return (
-    <div className="view view-interview" aria-hidden="true">
-      <div className="view-meta-bar">
-        <span className="view-meta-title">Live practice · Evidence review</span>
-        <span className="view-meta-pill">No score</span>
-      </div>
-      <p className="view-question">“Walk me through a search feature you shipped.”</p>
-      <div className="lp-wave lp-wave-v2" aria-hidden="true">
-        <i /><i /><i /><i /><i /><i /><i /><i /><i /><i />
-      </div>
-      <p className="view-answer">
-        The internal search was slow, so I shipped a <mark>FastAPI</mark> service that retrieves the matching documents in under 200ms.
-      </p>
-      <div className="view-row">
-        <span className="lp-chip" data-tone="confirmed">Situation</span>
-        <span className="lp-chip" data-tone="confirmed">Action</span>
-        <span className="lp-chip" data-tone="confirmed">Result</span>
-      </div>
-    </div>
-  );
-}
-
-function LearnMiniature() {
-  return (
-    <div className="view view-learn" aria-hidden="true">
-      <div className="view-road-head">
-        <strong>Docker · Gap study plan</strong>
-        <span className="view-meta-pill">2 of 3 done</span>
-      </div>
-      <div className="view-progress-track">
-        <span className="view-progress-fill" style={{ width: "67%" }} />
-      </div>
-      <ol className="view-steps">
-        <li data-done="true">
-          <span className="view-step-dot">✓</span>
-          <span className="view-step-text">Write a multi-stage Dockerfile for the FastAPI service</span>
-          <span className="view-step-time">12m</span>
-        </li>
-        <li data-done="true">
-          <span className="view-step-dot">✓</span>
-          <span className="view-step-text">Run and verify the container locally with compose</span>
-          <span className="view-step-time">18m</span>
-        </li>
-        <li data-done="false">
-          <span className="view-step-dot">→</span>
-          <span className="view-step-text">Add the verified project bullet to your resume</span>
-          <span className="view-step-time">Next</span>
-        </li>
-      </ol>
-    </div>
-  );
-}
-
-function JobsMiniature() {
-  return (
-    <div className="view view-jobs" aria-hidden="true">
-      <div className="view-column">
-        <span className="view-label">Saved</span>
-        <div className="view-job">
-          <strong>AI Engineer</strong>
-          <span>Northstar Labs</span>
-          <em>Bengaluru · Hybrid</em>
-        </div>
-        <div className="view-job">
-          <strong>Backend Intern</strong>
-          <span>Kiteworks</span>
-          <em>Remote</em>
-        </div>
-      </div>
-      <div className="view-column">
-        <span className="view-label">Applied</span>
-        <div className="view-job" data-active="true">
-          <strong>Data Analyst</strong>
-          <span>Harbor Systems</span>
-          <em>Hyderabad · On-site</em>
-        </div>
-      </div>
-      <div className="view-column">
-        <span className="view-label">Interviewing</span>
-        <div className="view-job" data-confirmed="true">
-          <strong>Growth Analyst</strong>
-          <span>Fieldnote</span>
-          <em>Round 1 · Thu</em>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function StageMiniature({ stage }: { stage: string }) {
-  if (stage === "Interview") return <InterviewMiniature />;
-  if (stage === "Learn") return <LearnMiniature />;
-  if (stage === "Apply") return <JobsMiniature />;
-  return <ResumeMiniature />;
-}
-
-function Journey() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const [step, setStep] = useState(0);
-  const [reduced, setReduced] = useState(
-    () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
-
-  useEffect(() => {
-    const query = matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setReduced(query.matches);
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
-
-  useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
-    section.style.setProperty("--journey", ((step + 1) / journeySteps.length).toFixed(4));
-  }, [step]);
-
-  useEffect(() => {
-    const root = sectionRef.current;
-    if (!root) return;
-    const observer = new IntersectionObserver(
-      entries => {
-        for (const entry of entries) {
-          if (entry.intersectionRatio >= 0.3) entry.target.setAttribute("data-seen", "");
-        }
-      },
-      { threshold: 0.3 },
-    );
-    root.querySelectorAll(".journey-scene").forEach(el => observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
-
-  const currentStep = journeySteps[step];
-
-  return (
-    <section
-      ref={sectionRef as never}
-      id="system"
-      tabIndex={-1}
-      className="lp-journey lp-journey-v2 lp-section"
-      aria-labelledby="journey-title"
-      data-reduced={reduced}
-      data-step={step}
-    >
-      <div className="lp-frame">
-        <SectionHeader
-          titleId="journey-title"
-          node="Workflow"
-          title={<>From resume to <Highlighter>application.</Highlighter></>}
-          copy="Four connected stages. Every preview is labelled Sample — never your data."
-        />
-        <div className="journey-v2-grid">
-          <div className="journey-step-col">
-            <ol className="journey-steps journey-steps-v2" aria-label="Steps">
-              {journeySteps.map((item, index) => (
-                <li key={item.stage} data-active={index === step} data-done={index <= step}>
-                  <button
-                    type="button"
-                    onClick={() => setStep(index)}
-                    aria-current={index === step ? "step" : undefined}
-                  >
-                    <ProofNode label={item.stage} />
-                    <span className="journey-step-title">{item.title}</span>
-                    <span className="journey-step-copy">{item.copy}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div className="journey-v2-stage" data-rail-anchor="Interview">
-            <article
-              key={currentStep.stage}
-              className="journey-scene journey-scene-v2"
-              data-index={step}
-              data-active="true"
-              data-seen=""
-            >
-              <figure className="journey-shot journey-shot-v2">
-                <div className="journey-shot-bar journey-shot-bar-v2">
-                  <div className="journey-shot-bar-left">
-                    <span className="lp-theater-dots" aria-hidden="true"><i /><i /><i /></span>
-                    <span className="journey-shot-stage">{currentStep.stage} workspace</span>
-                  </div>
-                  <SampleBadge />
-                </div>
-                <div className="journey-shot-body-v2">
-                  <StageMiniature stage={currentStep.stage} />
-                </div>
-              </figure>
-            </article>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-export function PracticeSection() {
-  return (
-    <Section id="practice" labelledBy="practice-title" tone="stage" className="lp-practice lp-practice-v2 lp-stage-band">
-      <div className="lp-practice-grid">
-        <div className="lp-practice-copy">
-          <SectionHeader
-            titleId="practice-title"
-            node="Practice"
-            title={<>Practise saying what your <Highlighter>resume</Highlighter> says.</>}
-            copy="Answer a realistic question on camera. The session report marks where you gave a situation, an action and a result. It shows evidence only, with no performance score."
-          />
-          <ul className="lp-practice-points">
-            <li>
-              <i aria-hidden="true" />
-              Camera and microphone check before you start
-            </li>
-            <li>
-              <i aria-hidden="true" />
-              Word-by-word captions with evidence labels
-            </li>
-            <li>
-              <i aria-hidden="true" />
-              A clear review of each answer
-            </li>
-          </ul>
-          <Link href="/mock-interview/preparation" className="lp-text-action">
-            Sign in to start a practice interview
-          </Link>
-          <p className="lp-caption lp-on-stage-caption">
-            Sample session with six example candidates. Not a recording of a real user.
-          </p>
-        </div>
-        <InterviewDemo />
-      </div>
-    </Section>
-  );
-}
-
-const manifestoWords = "We show the evidence. Not a verdict.".split(" ");
-
-function DrawIcon({ kind }: { kind: "strike" | "tick" }) {
-  if (kind === "tick") {
+function PillarIcon({ index }: { index: number }) {
+  if (index === 0) {
     return (
-      <svg className="lp-icon-draw" viewBox="0 0 40 40" aria-hidden="true">
-        <path d="M8 21 L17 30 L33 11" pathLength="1" />
+      <svg className="lp-pillar-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <rect x="3" y="6" width="12" height="24" rx="3" stroke="currentColor" strokeWidth="1.75" />
+        <rect x="21" y="6" width="12" height="24" rx="3" stroke="currentColor" strokeWidth="1.75" />
+        <path d="M15 14C17.5 14 18.5 22 21 22" stroke="#84cc16" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="15" cy="14" r="2" fill="#84cc16" />
+        <circle cx="21" cy="22" r="2" fill="#10b981" />
+      </svg>
+    );
+  }
+  if (index === 1) {
+    return (
+      <svg className="lp-pillar-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <circle cx="18" cy="18" r="13" stroke="currentColor" strokeWidth="1.75" strokeDasharray="4 3" />
+        <path d="M13 18.5L16.5 22L23.5 14.5" stroke="#10b981" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
   }
   return (
-    <svg className="lp-icon-draw" viewBox="0 0 40 40" aria-hidden="true">
-      <path d="M7 20 H33" pathLength="1" />
-      <path d="M10 14 H30" pathLength="1" />
+    <svg className="lp-pillar-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+      <rect x="4" y="8" width="28" height="20" rx="4" stroke="currentColor" strokeWidth="1.75" />
+      <path d="M10 18H13L15.5 13L18.5 23L21 16L23 18H26" stroke="#84cc16" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-function ManifestoSection() {
+function ResumeMapView() {
   return (
-    <Section className="promise lp-manifesto lp-manifesto-v2" tone="canvas" labelledBy="manifesto-title">
-      <div className="lp-manifesto-stage">
-        <SectionHeader
-          titleId="manifesto-title"
-          className="lp-manifesto-head"
-          ariaLabel="We show the evidence. Not a verdict."
-          title={
-            <>
-              {manifestoWords.map((word, index) => (
-                <span key={`${word}-${index}`} aria-hidden="true" className="lp-word" style={{ "--i": index } as React.CSSProperties}>
-                  {word === "evidence." ? <Highlighter>evidence.</Highlighter> : word}{" "}
-                </span>
-              ))}
-            </>
-          }
-        />
+    <div className="v3-mock v3-mock-resume">
+      <div className="v3-mock-bar">
+        <span className="v3-mock-title">AI Engineer · Requirement map</span>
+        <span className="v3-mock-pill">3 of 4 evidenced</span>
       </div>
-      <ul className="lp-honest lp-honest-v2">
-        <li>
-          <DrawIcon kind="strike" />
-          <h3>Readiness is not a chance of being hired.</h3>
-          <p>We show what your resume supports today. Hiring depends on the team, the role and the conversation.</p>
-        </li>
-        <li>
-          <DrawIcon kind="strike" />
-          <h3>Missing means not found, not a judgement.</h3>
-          <p>If a requirement has no matching line, the skill may still be yours. Add it only when you can point to work you did.</p>
-        </li>
-        <li>
-          <DrawIcon kind="tick" />
-          <h3>Interview reports show evidence only.</h3>
-          <p>See where your answer gave a situation, an action and a result. No pass mark, no performance score.</p>
-        </li>
-      </ul>
-    </Section>
-  );
-}
-
-const bento = [
-  {
-    className: "lp-bento-report lp-bento-obsidian lp-feature",
-    caption: "Resume evidence",
-    detail: "Each requirement is tied to a resume line, or marked not found.",
-    anchor: "Resume" as string | undefined,
-    stage: "Resume",
-  },
-  {
-    className: "lp-bento-phone lp-bento-light lp-feature",
-    caption: "Live interview",
-    detail: "A question, your answer, and evidence marks. No performance score.",
-    anchor: undefined,
-    stage: "Interview",
-  },
-  {
-    className: "lp-bento-roadmap lp-bento-light lp-feature",
-    caption: "Gap study plan",
-    detail: "A study plan for a gap, with lessons you can actually open.",
-    anchor: "Learn",
-    stage: "Learn",
-  },
-  {
-    className: "lp-bento-jobs lp-bento-obsidian lp-feature",
-    caption: "Saved jobs",
-    detail: "Roles you save, in the stages you move them through.",
-    anchor: "Apply",
-    stage: "Apply",
-  },
-];
-
-function FeaturesSection() {
-  return (
-    <Section className="features lp-features lp-features-v2" labelledBy="features-title">
-      <SectionHeader
-        titleId="features-title"
-        title={<>What you <Highlighter>get.</Highlighter></>}
-        copy="Every preview below is a sample. Not your data."
-      />
-      <div className="lp-bento lp-bento-v2">
-        {bento.map(item => (
-          <figure key={item.caption} className={"lp-bento-item " + item.className} tabIndex={0} role="group" aria-label={item.caption} data-rail-anchor={item.anchor}>
-            <figcaption>
-              <span className="lp-bento-caption">{item.caption}</span>
-              <SampleBadge />
-            </figcaption>
-            <div className="lp-bento-stage">
-              <StageMiniature stage={item.stage} />
-            </div>
-            <p className="lp-bento-detail">{item.detail}</p>
-          </figure>
+      <div className="v3-mock-rows">
+        {RESUME_MAP_ROWS.map((row) => (
+          <div key={row.req} className={"v3-mock-row" + (!row.found ? " is-gap" : "")}>
+            <span className="v3-mock-req">{row.req}</span>
+            <span className="v3-mock-connector" aria-hidden="true" />
+            <span className="v3-mock-proof">{row.proof}</span>
+          </div>
         ))}
       </div>
-      <div className="lp-features-foot">
-        <Link className="lp-text-action" href="/resume-analysis?tab=upload">
-          Sign in to upload a resume
-        </Link>
-      </div>
-    </Section>
+    </div>
   );
 }
 
-const closeWords = "Know your fit.".split(" ");
-const closeWordsSecond = "Show up ready.".split(" ");
-
-function CloseSection() {
+function InterviewCardView() {
   return (
-    <Section tone="stage" className="lp-close lp-close-v2 finish lp-stage-band" labelledBy="close-title">
-      <div className="lp-close-inner">
-        <SectionHeader
-          titleId="close-title"
-          ariaLabel="Know your fit. Show up ready."
-          className="lp-close-head"
-          title={
-            <>
-              <span className="lp-close-line">
-                {closeWords.map((word, index) => (
-                  <span key={word} aria-hidden="true" className="lp-word" style={{ "--i": index } as React.CSSProperties}>
-                    {word === "fit." ? <Highlighter>fit.</Highlighter> : word}{" "}
-                  </span>
-                ))}
-              </span>
-              <span className="lp-close-line lp-close-line-two">
-                {closeWordsSecond.map((word, index) => (
-                  <span key={word} aria-hidden="true" className="lp-word" style={{ "--i": index + closeWords.length } as React.CSSProperties}>
-                    {word}{" "}
-                  </span>
-                ))}
-              </span>
-            </>
-          }
-          copy="Create a free account, then sign in to check your resume against any job post."
-        />
-        <Button href="/sign-up" icon="go" magnetic className="lp-close-cta">
-          Check my resume
-        </Button>
-        <p className="lp-close-account">
-          Already have an account? <Link href="/sign-in">Sign in</Link>
-        </p>
+    <div className="v3-mock v3-mock-interview">
+      <div className="v3-mock-bar">
+        <span className="v3-mock-title">Live practice · Evidence review</span>
+        <span className="v3-mock-sub">No score</span>
       </div>
-    </Section>
+      <p className="v3-mock-question">“Walk me through a search feature you shipped.”</p>
+      <div className="v3-mock-wave" aria-hidden="true">
+        {WAVE_BARS.map((h, i) => (
+          <span key={i} style={{ "--h": `${h}%`, "--d": `${i * 75}ms` } as CSSProperties} />
+        ))}
+      </div>
+      <p className="v3-mock-answer">
+        The internal search was slow, so I shipped a FastAPI service that retrieves the matching documents in under
+        200ms.
+      </p>
+      <div className="v3-mock-chips">
+        <span className="v3-chip is-s">Situation</span>
+        <span className="v3-chip is-a">Action</span>
+        <span className="v3-chip is-r">Result</span>
+      </div>
+    </div>
   );
+}
+
+function StudyPlanView() {
+  return (
+    <div className="v3-mock v3-mock-learn">
+      <div className="v3-mock-bar">
+        <span className="v3-mock-title">Docker · Gap study plan</span>
+        <span className="v3-mock-sub">2 of 3 done</span>
+      </div>
+      <div className="v3-progress-track" aria-hidden="true">
+        <span className="v3-progress-fill" />
+      </div>
+      <ul className="v3-study-list">
+        {STUDY_STEPS.map((step) => (
+          <li key={step.text} className={step.done ? "is-done" : ""}>
+            <span className="v3-study-dot" aria-hidden="true" />
+            <span className="v3-study-text">{step.text}</span>
+            <span className="v3-study-time">{step.time}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function SavedJobsView() {
+  return (
+    <div className="v3-mock v3-mock-jobs">
+      <div className="v3-kanban">
+        {SAVED_JOBS_COLUMNS.map((col) => (
+          <div key={col.label} className="v3-kanban-col">
+            <span className="v3-kanban-label">{col.label}</span>
+            {col.items.map((item) => (
+              <div key={item.title} className="v3-kanban-card">
+                <strong>{item.title}</strong>
+                <span>{item.meta}</span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function StagePreview({ stage }: { stage: StageKey | FeatureKey }) {
+  switch (stage) {
+    case "resume":
+      return <ResumeMapView />;
+    case "interview":
+      return <InterviewCardView />;
+    case "learn":
+      return <StudyPlanView />;
+    case "apply":
+    case "jobs":
+      return <SavedJobsView />;
+  }
 }
 
 export function LandingSections() {
+  const [stageIndex, setStageIndex] = useState(0);
+  const currentStage = JOURNEY_STEPS[stageIndex];
+
   return (
     <>
-      <Journey />
-      <PracticeSection />
-      <ManifestoSection />
-      <FeaturesSection />
-      <CloseSection />
+      {/* Band 2: Interactive 4-stage product architecture */}
+      <section id="system" className="lp-journey lp-journey-v3 lp-section" aria-labelledby="system-heading">
+        <div className="lp-frame">
+          <div className="lp-section-head-v3">
+            <h2 id="system-heading">From resume to application.</h2>
+            <p>Four connected stages in one workspace. Every preview is labelled Sample — never your data.</p>
+          </div>
+
+          <div className="lp-journey-v3-grid">
+            <div className="lp-journey-v3-steps" role="tablist" aria-label="Product workflow stages">
+              {JOURNEY_STEPS.map((step, i) => {
+                const isActive = i === stageIndex;
+                return (
+                  <button
+                    key={step.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={"lp-journey-v3-step" + (isActive ? " is-active" : "")}
+                    onClick={() => setStageIndex(i)}
+                  >
+                    <span className="lp-journey-v3-step-bar" aria-hidden="true" />
+                    <span className="lp-journey-v3-step-tag">{step.tag}</span>
+                    <strong className="lp-journey-v3-step-title">{step.title}</strong>
+                    <span className="lp-journey-v3-step-copy">{step.copy}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="lp-journey-v3-viewport">
+              <div className="lp-journey-v3-chrome">
+                <div className="lp-journey-v3-chrome-left">
+                  <span className="lp-theater-dots" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <span className="lp-journey-v3-stage-name">{currentStage.shot}</span>
+                </div>
+                <SampleTag label="Sample" />
+              </div>
+              <div key={currentStage.key} className="lp-journey-v3-body v3-obsidian-surface">
+                <StagePreview stage={currentStage.key} />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Band 3: Cinema-grade camera interview studio */}
+      <section id="practice" className="lp-practice lp-practice-v3 lp-stage-band" aria-labelledby="practice-heading">
+        <div className="lp-frame">
+          <div className="lp-practice-grid">
+            <div className="lp-practice-copy">
+              <h2 id="practice-heading">Practise saying what your resume says.</h2>
+              <p>
+                Answer a realistic question on camera. The session report marks where you gave a situation, an action
+                and a result. It shows evidence only, with no performance score.
+              </p>
+              <ul className="lp-practice-points">
+                {PRACTICE_POINTS.map((point) => (
+                  <li key={point}>{point}</li>
+                ))}
+              </ul>
+              <Link href="/mock-interview/preparation" className="lp-text-action">
+                Sign in to start a practice interview
+                <CopilotIcon name="go" size={15} aria-hidden="true" />
+              </Link>
+              <p className="lp-caption lp-on-stage-caption">
+                Sample session with six example candidates. Not a recording of a real user.
+              </p>
+            </div>
+            <InterviewDemo />
+          </div>
+        </div>
+      </section>
+
+      {/* Band 4: Architectural Manifesto */}
+      <section className="promise lp-manifesto lp-manifesto-v3" aria-labelledby="manifesto-heading">
+        <div className="lp-frame">
+          <div className="lp-manifesto-v3-top">
+            <h2 id="manifesto-heading" className="lp-manifesto-v3-title">
+              <KineticWords text={MANIFESTO_HEADING} />
+            </h2>
+            <p className="lp-manifesto-v3-lead">
+              Hiring decisions belong to teams. Our job is to show the exact line-by-line proof your resume already
+              holds—and the concrete gaps worth closing before you apply.
+            </p>
+          </div>
+
+          <div className="lp-manifesto-v3-grid">
+            {PROMISES.map((item, idx) => (
+              <article key={item.title} className="lp-pillar-v3">
+                <PillarIcon index={idx} />
+                <h3>{item.title}</h3>
+                <p>{item.copy}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Band 5: Flagship 12-Column Asymmetric Obsidian + Porcelain Bento */}
+      <section className="features lp-features lp-features-v3" aria-labelledby="features-heading">
+        <div className="lp-frame">
+          <div className="lp-section-head-v3">
+            <h2 id="features-heading">What you get.</h2>
+            <p>Every preview below is a sample. Not your data.</p>
+          </div>
+
+          <div className="lp-bento-v3">
+            {FEATURES.map((item, idx) => {
+              const isObsidian = idx === 0 || idx === 3;
+              const spanClass = idx === 0 || idx === 3 ? "is-wide" : "is-narrow";
+              return (
+                <article
+                  key={item.key}
+                  className={
+                    "lp-bento-v3-card " +
+                    spanClass +
+                    (isObsidian ? " is-obsidian v3-obsidian-surface" : " is-porcelain v3-porcelain-surface")
+                  }
+                >
+                  <div className="lp-bento-v3-head">
+                    <h3>{item.title}</h3>
+                    <SampleTag label="Sample" />
+                  </div>
+                  <div className="lp-bento-v3-stage">
+                    <StagePreview stage={item.key} />
+                  </div>
+                  <p className="lp-bento-v3-caption">{item.caption}</p>
+                </article>
+              );
+            })}
+          </div>
+
+          <div className="lp-features-v3-foot">
+            <Link href="/resume-analysis?tab=upload" className="lp-text-action">
+              Sign in to upload a resume
+              <CopilotIcon name="go" size={15} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Band 6: High-Impact Dark Horizon Closing CTA */}
+      <section className="lp-close lp-close-v3 finish lp-stage-band" aria-labelledby="close-heading">
+        <div className="lp-close-v3-grid" aria-hidden="true" />
+        <div className="lp-close-v3-glow" aria-hidden="true" />
+        <div className="lp-frame lp-close-v3-inner">
+          <h2 id="close-heading" className="lp-close-v3-title">
+            <span className="lp-close-v3-line-one"><KineticWords text={CLOSE_HEADING[0]} /></span>
+            <span className="lp-close-v3-line-two">
+              <KineticWords text={CLOSE_HEADING[1]} start={3} />
+            </span>
+          </h2>
+          <p className="lp-close-v3-sub">
+            Create a free account, then sign in to check your resume against any job post.
+          </p>
+          <div className="lp-close-v3-cta">
+            <MagneticButton>
+              <Link href="/resume-analysis?tab=upload" className="lp-button lp-primary">
+                <span>Check my resume</span>
+                <CopilotIcon name="go" size={16} aria-hidden="true" />
+              </Link>
+            </MagneticButton>
+            <p className="lp-close-v3-account">
+              Already have an account? <Link href="/sign-in">Sign in</Link>
+            </p>
+          </div>
+        </div>
+      </section>
     </>
   );
 }
-
-export { ManifestoSection, FeaturesSection, CloseSection };
