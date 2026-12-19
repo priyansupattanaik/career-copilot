@@ -49,3 +49,44 @@ def test_score_resume_matching_skills():
     assert score.overall_score > 30
     all_terms = [t.lower() for t in score.matched_terms + score.partial_terms]
     assert any("python" in k for k in all_terms)
+
+
+def test_pdf_wrapped_bullet_preserves_strong_claim():
+    resume = """
+    Experience
+    Senior Engineer
+    • Engineered distributed inference serving pipeline using
+      PyTorch, CUDA, and Kubernetes across 128 GPUs.
+    """
+    jd = "Required skills:\n- PyTorch\n- Kubernetes\n- CUDA"
+    score = score_resume(resume, jd)
+    assert score.overall_score == 100.0
+    assert set(score.matched_terms) == {"pytorch", "kubernetes", "cuda"}
+
+
+def test_modern_aliases_and_jd_deduplication():
+    resume = """
+    Experience
+    - Built storefront with React.js, NextJS, TailwindCSS, and Amazon Web Services
+    - Designed Apache Spark pipelines and Golang microservices
+    """
+    jd = """
+    Required:
+    - React, Next.js, Tailwind CSS, AWS, REST APIs, Spark, Go
+    """
+    score = score_resume(resume, jd)
+    assert "css" not in [e.requirement for e in score.evidence]
+    assert "api" not in [e.requirement for e in score.evidence]
+    assert {"react", "next.js", "tailwind css", "aws", "spark", "go"}.issubset(set(score.matched_terms))
+
+
+def test_multiline_experience_section_not_falsely_flagged_stuffed():
+    bullets = "\n".join(
+        f"• Built and deployed production service #{i} with Python, Docker, and PostgreSQL"
+        for i in range(30)
+    )
+    resume = f"Experience\n{bullets}"
+    jd = "Required:\n- Python\n- Docker\n- PostgreSQL"
+    score = score_resume(resume, jd)
+    assert score.overall_score == 100.0
+    assert len(score.matched_terms) == 3

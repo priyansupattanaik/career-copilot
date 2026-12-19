@@ -170,31 +170,26 @@ describe("auth callback and confirmation flows", () => {
   const user = { id: "uid", identities: [{ provider: "email" }] };
   const session = { user, access_token: "temporary" };
 
-  it("creates the app account before clearing both sessions", async () => {
-    signupMock.mockResolvedValueOnce({ data: { user, session } });
+  it("creates the app account directly via backend and clears any stale session", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(Response.json({user, email_confirmation_required:false}, {status:201}));
     expect((await signup()).error).toBeNull();
-    expect(signOutMock).toHaveBeenCalledWith({scope:"local"});
-    expect(vi.mocked(fetch).mock.invocationCallOrder[0]).toBeLessThan(signOutMock.mock.invocationCallOrder[0]);
+    expect(signupMock).not.toHaveBeenCalled();
     expect(fetch).toHaveBeenLastCalledWith(expect.stringMatching(/auth\/sign-out$/), expect.anything());
     expect((await createClient().auth.getSession()).data.session).toBeNull();
   });
 
-  it("allows immediate signup when provider returns no session and still rejects duplicates", async () => {
-    signupMock.mockResolvedValueOnce({data:{user, session:null}});
+  it("allows immediate signup without client-side provider calls and surfaces backend duplicates", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(Response.json({user, email_confirmation_required:false}, {status:201}));
     expect((await signup()).error).toBeNull();
-    vi.mocked(fetch).mockClear();
-    signupMock.mockResolvedValueOnce({error:{code:"user_already_exists",message:"Duplicate"}});
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({error:{code:"user_already_exists",message:"An account with this email already exists."}}, {status:409}),
+    );
     expect((await signup()).error?.code).toBe("user_already_exists");
-    expect(fetch).not.toHaveBeenCalled();
   });
 
-  it.each([409,500])("does not swallow app failure %s and signs out", async status => {
-    signupMock.mockResolvedValueOnce({data:{user,session}});
+  it.each([409,500])("does not swallow app failure %s on signup", async status => {
     vi.mocked(fetch).mockResolvedValueOnce(Response.json({}, {status}));
     expect((await signup()).error?.status).toBe(status);
-    expect(signOutMock).toHaveBeenCalledWith({scope:"local"});
   });
 
   it("completes signup cleanly even if local provider logout reports an error", async () => {

@@ -309,18 +309,26 @@ def auth_sign_up(payload: dict[str, Any] = Body(...), settings: Settings = Depen
     access_token = str(payload.get("access_token") or "").strip()
     supabase_uid = None
     if access_token:
-        try:
-            identity = _supabase_user(access_token, settings)
-            candidate_uid = _parse_uuid(identity.get("id"))
-            identity_email = str(identity.get("email") or "").strip().lower()
-            if candidate_uid and identity_email == email:
-                supabase_uid = candidate_uid
-        except ApiError:
-            supabase_uid = None
+        identity = _supabase_user(access_token, settings)
+        candidate_uid = _parse_uuid(identity.get("id"))
+        identity_email = str(identity.get("email") or "").strip().lower()
+        if not candidate_uid or identity_email != email:
+            raise ApiError(403, "invalid_supabase_identity", "The authentication token does not match this email.")
+        supabase_uid = candidate_uid
+    client = database_client(settings)
+    if supabase_uid and client.table("users").select("id").eq("supabase_uid", supabase_uid).limit(1).execute().data:
+        raise ApiError(409, "user_already_exists", "This identity already has an account.")
+    if client.table("users").select("id").eq("email", email).limit(1).execute().data:
+        raise ApiError(409, "user_already_exists", "An account with this email already exists.")
     if not supabase_uid:
         headers = _supabase_admin_headers(settings)
         base_url = settings.resolved_supabase_url
         if headers and base_url:
+            meta = {
+                "full_name": full_name or "",
+                **({"username": username} if username else {}),
+                **({"phone": phone} if phone else {}),
+            }
             try:
                 created_sb = httpx.post(
                     f"{base_url}/auth/v1/admin/users",
@@ -329,11 +337,7 @@ def auth_sign_up(payload: dict[str, Any] = Body(...), settings: Settings = Depen
                         "email": email,
                         "password": password,
                         "email_confirm": True,
-                        "user_metadata": {
-                            "full_name": full_name or "",
-                            **({"username": username} if username else {}),
-                            **({"phone": phone} if phone else {}),
-                        },
+                        "user_metadata": meta,
                     },
                     timeout=15,
                 )
@@ -341,13 +345,32 @@ def auth_sign_up(payload: dict[str, Any] = Body(...), settings: Settings = Depen
                     sb_body = created_sb.json()
                     if isinstance(sb_body, dict):
                         supabase_uid = _parse_uuid(sb_body.get("id"))
+                elif created_sb.status_code in (400, 422):
+                    # Recover orphaned/unconfirmed Supabase Auth user not yet in app users table.
+                    existing_sb = httpx.get(
+                        f"{base_url}/auth/v1/admin/users",
+                        headers=headers,
+                        params={"page": 1, "per_page": 200, "email": email},
+                        timeout=15,
+                    )
+                    if existing_sb.status_code == 200:
+                        sb_list = existing_sb.json()
+                        rows_sb = sb_list.get("users") if isinstance(sb_list, dict) else sb_list
+                        if isinstance(rows_sb, list):
+                            for row in rows_sb:
+                                if isinstance(row, dict) and str(row.get("email") or "").strip().lower() == email:
+                                    uid = _parse_uuid(row.get("id"))
+                                    if uid:
+                                        httpx.put(
+                                            f"{base_url}/auth/v1/admin/users/{uid}",
+                                            headers={**headers, "Content-Type": "application/json"},
+                                            json={"email_confirm": True, "password": password, "user_metadata": meta},
+                                            timeout=15,
+                                        )
+                                        supabase_uid = uid
+                                    break
             except (httpx.HTTPError, ValueError):
                 supabase_uid = None
-    client = database_client(settings)
-    if supabase_uid and client.table("users").select("id").eq("supabase_uid", supabase_uid).limit(1).execute().data:
-        raise ApiError(409, "user_already_exists", "This identity already has an account.")
-    if client.table("users").select("id").eq("email", email).limit(1).execute().data:
-        raise ApiError(409, "user_already_exists", "An account with this email already exists.")
     # A stable document id makes the email identity collision-safe across
     # concurrent workers; the preflight lookup remains a fast user-facing path.
     try:

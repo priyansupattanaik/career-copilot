@@ -3,7 +3,7 @@ import {
   resolveApiBase,
   isDemoCookiePresent,
 } from "@/shared/config";
-import { signupClient, supabaseAuthClient, SupabaseWebConfigError } from "@/features/auth/supabase";
+import { supabaseAuthClient, SupabaseWebConfigError } from "@/features/auth/supabase";
 import type { AuthFailure } from "@/features/auth/api/messages";
 import { APP_AUTH_TIMEOUT_MS, isTimeoutError, withTimeout } from "@/features/auth/api/timeout";
 
@@ -183,41 +183,12 @@ export function createClient() {
         };
 
         try {
-          let accessToken: string | undefined;
-          let providerClient: Awaited<ReturnType<typeof signupClient>> | null = null;
-          try {
-            providerClient = await signupClient();
-            const result = await withTimeout(providerClient.auth.signUp({
-              email: trimmed, password,
-              options: { data: { ...options?.data, phone } },
-            }), "Supabase sign-up", APP_AUTH_TIMEOUT_MS);
-            if (result.error) {
-              if (result.error.code === "user_already_exists" || /already registered|already exists/i.test(result.error.message || "")) {
-                return { error: authFailure(result.error) };
-              }
-            } else if (result.data.session?.access_token) {
-              accessToken = result.data.session.access_token;
-            }
-          } catch {
-            accessToken = undefined;
+          // Provision directly through the backend so accounts are created confirmed
+          // without triggering client-side Supabase email rate limits or confirmation gates.
+          const registered = await request("/auth/sign-up", appBody);
+          if (!registered.user?.id) {
+            throw new Error("Account setup was not completed.");
           }
-          let provisioningError: AuthError = null;
-          try {
-            const registered = await request("/auth/sign-up", {
-              ...appBody,
-              ...(accessToken ? { access_token: accessToken } : {}),
-            });
-            if (!registered.user?.id) {
-              throw new Error("Account setup was not completed.");
-            }
-          } catch (error) {
-            provisioningError = authFailure(error);
-          } finally {
-            if (providerClient) {
-              await withTimeout(providerClient.auth.signOut({ scope: "local" }), "Signup sign-out", APP_AUTH_TIMEOUT_MS).catch(() => undefined);
-            }
-          }
-          if (provisioningError) return { error: provisioningError };
           clearAccountClientState();
           await request("/auth/sign-out").catch(() => undefined);
           return { error: null as AuthError };

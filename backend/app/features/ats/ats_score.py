@@ -57,17 +57,42 @@ JD_SIGNAL_SECTION_RE = re.compile(
 PREFERRED_MARKERS = ("preferred", "nice to have", "nice-to-have", "desired")
 REQUIRED_MARKERS = ("required", "must have", "must-have", "minimum", "qualifications")
 ALIAS_GROUPS: dict[str, tuple[str, ...]] = {
-    "javascript": ("javascript", "js"),
+    "javascript": ("javascript", "js", "ecmascript", "es6"),
     "typescript": ("typescript", "ts"),
+    "react": ("react", "react.js", "reactjs"),
+    "next.js": ("next.js", "nextjs", "next js"),
+    "vue": ("vue", "vue.js", "vuejs"),
+    "angular": ("angular", "angularjs", "angular.js"),
     "node.js": ("node.js", "nodejs", "node js"),
+    "express.js": ("express.js", "expressjs", "express"),
+    "tailwind css": ("tailwind css", "tailwindcss", "tailwind"),
     "postgresql": ("postgresql", "postgres", "postgre sql", "psql"),
+    "mongodb": ("mongodb", "mongo", "mongo db"),
     "kubernetes": ("kubernetes", "k8s"),
+    "docker": ("docker", "docker compose", "docker-compose"),
+    "aws": ("aws", "amazon web services"),
+    "gcp": ("gcp", "google cloud", "google cloud platform"),
+    "azure": ("azure", "microsoft azure"),
+    "spark": ("apache spark", "spark", "pyspark"),
+    "scikit-learn": ("scikit-learn", "sklearn", "scikit learn"),
+    "hugging face": ("hugging face", "huggingface"),
+    "github actions": ("github actions", "gh actions"),
     "machine learning": ("machine learning", "ml"),
+    "deep learning": ("deep learning", "neural networks"),
+    "natural language processing": ("nlp", "natural language processing"),
     "artificial intelligence": ("artificial intelligence", "ai"),
-    "ci/cd": ("ci/cd", "ci cd", "continuous integration", "continuous delivery"),
+    "ci/cd": ("ci/cd", "ci cd", "continuous integration", "continuous delivery", "ci/cd pipelines", "ci/cd pipeline"),
     ".net": (".net", "dotnet", "dot net", "asp.net"),
+    "c++": ("c++", "cpp"),
+    "c#": ("c#", "csharp", "c sharp"),
+    "go": ("go", "golang"),
+    "graphql": ("graphql", "graph ql"),
     "rest api": ("rest api", "rest apis", "restful api", "restful apis"),
     "api": ("api", "apis"),
+    "microservices": ("microservices", "micro-services", "micro services"),
+    "distributed systems": ("distributed systems", "distributed computing"),
+    "system design": ("system design", "systems design"),
+    "bash": ("bash", "bash scripting", "shell scripting"),
     "llm": ("llm", "llms", "large language model", "large language models"),
     "rag": ("rag", "retrieval augmented generation", "retrieval-augmented generation"),
 }
@@ -78,14 +103,17 @@ ALIAS_TO_CANONICAL = {
 }
 KNOWN_TECH_TERMS = {
     "aws", "azure", "gcp", "fastapi", "flask", "django", "java", "kotlin", "swift", "rust",
-    "python", "php", "ruby", "scala", "c++", "c#", "sql", "nosql", "mysql", "mongodb",
-    "redis", "graphql", "html", "css", "tailwind", "next.js", "react", "react native",
-    "angular", "vue", "spring", "git", "github", "gitlab", "linux", "terraform", "jenkins",
-    "figma", "pandas", "numpy", "pytorch", "tensorflow", "spark", "hadoop", "airflow",
+    "python", "php", "ruby", "scala", "c++", "c#", "go", "sql", "nosql", "mysql", "mongodb", "dynamodb",
+    "redis", "graphql", "html", "css", "tailwind css", "next.js", "react", "react native",
+    "angular", "vue", "express.js", "spring", "git", "github", "github actions", "gitlab", "linux", "bash",
+    "terraform", "jenkins", "figma", "pandas", "numpy", "pytorch", "tensorflow", "spark", "hadoop", "airflow",
     "snowflake", "databricks", "tableau", "power bi", "excel", "selenium", "playwright", "docker", "pytest",
+    "vitest", "jest", "cypress", "storybook", "supabase", "prisma",
     "kafka", "prometheus", "grpc", "ansible", "nginx", "rabbitmq", "elasticsearch", "dbt",
-    "looker", "sqs", "ml", "deep learning", "nlp", "bert", "gpt", "computer vision", "opencv", "yolo", "mlops",
+    "looker", "sqs", "ec2", "s3", "lambda", "cuda", "latex", "mlflow", "hugging face",
+    "ml", "deep learning", "natural language processing", "bert", "gpt", "computer vision", "opencv", "yolo", "mlops",
     "scikit-learn", "keras", "data science", "data structures", "data modeling", "model monitoring",
+    "microservices", "distributed systems", "system design",
     "llm fine-tuning", "langchain", "langgraph", "vector database", "chroma", "faiss", "pinecone",
     "streamlit", "sqlalchemy", "openai", "aws sagemaker", "azure openai", "bedrock",
 }
@@ -256,8 +284,59 @@ def _section_from_heading(line: str) -> str | None:
         return None
     slug = re.sub(r"[^a-z0-9]+", "_", header).strip("_")
     return slug[:40] or None
+_BULLET_START_RE = re.compile(r"^(?:[\u2022\u2023\u25E6\u2043\u2219\u25AA\u25CF\u25CB*\-–—]|\d+[.)])\s+")
+_KNOWN_RESUME_HEADINGS = {
+    "summary", "objective", "profile", "about", "experience", "work experience",
+    "professional experience", "employment", "education", "skills", "technical skills",
+    "core skills", "projects", "selected projects", "publications", "certifications",
+    "awards", "honors", "leadership", "activities", "volunteering", "languages",
+    "coursework", "relevant coursework", "open source", "patents",
+}
+
+
+def _is_resume_section_heading(line: str, pending_blank: bool) -> str | None:
+    heading = _section_from_heading(line)
+    if not heading or line.endswith(".") or len(line.split()) > 6:
+        return None
+    norm = _normalize(line).strip("-:| ")
+    if norm in _KNOWN_RESUME_HEADINGS:
+        return heading
+    if pending_blank:
+        words = re.findall(r"[A-Za-z]+", line)
+        titled = sum(1 for w in words if w[:1].isupper())
+        if line.isupper() or line.endswith(":") or (words and titled / len(words) >= 0.8):
+            return heading
+    return None
+
+
+def _is_wrapped_continuation(prev_line: str, cur_line: str) -> bool:
+    """True when cur_line is a PDF-wrapped continuation of prev_line's bullet/sentence."""
+    if not prev_line or not cur_line:
+        return False
+    if _BULLET_START_RE.match(cur_line):
+        return False
+    if re.match(r"^[^:]{2,40}:\s+.+$", cur_line):
+        return False
+    # If previous line ended cleanly with sentence punctuation, don't merge.
+    if prev_line[-1] in ".!?":
+        return False
+    # Merge if previous line started with a bullet or is a long narrative line (> 40 chars)
+    # and current line starts with a lowercase letter, digit, or tech continuation.
+    prev_is_narrative = bool(_BULLET_START_RE.match(prev_line)) or len(prev_line) >= 48
+    if not prev_is_narrative:
+        return False
+    if len(prev_line) + len(cur_line) > 520:
+        return False
+    if cur_line[0].islower() or cur_line[0].isdigit() or prev_line.endswith((",", "-", "–", "/", "(")):
+        return True
+    # Also merge wrapped PDF bullet continuations when prev line is a bullet without terminal punctuation
+    if _BULLET_START_RE.match(prev_line) and not re.search(r"\b(?:19|20)\d{2}\b", cur_line):
+        return True
+    return False
+
+
 def _plain_resume_lines(resume_text: str) -> list[tuple[str, str]]:
-    """Parse plain resume text into (line, section_slug) pairs."""
+    """Parse plain resume text into (line, section_slug) pairs, joining PDF-wrapped bullets."""
     section = "body"
     result: list[tuple[str, str]] = []
     pending_blank = True
@@ -276,16 +355,24 @@ def _plain_resume_lines(resume_text: str) -> list[tuple[str, str]]:
                     result.append((body, section))
                 pending_blank = False
                 continue
-        if pending_blank:
-            heading = _section_from_heading(line)
-            if heading and not line.endswith(".") and len(line.split()) <= 6:
-                words = re.findall(r"[A-Za-z]+", line)
-                titled = sum(1 for w in words if w[:1].isupper())
-                if line.isupper() or line.endswith(":") or (words and titled / len(words) >= 0.8):
-                    section = heading
-                    pending_blank = False
-                    continue
-        result.append((line, section))
+        heading = _is_resume_section_heading(line, pending_blank)
+        if heading:
+            section = heading
+            pending_blank = False
+            continue
+        if (
+            not pending_blank
+            and result
+            and result[-1][1] == section
+            and _is_wrapped_continuation(result[-1][0], line)
+        ):
+            prev_text, prev_sec = result[-1]
+            if prev_text.endswith("-") and len(prev_text) >= 2 and prev_text[-2].isalpha() and line[0].islower():
+                result[-1] = (prev_text[:-1] + line, prev_sec)
+            else:
+                result[-1] = (f"{prev_text} {line}", prev_sec)
+        else:
+            result.append((line, section))
         pending_blank = False
     return result
 
@@ -575,6 +662,30 @@ def _candidate_terms(text: str, limit: int = 80) -> list[tuple[str, str]]:
                 )
                 if allow_freeform and len(words) <= 2 and (technical_shape or prefix_removed):
                     add(cleaned, segment_type)
+    # Remove redundant generic sub-terms when a more specific canonical term was extracted
+    # (e.g. 'rest api' subsumes 'api'; 'tailwind css' subsumes 'css'; 'github actions' subsumes 'github'
+    # only if 'github' didn't appear separately; 'aws' already covers 'aws ec2').
+    cand_set = {term for term, _ in candidates}
+    subsumed: set[str] = set()
+    if "rest api" in cand_set and "api" in cand_set:
+        subsumed.add("api")
+    if "tailwind css" in cand_set and "css" in cand_set:
+        # Keep css only if 'html' or standalone 'css' (not preceded by tailwind) appears
+        if not re.search(r"(?i)(?<!tailwind\s)\bcss\b", text or ""):
+            subsumed.add("css")
+    if "github actions" in cand_set and "github" in cand_set:
+        if not re.search(r"(?i)\bgithub\b(?!\s+actions\b)", text or ""):
+            subsumed.add("github")
+    if "llm" in cand_set:
+        for t in list(cand_set):
+            if t != "llm" and "llm" in t and t not in KNOWN_TECH_TERMS:
+                subsumed.add(t)
+    if "aws" in cand_set:
+        for t in list(cand_set):
+            if t.startswith("aws ") and t not in KNOWN_TECH_TERMS:
+                subsumed.add(t)
+    if subsumed:
+        candidates = [(t, k) for t, k in candidates if t not in subsumed]
     return candidates[:limit]
 
 
@@ -652,6 +763,15 @@ CLAIM_CUE_RE = re.compile(
     r"added|maintain(?:s|ed)?|manag(?:e|es|ed)|run|own(?:s|ed)?|converted|hardened|"
     r"support(?:ed|ing)?|tested|debugged|owned|architected|engineered|programmed|"
     r"analysed|analyzed|served|serving|handled|processed|reduced|improved|"
+    r"authored|co-authored|collaborated|configured|containerized|contributed|"
+    r"established|evaluated|fine-tuned|finetuned|forecasted|indexed|instrumented|"
+    r"investigated|leveraged|modeled|monitored|orchestrated|presented|prototyped|"
+    r"provisioned|queried|researched|resolved|spearheaded|streamlined|utilized|"
+    r"visualized|applied|accelerated|administered|benchmarked|boosted|conducted|"
+    r"coordinated|directed|drove|enhanced|executed|facilitated|formulated|generated|"
+    r"increased|initiated|introduced|modernized|oversaw|pioneered|produced|secured|"
+    r"simplified|solved|structured|tuned|upgraded|validated|verified|"
+    r"worked\s+(?:on|with)|"
     r"in\s+production|for\s+production|professional\s+experience|"
     r"years?\s+of\s+(?:\w+\s+)?experience|\d[\d,.]*\s*(?:k|m|users|requests|"
     r"records|customers|percent|%))\b"
@@ -826,7 +946,15 @@ def _stuffed_line_keys(lines: list[tuple[str, str]]) -> set[str]:
             keys.add(normalized)
     for section, total in per_section.items():
         if total >= 25:
-            keys.update(_match_text(line) for line, owner in lines if owner == section)
+            sec_lines = [_match_text(line) for line, owner in lines if owner == section and _match_text(line)]
+            if not sec_lines:
+                continue
+            avg_words = sum(len(s.split()) for s in sec_lines) / len(sec_lines)
+            claim_ratio = sum(1 for s in sec_lines if CLAIM_CUE_RE.search(s)) / len(sec_lines)
+            # Only flag a 25+ line section as a keyword dump when it looks like a bare
+            # list of skill tokens rather than real narrative work-experience bullets.
+            if avg_words <= 5.5 or (section in ("skills", "technical_skills", "core_skills") and claim_ratio < 0.25):
+                keys.update(sec_lines)
     return keys
 
 
@@ -873,9 +1001,26 @@ def _find_match(
             if _occurrence_is_negative(clause, start - clause_start, end - clause_start):
                 continue
             strength = "partial"
-            seg_start, seg_end = _segment_span_for(clause, start - clause_start)
-            if _is_strong_claim(clause[seg_start:seg_end]) and normalized_line not in stuffed:
-                strength = "strong"
+            rel_idx = start - clause_start
+            seg_start, seg_end = _segment_span_for(clause, rel_idx)
+            seg_text = clause[seg_start:seg_end]
+            if normalized_line not in stuffed:
+                if _is_strong_claim(seg_text):
+                    strength = "strong"
+                elif not (AMBIGUOUS_RE.search(seg_text) or ATTRIBUTED_RE.search(seg_text) or COURSEWORK_RE.search(seg_text)):
+                    # Parallel comma-separated lists ("Built APIs with Python, Docker, and PostgreSQL")
+                    # share the leading action verb across list items unless a contrast/semicolon boundary intervenes.
+                    contrast_re = re.compile(r"(?i)\s*(?:;\s*|\s+(?:but|however|although|though|whereas|yet|instead)\s+)")
+                    c_start = 0
+                    c_end = len(clause)
+                    for m in contrast_re.finditer(clause):
+                        if m.end() <= rel_idx:
+                            c_start = m.end()
+                        elif m.start() > rel_idx:
+                            c_end = m.start()
+                            break
+                    if _is_strong_claim(clause[c_start:c_end]):
+                        strength = "strong"
             if _STRENGTH_RANK[strength] > _STRENGTH_RANK[best[2]]:
                 best = (line, section, strength, matched_alias)
         if best[2] == "strong":

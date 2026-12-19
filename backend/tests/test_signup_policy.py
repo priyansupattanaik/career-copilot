@@ -39,8 +39,9 @@ def test_signup_provisions_before_manual_login(registration):
 
 
 @pytest.mark.parametrize("field,value,status", [
-    ("access_token", "", 401), ("access_token", "expired", 403),
-    ("email", "different@example.invalid", 403), ("password", "short", 400),
+    ("access_token", "expired", 403),
+    ("email", "different@example.invalid", 403),
+    ("password", "short", 400),
 ])
 def test_reject_invalid_signup(registration, field, value, status):
     settings, database, _, payload = registration
