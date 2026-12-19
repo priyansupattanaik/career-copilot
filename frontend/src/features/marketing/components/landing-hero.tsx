@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Chip,
+  Highlighter,
   SampleBadge,
   Section,
 } from "./landing-kit";
@@ -226,12 +227,9 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
       <div ref={sectionRef as never} className="lp-hero-inner">
         <div className="lp-hero-copy">
           <h1 id="home-hero-title" className="lp-display">
-            What does your <span>resume prove?</span>
+            What does your resume <Highlighter>prove?</Highlighter>
           </h1>
-          <p className="lp-hero-lede">
-            Pick a job. See which line of your resume proves each requirement, and what is
-            still missing. Evidence, not a verdict.
-          </p>
+          <p className="lp-hero-lede">Which line proves each requirement.</p>
           <div className="lp-actions">
             <Button href="/resume-analysis?tab=upload" icon="go">
               Check my resume
@@ -242,34 +240,34 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
           </div>
         </div>
 
-        <div className="lp-hero-controls">
-          <div className="lp-segmented roles" role="group" aria-label="Sample role">
-            {roles.map(({ name }, index) => (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={role === index}
-                onClick={() => {
-                  setRole(index);
-                  select(0);
-                }}
-              >
-                {name}
-              </button>
-            ))}
+        <Card className="lp-board" data-rail-anchor="Resume">
+          <div className="lp-hero-controls">
+            <div className="lp-segmented roles" role="group" aria-label="Sample role">
+              {roles.map(({ name }, index) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={role === index}
+                  onClick={() => {
+                    setRole(index);
+                    select(0);
+                  }}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+            <div className="lp-hero-meta">
+              <SampleBadge />
+              <span className="lp-caption">One sample job, one sample resume</span>
+            </div>
           </div>
-          <div className="lp-hero-meta">
-            <SampleBadge />
-            <span className="lp-caption">One sample job, one sample resume</span>
-          </div>
-        </div>
-
-        <Card
-          className="lp-board"
-          cardRef={boardRef}
-          data-rail-anchor="Resume"
-        >
-          <div className="lp-board-grid" key={`${role}-${pass}`} data-matched={isMatched ? "true" : "false"}>
+          <div
+            className="lp-board-grid"
+            ref={boardRef}
+            key={`${role}-${pass}`}
+            data-matched={isMatched ? "true" : "false"}
+          >
             <div className="lp-sheet lp-sheet-job">
               <header className="lp-sheet-head">
                 <Chip tone="neutral">
@@ -323,7 +321,7 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
                         lineRefs.current[index] = el;
                       }}
                       data-lit={lit}
-                      data-dim={active !== index && isMatched}
+                      data-dim={active !== index}
                     >
                       <span>
                         {before}
@@ -372,7 +370,49 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
 }
 
 export function MobileCheckBar({ visible }: { visible: boolean }) {
-  if (!visible) return null;
+  const [suppressed, setSuppressed] = useState(false);
+  useEffect(() => {
+    const nodes = [".lp-close", ".lp-footer"]
+      .map(selector => document.querySelector(selector))
+      .filter((node): node is Element => Boolean(node));
+    const covering = new Set<Element>();
+    let field = false;
+    let menu = false;
+    const sync = () => setSuppressed(field || menu || covering.size > 0);
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.08) covering.add(entry.target);
+        else covering.delete(entry.target);
+      }
+      sync();
+    }, { threshold: [0, 0.08] });
+    nodes.forEach(node => observer.observe(node));
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target;
+      field = target instanceof HTMLElement && Boolean(target.closest("input, textarea, select, [contenteditable='true']"));
+      sync();
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      const next = event.relatedTarget;
+      field = next instanceof HTMLElement && Boolean(next.closest("input, textarea, select, [contenteditable='true']"));
+      sync();
+    };
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
+    const sheet = document.querySelector(".lh-sheet");
+    const menuObserver = new MutationObserver(() => {
+      menu = document.querySelector(".lh-sheet")?.getAttribute("data-open") === "true";
+      sync();
+    });
+    if (sheet) menuObserver.observe(sheet, { attributes: true, attributeFilter: ["data-open"] });
+    return () => {
+      observer.disconnect();
+      menuObserver.disconnect();
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
+    };
+  }, []);
+  if (!visible || suppressed) return null;
   return (
     <div className="mobile-check">
       <Link className="lp-button lp-primary" href="/resume-analysis?tab=upload">

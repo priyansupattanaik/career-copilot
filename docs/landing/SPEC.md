@@ -16,9 +16,12 @@ Career Copilot shows a fresher, line by line, which parts of their resume prove 
 - Blue `--lp-focus`: links and focus. No red, no extra accents.
 
 ## Type (Onest)
-- Display: 96 px desktop / 64 px mobile (hero only).
-- H2: 56 / 36. H3: 24. Body: 18 / 16. Caption: 14.
+- Display: 72 px from 1024 px, 48 px below that. Never above 72 px, including short viewports.
+- H2: 60 px from 1280 px, 56 px from 768 px, 36 px below that.
+- Manifesto sentence: 112–120 px desktop, 48 px mobile, on the stage surface.
+- Lead: 22–24 px desktop, 18 px mobile. Body: 18. Card text: 16. Caption: 14. Nothing under 14 px.
 - Max 2 weights per section. No eyebrow style; node labels are the only small labels.
+- One hand-drawn lime highlighter stroke under a single phrase in each section. Same SVG everywhere. No other decoration.
 
 ## Layout
 - 12-column grid, 1200 px content width.
@@ -31,7 +34,7 @@ Career Copilot shows a fresher, line by line, which parts of their resume prove 
 No section hand-rolls its own card, chip, button, heading or sample label.
 
 ## The proof line
-One thin line in the page margin (desktop ≥ 1440 px) draws with scroll through the hero, journey, practice and close. It passes nodes labelled Resume, Interview, Learn, Apply and ends at the call to action. On small screens the rail is hidden and each section shows its node inline.
+One continuous 2 px line in the page margin (desktop ≥ 1440 px), aligned to the content grid. Nodes labelled Resume, Interview, Learn, Apply light as their sections pass. Hidden below 1440 px, where each section shows its node inline.
 
 ## Sections
 1. Hero: "What does your resume prove?" — one interactive sample board. Job post paragraph with inline requirement marks; resume lines at one scale. Hover/focus/tap a requirement draws an SVG line (600 ms) to its resume line; matched line lights lime, others dim. Docker: violet dashed underline, "Only add it if you can point to work you did." Result strip: "3 of 4 requirements found". Segmented role control swaps both sheets with a short flip. Mobile stacks documents and shows the matched line inline; no line drawing. Autoplay once at 40 % visible, stops on first interaction. Buttons: Check my resume (primary), Replay (quiet). Board labelled Sample.

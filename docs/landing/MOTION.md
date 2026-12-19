@@ -13,11 +13,12 @@
 
 | Scene and trigger | Beat and purpose | Reduced motion |
 |---|---|---|
-| Proof rail | Line draws down the margin with page scroll through Resume, Interview, Learn, Apply to the CTA. | Fully drawn |
-| Hero board enters (40 % visible) | Steps through the requirements once, 900 ms apart; a light trace draws for 600 ms from requirement to the matching resume line. Stops on first interaction. | Shows the first match static |
+| Proof rail | One continuous 2 px line in the margin. Nodes for Resume, Interview, Learn and Apply light as their sections pass. | Fully drawn, active node lit |
+| Highlighter | The same irregular lime stroke draws under one phrase per section as that phrase enters. | Stroke already drawn |
+| Hero board enters (40 % visible) | Steps through the requirements once, 900 ms apart; a 3 px lime trace draws for 600 ms from the requirement to its resume line and stays until another is chosen. Other lines dim. Stops on first interaction. | Shows the first match static, no trace |
 | Hero role switch | Cards flip 300 ms to the new pair of documents. | Instant swap |
 | Hero result strip | Counts up to "3 of 4 requirements found" in place, no layout shift. | Final text |
-| Journey (desktop) | Scroll progress moves through four sample product views; the active step's marks draw in 600 ms. | All four scenes visible, complete |
+| Journey (desktop) | Scroll progress crossfades one large sample screenshot and draws the line between the four steps. The picture shifts a few pixels with the step. | All four scenes visible, no shift |
 | Journey (mobile) | Each scene fades/slides in once at 40 % visibility, stagger 60 ms. | Visible |
 | Manifesto scroll | Words move from muted to full text colour in reading order. Icons draw 300 ms. | Full contrast, icons drawn |
 | Features | One short loop per sample (evidence marks, waveform, roadmap check, saved job) tied to visibility, not restarting on scroll off/on. | Completed state |

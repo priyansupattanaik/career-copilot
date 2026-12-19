@@ -24,7 +24,7 @@ export interface Team5Member {
 
 export interface Team5Props {
   badge?: string;
-  heading?: string;
+  heading?: ReactNode;
   description?: string;
   members?: Team5Member[];
   className?: string;

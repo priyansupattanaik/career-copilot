@@ -20,19 +20,19 @@
   margin: 0;
   color: var(--lp-text);
   font-family: var(--lp-display);
-  font-size: clamp(36px, 4.6vw, 56px);
+  font-size: 36px;
   font-weight: 700;
-  line-height: 1.03;
+  line-height: 1.02;
   letter-spacing: -0.038em;
   text-wrap: balance;
 }
 
 .teams-lede {
   margin: 16px 0 0;
-  max-width: 52ch;
+  max-width: 42ch;
   color: var(--lp-text-secondary);
   font-size: 18px;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .teams-grid {
@@ -119,12 +119,27 @@
 .teams-link:active { background: #b5dc38; }
 .teams-link:focus-visible { outline: 2px solid var(--wb-focus); outline-offset: 3px; }
 
+@media (max-width: 599px) {
+  .teams-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .teams-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    width: calc((100% - 16px) / 2);
+    justify-self: center;
+  }
+}
 @media (min-width: 600px) {
   .teams-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 }
+@media (min-width: 768px) {
+  .teams-heading { font-size: 56px; }
+  .teams-lede { font-size: 22px; }
+}
+@media (min-width: 1280px) {
+  .teams-heading { font-size: 60px; }
+  .teams-lede { font-size: 24px; }
+}
 @media (min-width: 1024px) {
   .teams-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; }
-  .teams-lede { font-size: 18px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -45,23 +45,37 @@ export function ProofNode({ label }: { label: string }) {
   );
 }
 
+/** One irregular lime stroke. The same path is the only decoration on the page. */
+export function Highlighter({ children }: { children: ReactNode }) {
+  return (
+    <span className="lp-mark">
+      {children}
+      <svg className="lp-highlighter" viewBox="0 0 140 14" preserveAspectRatio="none" aria-hidden="true">
+        <path pathLength="1" d="M1 9 C 14 3, 24 13, 40 7 S 64 2, 86 9 S 114 4, 138 8" />
+      </svg>
+    </span>
+  );
+}
+
 export function SectionHeader({
   titleId,
   title,
   copy,
   node,
   className = "",
+  ariaLabel,
 }: {
   titleId: string;
   title: ReactNode;
   copy?: ReactNode;
   node?: string;
   className?: string;
+  ariaLabel?: string;
 }) {
   return (
     <div className={"lp-head " + className}>
       {node ? <ProofNode label={node} /> : null}
-      <h2 id={titleId} className="lp-h2">
+      <h2 id={titleId} className="lp-h2" aria-label={ariaLabel}>
         {title}
       </h2>
       {copy ? <p className="lp-lede">{copy}</p> : null}
@@ -198,8 +212,8 @@ export function Stage({
 const RAIL_NODES = ["Resume", "Interview", "Learn", "Apply"] as const;
 
 /**
- * The proof line: one thin rail in the page margin on wide screens. It draws
- * with scroll and passes nodes anchored to real sections on the page.
+ * One continuous 2px rail in the page margin on wide screens. Nodes for
+ * Resume, Interview, Learn and Apply light as their sections pass.
  */
 export function ProofRail() {
   const railRef = useRef<HTMLDivElement>(null);
@@ -225,11 +239,14 @@ export function ProofRail() {
         const target = nodeRefs.current[label];
         if (!anchor || !target) continue;
         const rect = anchor.getBoundingClientRect();
-        // Keep node labels at least 32px apart so anchors in one row never overlap.
-        const y = Math.max(lastY + 32, rect.top + rect.height * 0.3);
-        lastY = y;
+        const minY = 88;
+        const maxY = innerHeight - 28;
+        let y = Math.max(lastY + 36, rect.top + rect.height * 0.3);
+        const onScreen = rect.bottom > 0 && rect.top < innerHeight && y <= maxY + 8;
+        if (onScreen) y = Math.min(maxY, Math.max(minY, y));
+        lastY = onScreen ? y : lastY;
         target.style.transform = `translateY(${y.toFixed(1)}px)`;
-        target.dataset.visible = y > -40 && y < innerHeight + 40 ? "true" : "false";
+        target.dataset.visible = onScreen ? "true" : "false";
         if (rect.top < innerHeight * 0.55) next = i;
       }
       // End dot reaches the CTA when scroll approaches the final section.
