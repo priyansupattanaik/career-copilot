@@ -72,6 +72,13 @@ const roles: Role[] = [
   },
 ];
 
+const workflowNodes = [
+  { href: "#system", icon: "resume", title: "Resume Evidence", note: "Requirement-to-line trace" },
+  { href: "#practice", icon: "interview", title: "Interview Studio", note: "On-camera STAR breakdown" },
+  { href: "#system", icon: "learning", title: "Gap Study Plan", note: "Targeted lessons per gap" },
+  { href: "#system", icon: "jobs", title: "Job Pipeline", note: "Track saved & active roles" },
+] as const;
+
 function useReducedMotion() {
   const [reduced, setReduced] = useState(
     () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -86,7 +93,7 @@ function useReducedMotion() {
   return reduced;
 }
 
-type Trace = { path: string; x2: number; y2: number; width: number; height: number };
+type Trace = { path: string; x1: number; y1: number; x2: number; y2: number; width: number; height: number };
 
 export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => void }) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -117,10 +124,10 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
           const past = entry.boundingClientRect.bottom <= 0;
           onPastChange(past);
           if (entry.isIntersecting) setEntered(true);
-          setInView(entry.isIntersecting && entry.intersectionRatio >= 0.4);
+          setInView(entry.isIntersecting && entry.intersectionRatio >= 0.3);
         }
       },
-      { threshold: [0, 0.4] },
+      { threshold: [0, 0.3] },
     );
     observer.observe(el);
     const onVisibility = () => setPageVisible(!document.hidden);
@@ -131,22 +138,20 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
     };
   }, [onPastChange]);
 
-  // Autoplay once when 40% visible; stop on first interaction.
   useEffect(() => {
     if (!entered || !inView || !pageVisible || reduced || !auto) return;
     if (active >= 3) return;
-    const timer = window.setTimeout(() => setActive(value => Math.min(3, value + 1)), 900);
+    const timer = window.setTimeout(() => setActive(value => Math.min(3, value + 1)), 1200);
     return () => window.clearTimeout(timer);
   }, [entered, inView, pageVisible, reduced, auto, active, pass]);
 
-  // The connector lives only in the center gutter, so it never crosses copy.
   const measureTrace = () => {
     const gutter = gutterRef.current;
-    if (!gutter || active >= 3 || reduced) {
+    if (!gutter || reduced) {
       setTrace(null);
       return;
     }
-    if (typeof matchMedia === "function" && matchMedia("(max-width: 767px)").matches) {
+    if (typeof matchMedia === "function" && matchMedia("(max-width: 820px)").matches) {
       setTrace(null);
       return;
     }
@@ -157,7 +162,7 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
       return;
     }
     const g = gutter.getBoundingClientRect();
-    if (g.width < 8) {
+    if (g.width < 12) {
       setTrace(null);
       return;
     }
@@ -168,6 +173,8 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
     const mid = width / 2;
     setTrace({
       path: `M 0 ${y1.toFixed(1)} C ${mid.toFixed(1)} ${y1.toFixed(1)}, ${mid.toFixed(1)} ${y2.toFixed(1)}, ${width.toFixed(1)} ${y2.toFixed(1)}`,
+      x1: 0,
+      y1,
       x2: width,
       y2,
       width,
@@ -205,15 +212,15 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
   const isMatched = !missing;
   const resultText = missing
     ? `${current.terms[3]} not found yet. Only add it if you can point to real work you did.`
-    : `${current.terms[active]} matched. ${current.lines[active]}`;
+    : `${current.terms[active]} matched — ${current.lines[active]}`;
 
   return (
-    <Section className="lp-hero proof" labelledBy="home-hero-title">
-      <div ref={sectionRef as never} className="lp-hero-inner">
-        <div className="lp-hero-copy">
+    <Section className="lp-hero lp-hero-v2 proof" labelledBy="home-hero-title">
+      <div ref={sectionRef as never} className="lp-hero-v2-inner">
+        <div className="lp-hero-v2-copy">
           <h1
             id="home-hero-title"
-            className="lp-display"
+            className="lp-display lp-display-v2"
             aria-label="What does your resume prove?"
           >
             {["What", "does", "your", "resume"].map((word, index) => (
@@ -239,22 +246,32 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
               </span>
             </span>
           </h1>
-          <p className="lp-hero-lede">
-            See which resume line proves each requirement, practise saying it, and study what is not found yet.
+          <p className="lp-hero-v2-lede">
+            See which exact resume line backs every job requirement, practise explaining it on camera, and study only what is missing.
           </p>
-          <div className="lp-actions">
-            <Button href="/resume-analysis?tab=upload" icon="go">
+          <div className="lp-actions lp-actions-v2">
+            <Button href="/resume-analysis?tab=upload" icon="go" magnetic>
               Check my resume
             </Button>
             <Button variant="quiet" onClick={replay}>
-              Replay trace
+              Replay live trace
             </Button>
           </div>
         </div>
 
-        <Card className="lp-board" data-rail-anchor="Resume">
-          <div className="lp-hero-controls">
-            <div className="lp-segmented roles" role="group" aria-label="Sample role">
+        <Card className="lp-board lp-theater" data-rail-anchor="Resume">
+          <div className="lp-theater-chrome">
+            <div className="lp-theater-left">
+              <span className="lp-theater-dots" aria-hidden="true">
+                <i /><i /><i />
+              </span>
+              <span className="lp-theater-status">
+                <span className="lp-beacon" aria-hidden="true" />
+                Live proof trace
+              </span>
+            </div>
+
+            <div className="lp-segmented roles lp-theater-roles" role="group" aria-label="Sample role">
               {roles.map(({ name }, index) => (
                 <button
                   key={name}
@@ -269,26 +286,28 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
                 </button>
               ))}
             </div>
-            <div className="lp-hero-meta">
+
+            <div className="lp-hero-meta lp-theater-meta">
               <SampleBadge />
-              <span className="lp-caption">One sample job, one sample resume</span>
+              <span className="lp-caption">Example · Not your data</span>
             </div>
           </div>
+
           <div
-            className="lp-board-grid"
+            className="lp-board-grid lp-theater-grid"
             ref={boardRef}
             key={`${role}-${pass}`}
             data-matched={isMatched ? "true" : "false"}
           >
-            <div className="lp-sheet lp-sheet-job">
+            <div className="lp-sheet lp-theater-pane lp-sheet-job">
               <header className="lp-sheet-head">
-                <Chip tone="neutral">
-                  <CopilotIcon name="jobs" size={16} /> Job post
+                <Chip tone="neutral" className="lp-theater-chip">
+                  <CopilotIcon name="jobs" size={15} /> Job post
                 </Chip>
-                <span className="lp-caption">{current.job}</span>
+                <span className="lp-theater-role-tag">{current.job}</span>
               </header>
               <div className="requirements" role="group" aria-label="Job requirements">
-                <p className="lp-post">
+                <p className="lp-post lp-theater-post">
                   {current.post[0]}
                   {current.terms.map((term, index) => (
                     <span key={term}>
@@ -297,7 +316,7 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
                         ref={el => {
                           reqRefs.current[index] = el;
                         }}
-                        className="req"
+                        className="req lp-theater-req"
                         aria-pressed={active === index}
                         data-missing={index === 3 ? "true" : undefined}
                         onPointerEnter={event => {
@@ -313,29 +332,36 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
                   ))}
                 </p>
               </div>
+              <div className="lp-theater-hint">
+                Click or hover any highlighted term to trace its evidence.
+              </div>
             </div>
 
-            <div className="lp-gutter" ref={gutterRef} aria-hidden="true">
+            <div className="lp-gutter lp-theater-gutter" ref={gutterRef} aria-hidden="true">
               {trace ? (
                 <svg
                   key={`${role}-${active}-${pass}`}
-                  className="trace"
+                  className="trace lp-theater-trace"
+                  data-missing={missing ? "true" : "false"}
                   viewBox={`0 0 ${trace.width} ${trace.height}`}
                 >
-                  <path pathLength="1" d={trace.path} />
-                  <circle cx={trace.x2} cy={trace.y2} r="3.5" />
+                  <path className="lp-trace-rail" d={trace.path} />
+                  <path className="lp-trace-beam" pathLength="1" d={trace.path} />
+                  <circle className="lp-trace-start" cx={trace.x1 + 3} cy={trace.y1} r="3" />
+                  <circle className="lp-trace-end-ring" cx={trace.x2 - 4} cy={trace.y2} r="7" />
+                  <circle className="lp-trace-end" cx={trace.x2 - 4} cy={trace.y2} r="3.5" />
                 </svg>
               ) : null}
             </div>
 
-            <div className="lp-sheet lp-sheet-resume">
+            <div className="lp-sheet lp-theater-pane lp-sheet-resume">
               <header className="lp-sheet-head">
-                <Chip tone="neutral">
-                  <CopilotIcon name="resume" size={16} /> Resume
+                <Chip tone="neutral" className="lp-theater-chip">
+                  <CopilotIcon name="resume" size={15} /> Resume
                 </Chip>
-                <span className="lp-caption">Experience &amp; projects</span>
+                <span className="lp-theater-role-tag">Experience &amp; projects</span>
               </header>
-              <div className="lp-resume-lines">
+              <div className="lp-resume-lines lp-theater-lines">
                 {current.lines.map((line, index) => {
                   const [before, after] = line.split(current.terms[index]);
                   const lit = active === index && isMatched;
@@ -348,35 +374,71 @@ export function HeroBoard({ onPastChange }: { onPastChange: (past: boolean) => v
                       data-lit={lit}
                       data-dim={active !== index}
                     >
-                      <span>
-                        {before}
-                        <mark>{current.terms[index]}</mark>
-                        {after}
+                      <span className="lp-theater-line-main">
+                        <span className="lp-line-dot" aria-hidden="true" />
+                        <span>
+                          {before}
+                          <mark>{current.terms[index]}</mark>
+                          {after}
+                        </span>
                       </span>
                       <span className="lp-line-why">
-                        Proves {current.terms[index]} with named work.
+                        Evidenced · Proves {current.terms[index]} with named work
                       </span>
                     </p>
                   );
                 })}
-                <p className="lp-resume-empty" data-lit={missing ? "false" : undefined}>
-                  <span>
-                    No line names {current.terms[3]} yet.{" "}
-                    <span className="lp-missing-mark">{current.terms[3]}</span> stays not found.
+                <p
+                  ref={el => {
+                    lineRefs.current[3] = el;
+                  }}
+                  className="lp-resume-empty"
+                  data-lit={missing ? "true" : "false"}
+                  data-dim={!missing}
+                >
+                  <span className="lp-theater-line-main">
+                    <span className="lp-line-dot lp-line-dot-gap" aria-hidden="true" />
+                    <span>
+                      No line names <span className="lp-missing-mark">{current.terms[3]}</span> yet — queued for your gap study plan.
+                    </span>
                   </span>
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="lp-result result" role="status" data-missing={missing}>
-            <span className="lp-result-mark" aria-hidden="true" data-missing={missing} />
-            <p>{resultText}</p>
-            <p className="lp-result-count">
-              <strong>{foundCount}</strong> of 4 requirements evidenced
-            </p>
+          <div className="lp-result lp-theater-foot result" role="status" data-missing={missing}>
+            <div className="lp-theater-verdict">
+              <span className="lp-result-mark" aria-hidden="true" data-missing={missing} />
+              <p>{resultText}</p>
+            </div>
+            <div className="lp-theater-meter">
+              <span className="lp-theater-meter-bar" aria-hidden="true">
+                <i style={{ width: `${(foundCount / 4) * 100}%` }} />
+              </span>
+              <p className="lp-result-count">
+                <strong>{foundCount}</strong> of 4 requirements evidenced
+              </p>
+            </div>
           </div>
         </Card>
+
+        <nav className="lp-workflow-ribbon" aria-label="Product stages">
+          {workflowNodes.map((node, idx) => (
+            <a key={node.title} href={node.href} className="lp-workflow-node">
+              <span className="lp-workflow-icon" aria-hidden="true">
+                <CopilotIcon name={node.icon} size={18} />
+              </span>
+              <span className="lp-workflow-copy">
+                <strong>{node.title}</strong>
+                <span>{node.note}</span>
+              </span>
+              {idx < workflowNodes.length - 1 ? (
+                <span className="lp-workflow-arrow" aria-hidden="true">→</span>
+              ) : null}
+            </a>
+          ))}
+        </nav>
       </div>
     </Section>
   );

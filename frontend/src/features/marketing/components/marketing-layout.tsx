@@ -5,6 +5,7 @@ import { LiquidHeader } from "./liquid-header";
 import { warmUpBackend } from "@/shared/route-prefetch";
 import { Link } from "@/shared/ui/router-link";
 import "../landing.css";
+import "../landing-redesign.css";
 
 function LandingFooter() {
   const { pathname } = useLocation();
