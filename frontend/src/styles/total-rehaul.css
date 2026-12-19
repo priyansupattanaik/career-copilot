@@ -761,3 +761,60 @@ html[data-theme="dark"] .landing-page .lh-root {
   background-color: var(--wb-panel);
   padding: 6px 12px;
 }
+
+
+/* ============================================================================
+   Touch Target >= 44px on Touch Widths & True-Black AMOLED on All App Screens
+   ============================================================================ */
+@media (max-width: 768px) {
+  .landing-page .lh-menu-button,
+  .landing-page .lp-icon-button {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .landing-page .lp-nav-brand,
+  .landing-page .lp-footer-links a,
+  .landing-page .lr-closing-sub a,
+  .teams-page .teams-link {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .landing-page .lp-footer-links {
+    gap: 2px;
+  }
+}
+
+/* True-black #000000 canvas on all dark-mode app shells, forms, and lists */
+[data-theme="dark"] :is(
+  .workbench-main,
+  .workbench-body,
+  .settings-layout,
+  .settings-content,
+  .profile-overhaul,
+  .po-shell,
+  .po-card,
+  .po-section,
+  .cc-shell,
+  .cc-grid,
+  .cc-empty,
+  .cc-hero,
+  .auth-card,
+  .auth-form,
+  .auth-input,
+  .auth-password,
+  .auth-panel,
+  .iv-hub,
+  .iv-card,
+  .jobs-shell,
+  .jobs-list,
+  input,
+  textarea,
+  select
+) {
+  background-color: #000000;
+}
