@@ -86,54 +86,274 @@ function WorkspaceLogo({ onNavigate }: { onNavigate: (event: MouseEvent<HTMLAnch
   );
 }
 
-const commands = [
-  ...primary,
-  { href: "/resume-analysis/new", label: "New resume analysis" },
-  { href: "/mock-interview/setup", label: "Set up mock interview" },
-  { href: "/jobs/saved", label: "Saved jobs" },
-  ...["Profile", "Account", "Preferences", "Privacy"].map((name) => ({
-    href: "/settings/" + name.toLowerCase(), label: name + " settings",
-  })),
-  { href: "/teams", label: "Teams" },
+type CommandSegment = "all" | "goto" | "actions" | "jobs" | "people";
+type CommandEntry = { href: string; label: string; segment: Exclude<CommandSegment, "all">; hint?: string };
+
+const COMMAND_ENTRIES: CommandEntry[] = [
+  { href: routes.dashboard, label: "Today (Dashboard)", segment: "goto", hint: "G D" },
+  { href: routes.resume, label: "Resume Analysis", segment: "goto", hint: "G R" },
+  { href: routes.interview, label: "Mock Interview", segment: "goto", hint: "G I" },
+  { href: routes.jobs, label: "Jobs", segment: "goto", hint: "G J" },
+  { href: routes.learning, label: "Learning Plan", segment: "goto", hint: "G L" },
+  { href: routes.community, label: "Community", segment: "goto", hint: "G C" },
+  { href: routes.settings, label: "Settings", segment: "goto", hint: "G S" },
+  { href: "/resume-analysis/new", label: "New resume check", segment: "actions" },
+  { href: "/mock-interview/setup", label: "Start mock interview", segment: "actions" },
+  { href: "/settings/profile", label: "Edit profile", segment: "actions" },
+  { href: "/settings/privacy", label: "Privacy & public profile", segment: "actions" },
+  { href: "/jobs", label: "Explore open roles", segment: "jobs" },
+  { href: "/jobs/saved", label: "Saved jobs pipeline", segment: "jobs" },
+  { href: "/community", label: "Browse public profiles", segment: "people" },
+  { href: "/teams", label: "Meet the Career Copilot team", segment: "people" },
 ];
+
+const SHORTCUT_LIST = [
+  { keys: "Ctrl / ⌘ K", desc: "Open search & command palette" },
+  { keys: "G then D", desc: "Go to Today (Dashboard)" },
+  { keys: "G then R", desc: "Go to Resume Analysis" },
+  { keys: "G then I", desc: "Go to Mock Interview" },
+  { keys: "G then J", desc: "Go to Jobs" },
+  { keys: "G then L", desc: "Go to Learning" },
+  { keys: "G then C", desc: "Go to Community" },
+  { keys: "G then S", desc: "Go to Settings" },
+  { keys: "?", desc: "Toggle keyboard shortcuts" },
+];
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+  return target.isContentEditable;
+}
 
 function WorkspaceSearch() {
   const [open, setOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [segment, setSegment] = useState<CommandSegment>("all");
   const [query, setQuery] = useState("");
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const [recentHrefs, setRecentHrefs] = useState<string[]>(() => {
+    try {
+      const raw = window.sessionStorage.getItem("cc-recent-cmd");
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
   const navigate = useNavigate();
-  const results = commands.filter(({ label }) => label.toLowerCase().includes(query.trim().toLowerCase()));
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const q = query.trim().toLowerCase();
+  const filtered = COMMAND_ENTRIES.filter((entry) => {
+    if (segment !== "all" && entry.segment !== segment) return false;
+    if (!q) return true;
+    return entry.label.toLowerCase().includes(q) || (entry.hint?.toLowerCase().includes(q) ?? false);
+  });
+
+  const activeIdx = filtered.length ? Math.min(selectedIdx, filtered.length - 1) : 0;
+
+  function goTo(href: string) {
+    setOpen(false);
+    setQuery("");
+    setSelectedIdx(0);
+    setRecentHrefs((prev) => {
+      const next = [href, ...prev.filter((h) => h !== href)].slice(0, 4);
+      try { window.sessionStorage.setItem("cc-recent-cmd", JSON.stringify(next)); } catch {}
+      return next;
+    });
+    navigate(href);
+  }
+
   useEffect(() => {
-    function shortcut(event: KeyboardEvent) {
+    if (open) {
+      window.setTimeout(() => inputRef.current?.focus(), 20);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    let gPending = false;
+    let gTimer = 0;
+
+    function onKeyDown(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && !event.repeat) {
         event.preventDefault();
-        if (!document.querySelector('[role="dialog"]')) setOpen(true);
+        setShortcutsOpen(false);
+        setOpen((prev) => !prev);
+        return;
+      }
+      if (event.key === "Escape") {
+        if (open) setOpen(false);
+        if (shortcutsOpen) setShortcutsOpen(false);
+        return;
+      }
+      if (isEditableTarget(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (open || document.querySelector('[role="dialog"]')) return;
+
+      if (event.key === "?") {
+        event.preventDefault();
+        setShortcutsOpen((prev) => !prev);
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+      if (gPending) {
+        gPending = false;
+        window.clearTimeout(gTimer);
+        const map: Record<string, string> = {
+          d: routes.dashboard,
+          r: routes.resume,
+          i: routes.interview,
+          j: routes.jobs,
+          l: routes.learning,
+          c: routes.community,
+          s: routes.settings,
+        };
+        if (map[key]) {
+          event.preventDefault();
+          navigate(map[key]);
+        }
+        return;
+      }
+      if (key === "g") {
+        gPending = true;
+        gTimer = window.setTimeout(() => { gPending = false; }, 900);
       }
     }
-    window.addEventListener("keydown", shortcut);
-    return () => window.removeEventListener("keydown", shortcut);
-  }, []);
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.clearTimeout(gTimer);
+    };
+  }, [navigate, open, shortcutsOpen]);
+
+  const recentEntries = recentHrefs
+    .map((href) => COMMAND_ENTRIES.find((c) => c.href === href))
+    .filter((x): x is CommandEntry => Boolean(x));
+
   return (
-    <Sheet open={open} onOpenChange={(value) => { setOpen(value); setQuery(""); }}>
-      <SheetTrigger className="workspace-search" aria-keyshortcuts="Control+k Meta+k"><CopilotIcon name="search" size={16} /><span>Search</span><kbd className="workspace-search-kbd">⌘K</kbd></SheetTrigger>
-      <SheetContent className="workspace-palette" title="Search workspace" showHandle={false} aria-describedby={undefined}>
-        <input aria-label="Find a page or action" placeholder="Find a page or action" value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.nativeEvent.isComposing && results.length) {
-              setOpen(false);
-              setQuery("");
-              navigate(results[0].href);
-            }
-          }} />
-        <SheetClose className="workspace-search">Close</SheetClose>
-        <nav aria-label="Search results">
-          {results.map(({ href, label }) => (
-            <SheetClose asChild key={href}><Link href={href}>{label}</Link></SheetClose>
-          ))}
-          {!results.length && <p role="status">No matches. Try “resume” or “jobs”.</p>}
-        </nav>
-      </SheetContent>
-    </Sheet>
+    <>
+      <button
+        type="button"
+        className="tr-search-pill workspace-search"
+        aria-keyshortcuts="Control+k Meta+k"
+        onClick={() => setOpen(true)}
+      >
+        <CopilotIcon name="search" size={16} />
+        <span>Search or jump to…</span>
+        <kbd className="workspace-search-kbd">Ctrl K</kbd>
+      </button>
+
+      {open ? (
+        <div
+          className="tr-palette-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Search and command palette"
+          onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
+        >
+          <div className="tr-palette-sheet">
+            <div className="tr-palette-input-row">
+              <CopilotIcon name="search" size={18} />
+              <input
+                ref={inputRef}
+                className="tr-palette-input"
+                aria-label="Search or jump to a page or action"
+                placeholder="Search or jump to…"
+                value={query}
+                onChange={(e) => { setQuery(e.target.value); setSelectedIdx(0); }}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    setSelectedIdx((i) => Math.min(i + 1, Math.max(0, filtered.length - 1)));
+                  } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setSelectedIdx((i) => Math.max(0, i - 1));
+                  } else if (e.key === "Enter" && !e.nativeEvent.isComposing && filtered[activeIdx]) {
+                    e.preventDefault();
+                    goTo(filtered[activeIdx].href);
+                  }
+                }}
+              />
+              <button type="button" className="tr-block-toggle" onClick={() => setOpen(false)}>Esc</button>
+            </div>
+            <div className="tr-palette-tabs" role="tablist" aria-label="Search categories">
+              {(["all", "goto", "actions", "jobs", "people"] as CommandSegment[]).map((seg) => (
+                <button
+                  key={seg}
+                  type="button"
+                  role="tab"
+                  aria-selected={segment === seg}
+                  className={`tr-palette-tab${segment === seg ? " is-active" : ""}`}
+                  onClick={() => { setSegment(seg); setSelectedIdx(0); }}
+                >
+                  {seg === "all" ? "All" : seg === "goto" ? "Go to" : seg === "actions" ? "Actions" : seg === "jobs" ? "Jobs" : "People"}
+                </button>
+              ))}
+            </div>
+            <nav className="tr-palette-list" aria-label="Search results">
+              {!q && segment === "all" && recentEntries.length > 0 ? (
+                <div style={{ padding: "4px 8px 8px" }}>
+                  <div className="tr-block-mono" style={{ padding: "4px 6px" }}>Recent</div>
+                  {recentEntries.map((item) => (
+                    <button key={`recent-${item.href}`} type="button" className="tr-palette-item" onClick={() => goTo(item.href)}>
+                      <span>{item.label}</span>
+                      <span className="tr-palette-item-meta">{item.hint ?? "Recent"}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              {filtered.map((item, idx) => (
+                <button
+                  key={item.href}
+                  type="button"
+                  className={`tr-palette-item${idx === activeIdx ? " is-selected" : ""}`}
+                  onMouseEnter={() => setSelectedIdx(idx)}
+                  onClick={() => goTo(item.href)}
+                >
+                  <span>{item.label}</span>
+                  <span className="tr-palette-item-meta">{item.hint ?? item.segment}</span>
+                </button>
+              ))}
+              {filtered.length === 0 ? (
+                <p role="status" style={{ padding: "16px 12px", margin: 0, color: "var(--wb-text-secondary)" }}>
+                  No matches. Try “resume”, “interview”, or “jobs”.
+                </p>
+              ) : null}
+            </nav>
+            <div className="tr-palette-footer">
+              <span>↑↓ Navigate · Enter Open · Esc Close</span>
+              <span>Press ? for shortcuts</span>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {shortcutsOpen ? (
+        <div
+          className="tr-palette-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Keyboard shortcuts"
+          onClick={(e) => { if (e.target === e.currentTarget) setShortcutsOpen(false); }}
+        >
+          <div className="tr-palette-sheet">
+            <div className="tr-palette-input-row" style={{ justifyContent: "space-between" }}>
+              <strong>Keyboard shortcuts</strong>
+              <button type="button" className="tr-block-toggle" onClick={() => setShortcutsOpen(false)}>Esc</button>
+            </div>
+            <div className="tr-palette-list">
+              {SHORTCUT_LIST.map((s) => (
+                <div key={s.keys} className="tr-palette-item" style={{ cursor: "default" }}>
+                  <span>{s.desc}</span>
+                  <kbd className="modern-rail-kbd">{s.keys}</kbd>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }
 
@@ -152,6 +372,16 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
   const [loggingOut, setLoggingOut] = useState(false);
   const [isScrolled, setIsScrolled] = useState(() => window.scrollY > 8);
   const [moreForPath, setMoreForPath] = useState<string | null>(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try { return window.localStorage.getItem("cc-sidebar-collapsed") === "1"; } catch { return false; }
+  });
+  function toggleSidebar() {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try { window.localStorage.setItem("cc-sidebar-collapsed", next ? "1" : "0"); } catch {}
+      return next;
+    });
+  }
   if (moreForPath && moreForPath !== pathname) setMoreForPath(null);
   const moreOpen = moreForPath === pathname;
   const fullName = bootstrap?.profile?.full_name?.trim() || "Your account";
@@ -252,7 +482,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className="workspace workbench-shell" data-marked="" data-workspace-rail={rail} data-area={category?.icon}>
+      <div className={`workspace workbench-shell${sidebarCollapsed ? " is-sidebar-collapsed" : ""}`} data-marked="" data-workspace-rail={rail} data-area={category?.icon}>
         <ToastProvider>
           <a href="#main" className="wb-skip-link" onClick={(event) => {
             if (!main.current) return;
@@ -263,16 +493,32 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
             Skip to content
           </a>
           <aside className="modern-rail">
-                <div className="workbench-mobile-brand"><WorkspaceLogo onNavigate={markNavigation} /></div>
+                <div className="workbench-mobile-brand" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+                  <WorkspaceLogo onNavigate={markNavigation} />
+                  <button
+                    type="button"
+                    className="tr-shell-collapse-btn"
+                    onClick={toggleSidebar}
+                    aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                    aria-pressed={sidebarCollapsed}
+                    title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                  >
+                    {sidebarCollapsed ? "»" : "«"}
+                  </button>
+                </div>
                   <nav className="marked-nav" aria-label="Primary">
                     {[dashboard, resume, interview, jobs, learning, community, settings].map((item, index) => {
                       const active = Boolean(currentLocation(pathname, item));
+                      const label = ["Today", "Resume", "Interview", "Jobs", "Learn", "Community", "Settings"][index];
+                      const hint = ["G D", "G R", "G I", "G J", "G L", "G C", "G S"][index];
                       return (
                         <Link key={item.href} href={item.href} aria-current={currentLocation(pathname, item)}
+                          title={label}
                           onClick={event => markNavigation(event, item.href)}
                           onFocus={() => prefetchRoute(item.href)} onMouseEnter={() => prefetchRoute(item.href)}>
                           <span className="workbench-rail-icon"><CopilotIcon name={item.icon} size={19} active={active} /></span>
-                          <span>{["Today", "Resume", "Interview", "Jobs", "Learn", "Community", "Settings"][index]}</span>
+                          <span className="modern-rail-label">{label}</span>
+                          <kbd className="modern-rail-kbd">{hint}</kbd>
                         </Link>
                       );
                     })}

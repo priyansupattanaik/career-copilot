@@ -637,3 +637,31 @@ html[data-theme="dark"] .landing-page .lh-root {
     transform: none !important;
   }
 }
+
+
+/* Dark mode: outer cards sit on true #000000 AMOLED canvas with #1F1F1F hairline border;
+   interactive inner controls retain #050505 raised fill. */
+[data-theme="dark"] :is(
+  .auth-surface,
+  .origin-card,
+  .wb-card,
+  .wb-panel,
+  .card,
+  .panel,
+  .surface-card,
+  .workspace-card,
+  .marked-card,
+  .dashboard-card,
+  .settings-card,
+  .community-card,
+  .learning-card,
+  .interview-card,
+  .resume-card,
+  .jobs-card,
+  [class*="-card"],
+  [class*="-panel"]
+) {
+  background-color: #000000;
+  border-color: #1f1f1f;
+  box-shadow: none;
+}
