@@ -1733,7 +1733,7 @@ html[data-theme="dark"] .lr-gap-underline,
 .teams-page .teams-roster {
   background-color: var(--lr-bg);
   padding: 120px 24px 96px;
-  max-width: 920px;
+  max-width: 800px;
   margin: 0 auto;
 }
 
