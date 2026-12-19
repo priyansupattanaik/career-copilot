@@ -158,7 +158,7 @@ function WorkspaceSearch() {
     setSelectedIdx(0);
     setRecentHrefs((prev) => {
       const next = [href, ...prev.filter((h) => h !== href)].slice(0, 4);
-      try { window.sessionStorage.setItem("cc-recent-cmd", JSON.stringify(next)); } catch {}
+      try { window.sessionStorage.setItem("cc-recent-cmd", JSON.stringify(next)); } catch { /* ignore */ }
       return next;
     });
     navigate(href);
@@ -378,7 +378,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
   function toggleSidebar() {
     setSidebarCollapsed((prev) => {
       const next = !prev;
-      try { window.localStorage.setItem("cc-sidebar-collapsed", next ? "1" : "0"); } catch {}
+      try { window.localStorage.setItem("cc-sidebar-collapsed", next ? "1" : "0"); } catch { /* ignore */ }
       return next;
     });
   }
