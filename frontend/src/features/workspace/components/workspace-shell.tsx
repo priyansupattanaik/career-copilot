@@ -503,7 +503,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                     aria-pressed={sidebarCollapsed}
                     title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
                   >
-                    {sidebarCollapsed ? "»" : "«"}
+                    <span aria-hidden="true">{sidebarCollapsed ? "»" : "«"}</span>
                   </button>
                 </div>
                   <nav className="marked-nav" aria-label="Primary">
@@ -537,7 +537,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                   <DropdownMenu onOpenChange={(open) => { if (open) overlayOrigin.current = pathname; }}>
                     <DropdownMenuTrigger asChild>
                       <button ref={accountTrigger} type="button" className="workbench-avatar-btn" aria-label={`Account menu for ${fullName}`}>
-                        {avatar}
+                        <span aria-hidden="true">{avatar}</span>
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuPortal>

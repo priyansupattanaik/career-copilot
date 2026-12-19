@@ -836,3 +836,127 @@ html[data-theme="dark"] .landing-page .lh-root {
 [data-theme="dark"] .auth-page :is(section, article, form, main, header) {
   background-color: #000000;
 }
+
+/* True-black AMOLED unification for Profile Settings v2, Auth, and Mock Interview */
+[data-theme="dark"] .workspace .feature-page.settings-page.profile-v2 {
+  --ps-panel: #000000;
+  --ps-soft: #000000;
+  --ps-paper: #000000;
+  --ps-accent-soft: #050505;
+  --ps-line: #1f1f1f;
+  --ps-shadow: none;
+}
+
+[data-theme="dark"] .workspace .feature-page.settings-page.profile-v2 :is(div, section, article, aside, header) {
+  background-image: none;
+}
+
+[data-theme="dark"] .auth-page {
+  --auth-bg: #000000;
+  --auth-surface: #000000;
+  --auth-input: #000000;
+  --auth-secondary: #050505;
+  --auth-muted-surface: #050505;
+  --auth-border: #1f1f1f;
+  --auth-shadow: none;
+}
+
+[data-theme="dark"] .workbench-shell .mi-page :is(.mi-card, .mi-state, .mi-dialog, .mi-history, .mi-banner, .mi-panel, .mi-row) {
+  background-color: #000000;
+  border-color: #1f1f1f;
+  box-shadow: none;
+}
+
+/* ============================================================================
+   Visual Inspection Polish (Light Contrast, Lime Button Ink, AMOLED Profile,
+   Mobile Topbar Ellipsis)
+   ============================================================================ */
+
+/* 1. Light-mode hero cards: ensure dark ink on crisp #ffffff surface */
+[data-theme="light"] :is(.ui-hero, .dash-action, .auth-surface) {
+  background-color: #ffffff;
+  color: #0a0a0a;
+}
+
+[data-theme="light"] :is(.ui-hero, .dash-action, .auth-surface) :is(h1, h2, h3, h4, strong, b) {
+  color: #0a0a0a;
+}
+
+[data-theme="light"] :is(.ui-hero, .dash-action, .auth-surface) :is(p, small, .dash-kicker, .ui-hero-copy) {
+  color: #5a5a5a;
+}
+
+/* Keep the dark evidence-trace mini card on /sign-in readable in light mode */
+[data-theme="light"] .auth-surface .auth-preview,
+[data-theme="light"] .auth-surface [class*="trace"],
+[data-theme="light"] .auth-surface [class*="demo"] {
+  color: #ededed;
+}
+
+/* 2. All NEON lime buttons: always #0a0a0a ink and icons (never white on lime) */
+.workspace .feature-page.settings-page.profile-v2 button.ps-btn-primary,
+.workspace .feature-page.settings-page.profile-v2 .wb-button-primary,
+.workspace .wb-button-primary,
+.workspace .button-primary,
+.workspace .ui-button,
+.cc-search-form button[type="submit"],
+.jobs-page button.wb-button-primary,
+.jobs-page .job-save-btn {
+  color: #0a0a0a;
+}
+
+.workspace .feature-page.settings-page.profile-v2 button.ps-btn-primary svg,
+.workspace .feature-page.settings-page.profile-v2 .wb-button-primary svg,
+.workspace .wb-button-primary svg,
+.workspace .ui-button svg {
+  color: #0a0a0a;
+  stroke: #0a0a0a;
+}
+
+/* 3. Dark-mode Profile Settings v2: eliminate subtle gray/white color-mix tints
+   on large cards and dropzones so true #000000 exceeds 60% at every viewport */
+[data-theme="dark"] .workspace .feature-page.settings-page.profile-v2 :is(
+  section,
+  article,
+  header,
+  div[class^="ps-"],
+  div[class*=" ps-"],
+  .ps-dropzone,
+  .ps-empty,
+  .ps-hero,
+  .ps-card,
+  .ps-panel,
+  .ps-tabs,
+  .ps-nav
+) {
+  background-color: #000000;
+  background-image: none;
+}
+
+/* 4. Mobile topbar (<= 640px): single-line title ellipsis, no mid-word wrap */
+@media (max-width: 640px) {
+  .workbench-topbar {
+    gap: 8px;
+  }
+  .workbench-topbar > :first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tr-search-pill {
+    padding: 0 10px;
+    gap: 6px;
+    flex-shrink: 0;
+    max-width: 150px;
+  }
+  .tr-search-pill span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tr-search-pill kbd {
+    display: none;
+  }
+}
