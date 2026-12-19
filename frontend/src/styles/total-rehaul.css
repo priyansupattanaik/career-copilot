@@ -665,3 +665,99 @@ html[data-theme="dark"] .landing-page .lh-root {
   border-color: #1f1f1f;
   box-shadow: none;
 }
+
+
+/* ============================================================================
+   Steps 5-10: Whole-Product Screen Unification (Resume, Interview, Jobs,
+   Learning, Community, Settings, Auth, System States)
+   ============================================================================ */
+[data-theme="dark"] :is(
+  .dash-root,
+  .dash-action,
+  .dash-readiness,
+  .dash-metric,
+  .dash-info,
+  .today-path,
+  .ui-card,
+  .cc-page,
+  .cc-card,
+  .cc-search-form,
+  .jobs-page,
+  .job-card,
+  .learning-page,
+  .resume-page,
+  .interview-page,
+  .settings-page,
+  .settings-section,
+  .auth-page,
+  .auth-surface,
+  .origin,
+  .origin-card,
+  .workbench-bottom-bar
+) {
+  background-color: #000000;
+  border-color: #1f1f1f;
+  box-shadow: none;
+}
+
+[data-theme="light"] :is(
+  .dash-action,
+  .dash-readiness,
+  .dash-metric,
+  .dash-info,
+  .today-path,
+  .ui-card,
+  .cc-card,
+  .auth-surface,
+  .origin-card
+) {
+  background-color: #ffffff;
+  border-color: #e4e4e4;
+  box-shadow: none;
+}
+
+/* Interview live session: calm full-screen focus mode */
+.interview-session-focus,
+[data-route-interview-live] {
+  background-color: var(--wb-canvas);
+  color: var(--wb-text);
+}
+
+/* Mobile bottom bar & topbar safe spacing */
+.workbench-bottom-bar {
+  border-top: 1px solid var(--wb-divider);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Calm quiet skeleton loading pulse */
+.wb-skeleton,
+[class*="skeleton"] {
+  background-color: var(--wb-secondary);
+}
+
+/* Ensure primary CTAs across all app screens use NEON lime pill with dark ink */
+.ui-button,
+.wb-primary-btn,
+.auth-primary-btn {
+  background-color: #c6ff1a;
+  color: #0a0a0a;
+  border: 1px solid #0a0a0a;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.ui-button:hover,
+.wb-primary-btn:hover,
+.auth-primary-btn:hover {
+  background-color: #d4ff4d;
+  box-shadow: var(--wb-active-glow);
+}
+
+/* Airbnb-style calm rounded search bar on Community & Jobs */
+.cc-search-form,
+.jobs-search-bar {
+  border-radius: 999px;
+  border: 1px solid var(--wb-divider);
+  background-color: var(--wb-panel);
+  padding: 6px 12px;
+}

@@ -75,7 +75,7 @@ function TryBeforeSignupModal({
                   className={`tr-onboard-chip${roleIdx === idx ? " is-picked" : ""}`}
                   onClick={() => setRoleIdx(idx)}
                 >
-                  {r.label} — {r.title}
+                  {r.label} — {r.jobTitle}
                 </button>
               ))}
             </div>
@@ -133,7 +133,7 @@ function TryBeforeSignupModal({
         {step === 2 ? (
           <>
             <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "12px" }}>
-              <h2 style={{ margin: 0, fontSize: "26px", letterSpacing: "-0.025em" }}>Sample report · {role.title}</h2>
+              <h2 style={{ margin: 0, fontSize: "26px", letterSpacing: "-0.025em" }}>Sample report · {role.jobTitle}</h2>
               <span className="tr-block-mono">{found.length} OF {role.matches.length} FOUND</span>
             </div>
             <p style={{ margin: 0, color: "var(--wb-text-secondary)", fontSize: "14px" }}>
@@ -156,7 +156,7 @@ function TryBeforeSignupModal({
                   <div>
                     <strong style={{ display: "block", fontSize: "15px" }}>{m.term}</strong>
                     <span style={{ fontSize: "14px", color: "var(--wb-text-secondary)" }}>
-                      {m.found ? m.resumeLine : "Not found in sample resume — only add if you did the work."}
+                      {m.found ? `${m.before}${m.highlight}${m.after}` : "Not found in sample resume — only add if you did the work."}
                     </span>
                   </div>
                   <span
