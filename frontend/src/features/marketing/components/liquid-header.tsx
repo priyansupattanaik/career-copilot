@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useLocation } from "react-router-dom";
 import { Link } from "@/shared/ui/router-link";
+import { BrandMark } from "@/components/ui/brand-mark";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { useTheme } from "@/shared/theme";
 import { prefetchRoute } from "@/shared/route-prefetch";
@@ -52,12 +53,7 @@ function useMedia(query: string) {
 
 // The bar surface follows the theme, so the mark uses the theme-matched artwork.
 function HeaderMark() {
-  const { resolvedTheme } = useTheme();
-  return (
-    <span className="brand-mark brand-mark-compact" aria-hidden="true">
-      <img className="brand-mark-image" src={`/brand/career-copilot-${resolvedTheme}.svg#still`} alt="" />
-    </span>
-  );
+  return <BrandMark compact currentThemeOnly />;
 }
 
 function ThemeMorph() {
@@ -393,15 +389,13 @@ export function LiquidHeader({ className }: { className?: string }) {
     const update = () => {
       frame = 0;
       const y = window.scrollY;
-      const dy = y - last;
+      void last;
       last = y;
-      const split = y > 80;
+      const split = y > 48;
       setScrolled(split);
       springs.current.sep.t = split ? 1 : 0;
-      // Hide only on a fast downward flick. A steady scroll keeps the split droplets visible.
-      if (y < 40) setHidden(false);
-      else if (dy > 72) setHidden(true);
-      else if (dy < -8) setHidden(false);
+      // Keep header fixed and fluidly visible at all scroll positions.
+      setHidden(false);
       kick();
     };
     const onScroll = () => { if (!frame && !document.hidden) frame = requestAnimationFrame(update); };

@@ -67,11 +67,6 @@ const PasswordScreen = lazy(() =>
     default: m.PasswordScreen,
   })),
 );
-const VerifyEmailScreen = lazy(() =>
-  import("@/features/auth/components/auth-screen").then((m) => ({
-    default: m.VerifyEmailScreen,
-  })),
-);
 const Onboarding = lazy(() =>
   import("@/features/onboarding/components/onboarding").then((m) => ({
     default: m.Onboarding,
@@ -422,14 +417,7 @@ export function App() {
             </LazyBoundary>
           }
         />
-        <Route
-          path="/verify-email"
-          element={
-            <LazyBoundary>
-              <VerifyEmailScreen />
-            </LazyBoundary>
-          }
-        />
+        <Route path="/verify-email" element={<Navigate to="/sign-in" replace />} />
         <Route path="/auth/callback" element={<LazyBoundary fallback={<RouteFallback label="Connecting your account…" />}><AuthRedirectRoute /></LazyBoundary>} />
         <Route path="/auth/confirm" element={<LazyBoundary fallback={<RouteFallback label="Connecting your account…" />}><AuthRedirectRoute /></LazyBoundary>} />
         <Route element={<ProtectedRoute />}>

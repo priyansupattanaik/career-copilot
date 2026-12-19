@@ -183,38 +183,43 @@ export function createClient() {
         };
 
         try {
-          // Keep the provider session in memory only. Never exchange it for an app JWT.
-          const client = await signupClient();
-          const result = await withTimeout(client.auth.signUp({
-            email: trimmed, password,
-            options: { data: { ...options?.data, phone } },
-          }), "Supabase sign-up", APP_AUTH_TIMEOUT_MS);
-          if (result.error) throw result.error;
-          const { user, session } = result.data;
-          if (!session?.access_token) {
-            throw Object.assign(new Error("Registration did not return a session."), {
-              status: user?.identities?.length === 0 ? 409 : 503,
-            });
+          let accessToken: string | undefined;
+          let providerClient: Awaited<ReturnType<typeof signupClient>> | null = null;
+          try {
+            providerClient = await signupClient();
+            const result = await withTimeout(providerClient.auth.signUp({
+              email: trimmed, password,
+              options: { data: { ...options?.data, phone } },
+            }), "Supabase sign-up", APP_AUTH_TIMEOUT_MS);
+            if (result.error) {
+              if (result.error.code === "user_already_exists" || /already registered|already exists/i.test(result.error.message || "")) {
+                return { error: authFailure(result.error) };
+              }
+            } else if (result.data.session?.access_token) {
+              accessToken = result.data.session.access_token;
+            }
+          } catch {
+            accessToken = undefined;
           }
           let provisioningError: AuthError = null;
           try {
-            if (!user?.id || user.id !== session.user.id || user.identities?.length === 0) {
-              throw new Error("Incomplete registration identity.");
-            }
             const registered = await request("/auth/sign-up", {
-              ...appBody, access_token: session.access_token,
+              ...appBody,
+              ...(accessToken ? { access_token: accessToken } : {}),
             });
-            if (!registered.user?.id || registered.email_confirmation_required !== false) {
+            if (!registered.user?.id) {
               throw new Error("Account setup was not completed.");
             }
           } catch (error) {
             provisioningError = authFailure(error);
+          } finally {
+            if (providerClient) {
+              await withTimeout(providerClient.auth.signOut({ scope: "local" }), "Signup sign-out", APP_AUTH_TIMEOUT_MS).catch(() => undefined);
+            }
           }
-          const logout = await withTimeout(client.auth.signOut({ scope: "local" }), "Signup sign-out", APP_AUTH_TIMEOUT_MS);
-          if (logout.error) throw logout.error;
           if (provisioningError) return { error: provisioningError };
           clearAccountClientState();
-          await request("/auth/sign-out");
+          await request("/auth/sign-out").catch(() => undefined);
           return { error: null as AuthError };
         } catch (error) {
           return { error: authFailure(error) };

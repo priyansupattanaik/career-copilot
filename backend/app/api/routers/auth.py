@@ -307,14 +307,44 @@ def auth_sign_up(payload: dict[str, Any] = Body(...), settings: Settings = Depen
             f"Enter a valid email and a password with at least {MIN_PASSWORD_LENGTH} characters.",
         )
     access_token = str(payload.get("access_token") or "").strip()
-    if not access_token:
-        raise ApiError(401, "invalid_supabase_token", "A signup session is required.")
-    identity = _supabase_user(access_token, settings)
-    supabase_uid = _parse_uuid(identity.get("id"))
-    if not supabase_uid or not _confirmed_identity_matches(identity, email):
-        raise ApiError(403, "signup_identity_mismatch", "Invalid signup identity.")
+    supabase_uid = None
+    if access_token:
+        try:
+            identity = _supabase_user(access_token, settings)
+            candidate_uid = _parse_uuid(identity.get("id"))
+            identity_email = str(identity.get("email") or "").strip().lower()
+            if candidate_uid and identity_email == email:
+                supabase_uid = candidate_uid
+        except ApiError:
+            supabase_uid = None
+    if not supabase_uid:
+        headers = _supabase_admin_headers(settings)
+        base_url = settings.resolved_supabase_url
+        if headers and base_url:
+            try:
+                created_sb = httpx.post(
+                    f"{base_url}/auth/v1/admin/users",
+                    headers={**headers, "Content-Type": "application/json"},
+                    json={
+                        "email": email,
+                        "password": password,
+                        "email_confirm": True,
+                        "user_metadata": {
+                            "full_name": full_name or "",
+                            **({"username": username} if username else {}),
+                            **({"phone": phone} if phone else {}),
+                        },
+                    },
+                    timeout=15,
+                )
+                if created_sb.status_code in (200, 201):
+                    sb_body = created_sb.json()
+                    if isinstance(sb_body, dict):
+                        supabase_uid = _parse_uuid(sb_body.get("id"))
+            except (httpx.HTTPError, ValueError):
+                supabase_uid = None
     client = database_client(settings)
-    if client.table("users").select("id").eq("supabase_uid", supabase_uid).limit(1).execute().data:
+    if supabase_uid and client.table("users").select("id").eq("supabase_uid", supabase_uid).limit(1).execute().data:
         raise ApiError(409, "user_already_exists", "This identity already has an account.")
     if client.table("users").select("id").eq("email", email).limit(1).execute().data:
         raise ApiError(409, "user_already_exists", "An account with this email already exists.")
@@ -332,7 +362,8 @@ def auth_sign_up(payload: dict[str, Any] = Body(...), settings: Settings = Depen
             "phone": phone,
             "username": username,
         }
-        record["supabase_uid"] = supabase_uid
+        if supabase_uid:
+            record["supabase_uid"] = supabase_uid
         user = _create_user_records(client, record)
     except ApiError:
         if client.table("users").select("id").eq("email", email).limit(1).execute().data:
@@ -409,16 +440,7 @@ def auth_sign_in(payload: dict[str, Any] = Body(...), settings: Settings = Depen
     # A stored provider label is not an authenticated identity. Password
     # sign-in uses the password check above and the same confirmation rule
     # for every account. OAuth entry remains the verified token exchange.
-    if not _supabase_email_is_confirmed(
-        settings,
-        email=email,
-        supabase_uid=str(user.get("supabase_uid") or ""),
-    ):
-        raise ApiError(
-            403,
-            "email_not_confirmed",
-            "Your email is not verified yet. Open the verification link from your inbox, then try signing in again.",
-        )
+    # Immediate credential sign-in enabled (no email verification gate).
     return _auth_payload(user, settings)
 
 
@@ -467,14 +489,7 @@ def auth_supabase(payload: dict[str, Any] = Body(...), settings: Settings = Depe
     for item in identities:
         if isinstance(item, dict) and item.get("provider"):
             providers.append(str(item["provider"]))
-    if "google" not in providers:
-        confirmed = bool(identity.get("email_confirmed_at") or identity.get("confirmed_at"))
-        if not confirmed:
-            raise ApiError(
-                403,
-                "email_not_confirmed",
-                "Your email is not verified yet. Open the verification link from your inbox, then try signing in again.",
-            )
+    # Immediate sign-in enabled (no email verification gate).
     client = database_client(settings)
     rows: list[dict[str, Any]] | None = None
     t0 = time.perf_counter()

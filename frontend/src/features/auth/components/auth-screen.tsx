@@ -1,6 +1,6 @@
 import { EntryPreview } from "@/shared/ui/entry-preview";
 import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { createClient } from "@/features/auth/api/client";
@@ -25,7 +25,10 @@ function Shell({ children, wide = false, status = false }: { children: ReactNode
             <BrandMark compact currentThemeOnly />
             <span>Career Copilot</span>
           </Link>
-          <ThemeToggle compact />
+          <div className="auth-header-right">
+            <Link className="auth-home-link" href="/">Home</Link>
+            <ThemeToggle compact />
+          </div>
         </div>
       </header>
       <main id="main-content" className="auth-rail entry-layout">
@@ -67,8 +70,23 @@ function useEntry() {
   return {
     next: returnDestination(params.get("next")),
     verified: params.get("verified") === "1" && state?.emailConfirmed === true,
+    signedOut: params.get("signedOut") === "1",
+    prefillEmail: typeof state?.email === "string" ? state.email : "",
     configurationRequired: params.get("error") === "configuration_required",
   };
+}
+
+function AuthModeTabs({ mode, next }: { mode: "signin" | "signup"; next: string | null }) {
+  return (
+    <nav className="tr-auth-tabs" aria-label="Authentication mode">
+      <Link className={`tr-auth-tab${mode === "signin" ? " is-active" : ""}`} href={entryHref("/sign-in", next)} aria-current={mode === "signin" ? "page" : undefined}>
+        Sign in
+      </Link>
+      <Link className={`tr-auth-tab${mode === "signup" ? " is-active" : ""}`} href={entryHref("/sign-up", next)} aria-current={mode === "signup" ? "page" : undefined}>
+        Create account
+      </Link>
+    </nav>
+  );
 }
 
 function intentCopy(next: string | null, action: string) {
@@ -195,9 +213,9 @@ export function AuthRoute() {
 }
 
 function SignInScreen() {
-  const { next, verified, configurationRequired } = useEntry();
+  const { next, verified, signedOut, prefillEmail, configurationRequired } = useEntry();
   const navigate = useNavigate();
-  const [identifier, setIdentifier] = useState("");
+  const [identifier, setIdentifier] = useState(prefillEmail);
   const [password, setPassword] = useState("");
   const [error, setError] = useState(() => configurationRequired ? authMessage("signin", { code: "configuration" }) : "");
   const [resetReveal, setResetReveal] = useState(0);
@@ -223,11 +241,16 @@ function SignInScreen() {
   const busy = !!pending;
   return (
     <Shell>
-      <Heading title="Welcome back."
-        description="Sign in to access your resume, interview practice and saved jobs." cue={intentCopy(next, "Sign in")} />
+      <AuthModeTabs mode="signin" next={next} />
+      <Heading
+        title={signedOut ? "You're signed out." : "Welcome back."}
+        description={signedOut ? "Your session ended cleanly. Sign back in whenever you're ready." : "Sign in to access your resume, interview practice and saved jobs."}
+        cue={intentCopy(next, "Sign in")}
+      />
       <form className="auth-form" onSubmit={submit} aria-busy={busy}>
         <div className="auth-form-fields">
-          {created && <Feedback tone="success">Account created successfully. Sign in to continue.</Feedback>}
+          {signedOut && <Feedback tone="success">Signed out successfully. Enter your credentials to sign back in.</Feedback>}
+          {created && <Feedback tone="success">Account ready. Sign in with your credentials to continue.</Feedback>}
           {verified && <Feedback tone="success">Email verified. Sign in to continue.</Feedback>}
           <Field id="identifier" name="username" label="Email, phone, or username" required autoComplete="username" autoCapitalize="none" spellCheck={false}
             placeholder="Enter your identifier" value={identifier} onChange={event => setIdentifier(event.target.value)} />
@@ -294,13 +317,14 @@ function SignUpScreen() {
       }
       setPassword("");
       setConfirmation("");
-      navigate(entryHref("/sign-in", next), { replace: true, state: { accountCreated: true } });
+      navigate(entryHref("/sign-in", next), { replace: true, state: { accountCreated: true, email: address } });
     }, setError);
   }
 
   const availability = { checking: "Checking availability…", available: "Username is available.", unavailable: "", failed: "Couldn't check availability. Try again." }[usernameCheck?.state ?? "unavailable"];
   return (
     <Shell wide>
+      <AuthModeTabs mode="signup" next={next} />
       <Heading title="Create your account."
         description="Create your workspace and run your first resume check in under two minutes." cue={intentCopy(next, "Create an account")} />
       <form className="auth-form" onSubmit={submit} aria-busy={pending !== null}>
@@ -351,9 +375,7 @@ function SignUpScreen() {
 
 export function VerifyEmailScreen() {
   const { next } = useEntry();
-  return <AuthStatus tone="info" title="Sign in to continue." description="Already have a confirmation link? You can still open it.">
-    <ReturnLink next={next} />
-  </AuthStatus>;
+  return <Navigate to={entryHref("/sign-in", next)} replace />;
 }
 
 export function PasswordScreen({ reset = false }: { reset?: boolean }) {

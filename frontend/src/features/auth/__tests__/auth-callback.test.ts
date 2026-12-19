@@ -180,9 +180,11 @@ describe("auth callback and confirmation flows", () => {
     expect((await createClient().auth.getSession()).data.session).toBeNull();
   });
 
-  it("rejects confirmation-required or duplicate registrations without an app write", async () => {
+  it("allows immediate signup when provider returns no session and still rejects duplicates", async () => {
     signupMock.mockResolvedValueOnce({data:{user, session:null}});
-    expect((await signup()).error?.status).toBe(503);
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({user, email_confirmation_required:false}, {status:201}));
+    expect((await signup()).error).toBeNull();
+    vi.mocked(fetch).mockClear();
     signupMock.mockResolvedValueOnce({error:{code:"user_already_exists",message:"Duplicate"}});
     expect((await signup()).error?.code).toBe("user_already_exists");
     expect(fetch).not.toHaveBeenCalled();
@@ -195,11 +197,11 @@ describe("auth callback and confirmation flows", () => {
     expect(signOutMock).toHaveBeenCalledWith({scope:"local"});
   });
 
-  it("never reports success after a logout failure", async () => {
+  it("completes signup cleanly even if local provider logout reports an error", async () => {
     signupMock.mockResolvedValueOnce({data:{user,session}});
     vi.mocked(fetch).mockResolvedValueOnce(Response.json({user,email_confirmation_required:false}));
     signOutMock.mockResolvedValueOnce({error:{message:"Logout unavailable",status:503}});
-    expect((await signup()).error?.status).toBe(503);
+    expect((await signup()).error).toBeNull();
   });
 
   it("12. synchronizes confirmed account with /auth/confirm-email", async () => {
