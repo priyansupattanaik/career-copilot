@@ -3,7 +3,7 @@ import logging
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import Response as PlainResponse
 
 from app.api.schemas import (
@@ -291,6 +291,102 @@ async def interview_transcribe(
         logger.warning("interview_stt_failed reason=%s", type(exc).__name__)
         raise ApiError(503, "stt_provider_error", "Speech transcription is temporarily unavailable.") from exc
     return {"transcript": transcript, "provider": "groq_whisper"}
+
+
+@router.post("/interviews/live/turn")
+async def live_recruiter_turn(
+    payload: dict[str, Any],
+    user: CurrentUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    """Generate the next conversational AI recruiter reply in a live mock interview call."""
+    from app.features.interview.live_recruiter import (
+        RecruiterTurnRequest,
+        generate_recruiter_turn,
+    )
+
+    req = RecruiterTurnRequest.model_validate(payload)
+    if not req.candidate_name and getattr(user, "full_name", None):
+        req = req.model_copy(update={"candidate_name": user.full_name})
+    result = await generate_recruiter_turn(settings, req)
+    return result.model_dump(mode="json")
+
+
+@router.post("/interviews/live/resume")
+async def live_recruiter_attach_resume(
+    file: UploadFile | None = File(default=None),
+    resume_id: str | None = Form(default=None),
+    user: CurrentUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    """Extract resume text + grounded highlights for the live AI recruiter (upload or saved resume)."""
+    from app.features.document_parsing.parsing.text_extract import DOCX_MIME, PDF_MIME, extract_text
+    from app.features.profile.autofill.deterministic import extract_resume_deterministic
+    from app.features.profile.autofill.service import resolve_resume_version_for_autofill
+
+    filename = ""
+    plain_text = ""
+
+    if file is not None:
+        raw = await file.read(10 * 1024 * 1024 + 1)
+        if not raw:
+            raise ApiError(400, "empty_resume", "The uploaded resume file is empty.")
+        if len(raw) > 10 * 1024 * 1024:
+            raise ApiError(413, "resume_too_large", "Resume files must be 10 MB or smaller.")
+        filename = (file.filename or "resume.pdf").strip() or "resume.pdf"
+        lower = filename.lower()
+        content_type = (file.content_type or "").split(";")[0].lower()
+        if lower.endswith(".pdf") or content_type == PDF_MIME:
+            mime = PDF_MIME
+        elif lower.endswith(".docx") or content_type == DOCX_MIME:
+            mime = DOCX_MIME
+        else:
+            raise ApiError(415, "unsupported_resume_format", "Upload a PDF or DOCX resume.")
+        plain_text = extract_text(raw, mime, reading_order=True)
+    elif resume_id:
+        client = client_for(settings, user)
+        version = resolve_resume_version_for_autofill(client, user, resume_id)
+        filename = str(version.get("original_filename") or "Saved resume")
+        plain_text = str(version.get("plain_text") or version.get("raw_text") or "").strip()
+        if not plain_text:
+            raise ApiError(422, "resume_has_no_text", "That saved resume has no readable text. Upload a PDF or DOCX directly.")
+    else:
+        raise ApiError(400, "missing_resume", "Upload a PDF/DOCX file or select a saved resume.")
+
+    det = extract_resume_deterministic(plain_text)
+    experiences = [
+        " at ".join(part for part in (e.role, e.company) if part)
+        for e in (det.experience or [])
+        if e.role or e.company
+    ][:6]
+    projects = [p.name for p in (det.projects or []) if p.name][:5]
+    education = [
+        " — ".join(part for part in (ed.degree, ed.institution) if part)
+        for ed in (det.education or [])
+        if ed.degree or ed.institution
+    ][:4]
+    location_parts = (
+        [p for p in (det.location.city, det.location.region, det.location.country) if p]
+        if det.location
+        else []
+    )
+    full_name_val = getattr(det.full_name, "value", det.full_name) if det.full_name else None
+    headline_val = getattr(det.headline, "value", det.headline) if det.headline else None
+    summary = {
+        "filename": filename,
+        "full_name": full_name_val,
+        "current_role": headline_val or (det.experience[0].role if det.experience else None),
+        "location": ", ".join(location_parts) or None,
+        "skills": list(det.skills or [])[:25],
+        "experiences": experiences,
+        "projects": projects,
+        "education": education,
+    }
+    return {
+        "filename": filename,
+        "plain_text": plain_text[:20000],
+        "summary": summary,
+    }
 
 
 @router.post("/interviews/commit", status_code=201)

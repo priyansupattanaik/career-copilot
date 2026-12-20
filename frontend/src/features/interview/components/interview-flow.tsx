@@ -1,4 +1,4 @@
-export { InterviewHome } from "@/features/interview/components/interview-hub";
-export { InterviewSetupView as InterviewSetup } from "@/features/interview/components/interview-setup-view";
-export { InterviewSession } from "@/features/interview/components/interview-session";
+export { LiveRecruiterStudio as InterviewHome } from "@/features/interview/components/live-recruiter-studio";
+export { LiveRecruiterStudio as InterviewSetup } from "@/features/interview/components/live-recruiter-studio";
+export { LiveRecruiterStudio as InterviewSession } from "@/features/interview/components/live-recruiter-studio";
 export { InterviewReport } from "@/features/interview/components/interview-report";
