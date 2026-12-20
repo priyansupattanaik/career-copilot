@@ -473,7 +473,7 @@
  .jobs-listing {gap:10px; padding:14px;}
  .jobs-listing-aside:has(.jobs-chip) {grid-column:2/-1;}
  .jobs-radar-page .jobs-search-submit {width:44px;padding:0;}
- .jobs-search-submit > span:not(.copilot-icon) {position:absolute;clip-path:inset(50%);width:1px;height:1px;}
+ .jobs-search-submit > span:not(.copilot-icon) {position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px;}
 }
 
 .jobs-radar-page > *, .jobs-results,.jobs-search-form,.jobs-tools,.jobs-finder,.jobs-listing-copy {min-width:0;}

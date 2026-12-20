@@ -728,7 +728,7 @@ export function ProfileCardVisual() {
 export function EvidenceVsVerdictVisual({ progress = 1 }: VisualProps) {
   const reduced = useReducedMotion();
   const p = reduced ? 1 : progress;
-  const leftOpacity = Math.max(0.28, 1 - p * 0.72);
+  const leftOpacity = Math.max(0.9, 1 - p * 0.1);
   const lit = p >= 0.35;
 
   return (

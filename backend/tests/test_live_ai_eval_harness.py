@@ -5,19 +5,20 @@ from pathlib import Path
 
 import httpx
 import pytest
-
-from app.core.config import Settings
 from scripts.release.live_ai_eval_harness import (
     MAX_TOTAL_TOKENS,
     BudgetedAccountingTransport,
     BudgetExceededError,
     EvaluationBudgetTracker,
+    _autofill_input,
     compute_worst_case_plan,
     run_live_evaluation,
     run_self_test,
     sanitize_log_text,
     validate_synthetic_dataset,
 )
+
+from app.core.config import Settings
 
 
 def test_harness_self_test_and_worst_case_plan() -> None:
@@ -149,3 +150,13 @@ def test_log_sanitization_and_synthetic_dataset_guard() -> None:
     assert "AIza" not in redacted
     with pytest.raises(ValueError):
         validate_synthetic_dataset({"synthetic_only": False, "splits": {}})
+
+
+def test_autofill_input_uses_unique_matching_resume_boundaries() -> None:
+    prompt, payload = _autofill_input("Example")
+    opening, content, closing = payload["resume_text"].splitlines()
+    assert "is_current must be false" in prompt
+    assert content == "Example"
+    assert opening.startswith("<resume_") and opening in prompt
+    assert closing == opening.replace("<", "</")
+    assert _autofill_input("Example")[0] != prompt

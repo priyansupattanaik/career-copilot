@@ -71,6 +71,7 @@ async def generate_interview_questions(
                 "candidate_skills": skills,
             },
             schema_model=InterviewQuestionsResult,
+            timeout_seconds=22.0,
         )
         result = InterviewQuestionsResult.model_validate(result)
         questions = deduplicate_and_bound_questions(

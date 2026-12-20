@@ -31,6 +31,7 @@
   --ps-shadow-hover:
     0 12px 32px rgb(15 23 42 / 08%), 0 4px 12px rgb(15 23 42 / 06%);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   width: min(1200px, 100%);
   margin-inline: auto;
   gap: var(--ps-24);

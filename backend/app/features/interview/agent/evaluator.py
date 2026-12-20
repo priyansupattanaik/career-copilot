@@ -525,6 +525,7 @@ async def evaluate_interview_answer(
             "seed_count": seed_count,
         },
         schema_model=AnswerEvaluationResult,
+        timeout_seconds=22.0,
     )
     result = AnswerEvaluationResult.model_validate(result)
     turn = merge_interviewer_turn(
@@ -834,6 +835,7 @@ async def generate_interview_session_report(
                 },
             },
             schema_model=SessionReportResult,
+            timeout_seconds=22.0,
         )
         result = SessionReportResult.model_validate(result)
         overall = int(result.overall_score)

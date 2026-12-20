@@ -1,10 +1,16 @@
 """Liveness, readiness, and agent status."""
+import asyncio
+import json
 import logging
+import time
 from typing import Any
 
+import httpx
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 
+from app.agents.providers.common import extract_message_content
+from app.agents.providers.nvidia_client import nemotron_json_options
 from app.agents.registry import agents_status
 from app.core.config import Settings, get_settings
 from app.database.client import clear_probe_cache, database_probe
@@ -94,8 +100,6 @@ def health_database(settings: Settings = Depends(get_settings)) -> dict[str, Any
 @router.get("/agents/probe")
 async def agent_probe(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
     """Live connectivity probe for configured AI providers (never exposes keys)."""
-    import time
-    import httpx
 
     results: dict[str, Any] = {}
 
@@ -106,8 +110,10 @@ async def agent_probe(settings: Settings = Depends(get_settings)) -> dict[str, A
         url = f"{base_url.rstrip('/')}/chat/completions"
         payload = {
             "model": model,
-            "messages": [{"role": "user", "content": "ping"}],
-            "max_tokens": 4,
+            "messages": [{"role": "user", "content": 'Return only the JSON object {"result":"ready"}.'}],
+            "response_format": {"type": "json_object"},
+            "max_tokens": 160,
+            **(nemotron_json_options(model) if name == "nvidia" else {}),
             "temperature": 0,
         }
         headers = {"Authorization": f"Bearer {api_key.strip()}", "Content-Type": "application/json"}
@@ -116,17 +122,23 @@ async def agent_probe(settings: Settings = Depends(get_settings)) -> dict[str, A
                 resp = await client.post(url, headers=headers, json=payload)
             elapsed_ms = round((time.perf_counter() - started) * 1000.0, 1)
             if resp.status_code == 200:
+                try:
+                    message = extract_message_content(resp.json())
+                    valid = json.loads(message) == {"result": "ready"}
+                except (TypeError, ValueError, KeyError, AttributeError):
+                    valid = False
+                if not valid:
+                    return {"configured": True, "status": "error", "http_status": 200,
+                            "error": "invalid_completion", "model": model, "latency_ms": elapsed_ms}
                 return {"configured": True, "status": "ok", "http_status": 200, "model": model, "latency_ms": elapsed_ms}
             return {"configured": True, "status": "error", "http_status": resp.status_code, "model": model, "latency_ms": elapsed_ms}
         except Exception as exc:
             elapsed_ms = round((time.perf_counter() - started) * 1000.0, 1)
             return {"configured": True, "status": "error", "error": type(exc).__name__, "model": model, "latency_ms": elapsed_ms}
 
-    results["groq_llm"] = await _ping_chat(
-        "groq", settings.groq_configured, settings.groq_base_url, settings.groq_api_key, settings.groq_model
-    )
-    results["nvidia_llm"] = await _ping_chat(
-        "nvidia", settings.nvidia_configured, settings.nvidia_base_url, settings.nvidia_api_key, settings.nvidia_model
+    results["groq_llm"], results["nvidia_llm"] = await asyncio.gather(
+        _ping_chat("groq", settings.groq_configured, settings.groq_base_url, settings.groq_api_key, settings.groq_model),
+        _ping_chat("nvidia", settings.nvidia_configured, settings.nvidia_base_url, settings.nvidia_api_key, settings.nvidia_model),
     )
     results["voice_tts"] = {
         "configured": settings.interviewer_tts_configured and bool(getattr(settings, "ai_voice_tts_enabled", False)),

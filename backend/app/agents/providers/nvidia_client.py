@@ -34,6 +34,13 @@ def strip_reasoning_markers(content: str) -> str:
     return text.strip()
 
 
+def nemotron_json_options(model: str) -> dict[str, Any]:
+    # Lightning can spend the entire completion budget before emitting any JSON.
+    if model == "nvidia/nemotron-3.5-lightning-30b-a3b":
+        return {"chat_template_kwargs": {"enable_thinking": False}}
+    return {}
+
+
 class NvidiaClient:
     def __init__(self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None):
         self.settings = settings
@@ -185,6 +192,7 @@ class NvidiaClient:
         max_retries: int | None = None,
     ) -> str:
         route = provider_route(self.settings, "nvidia")
+        payload = {**payload, **nemotron_json_options(route["model"])}
         headers = {"Content-Type": "application/json"}
         if route["api_key"]:
             headers["Authorization"] = f"Bearer {route['api_key']}"

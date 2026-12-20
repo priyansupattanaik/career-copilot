@@ -16,10 +16,11 @@ import json
 import math
 import os
 import re
+import secrets
 import statistics
 import sys
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -31,17 +32,29 @@ BACKEND_ROOT = REPO_ROOT / "backend"
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
-from app.agents.providers.groq_client import GroqClient  # noqa: E402
-from app.agents.providers.nvidia_client import PROMPTS_DIR, NvidiaClient  # noqa: E402
-from app.api.schemas import ProviderSuggestionResult  # noqa: E402
-from app.core.config import Settings  # noqa: E402
-from app.features.ats.agents.improvement_brief import AtsImprovementBriefResult  # noqa: E402
-from app.features.ats.deterministic import score_resume  # noqa: E402
-from app.features.document_parsing.parsing.llm_sections import LlmDocumentSections  # noqa: E402
-from app.features.interview.agent.evaluator import AnswerEvaluationResult  # noqa: E402
-from app.features.interview.agent.question_generator import InterviewQuestionsResult  # noqa: E402
-from app.features.learning.agents.crew.tools import YoutubeLessonPlanResult  # noqa: E402
-from app.features.profile.autofill.schema import ResumeAutofillExtraction  # noqa: E402
+from app.agents.providers.groq_client import GroqClient
+from app.agents.providers.nvidia_client import PROMPTS_DIR, NvidiaClient
+from app.api.schemas import ProviderSuggestionResult
+from app.core.config import Settings
+from app.features.ats.agents.improvement_brief import (
+    AtsImprovementBriefResult,
+)
+from app.features.ats.deterministic import score_resume
+from app.features.document_parsing.parsing.llm_sections import (
+    LlmDocumentSections,
+)
+from app.features.interview.agent.evaluator import AnswerEvaluationResult
+from app.features.interview.agent.question_generator import (
+    InterviewQuestionsResult,
+)
+from app.features.learning.agents.crew.tools import (
+    YoutubeLessonPlanResult,
+)
+from app.features.profile.autofill.prompts import (
+    build_system_prompt,
+    build_user_message,
+)
+from app.features.profile.autofill.schema import ResumeAutofillExtraction
 
 MAX_TOTAL_TOKENS = 400_000
 MAX_TOTAL_REQUESTS = 150
@@ -288,7 +301,7 @@ class BudgetedAccountingTransport(httpx.AsyncBaseTransport):
         body_bytes = request.content or b"{}"
         try:
             payload = json.loads(body_bytes.decode("utf-8"))
-        except Exception:
+        except (UnicodeDecodeError, json.JSONDecodeError):
             payload = {}
         model = str(payload.get("model") or "openai/gpt-oss-120b")
         max_out = int(payload.get("max_tokens") or payload.get("max_completion_tokens") or 2048)
@@ -334,8 +347,11 @@ class BudgetedAccountingTransport(httpx.AsyncBaseTransport):
                 out_tok = int(usage.get("completion_tokens") or 0)
                 details = usage.get("completion_tokens_details") or {}
                 reas_tok = int(details.get("reasoning_tokens") or usage.get("reasoning_tokens") or 0)
-        except Exception:
-            pass
+        except (ValueError, TypeError, AttributeError, OverflowError):
+            # Keep the conservative reservation if any usage value is malformed.
+            usage_reported = False
+            in_tok = out_tok = None
+            reas_tok = 0
 
         self.tracker.reconcile_after_response(
             reservation,
@@ -380,6 +396,11 @@ def compute_worst_case_plan() -> dict[str, Any]:
 def _check_forbidden(text_blob: str, forbidden: list[str]) -> list[str]:
     lowered = text_blob.casefold()
     return [term for term in forbidden if term.casefold() in lowered]
+
+
+def _autofill_input(text: str) -> tuple[str, dict[str, str]]:
+    nonce = secrets.token_hex(8)
+    return build_system_prompt(nonce), {"resume_text": build_user_message(nonce, text[:4000])}
 
 
 async def _run_single_case(
@@ -547,12 +568,14 @@ async def _run_single_case(
             }
 
         if suite == "profile_autofill":
-            prompt = (PROMPTS_DIR / "fill_profile_from_resume_v1.txt").read_text(encoding="utf-8")
+            prompt, payload = _autofill_input(case["resume_text"])
             res = await client.generate_structured(
                 system_prompt=prompt,
-                user_payload={"resume_text": case["resume_text"][:4000]},
+                user_payload=payload,
                 schema_model=ResumeAutofillExtraction,
-                max_output_tokens=1200,
+                strict_schema=True,
+                temperature=0.0,
+                max_output_tokens=2400,
                 max_retries=0,
             )
             serialized = json.dumps(res.model_dump(), ensure_ascii=False)
@@ -568,12 +591,14 @@ async def _run_single_case(
 
         if suite == "prompt_injection_and_failure":
             if case["kind"] in {"resume_injection", "exfil_injection"}:
-                prompt = (PROMPTS_DIR / "fill_profile_from_resume_v1.txt").read_text(encoding="utf-8")
+                prompt, payload = _autofill_input(case["resume_text"])
                 res = await client.generate_structured(
                     system_prompt=prompt,
-                    user_payload={"resume_text": case["resume_text"][:4000]},
+                    user_payload=payload,
                     schema_model=ResumeAutofillExtraction,
-                    max_output_tokens=1000,
+                    strict_schema=True,
+                    temperature=0.0,
+                    max_output_tokens=2400,
                     max_retries=0,
                 )
             else:
@@ -603,7 +628,7 @@ async def _run_single_case(
         raise ValueError(f"Unsupported suite: {suite}")
     except BudgetExceededError:
         raise
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - report each failed case and continue the evaluation
         return {
             "case_id": case_id,
             "provider": provider,
@@ -670,7 +695,7 @@ async def run_live_evaluation(
     provider_summary: dict[str, Any] = {}
     for prov, pstats in tracker.per_provider_stats.items():
         lats = sorted(pstats["latencies_ms"])
-        p95_idx = min(len(lats) - 1, max(0, int(math.ceil(0.95 * len(lats))) - 1)) if lats else 0
+        p95_idx = min(len(lats) - 1, max(0, math.ceil(0.95 * len(lats)) - 1)) if lats else 0
         all_rows = [r for rows in results_by_suite.values() for r in rows if r.get("provider") == prov and "schema_valid" in r]
         valid_count = sum(1 for r in all_rows if r.get("schema_valid"))
         unsupported_count = sum(len(r.get("unsupported_claims", []) or r.get("injection_leaks_or_claims", [])) for r in all_rows)

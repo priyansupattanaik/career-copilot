@@ -672,7 +672,8 @@ html[data-theme="dark"] .lr-gap-underline,
 }
 
 .lr-proof-line.is-dimmed {
-  opacity: 0.42;
+  color: var(--lr-ink-muted);
+  border-color: transparent;
 }
 
 .lr-v1-mobile-match {
@@ -1197,7 +1198,7 @@ html[data-theme="dark"] .lr-gap-underline,
   background-color: var(--lr-bg);
 }
 
-.lr-v6-card.is-moving {
+.landing-page .lr-v6-card.is-moving {
   background-color: var(--lr-neon);
   border-color: #0a0a0a;
   color: #0a0a0a;

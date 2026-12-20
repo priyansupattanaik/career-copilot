@@ -293,7 +293,7 @@
   font: 600 0.56rem/1 var(--font-code);
   letter-spacing: 0.09em;
   text-transform: none;
-  opacity: 0.72;
+  opacity: 1;
 }
 
 .ra-scoretile[data-band="high"] {

@@ -349,7 +349,7 @@ button.primary:active {
 }
 
 .tr-block-toggle {
-  opacity: 0.65;
+  opacity: 1;
   border: 1px solid var(--wb-divider);
   background: var(--wb-panel);
   color: var(--wb-text-secondary);
@@ -652,8 +652,8 @@ html[data-theme="dark"] .landing-page .lh-root {
   .interview-card,
   .resume-card,
   .jobs-card,
-  [class*="-card"],
-  [class*="-panel"]
+  :where(.workspace) [class*="-card"],
+  :where(.workspace) [class*="-panel"]
 ) {
   background-color: #000000;
   border-color: #1f1f1f;

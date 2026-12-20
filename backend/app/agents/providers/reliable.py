@@ -48,7 +48,14 @@ async def generate_structured_with_failover(
     # reaches a provider client, even if a caller builds its payload by hand.
     safe_payload = sanitize(user_payload)
     failures: list[str] = []
-    for provider in providers:
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout_seconds if timeout_seconds is not None else None
+    for index, provider in enumerate(providers):
+        # Share one wall-clock budget, including repair calls and retry delays.
+        provider_deadline = None
+        if deadline is not None:
+            now = loop.time()
+            provider_deadline = now + (deadline - now) / (len(providers) - index)
         client = GroqClient(settings) if provider == "groq" else NvidiaClient(settings)
         for attempt in range(1, attempts + 1):
             try:
@@ -66,15 +73,15 @@ async def generate_structured_with_failover(
                 if strict_schema:
                     kwargs["strict_schema"] = strict_schema
                 kwargs["allow_repair"] = allow_repair
-                if timeout_seconds is not None:
-                    kwargs["timeout_seconds"] = timeout_seconds
-                # The outer loop owns retries for structured agent calls. Do
-                # not multiply latency with an inner transport retry loop.
-                if provider == "groq":
-                    kwargs["max_retries"] = 0
+                kwargs["max_retries"] = 0
+                if provider_deadline is None:
+                    result = await client.generate_structured(**kwargs)
                 else:
-                    kwargs["max_retries"] = 0
-                result = await client.generate_structured(**kwargs)
+                    remaining = provider_deadline - loop.time()
+                    if remaining <= 0:
+                        raise TimeoutError
+                    kwargs["timeout_seconds"] = remaining
+                    result = await asyncio.wait_for(client.generate_structured(**kwargs), timeout=remaining)
                 if result is None:
                     raise ApiError(
                         502,
@@ -92,6 +99,10 @@ async def generate_structured_with_failover(
                     attempts,
                     reason,
                 )
+                if isinstance(exc, TimeoutError) or getattr(exc, "status_code", None) == 429:
+                    break
+                if provider_deadline is not None and provider_deadline - loop.time() <= 0.2:
+                    break
                 if attempt < attempts:
                     await asyncio.sleep(0.2)
 
