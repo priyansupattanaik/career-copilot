@@ -320,8 +320,8 @@ async def generate_recruiter_turn(
     if llm_ready:
         system_prompt = _build_system_prompt(req)
         compact_history = [
-            {"role": m.role, "text": m.text[:600], "interrupted": m.interrupted}
-            for m in req.history[-12:]
+            {"role": m.role, "text": m.text[:350], "interrupted": m.interrupted}
+            for m in req.history[-8:]
         ]
         user_payload: dict[str, Any] = {
             "stage": req.stage,
@@ -334,7 +334,7 @@ async def generate_recruiter_turn(
             "user_message": req.user_message,
             "history": compact_history,
             "resume_summary": req.resume_summary.model_dump() if req.resume_summary else None,
-            "resume_excerpt": (req.resume_text or "")[:6000] if req.resume_text else None,
+            "resume_excerpt": (req.resume_text or "")[:1200] if (req.resume_text and req.resume_summary) else ((req.resume_text or "")[:2000] if req.resume_text else None),
         }
         try:
             if injected_llm_call is not None:
@@ -346,7 +346,7 @@ async def generate_recruiter_turn(
                         schema_model=RecruiterTurnOutput,
                         timeout_seconds=12.0,
                     ),
-                    timeout=14.0,
+                    timeout=6.5,
                 )
             else:
                 parsed, provider = await asyncio.wait_for(
@@ -356,12 +356,12 @@ async def generate_recruiter_turn(
                         user_payload=user_payload,
                         schema_model=RecruiterTurnOutput,
                         temperature=0.65,
-                        max_output_tokens=420,
+                        max_output_tokens=200,
                         attempts_per_provider=1,
-                        allow_repair=True,
-                        timeout_seconds=11.0,
+                        allow_repair=False,
+                        timeout_seconds=5.5,
                     ),
-                    timeout=14.0,
+                    timeout=6.5,
                 )
             if isinstance(parsed, RecruiterTurnOutput) and parsed.reply.strip():
                 cleaned_reply = re.sub(r"[*_`#]+", "", parsed.reply).strip()

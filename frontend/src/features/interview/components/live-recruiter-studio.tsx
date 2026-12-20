@@ -23,83 +23,26 @@ import "../live-recruiter.css";
 type RecruiterPersona = {
   id: string;
   name: string;
+  shortName: string;
   role: string;
   vibe: string;
+  traits: string[];
   still: string;
-  listenWebm: string;
   listenMp4: string;
-  answerWebm: string;
   answerMp4: string;
 };
 
-const RECRUITER_PERSONAS: RecruiterPersona[] = [
-  {
-    id: "priya",
-    name: "Priya",
-    role: "Senior Technical Recruiter",
-    vibe: "Warm, conversational, probes real impact",
-    still: "/landing/interview/priya-still.webp",
-    listenWebm: "/landing/interview/priya-listen.webm",
-    listenMp4: "/landing/interview/priya-listen.mp4",
-    answerWebm: "/landing/interview/priya-answer.webm",
-    answerMp4: "/landing/interview/priya-answer.mp4",
-  },
-  {
-    id: "arjun",
-    name: "Arjun",
-    role: "Engineering Hiring Manager",
-    vibe: "Direct, sharp on architecture & debugging",
-    still: "/landing/interview/arjun-still.webp",
-    listenWebm: "/landing/interview/arjun-listen.webm",
-    listenMp4: "/landing/interview/arjun-listen.mp4",
-    answerWebm: "/landing/interview/arjun-answer.webm",
-    answerMp4: "/landing/interview/arjun-answer.mp4",
-  },
-  {
-    id: "amara",
-    name: "Amara",
-    role: "Staff Product Recruiter",
-    vibe: "Friendly, high-energy, cross-functional focus",
-    still: "/landing/interview/amara-still.webp",
-    listenWebm: "/landing/interview/amara-listen.webm",
-    listenMp4: "/landing/interview/amara-listen.mp4",
-    answerWebm: "/landing/interview/amara-answer.webm",
-    answerMp4: "/landing/interview/amara-answer.mp4",
-  },
-  {
-    id: "mateo",
-    name: "Mateo",
-    role: "Full-Stack Tech Lead",
-    vibe: "Casual banter, deep-dives on code & trade-offs",
-    still: "/landing/interview/mateo-still.webp",
-    listenWebm: "/landing/interview/mateo-listen.webm",
-    listenMp4: "/landing/interview/mateo-listen.mp4",
-    answerWebm: "/landing/interview/mateo-answer.webm",
-    answerMp4: "/landing/interview/mateo-answer.mp4",
-  },
-  {
-    id: "mei",
-    name: "Mei",
-    role: "AI / ML Talent Partner",
-    vibe: "Thoughtful, explores ML & data rigor",
-    still: "/landing/interview/mei-still.webp",
-    listenWebm: "/landing/interview/mei-listen.webm",
-    listenMp4: "/landing/interview/mei-listen.mp4",
-    answerWebm: "/landing/interview/mei-answer.webm",
-    answerMp4: "/landing/interview/mei-answer.mp4",
-  },
-  {
-    id: "omar",
-    name: "Omar",
-    role: "Principal Systems Architect",
-    vibe: "Calm, probing on scale and reliability",
-    still: "/landing/interview/omar-still.webp",
-    listenWebm: "/landing/interview/omar-listen.webm",
-    listenMp4: "/landing/interview/omar-listen.mp4",
-    answerWebm: "/landing/interview/omar-answer.webm",
-    answerMp4: "/landing/interview/omar-answer.mp4",
-  },
-];
+const ELENA_PERSONA: RecruiterPersona = {
+  id: "elena",
+  name: "Elena Vance",
+  shortName: "Elena",
+  role: "Principal Technical Recruiter & Bar Raiser",
+  vibe: "Sharp, witty, zero fluff — probes real ownership, trade-offs, and metrics",
+  traits: ["Direct & witty", "Resume-grounded", "Instant cross-talk"],
+  still: "/interview/elena/elena-still.webp",
+  listenMp4: "/interview/elena/elena-listen.mp4",
+  answerMp4: "/interview/elena/elena-answer.mp4",
+};
 
 type SavedResumeOption = {
   id: string;
@@ -145,7 +88,6 @@ export function LiveRecruiterStudio() {
   const navigate = useNavigate();
 
   // Lobby state
-  const [selectedPersonaId, setSelectedPersonaId] = useState<string>("priya");
   const [targetRoleInput, setTargetRoleInput] = useState<string>("");
   const [inCall, setInCall] = useState<boolean>(false);
   const [pastSessions, setPastSessions] = useState<InterviewHistoryItem[]>([]);
@@ -211,10 +153,7 @@ export function LiveRecruiterStudio() {
   resumeSkippedRef.current = resumeSkipped;
   detectedRoleRef.current = detectedRole;
 
-  const persona = useMemo(
-    () => RECRUITER_PERSONAS.find((p) => p.id === selectedPersonaId) || RECRUITER_PERSONAS[0],
-    [selectedPersonaId],
-  );
+  const persona = ELENA_PERSONA;
 
   // Load past interviews and saved resumes on mount
   useEffect(() => {
@@ -346,7 +285,7 @@ export function LiveRecruiterStudio() {
           recognitionRef.current = null;
           void submitCandidateTurnRef.current(toSend, { interrupted: wasInterrupted });
         }
-      }, 1550);
+      }, 750);
     };
 
     rec.onerror = (ev) => {
@@ -364,7 +303,7 @@ export function LiveRecruiterStudio() {
           if (inCallRef.current && micEnabledRef.current && !recognitionRef.current && !sendingTurnRef.current) {
             startVoiceRecognition();
           }
-        }, 350);
+        }, 180);
       }
     };
 
@@ -521,6 +460,10 @@ export function LiveRecruiterStudio() {
     setDetectedRole(targetRoleInput.trim());
     setInCall(true);
     inCallRef.current = true;
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      if (window.innerWidth <= 900) setDrawerOpen(false);
+    }
 
     // Request camera & mic smoothly if not already active
     if (camera.state === "disabled" || camera.state === "stopped") {
@@ -698,28 +641,42 @@ export function LiveRecruiterStudio() {
         </div>
 
         <div className="lrs-lobby-grid">
-          {/* Left: Pick Recruiter Persona */}
-          <div className="lrs-card">
-            <h2 style={{ margin: 0, fontSize: 16, fontWeight: 650 }}>Choose your recruiter</h2>
-            <p style={{ margin: "4px 0 0", fontSize: 13, color: "var(--ink-2)" }}>
-              Pick who you want to interview with today. You can interrupt them mid-sentence just like a real call.
-            </p>
-            <div className="lrs-persona-grid">
-              {RECRUITER_PERSONAS.map((item) => {
-                const selected = item.id === selectedPersonaId;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`lrs-persona-card ${selected ? "is-selected" : ""}`}
-                    onClick={() => setSelectedPersonaId(item.id)}
-                  >
-                    <img src={item.still} alt={item.name} className="lrs-persona-thumb" />
-                    <span className="lrs-persona-name">{item.name}</span>
-                    <span className="lrs-persona-role">{item.role}</span>
-                  </button>
-                );
-              })}
+          {/* Left: Elena Vance Spotlight */}
+          <div className="lrs-card lrs-spotlight-card">
+            <div className="lrs-spotlight-media">
+              <video
+                autoPlay
+                loop
+                muted
+                playsInline
+                poster={persona.still}
+                className="lrs-spotlight-video"
+              >
+                <source src={persona.listenMp4} type="video/mp4" />
+              </video>
+              <div className="lrs-spotlight-scrim" />
+              <span className="lrs-spotlight-badge">
+                <span className="lrs-live-dot" />
+                Online • Ready for live call
+              </span>
+              <div className="lrs-spotlight-caption">
+                <div className="lrs-spotlight-name">{persona.name}</div>
+                <div className="lrs-spotlight-role">{persona.role}</div>
+              </div>
+            </div>
+
+            <div className="lrs-spotlight-body">
+              <p className="lrs-spotlight-vibe">{persona.vibe}.</p>
+              <div className="lrs-trait-row">
+                {persona.traits.map((trait) => (
+                  <span key={trait} className="lrs-trait-chip">{trait}</span>
+                ))}
+              </div>
+              <div className="lrs-steps-strip">
+                <span><strong>1.</strong> Natural intro</span>
+                <span><strong>2.</strong> Drop resume live</span>
+                <span><strong>3.</strong> Fast back-and-forth</span>
+              </div>
             </div>
           </div>
 
@@ -852,7 +809,6 @@ export function LiveRecruiterStudio() {
             className="lrs-recruiter-video"
             style={{ opacity: isRecruiterSpeaking ? 0 : 1 }}
           >
-            <source src={persona.listenWebm} type="video/webm" />
             <source src={persona.listenMp4} type="video/mp4" />
           </video>
           <video
@@ -865,7 +821,6 @@ export function LiveRecruiterStudio() {
             className="lrs-recruiter-video"
             style={{ opacity: isRecruiterSpeaking ? 1 : 0 }}
           >
-            <source src={persona.answerWebm} type="video/webm" />
             <source src={persona.answerMp4} type="video/mp4" />
           </video>
 
@@ -887,7 +842,12 @@ export function LiveRecruiterStudio() {
                 />
                 {persona.name} • {persona.role}
               </span>
-              <span className="lrs-pill">
+              <span className={`lrs-pill ${recruiterState === "speaking" ? "is-speaking-pill" : ""}`}>
+                {recruiterState === "speaking" && (
+                  <span className="lrs-eq" aria-hidden="true">
+                    <i /><i /><i />
+                  </span>
+                )}
                 {recruiterState === "speaking"
                   ? "Speaking"
                   : recruiterState === "thinking"
