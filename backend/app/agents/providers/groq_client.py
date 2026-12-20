@@ -32,6 +32,18 @@ logger = logging.getLogger(__name__)
 
 TRANSIENT_STATUS = {408, 429, 500, 502, 503, 504}
 PROMPTS_DIR = Path(__file__).resolve().parent.parent / "prompts"
+
+
+def _with_json_word(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Groq rejects response_format json_object unless a message contains 'json'."""
+    if any("json" in str(message.get("content") or "").lower() for message in messages):
+        return messages
+    updated = [dict(message) for message in messages]
+    for message in updated:
+        if message.get("role") == "system":
+            message["content"] = f"{message.get('content') or ''}\nReturn JSON."
+            return updated
+    return [{"role": "system", "content": "Return JSON."}, *updated]
 def _strict_schema(schema: dict[str, Any]) -> dict[str, Any]:
     result = dict(schema)
     result.pop("title", None)
@@ -111,15 +123,17 @@ class GroqClient:
             "temperature": min(self.settings.groq_temperature, 0.4),
             "max_tokens": self.settings.groq_max_output_tokens,
             "response_format": {"type": "json_object"},
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {
-                    "role": "user",
-                    "content": json.dumps(
-                        {"context": safe_context, "output_schema": schema}, separators=(",", ":")
-                    ),
-                },
-            ],
+            "messages": _with_json_word(
+                [
+                    {"role": "system", "content": system_prompt},
+                    {
+                        "role": "user",
+                        "content": json.dumps(
+                            {"context": safe_context, "output_schema": schema}, separators=(",", ":")
+                        ),
+                    },
+                ]
+            ),
         }
         raw = await self._request(payload)
         try:
@@ -196,16 +210,18 @@ class GroqClient:
             "temperature": self.settings.groq_temperature if temperature is None else temperature,
             "max_tokens": max_output_tokens if max_output_tokens is not None else self.settings.groq_max_output_tokens,
             "response_format": response_format,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {
-                    "role": "user",
-                    "content": json.dumps(
-                        {"input": safe_payload, "output_schema": schema},
-                        separators=(",", ":"),
-                    ),
-                },
-            ],
+            "messages": _with_json_word(
+                [
+                    {"role": "system", "content": system_prompt},
+                    {
+                        "role": "user",
+                        "content": json.dumps(
+                            {"input": safe_payload, "output_schema": schema},
+                            separators=(",", ":"),
+                        ),
+                    },
+                ]
+            ),
         }
         repair_allowed = allow_repair and bool(getattr(self.settings, "llm_allow_repair", True))
         try:

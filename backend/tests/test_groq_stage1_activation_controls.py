@@ -213,6 +213,20 @@ def test_resume_improvement_evidence_filter_blocks_hallucinations() -> None:
     assert validate_suggestion(s_employer, blocks, requested).status == "blocked"
 
 
+def test_groq_json_object_messages_include_the_word_json() -> None:
+    from app.agents.providers.groq_client import _with_json_word
+
+    messages = _with_json_word(
+        [
+            {"role": "system", "content": "Polish the draft. Do not invent facts."},
+            {"role": "user", "content": '{"field":"headline"}'},
+        ]
+    )
+    assert "json" in messages[0]["content"].lower()
+    original = [{"role": "system", "content": "Return JSON only."}]
+    assert _with_json_word(original) == original
+
+
 def test_groq_strict_schema_omits_additional_properties_on_arrays() -> None:
     from app.agents.providers.groq_client import _strict_schema
     from app.features.document_parsing.parsing.llm_sections import LlmDocumentSections
