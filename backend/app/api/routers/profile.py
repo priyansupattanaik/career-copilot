@@ -468,3 +468,63 @@ def delete_candidate_record(
     client.table(table).delete().eq("id", str(record_id)).eq("user_id", str(user.id)).execute()
     recalculate_completion(client, user)
 
+
+_REWRITABLE_PROFILE_FIELDS = {"headline", "bio", "current_role", "career_goal"}
+
+
+def _deterministic_profile_polish(field: str, text: str) -> str:
+    cleaned = " ".join((text or "").strip().split())
+    if not cleaned:
+        return ""
+    cap = cleaned[0].upper() + cleaned[1:]
+    if field == "headline":
+        return cap.rstrip(".")
+    if field == "current_role":
+        return " ".join(w.upper() if len(w) <= 2 else w[0].upper() + w[1:] for w in cleaned.split())
+    if cap[-1] not in ".!?":
+        cap += "."
+    return cap.replace(" i ", " I ")
+
+
+@router.post("/profile/rewrite-field")
+async def rewrite_profile_field(
+    payload: dict[str, Any] = Body(...),
+    user: CurrentUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    """Rewrite an expressive profile field (headline, bio, current_role, career_goal) with AI without inventing facts."""
+    field = str(payload.get("field") or "").strip().lower()
+    raw_text = str(payload.get("text") or "").strip()
+    if field not in _REWRITABLE_PROFILE_FIELDS:
+        raise ApiError(400, "field_not_rewritable", "AI rewrite is only available for headline, bio, role, and career goal.")
+    if not raw_text:
+        raise ApiError(400, "empty_text", "Enter text before rewriting with AI.")
+    if len(raw_text) > 2000:
+        raise ApiError(400, "text_too_long", "Text is too long to rewrite.")
+
+    from pydantic import BaseModel as _BM
+    from app.agents.providers.reliable import generate_structured_with_failover
+
+    class _RewriteOut(_BM):
+        rewritten: str
+
+    system_prompt = (
+        "You are a concise career writing editor. Polish the candidate's draft for the specified profile field "
+        "so it sounds clear, confident, and natural. STRICT RULE: Never invent companies, metrics, degrees, "
+        "years of experience, or technologies that are not already in the user's draft. Keep the same length range."
+    )
+    try:
+        result, provider = await generate_structured_with_failover(
+            settings,
+            system_prompt=system_prompt,
+            user_payload={"field": field, "draft": raw_text, "context": payload.get("context") or {}},
+            schema_model=_RewriteOut,
+            max_output_tokens=400,
+            timeout_seconds=18.0,
+        )
+        rewritten = (result.rewritten or "").strip()
+        if rewritten:
+            return {"field": field, "rewritten": rewritten, "source": provider}
+    except Exception:
+        pass
+    return {"field": field, "rewritten": _deterministic_profile_polish(field, raw_text), "source": "local_polish"}

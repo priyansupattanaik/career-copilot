@@ -82,6 +82,7 @@ export interface AutofillParseResponse {
     experience: Array<AutofillProposalField<CandidateExperience>>;
     education: Array<AutofillProposalField<CandidateEducation>>;
     links: Array<AutofillProposalField<CandidateLink>>;
+    avatar?: AutofillProposalField<string> & { mime_type?: string; width?: number; height?: number };
   };
 }
 
@@ -98,4 +99,5 @@ export interface AutofillApplyPayload {
   experience?: Array<Partial<CandidateExperience>>;
   education?: Array<Partial<CandidateEducation>>;
   links?: Array<Partial<CandidateLink>>;
+  avatar_data_url?: string;
 }

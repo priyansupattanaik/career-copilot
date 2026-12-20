@@ -41,7 +41,9 @@ from app.features.profile.autofill.verifier import (
     normalize_text,
     verify_and_sanitize,
 )
-from app.features.profile.avatars import attach_avatar_url
+import uuid
+from app.features.profile.autofill.portrait import decode_avatar_data_url, extract_resume_portrait
+from app.features.profile.avatars import attach_avatar_url, avatar_extension_for_mime, validate_avatar_upload
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +60,36 @@ def normalize_source_text_for_llm(text: str) -> str:
     return collapsed_newlines.strip()
 
 
+
+
+def _extract_portrait_proposal(client: Any, settings: Settings, version: dict[str, Any], profile: dict[str, Any], only_fill_empty: bool) -> dict[str, Any] | None:
+    storage_path = str(version.get("storage_path") or "").strip()
+    if not storage_path:
+        return None
+    bucket = getattr(settings, "document_bucket", None) or getattr(settings, "supabase_storage_bucket", None)
+    if not bucket:
+        return None
+    try:
+        raw_bytes = client.storage.from_(bucket).download(storage_path)
+    except Exception:
+        return None
+    if not isinstance(raw_bytes, (bytes, bytearray)):
+        return None
+    portrait = extract_resume_portrait(bytes(raw_bytes), version.get("original_filename"))
+    if not portrait:
+        return None
+    has_existing_avatar = bool(profile.get("avatar_path"))
+    status = "differs" if has_existing_avatar else "new"
+    return {
+        "value": portrait["data_url"],
+        "mime_type": portrait["mime_type"],
+        "width": portrait["width"],
+        "height": portrait["height"],
+        "status": status,
+        "selected_by_default": (not has_existing_avatar) or (not only_fill_empty),
+    }
+
+
 def resolve_resume_version_for_autofill(
     client: Any,
     user: CurrentUser,
@@ -69,7 +101,7 @@ def resolve_resume_version_for_autofill(
         raise ApiError(404, "resume_not_found", "The requested resume was not found.")
 
     select_cols = (
-        "id,resume_id,user_id,version_number,original_filename,plain_text,structured_content,"
+        "id,resume_id,user_id,version_number,original_filename,storage_path,plain_text,structured_content,"
         "extraction_status,created_at"
     )
     # Prefer confirmed version for this resume, then newest version
@@ -185,6 +217,9 @@ async def parse_resume_for_autofill(
                     str(user.id),
                     cached_autofill.get("provider", "cached"),
                 )
+                avatar_prop = _extract_portrait_proposal(client, settings, version, profile, only_fill_empty)
+                if avatar_prop:
+                    proposals["avatar"] = avatar_prop
                 return {
                     "resume_id": str(resume_id),
                     "schema_version": "1",
@@ -327,6 +362,9 @@ async def parse_resume_for_autofill(
         quality,
     )
 
+    avatar_prop = _extract_portrait_proposal(client, settings, version, profile, only_fill_empty)
+    if avatar_prop:
+        proposals["avatar"] = avatar_prop
     return {
         "resume_id": str(resume_id),
         "schema_version": "1",
@@ -355,6 +393,7 @@ def apply_autofill_changes(
         "experience": 0,
         "education": 0,
         "links": 0,
+        "avatar": False,
     }
 
     # 1. About section
@@ -435,6 +474,38 @@ def apply_autofill_changes(
                 applied["links"] += 1
             except Exception as exc:
                 logger.warning("profile_autofill_apply link failed: %s", exc)
+
+
+    # 6. Profile avatar extracted from resume
+    avatar_data_url = changes.get("avatar_data_url")
+    if isinstance(avatar_data_url, str) and avatar_data_url.strip():
+        try:
+            decoded = decode_avatar_data_url(avatar_data_url)
+            if decoded:
+                raw_img, mime = decoded
+                validated_mime = validate_avatar_upload(
+                    "resume-portrait.jpg",
+                    mime,
+                    raw_img,
+                    getattr(settings, "avatar_max_bytes", 3 * 1024 * 1024),
+                    max_dimension=getattr(settings, "avatar_max_dimension", 2048),
+                    max_pixels=getattr(settings, "avatar_max_pixels", 4_194_304),
+                )
+                ext = avatar_extension_for_mime(validated_mime)
+                new_path = f"{user.id}/avatars/{uuid.uuid4()}{ext}"
+                avatar_bucket = getattr(settings, "avatar_bucket", "career-copilot-avatars")
+                current_rows = client.table("profiles").select("avatar_path").eq("id", str(user.id)).limit(1).execute().data or []
+                old_path = (current_rows[0].get("avatar_path") if current_rows else None) or None
+                client.storage.from_(avatar_bucket).upload(new_path, raw_img, {"content-type": validated_mime, "upsert": "false"})
+                client.table("profiles").update({"avatar_path": new_path}).eq("id", str(user.id)).execute()
+                if old_path and old_path != new_path:
+                    try:
+                        client.storage.from_(avatar_bucket).remove([old_path])
+                    except Exception:
+                        pass
+                applied["avatar"] = True
+        except Exception as exc:
+            logger.warning("profile_autofill_apply avatar failed: %s", exc)
 
     # Recalculate completion and write activity
     recalculate_completion(client, user)

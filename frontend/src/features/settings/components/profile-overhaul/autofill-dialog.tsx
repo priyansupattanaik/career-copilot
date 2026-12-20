@@ -93,6 +93,7 @@ export function AutofillDialog({
   const [selectedExperience, setSelectedExperience] = useState<Record<number, boolean>>({});
   const [selectedEducation, setSelectedEducation] = useState<Record<number, boolean>>({});
   const [selectedLinks, setSelectedLinks] = useState<Record<number, boolean>>({});
+  const [selectedAvatar, setSelectedAvatar] = useState<boolean>(false);
 
   // Expandable evidence state
   const [expandedEvidence, setExpandedEvidence] = useState<Record<string, boolean>>({});
@@ -187,6 +188,7 @@ export function AutofillDialog({
         linkInit[idx] = isEligible(l);
       });
       setSelectedLinks(linkInit);
+      setSelectedAvatar(Boolean(res.proposals?.avatar?.value && isEligible(res.proposals.avatar)));
 
       setStage("review");
     } catch (err: any) {
@@ -300,6 +302,9 @@ export function AutofillDialog({
       if (linkList.length > 0) {
         changes.links = linkList;
       }
+      if (selectedAvatar && proposals.avatar?.value) {
+        changes.avatar_data_url = proposals.avatar.value;
+      }
 
       const applyRes = await applyProfileAutofill({
         resumeId,
@@ -343,7 +348,8 @@ export function AutofillDialog({
     Object.values(selectedSkills).filter(Boolean).length +
     Object.values(selectedExperience).filter(Boolean).length +
     Object.values(selectedEducation).filter(Boolean).length +
-    Object.values(selectedLinks).filter(Boolean).length;
+    Object.values(selectedLinks).filter(Boolean).length +
+    (selectedAvatar && parseResult?.proposals?.avatar?.value ? 1 : 0);
 
   if (!isOpen) return null;
 
