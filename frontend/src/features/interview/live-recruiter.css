@@ -88,7 +88,7 @@
   aspect-ratio: 16 / 10;
   border-radius: 10px;
   object-fit: cover;
-  object-position: center 20%;
+  object-position: center 46%;
   background: #0f172a;
 }
 
@@ -445,7 +445,7 @@
 .lrs-msg.is-candidate {
   align-self: flex-end;
   background: var(--accent);
-  color: #ffffff;
+  color: #09090b;
 }
 
 .lrs-drawer-composer {
