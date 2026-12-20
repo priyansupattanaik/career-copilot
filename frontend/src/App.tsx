@@ -147,24 +147,9 @@ const ResumeImprovement = lazy(() =>
     default: m.ResumeImprovement,
   })),
 );
-const AccountSettings = lazy(() =>
+const SettingsWorkspace = lazy(() =>
   import("@/features/settings/components/settings").then((m) => ({
-    default: m.AccountSettings,
-  })),
-);
-const PreferenceSettings = lazy(() =>
-  import("@/features/settings/components/settings").then((m) => ({
-    default: m.PreferenceSettings,
-  })),
-);
-const PrivacySettings = lazy(() =>
-  import("@/features/settings/components/settings").then((m) => ({
-    default: m.PrivacySettings,
-  })),
-);
-const ProfileSettings = lazy(() =>
-  import("@/features/settings/components/settings").then((m) => ({
-    default: m.ProfileSettings,
+    default: m.SettingsWorkspace,
   })),
 );
 
@@ -286,7 +271,7 @@ function WorkspaceRoute() {
   return (
     <WorkspaceBootstrapProvider>
       <WorkspaceShell>
-        <ErrorBoundary workspace resetKeys={[location.pathname]}>
+        <ErrorBoundary workspace resetKeys={[location.pathname.startsWith("/settings") ? "/settings" : location.pathname]}>
           <Suspense fallback={<WorkspacePageFallback />}>
             <Outlet />
           </Suspense>
@@ -477,17 +462,13 @@ export function App() {
               path="/resume-analysis/review"
               element={<Navigate to="/resume-analysis?tab=upload" replace />}
             />
-            <Route
-              path="/settings"
-              element={<Navigate to="/settings/profile" replace />}
-            />
-            <Route path="/settings/profile" element={<ProfileSettings />} />
-            <Route path="/settings/account" element={<AccountSettings />} />
-            <Route
-              path="/settings/preferences"
-              element={<PreferenceSettings />}
-            />
-            <Route path="/settings/privacy" element={<PrivacySettings />} />
+            <Route path="/settings" element={<SettingsWorkspace />}>
+              <Route index element={<Navigate to="/settings/profile" replace />} />
+              <Route path="profile" element={null} />
+              <Route path="account" element={null} />
+              <Route path="preferences" element={null} />
+              <Route path="privacy" element={null} />
+            </Route>
           </Route>
         </Route>
         <Route path="/u/:username" element={<LegacyPublicProfileRedirect />} />

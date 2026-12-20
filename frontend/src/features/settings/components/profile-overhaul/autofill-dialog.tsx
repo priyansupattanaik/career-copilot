@@ -428,7 +428,7 @@ export function AutofillDialog({
               {coldStartNotice && (
                 <p
                   className="text-xs font-medium animate-in fade-in max-w-xs mx-auto"
-                  style={{ color: "var(--accent)" }}
+                  style={{ color: "var(--wb-accent)" }}
                 >
                   AI models warming up, please wait...
                 </p>
@@ -929,7 +929,7 @@ function ProposalRow({
                 type="button"
                 onClick={onToggleEvidence}
                 className="text-[10px] font-medium inline-flex items-center gap-1 hover:underline"
-                style={{ color: "var(--accent)" }}
+                style={{ color: "var(--wb-accent)" }}
               >
                 <span>From your resume</span>
                 <CopilotIcon

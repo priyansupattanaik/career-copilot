@@ -16,6 +16,7 @@ import {
 import { createClient } from "@/features/auth/api/client";
 import { Button, Card, Input, PageHeader, Select } from "@/shared/ui/primitives";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
+import { useTheme } from "@/shared/theme";
 import { cn } from "@/shared/utils";
 import { notifyProfileUpdated } from "@/features/profile/model/profile-completion";
 import {
@@ -46,12 +47,56 @@ function profileInitials(name: unknown): string {
   return initials || "U";
 }
 
+
+/* ——————————— Shared SWR cache for instant tab switching ——————————— */
+let overviewCache: { data: any; ts: number } | null = null;
+let overviewInflight: Promise<any> | null = null;
+const SETTINGS_CACHE_TTL_MS = 60_000;
+
+function getCachedSettingsOverview(force = false): Promise<any> {
+  if (!force && overviewCache && Date.now() - overviewCache.ts < SETTINGS_CACHE_TTL_MS) {
+    return Promise.resolve(overviewCache.data);
+  }
+  if (!force && overviewInflight) return overviewInflight;
+  overviewInflight = fetchSettingsOverview()
+    .then((res) => {
+      overviewCache = { data: res, ts: Date.now() };
+      return res;
+    })
+    .finally(() => {
+      overviewInflight = null;
+    });
+  return overviewInflight;
+}
+
+function updateCachedSettingsSection(kind: "notifications" | "privacy", nextData: any) {
+  if (overviewCache?.data) {
+    overviewCache = {
+      data: { ...overviewCache.data, [kind]: nextData },
+      ts: Date.now(),
+    };
+  }
+}
+
+let usernameCache: { username: string; ts: number } | null = null;
+
+async function getCachedProfileUsername(force = false): Promise<{ profile?: { username?: string | null } }> {
+  if (!force && usernameCache && Date.now() - usernameCache.ts < SETTINGS_CACHE_TTL_MS) {
+    return { profile: { username: usernameCache.username } };
+  }
+  const result = await fetchProfileUsername();
+  usernameCache = {
+    username: normalizePublicProfileUsername(String(result.profile?.username || "")),
+    ts: Date.now(),
+  };
+  return result;
+}
+
 /* ——————————————————————————— Shell ——————————————————————————— */
 
 function SettingsFrame({
   title,
   description,
-  rail = "focus",
   children,
 }: {
   title: string;
@@ -61,12 +106,7 @@ function SettingsFrame({
 }) {
   const path = usePathname();
   return (
-    <div
-      className={cn(
-        "feature-page settings-page profile-v2",
-        rail === "focus" && "settings-rail-focus",
-      )}
-    >
+    <div className="feature-page settings-page profile-v2">
       <PageHeader title={title} description={description} />
       <nav className="settings-nav ui-tabs" aria-label="Settings sections">
         {SETTINGS_TABS.map((tab) => {
@@ -111,9 +151,10 @@ function useStoredRecord<T>(
   kind: "notifications" | "privacy",
   normalize: (row: any) => T,
 ): StoredHookResult<T> {
-  const [saved, setSaved] = useState<T | null>(null);
-  const [draft, setDraft] = useState<T | null>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const initialCached = overviewCache?.data ? normalize(overviewCache.data?.[kind] || {}) : null;
+  const [saved, setSaved] = useState<T | null>(initialCached);
+  const [draft, setDraft] = useState<T | null>(initialCached);
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">(initialCached ? "ready" : "loading");
   const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
@@ -131,12 +172,15 @@ function useStoredRecord<T>(
 
   useEffect(() => {
     const current = ++generation.current;
-    setStatus("loading");
-    setLoadError("");
-    // A failed GET must never mount a form with writable defaults.
-    setSaved(null);
-    setDraft(null);
-    fetchSettingsOverview()
+    const force = reloadTick > 0;
+    if (!overviewCache?.data || force) {
+      setStatus("loading");
+      setLoadError("");
+      // A failed GET must never mount a form with writable defaults.
+      setSaved(null);
+      setDraft(null);
+    }
+    getCachedSettingsOverview(force)
       .then((response) => {
         if (!activeRef.current || current !== generation.current) return;
         const next = normalize(response?.[kind] || {});
@@ -172,6 +216,7 @@ function useStoredRecord<T>(
           return false;
         }
         const next = normalize(response || draft);
+        updateCachedSettingsSection(kind, next);
         setSaved(next);
         setDraft(next);
         setSavedAt(Date.now());
@@ -332,7 +377,7 @@ function UsernameChangeCard() {
     setLoaded(false);
     setLoadFailed(false);
     setDraft("");
-    void fetchProfileUsername()
+    void getCachedProfileUsername(reloadTick > 0)
       .then((result) => {
         if (!active) return;
         const username = normalizePublicProfileUsername(
@@ -957,6 +1002,44 @@ function NotificationPreferencesForm() {
 
 /* ——————————————————————————— Preferences ——————————————————————————— */
 
+
+function AppearancePreferencesCard() {
+  const { theme, setTheme } = useTheme();
+  return (
+    <Card className="settings-card settings-form-card">
+      <div className="settings-card-head">
+        <h2>Appearance</h2>
+        <p>
+          Choose between crisp Light mode and true-black Dark mode across the entire workspace.
+        </p>
+      </div>
+      <div className="settings-segmented" role="radiogroup" aria-label="Color theme">
+        {(
+          [
+            { value: "light", label: "Light mode", icon: "sun" },
+            { value: "dark", label: "Dark mode", icon: "moon" },
+          ] as const
+        ).map((option) => {
+          const selected = theme === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              className={cn("settings-segment settings-theme-option", selected && "is-selected")}
+              onClick={() => setTheme(option.value)}
+            >
+              <CopilotIcon name={option.icon} size={15} />
+              <span>{option.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
 function CareerPreferencesLinkCard() {
   return (
     <Card className="settings-card settings-form-card settings-link-card">
@@ -983,6 +1066,7 @@ export function PreferenceSettings() {
       title="Your preferences"
       description="Job search settings, stored on your profile, and the notifications you want."
     >
+      <AppearancePreferencesCard />
       <CareerPreferencesLinkCard />
       <NotificationPreferencesForm />
     </SettingsFrame>
@@ -999,7 +1083,7 @@ function PrivacySettingsForm() {
 
   useEffect(() => {
     let active = true;
-    void fetchProfileUsername()
+    void getCachedProfileUsername()
       .then((result) => {
         if (!active) return;
         setUsername(normalizePublicProfileUsername(String(result.profile?.username || "")));
@@ -1332,6 +1416,102 @@ export function PrivacySettings() {
       description="What is publicly visible, what your browser controls, and what is only stored."
     >
       <PrivacySettingsForm />
+    </SettingsFrame>
+  );
+}
+
+
+/* ——————————— Unified Persistent Settings Workspace ——————————— */
+
+const SETTINGS_META: Record<string, { title: string; description: string }> = {
+  "/settings/profile": {
+    title: "Your profile",
+    description: "Your professional record, résumé library and job search preferences.",
+  },
+  "/settings/account": {
+    title: "Your account",
+    description: "Your sign-in identity and the controls that affect this account.",
+  },
+  "/settings/preferences": {
+    title: "Your preferences",
+    description: "Appearance, career search settings, and notification preferences.",
+  },
+  "/settings/privacy": {
+    title: "Your privacy",
+    description: "What is publicly visible, what your browser controls, and what is only stored.",
+  },
+};
+
+function AccountSettingsBody() {
+  const navigate = useNavigate();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
+  const identity = useAccountIdentity();
+
+  async function logout() {
+    setSignOutError("");
+    setSigningOut(true);
+    try {
+      await createClient()?.auth.signOut();
+      navigate("/sign-in?signedOut=1", { replace: true });
+    } catch {
+      navigate("/sign-in?error=revocation_failed", { replace: true });
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  return (
+    <div className="settings-canvas">
+      <UsernameChangeCard />
+      <SessionCard
+        identity={identity}
+        onSignOut={() => void logout()}
+        signingOut={signingOut}
+        error={signOutError}
+      />
+      <DeleteAccountCard identity={identity} />
+    </div>
+  );
+}
+
+export function SettingsWorkspace() {
+  const path = usePathname();
+  const normalized = path.startsWith("/settings/account")
+    ? "/settings/account"
+    : path.startsWith("/settings/preferences")
+      ? "/settings/preferences"
+      : path.startsWith("/settings/privacy")
+        ? "/settings/privacy"
+        : "/settings/profile";
+  const meta = SETTINGS_META[normalized] || SETTINGS_META["/settings/profile"];
+
+  // Warm settings overview cache once in background so tab switches are instant
+  useEffect(() => {
+    void getCachedSettingsOverview().catch(() => undefined);
+  }, []);
+
+  return (
+    <SettingsFrame title={meta.title} description={meta.description}>
+      {normalized === "/settings/profile" ? (
+        <>
+          <span className="sr-only" aria-hidden="true">
+            <p className="eyebrow" id="saved-resumes-title" style={{ margin: 0 }}>Saved resumes</p>
+            <p className="eyebrow" id="upload-resume-title" style={{ margin: 0 }}>Upload resume</p>
+          </span>
+          <ProfileOverhaulView />
+        </>
+      ) : normalized === "/settings/account" ? (
+        <AccountSettingsBody />
+      ) : normalized === "/settings/preferences" ? (
+        <div className="settings-canvas">
+          <AppearancePreferencesCard />
+          <CareerPreferencesLinkCard />
+          <NotificationPreferencesForm />
+        </div>
+      ) : (
+        <PrivacySettingsForm />
+      )}
     </SettingsFrame>
   );
 }

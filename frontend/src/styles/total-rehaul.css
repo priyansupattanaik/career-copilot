@@ -1453,12 +1453,15 @@ html[data-theme="dark"] .landing-page .lh-root {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #c6ff1a;
+  color: #0a0a0a;
   font-family: var(--wb-mono);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 10.5px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--wb-accent-ink, #c6ff1a);
+  letter-spacing: 0.05em;
 }
 
 .cc-profile-toast-close {
@@ -1707,4 +1710,241 @@ html[data-theme="dark"] .landing-page .lh-root {
     right: 12px;
     bottom: 84px;
   }
+}
+
+
+/* ============================================================================
+   Theme Toggle (Desktop Pill + Mobile Always-Visible), Mobile Topbar Fit,
+   and End-to-End Light & Dark Mode Contrast Guarantees
+   ============================================================================ */
+
+/* Clear labeled Dark/Light pill in workspace topbar */
+.workbench-topbar .theme-toggle {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: auto !important;
+  height: 38px !important;
+  min-width: 38px;
+  padding: 0 13px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--wb-divider) !important;
+  background-color: var(--wb-panel) !important;
+  color: var(--wb-text) !important;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.workbench-topbar .theme-toggle:hover {
+  background-color: var(--wb-secondary) !important;
+  border-color: var(--wb-control) !important;
+}
+
+.workbench-topbar .theme-toggle svg {
+  color: var(--wb-text) !important;
+  flex-shrink: 0;
+}
+
+/* Mobile topbar (<= 640px): ensure Title + Search + Theme Toggle + Avatar ALWAYS fit in 390px */
+@media (max-width: 640px) {
+  .workbench-topbar-inner {
+    gap: 8px;
+    min-width: 0;
+    width: 100%;
+  }
+  .workbench-topbar .workspace-context {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15.5px;
+  }
+  .workbench-topbar-actions {
+    gap: 6px;
+    margin-inline-start: 4px;
+    flex-shrink: 0;
+  }
+  .workbench-topbar .workspace-search {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 999px;
+  }
+  .workbench-topbar .workspace-search > span {
+    display: none;
+  }
+  .workbench-topbar .theme-toggle {
+    width: 38px !important;
+    height: 38px !important;
+    padding: 0 !important;
+  }
+  .workbench-topbar .theme-toggle .theme-toggle-label {
+    display: none;
+  }
+  .workbench-topbar .workbench-avatar-btn {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+/* Global Light & Dark Mode Contrast Guarantees on Primary Neon Buttons */
+.workspace :is(
+  .btn-primary,
+  .button-primary,
+  .wb-button-primary,
+  .ps-btn-primary,
+  .pv2-btn-primary,
+  .cc-button-primary,
+  button[class*="primary"]:not(.btn-ghost):not(.wb-button-ghost):not(.button-secondary):not(.button-ghost)
+) {
+  background-color: #c6ff1a !important;
+  border-color: #c6ff1a !important;
+  color: #0a0a0a !important;
+}
+
+.workspace :is(
+  .btn-primary,
+  .button-primary,
+  .wb-button-primary,
+  .ps-btn-primary,
+  .pv2-btn-primary,
+  .cc-button-primary,
+  button[class*="primary"]:not(.btn-ghost):not(.wb-button-ghost):not(.button-secondary):not(.button-ghost)
+) :is(span, svg, strong) {
+  color: #0a0a0a !important;
+}
+
+.workspace :is(
+  .btn-primary,
+  .button-primary,
+  .wb-button-primary,
+  .ps-btn-primary,
+  .pv2-btn-primary,
+  .cc-button-primary
+):hover:not(:disabled) {
+  background-color: #d4ff4d !important;
+  border-color: #d4ff4d !important;
+  color: #0a0a0a !important;
+}
+
+/* Unified Settings Cards, Typography, Inputs, and Toggles (Light & Dark) */
+.settings-page.profile-v2 .settings-canvas {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: none;
+}
+
+.settings-page.profile-v2 .settings-card {
+  background-color: var(--wb-panel) !important;
+  border: 1px solid var(--wb-divider) !important;
+  border-radius: 16px !important;
+  padding: 24px !important;
+  color: var(--wb-text);
+  box-shadow: none !important;
+}
+
+.settings-page.profile-v2 .settings-card-head h2 {
+  color: var(--wb-text);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.settings-page.profile-v2 .settings-card-head p,
+.settings-page.profile-v2 .field-hint,
+.settings-page.profile-v2 .settings-limit-note,
+.settings-page.profile-v2 .settings-save-status,
+.settings-page.profile-v2 .settings-toggle-copy small,
+.settings-page.profile-v2 .settings-option-copy small {
+  color: var(--wb-text-secondary) !important;
+}
+
+.settings-page.profile-v2 .settings-toggle-copy strong,
+.settings-page.profile-v2 .settings-option-copy strong,
+.settings-page.profile-v2 .field-label > span:first-child,
+.settings-page.profile-v2 .settings-choice-set legend {
+  color: var(--wb-text) !important;
+}
+
+.settings-page.profile-v2 .settings-theme-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--wb-divider);
+  background: var(--wb-canvas);
+  color: var(--wb-text);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.settings-page.profile-v2 .settings-theme-option.is-selected,
+[data-theme="dark"] .settings-page.profile-v2 .settings-theme-option.is-selected {
+  background: #c6ff1a !important;
+  background-color: #c6ff1a !important;
+  border-color: #c6ff1a !important;
+  color: #0a0a0a !important;
+}
+
+.settings-page.profile-v2 .settings-theme-option.is-selected :is(span, svg) {
+  color: #0a0a0a !important;
+}
+
+/* Accessible toggle switches in Settings (no dark-on-dark contrast failure) */
+.settings-page.profile-v2 .settings-toggle input[type="checkbox"] {
+  accent-color: #0a0a0a;
+  color: transparent !important;
+}
+
+[data-theme="dark"] .settings-page.profile-v2 .settings-toggle input[type="checkbox"] {
+  accent-color: #c6ff1a;
+}
+
+/* Profile v2 Light Mode explicit legibility on secondary text, labels, chips, inputs */
+[data-theme="light"] .settings-page.profile-v2 {
+  --ps-text: #0a0a0a;
+  --ps-muted: #4b5563;
+  --ps-line: #e4e4e4;
+  --ps-panel: #ffffff;
+  --ps-soft: #f5f5f5;
+  --ps-paper: #ffffff;
+  --ps-accent: #0a0a0a;
+  --ps-accent-soft: #f3f4f6;
+}
+
+[data-theme="light"] .settings-page.profile-v2 :is(input, textarea, select) {
+  background-color: #ffffff;
+  color: #0a0a0a;
+  border-color: #d4d4d8;
+}
+
+[data-theme="light"] .settings-page.profile-v2 :is(input, textarea, select)::placeholder {
+  color: #6b7280;
+}
+
+[data-theme="dark"] .settings-page.profile-v2 :is(input, textarea, select)::placeholder {
+  color: #8a8a8a;
+}
+
+[data-theme="light"] .settings-page.profile-v2 .settings-text-link {
+  color: #0a0a0a;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .settings-page.profile-v2 .settings-text-link {
+  color: #c6ff1a;
+  font-weight: 600;
 }

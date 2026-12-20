@@ -526,7 +526,7 @@ export function IdentityStrip({
                           style={{
                             fontFamily: "var(--font-mono)",
                             fontSize: 11,
-                            color: "var(--accent)",
+                            color: "var(--wb-accent)",
                             marginLeft: 8,
                             flexShrink: 0,
                           }}

@@ -48,15 +48,15 @@
 /* Settings Phase 2 — Essential accessibility & contrast corrections (feature-scoped) */
 .feature-page.settings-page :is(.btn-primary, .button-primary, .wb-button-primary, button[class*="primary"], button[type="submit"]:not(.btn-ghost):not(.wb-button-ghost)) {
   background: var(--wb-action);
-  background-color: var(--wb-action);
-  border-color: var(--wb-action);
-  color: var(--paper);
+  background-color: var(--wb-error, #b91c1c);
+  border-color: var(--wb-error, #b91c1c);
+  color: var(--wb-action-text, #0a0a0a);
 }
 [data-theme="dark"] .feature-page.settings-page :is(.btn-primary, .button-primary, .wb-button-primary, button[class*="primary"], button[type="submit"]:not(.btn-ghost):not(.wb-button-ghost)) {
   background: var(--wb-action);
-  background-color: var(--wb-action);
-  border-color: var(--wb-action);
-  color: var(--paper);
+  background-color: var(--wb-error, #b91c1c);
+  border-color: var(--wb-error, #b91c1c);
+  color: var(--wb-action-text, #0a0a0a);
 }
 .feature-page.settings-page :is(.btn-primary, .button-primary, .wb-button-primary, button[class*="primary"]):disabled {
   opacity: 0.72;

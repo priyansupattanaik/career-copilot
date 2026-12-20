@@ -159,7 +159,7 @@ export function ResumeSection({
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "var(--accent)",
+              color: "var(--wb-accent)",
               marginBottom: 16,
             }}
           >
@@ -273,7 +273,7 @@ export function ResumeSection({
                             padding: "0 8px",
                             borderRadius: "var(--radius-full, 9999px)",
                             backgroundColor: "var(--accent-soft)",
-                            color: "var(--accent)",
+                            color: "var(--wb-accent)",
                             fontFamily: "var(--font-sans)",
                             fontSize: 11,
                             lineHeight: "16px",

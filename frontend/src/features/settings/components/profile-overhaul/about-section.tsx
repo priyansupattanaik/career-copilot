@@ -255,7 +255,7 @@ export function AboutSection({
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: "16px 24px" }}>
           <div>
             <label htmlFor="profile-full-name" style={labelStyle}>
-              Full name <span style={{ color: "var(--accent)" }}>*</span>
+              Full name <span style={{ color: "var(--wb-error, #b91c1c)" }}>*</span>
             </label>
             <input
               id="profile-full-name"
@@ -333,7 +333,7 @@ export function AboutSection({
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: "16px 24px" }}>
           <div>
             <label htmlFor="profile-location" style={labelStyle}>
-              Location <span style={{ color: "var(--accent)" }}>*</span>
+              Location <span style={{ color: "var(--wb-error, #b91c1c)" }}>*</span>
             </label>
             <input
               id="profile-location"
@@ -355,7 +355,7 @@ export function AboutSection({
 
           <div>
             <label htmlFor="profile-current-role" style={labelStyle}>
-              Current role <span style={{ color: "var(--accent)" }}>*</span>
+              Current role <span style={{ color: "var(--wb-error, #b91c1c)" }}>*</span>
             </label>
             <input
               id="profile-current-role"
@@ -380,7 +380,7 @@ export function AboutSection({
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: "16px 24px" }}>
           <div>
             <label htmlFor="profile-years-exp" style={labelStyle}>
-              Years of experience <span style={{ color: "var(--accent)" }}>*</span>
+              Years of experience <span style={{ color: "var(--wb-error, #b91c1c)" }}>*</span>
             </label>
             <input
               id="profile-years-exp"

@@ -3,7 +3,8 @@ import { CopilotIcon } from "@/components/ui/copilot-icons";
 
 export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const { theme, resolvedTheme, cycleTheme } = useTheme();
-  const label = theme === "light" ? "Theme: light. Switch to dark mode." : "Theme: dark. Switch to light mode.";
+  const isLight = resolvedTheme === "light";
+  const label = isLight ? "Switch to dark mode" : "Switch to light mode";
   return (
     <button
       type="button"
@@ -11,9 +12,11 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
       onClick={cycleTheme}
       aria-label={label}
       title={label}
+      data-theme-toggle=""
+      data-current-theme={theme}
     >
-      <CopilotIcon name={resolvedTheme === "light" ? "sun" : "moon"} size={17} />
-      {!compact && <span>{theme === "light" ? "Light" : "Dark"}</span>}
+      <CopilotIcon name={isLight ? "moon" : "sun"} size={16} />
+      {!compact && <span className="theme-toggle-label">{isLight ? "Dark" : "Light"}</span>}
     </button>
   );
 }

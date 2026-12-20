@@ -13,6 +13,7 @@ import { prefetchRoute, prefetchWorkspace } from "@/shared/route-prefetch";
 import { routes } from "@/shared/routes";
 import { Link } from "@/shared/ui/router-link";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
+import { useTheme } from "@/shared/theme";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -276,6 +277,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
   const resumeRouteFocus = useRef<(() => void) | null>(null);
   const nextFocus = useRef<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  const { resolvedTheme, cycleTheme } = useTheme();
   const [isScrolled, setIsScrolled] = useState(() => window.scrollY > 8);
   const [moreForPath, setMoreForPath] = useState<string | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
@@ -496,7 +498,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                 </span>
                 <div className="workbench-topbar-actions">
                   <WorkspaceSearch />
-                  <ThemeToggle compact />
+                  <ThemeToggle />
                   {isDemoSession() ? <span className="workbench-demo-badge">Demo workspace</span> : null}
                   <DropdownMenu onOpenChange={(open) => { if (open) overlayOrigin.current = pathname; }}>
                     <DropdownMenuTrigger asChild>
@@ -530,6 +532,10 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                             <CopilotIcon name="settings" size={16} /> Settings
                           </Link>
                         </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => cycleTheme()}>
+                          <CopilotIcon name={resolvedTheme === "light" ? "moon" : "sun"} size={16} />
+                          {resolvedTheme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+                        </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem isDanger onSelect={() => void logout()} disabled={loggingOut}>
                           <CopilotIcon name="logout" size={16} /> {loggingOut ? "Signing out…" : "Log out"}
@@ -541,7 +547,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
               </div>
             </header>
             <main id="main" ref={main} tabIndex={-1} aria-label={currentTitle} className="workbench-content">
-              <div key={pathname} className="workbench-route-content">{children}</div>
+              <div key={pathname.startsWith("/settings") ? "/settings" : pathname} className="workbench-route-content">{children}</div>
             </main>
           </div>
           <Sheet open={moreOpen} onOpenChange={(open) => {
