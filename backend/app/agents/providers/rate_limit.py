@@ -113,12 +113,16 @@ class DailyUsageGuard:
         self._supabase_key = (supabase_key or "").strip()
         self._storage_bucket = (storage_bucket or "").strip()
         self._remote_loaded_date: str | None = None
+        self._fail_open: bool = False
 
-    def configure_remote(self, *, supabase_url: str, supabase_key: str, storage_bucket: str) -> None:
+    def configure_remote(
+        self, *, supabase_url: str, supabase_key: str, storage_bucket: str, fail_open: bool = False
+    ) -> None:
         with self._lock:
             self._supabase_url = (supabase_url or "").strip().rstrip("/")
             self._supabase_key = (supabase_key or "").strip()
             self._storage_bucket = (storage_bucket or "").strip()
+            self._fail_open = bool(fail_open)
 
     def _remote_object_url(self, today: str) -> str | None:
         if not (self._supabase_url and self._supabase_key and self._storage_bucket):
@@ -222,7 +226,13 @@ class DailyUsageGuard:
                     }
         except Exception:
             pass
-        remote = self._load_remote(today)
+        try:
+            remote = self._load_remote(today)
+        except ApiError:
+            if not self._fail_open:
+                raise
+            logger.warning("ai_usage_remote_read_fallback_local")
+            remote = None
         if remote is not None:
             for k in ("requests", "tokens", "tts_characters", "stt_seconds", "youtube_quota_units"):
                 local_state[k] = max(int(local_state.get(k) or 0), int(remote.get(k) or 0))
@@ -243,7 +253,12 @@ class DailyUsageGuard:
     def _save(self, state: dict[str, Any], *, sync_remote: bool = True) -> None:
         self._state_path.write_text(json.dumps(state), encoding="utf-8")
         if sync_remote:
-            self._save_remote(state)
+            try:
+                self._save_remote(state)
+            except ApiError:
+                if not self._fail_open:
+                    raise
+                logger.warning("ai_usage_remote_write_fallback_local")
 
     def _recompute_usd(self, state: dict[str, Any], usd_per_million_tokens: float = 0.60) -> float:
         llm_usd = (int(state.get("tokens") or 0) * usd_per_million_tokens) / 1_000_000.0

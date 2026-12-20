@@ -90,3 +90,66 @@ def health_database(settings: Settings = Depends(get_settings)) -> dict[str, Any
     """Deep dependency probe with bounded timeouts (ops / diagnostics)."""
     return database_probe(settings, timeout_seconds=5.0)
 
+
+@router.get("/agents/probe")
+async def agent_probe(settings: Settings = Depends(get_settings)) -> dict[str, Any]:
+    """Live connectivity probe for configured AI providers (never exposes keys)."""
+    import time
+    import httpx
+
+    results: dict[str, Any] = {}
+
+    async def _ping_chat(name: str, configured: bool, base_url: str, api_key: str, model: str) -> dict[str, Any]:
+        if not configured:
+            return {"configured": False, "status": "unconfigured", "model": model or None}
+        started = time.perf_counter()
+        url = f"{base_url.rstrip('/')}/chat/completions"
+        payload = {
+            "model": model,
+            "messages": [{"role": "user", "content": "ping"}],
+            "max_tokens": 4,
+            "temperature": 0,
+        }
+        headers = {"Authorization": f"Bearer {api_key.strip()}", "Content-Type": "application/json"}
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(8.0)) as client:
+                resp = await client.post(url, headers=headers, json=payload)
+            elapsed_ms = round((time.perf_counter() - started) * 1000.0, 1)
+            if resp.status_code == 200:
+                return {"configured": True, "status": "ok", "http_status": 200, "model": model, "latency_ms": elapsed_ms}
+            return {"configured": True, "status": "error", "http_status": resp.status_code, "model": model, "latency_ms": elapsed_ms}
+        except Exception as exc:
+            elapsed_ms = round((time.perf_counter() - started) * 1000.0, 1)
+            return {"configured": True, "status": "error", "error": type(exc).__name__, "model": model, "latency_ms": elapsed_ms}
+
+    results["groq_llm"] = await _ping_chat(
+        "groq", settings.groq_configured, settings.groq_base_url, settings.groq_api_key, settings.groq_model
+    )
+    results["nvidia_llm"] = await _ping_chat(
+        "nvidia", settings.nvidia_configured, settings.nvidia_base_url, settings.nvidia_api_key, settings.nvidia_model
+    )
+    results["voice_tts"] = {
+        "configured": settings.interviewer_tts_configured and bool(getattr(settings, "ai_voice_tts_enabled", False)),
+        "enabled": bool(getattr(settings, "ai_voice_tts_enabled", False)),
+        "providers": {
+            "groq_orpheus": settings.groq_tts_configured,
+            "nvidia_magpie": settings.nvidia_tts_configured,
+            "fish_audio": settings.fish_audio_configured,
+        },
+    }
+    results["voice_stt"] = {
+        "configured": settings.groq_configured and bool(getattr(settings, "ai_voice_stt_enabled", False)),
+        "enabled": bool(getattr(settings, "ai_voice_stt_enabled", False)),
+        "model": "whisper-large-v3-turbo",
+    }
+    results["youtube_api"] = {
+        "configured": settings.youtube_configured,
+    }
+    overall_ok = any(
+        results[k].get("status") == "ok" for k in ("groq_llm", "nvidia_llm")
+    )
+    return {
+        "status": "ok" if overall_ok else "degraded",
+        "preferred_provider": settings.llm_provider,
+        "providers": results,
+    }

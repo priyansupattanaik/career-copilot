@@ -58,6 +58,7 @@ async def search_youtube_videos(
             supabase_url=settings.resolved_supabase_url,
             supabase_key=settings.supabase_server_key,
             storage_bucket=settings.supabase_storage_bucket,
+                fail_open=not getattr(settings, "is_production", False),
         )
     try:
         daily_guard.reserve_stage4_metric(

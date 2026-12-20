@@ -279,6 +279,7 @@ class GroqClient:
                 supabase_url=self.settings.resolved_supabase_url,
                 supabase_key=self.settings.supabase_server_key,
                 storage_bucket=self.settings.supabase_storage_bucket,
+                fail_open=not getattr(self.settings, "is_production", False),
             )
         max_daily_reqs = int(getattr(self.settings, "ai_daily_request_limit", 500) or 500)
         max_daily_toks = int(getattr(self.settings, "ai_daily_token_limit", 1_500_000) or 1_500_000)

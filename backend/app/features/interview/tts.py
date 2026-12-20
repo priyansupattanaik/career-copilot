@@ -214,6 +214,7 @@ def _synthesize_groq(settings: Settings, text: str) -> tuple[bytes, str]:
             supabase_url=settings.resolved_supabase_url,
             supabase_key=settings.supabase_server_key,
             storage_bucket=settings.supabase_storage_bucket,
+                fail_open=not getattr(settings, "is_production", False),
         )
     daily_guard.reserve_stage4_metric(
         metric="tts_characters",
@@ -340,7 +341,7 @@ def synthesize_speech(
     if not cleaned:
         raise ValueError("TTS text is required")
     if len(cleaned) > MAX_TTS_CHARS:
-        cleaned = cleaned[:MAX_TTS_CHARS].rstrip() + "â€¦"
+        cleaned = cleaned[:MAX_TTS_CHARS].rstrip() + "..."
 
     if not interviewer_tts_configured(settings):
         raise RuntimeError("Interviewer voice is not configured")

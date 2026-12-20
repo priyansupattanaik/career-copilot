@@ -60,6 +60,7 @@ def transcribe_audio(
             supabase_url=settings.resolved_supabase_url,
             supabase_key=settings.supabase_server_key,
             storage_bucket=settings.supabase_storage_bucket,
+                fail_open=not getattr(settings, "is_production", False),
         )
     daily_guard.reserve_stage4_metric(
         metric="stt_seconds",
@@ -113,7 +114,7 @@ def transcribe_audio(
         raise RuntimeError("Speech transcription network error") from exc
 
     if response.status_code in {401, 403}:
-        raise RuntimeError("Speech transcription authentication failed â€” check GROQ_API_KEY")
+        raise RuntimeError("Speech transcription authentication failed — check GROQ_API_KEY")
     if response.status_code == 429:
         raise RuntimeError("Speech transcription is rate limited. Try again in a moment.")
     if response.status_code >= 400:

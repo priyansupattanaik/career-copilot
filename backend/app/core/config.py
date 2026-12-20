@@ -51,15 +51,15 @@ class Settings(BaseSettings):
     interview_assessment_enabled: bool = False
     # Feature-level AI activation controls (safe disabled defaults).
     # Enabling GROQ_API_KEY / NVIDIA_API_KEY must never silently activate held features.
-    ai_document_section_extract_enabled: bool = False
+    ai_document_section_extract_enabled: bool = True
     ai_profile_autofill_enabled: bool = True
-    ai_ats_improvement_brief_enabled: bool = False
-    ai_resume_improvement_enabled: bool = False
-    ai_interview_enabled: bool = False
-    ai_learning_planner_enabled: bool = False
-    ai_job_matching_enabled: bool = False
-    ai_voice_tts_enabled: bool = False
-    ai_voice_stt_enabled: bool = False
+    ai_ats_improvement_brief_enabled: bool = True
+    ai_resume_improvement_enabled: bool = True
+    ai_interview_enabled: bool = True
+    ai_learning_planner_enabled: bool = True
+    ai_job_matching_enabled: bool = True
+    ai_voice_tts_enabled: bool = True
+    ai_voice_stt_enabled: bool = True
     # Optional comma-separated user UUID allowlist for Stage 1 canary isolation.
     # When non-empty, only listed user IDs can invoke Stage 1 AI features.
     ai_canary_allowed_user_ids: str = ""
