@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from unittest.mock import patch
 
 import httpx
@@ -186,7 +185,7 @@ async def test_groq_client_handles_malformed_json_and_429_through_daily_guard(tm
         return httpx.Response(429, json={"error": {"message": "rate limit"}})
 
     guard = DailyUsageGuard(state_path=tmp_path / "g.json")
-    with patch("app.agents.providers.groq_client.get_daily_usage_guard", return_value=guard):
+    with patch("app.agents.providers.rate_limit.get_daily_usage_guard", return_value=guard):
         client = GroqClient(settings, transport=httpx.MockTransport(handler_429))
         with pytest.raises(ApiError) as exc:
             await client.generate_structured(
@@ -200,7 +199,7 @@ async def test_groq_client_handles_malformed_json_and_429_through_daily_guard(tm
     async def handler_bad_json(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"choices": [{"message": {"content": "NOT JSON"}}], "usage": {"total_tokens": 50}})
 
-    with patch("app.agents.providers.groq_client.get_daily_usage_guard", return_value=guard):
+    with patch("app.agents.providers.rate_limit.get_daily_usage_guard", return_value=guard):
         client2 = GroqClient(settings, transport=httpx.MockTransport(handler_bad_json))
         with pytest.raises(ApiError) as exc2:
             await client2.generate_structured(

@@ -334,7 +334,9 @@ async def _try_groq_sections(
                 max_retries=getattr(settings, "groq_resume_parser_max_retries", None),
                 strict_schema=True,
             )
-        except ApiError:
+        except ApiError as exc:
+            if exc.status_code in {429, 503} and settings.nvidia_configured:
+                raise
             fallback = getattr(settings, "groq_resume_parser_fallback_model", None)
             if not fallback:
                 raise

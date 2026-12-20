@@ -6,7 +6,7 @@ import httpx
 import pytest
 from pydantic import BaseModel
 
-from app.agents.providers import reliable
+from app.agents.providers import rate_limit, reliable
 from app.agents.providers.nvidia_client import NvidiaClient
 from app.api.routers.health import agent_probe
 from app.core.errors import ApiError
@@ -113,3 +113,53 @@ async def test_rate_limit_switches_providers_without_retrying(monkeypatch):
     backup.assert_awaited_once()
     assert provider == "groq"
     assert answer.result == "ready"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("status", [429, 503])
+async def test_groq_http_failure_uses_nvidia_once_and_accounts_for_both(monkeypatch, tmp_path, status):
+    cfg = config()
+    cfg.llm_provider = "groq"
+    cfg.groq_configured = True
+    cfg.groq_base_url = "https://groq.invalid"
+    cfg.groq_temperature = 0
+    cfg.groq_timeout_seconds = 3
+    cfg.groq_max_retries = 2
+    cfg.ai_daily_request_limit = 2
+    guard = rate_limit.DailyUsageGuard(state_path=tmp_path / "daily.json")
+    monkeypatch.setattr(rate_limit, "_daily_guard", guard)
+    calls = []
+
+    async def respond(self, url, **kwargs):
+        calls.append(httpx.URL(url).host)
+        if calls[-1] == "groq.invalid":
+            return httpx.Response(status)
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": '{"result":"ready"}'}}],
+                "usage": {"total_tokens": 10},
+            },
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", respond)
+    answer, provider = await reliable.generate_structured_with_failover(
+        cfg,
+        system_prompt="Return JSON",
+        user_payload={},
+        schema_model=Ping,
+        max_output_tokens=96,
+    )
+    assert calls == ["groq.invalid", "example.invalid"]
+    assert provider == "nvidia" and answer.result == "ready"
+    assert guard.snapshot()["requests"] == 2
+    with pytest.raises(ApiError) as blocked:
+        await reliable.generate_structured_with_failover(
+            cfg,
+            system_prompt="Return JSON",
+            user_payload={},
+            schema_model=Ping,
+            max_output_tokens=96,
+        )
+    assert blocked.value.code == "ai_daily_request_limit"
+    assert len(calls) == 2

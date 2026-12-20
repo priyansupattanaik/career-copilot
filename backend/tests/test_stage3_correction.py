@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import sys
 import uuid
 from pathlib import Path
@@ -13,6 +12,7 @@ import httpx
 import pytest
 
 from app.core.config import get_settings
+from app.core.errors import ApiError
 from app.features.auth.account_deletion import _owned_tables, delete_user_owned_records
 from app.features.auth.service import CurrentUser
 from app.features.interview.agent.evaluator import generate_interview_session_report
@@ -179,8 +179,9 @@ async def test_learning_prerequisite_dag_orders_docker_before_kubernetes_and_omi
     assert all(it["metadata"]["resource_verification"] == "search_link_only" for it in items)
 
     # Cycle detection still enforced
-    with pytest.raises(Exception):
+    with pytest.raises(ApiError) as error:
         validate_and_order_topic_graph({"docker": ["kubernetes"], "kubernetes": ["docker"]})
+    assert error.value.code == "curriculum_cycle_detected"
 
 
 def test_account_deletion_deletes_learning_children_before_parents() -> None:
@@ -200,18 +201,18 @@ def test_account_deletion_deletes_learning_children_before_parents() -> None:
             self.name = name
             self._op = "select"
 
-        def select(self, *_a: Any, **_k: Any) -> "_Tbl":
+        def select(self, *_a: Any, **_k: Any) -> _Tbl:
             self._op = "select"
             return self
 
-        def delete(self) -> "_Tbl":
+        def delete(self) -> _Tbl:
             self._op = "delete"
             return self
 
-        def eq(self, *_a: Any, **_k: Any) -> "_Tbl":
+        def eq(self, *_a: Any, **_k: Any) -> _Tbl:
             return self
 
-        def limit(self, *_a: Any, **_k: Any) -> "_Tbl":
+        def limit(self, *_a: Any, **_k: Any) -> _Tbl:
             return self
 
         def execute(self) -> _Resp:
@@ -285,12 +286,11 @@ async def test_server_side_groq_transport_enforces_canary_budget_and_terraform_i
     )
     canary_guard.configure_remote(supabase_url="", supabase_key="", storage_bucket="")
     with (
-        patch("app.agents.providers.groq_client.get_daily_usage_guard", return_value=daily_guard),
-        patch("app.agents.providers.groq_client.get_canary_budget_guard", return_value=canary_guard),
+        patch("app.agents.providers.rate_limit.get_daily_usage_guard", return_value=daily_guard),
+        patch("app.agents.providers.rate_limit.get_canary_budget_guard", return_value=canary_guard),
     ):
         client = GroqClient(settings, transport=httpx.MockTransport(ok_handler))
         await client._request({"messages": [{"role": "user", "content": "hi"}], "max_tokens": 64})
-        from app.core.errors import ApiError
 
         with pytest.raises(ApiError) as exc:
             await client._request({"messages": [{"role": "user", "content": "hi2"}], "max_tokens": 64})

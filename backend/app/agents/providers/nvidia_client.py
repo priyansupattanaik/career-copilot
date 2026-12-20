@@ -17,7 +17,12 @@ from app.agents.providers.common import (
     provider_error_detail,
     strip_json_fence,
 )
-from app.agents.providers.rate_limit import provider_rpm_limiter
+from app.agents.providers.rate_limit import (
+    provider_concurrency_semaphore,
+    provider_rpm_limiter,
+    reconcile_llm_request,
+    reserve_llm_request,
+)
 from app.agents.providers.routing import provider_route
 from app.api.schemas import ProviderSuggestionResult
 from app.core.config import Settings
@@ -199,8 +204,10 @@ class NvidiaClient:
         timeout = httpx.Timeout(timeout_seconds or route["timeout_seconds"])
         attempts = (route["max_retries"] if max_retries is None else max_retries) + 1
         limiter = await provider_rpm_limiter(route["provider"], self.settings.llm_rpm_limit)
-        async with httpx.AsyncClient(timeout=timeout, transport=self.transport) as client:
+        sem = provider_concurrency_semaphore(int(getattr(self.settings, "ai_max_concurrent_requests", 5) or 5))
+        async with sem, httpx.AsyncClient(timeout=timeout, transport=self.transport) as client:
             for attempt in range(attempts):
+                reservations = reserve_llm_request(self.settings, payload)
                 await limiter.acquire()
                 try:
                     response = await client.post(
@@ -238,6 +245,7 @@ class NvidiaClient:
                     raise ApiError(502, "nvidia_request_rejected", message)
                 try:
                     body = response.json()
+                    reconcile_llm_request(reservations, body)
                     content = extract_message_content(body)
                 except (ValueError, KeyError, IndexError, TypeError) as exc:
                     raise ApiError(

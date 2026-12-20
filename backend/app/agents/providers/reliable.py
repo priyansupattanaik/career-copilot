@@ -91,6 +91,9 @@ async def generate_structured_with_failover(
                 return result, provider
             except Exception as exc:
                 reason = getattr(exc, "code", None) or type(exc).__name__
+                if isinstance(exc, ApiError) and exc.code.startswith("ai_"):
+                    # Global budgets apply across providers. Switching cannot clear them.
+                    raise
                 failures.append(f"{provider}:{reason}")
                 logger.warning(
                     "llm_generation_attempt_failed provider=%s attempt=%d/%d reason=%s",
@@ -100,6 +103,8 @@ async def generate_structured_with_failover(
                     reason,
                 )
                 if isinstance(exc, TimeoutError) or getattr(exc, "status_code", None) == 429:
+                    break
+                if index + 1 < len(providers) and isinstance(exc, ApiError) and exc.status_code >= 500:
                     break
                 if provider_deadline is not None and provider_deadline - loop.time() <= 0.2:
                     break

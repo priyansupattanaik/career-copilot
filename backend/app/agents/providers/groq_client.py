@@ -18,10 +18,10 @@ from app.agents.providers.common import (
     strip_json_fence,
 )
 from app.agents.providers.rate_limit import (
-    get_canary_budget_guard,
-    get_daily_usage_guard,
     provider_concurrency_semaphore,
     provider_rpm_limiter,
+    reconcile_llm_request,
+    reserve_llm_request,
 )
 from app.agents.providers.routing import provider_route
 from app.api.schemas import ProviderSuggestionResult
@@ -272,48 +272,13 @@ class GroqClient:
             headers["Authorization"] = f"Bearer {route['api_key']}"
         timeout = httpx.Timeout(timeout_seconds or route["timeout_seconds"])
         attempts = (route["max_retries"] if max_retries is None else max_retries) + 1
+        if getattr(self.settings, "nvidia_configured", False):
+            attempts = 1  # Let the caller switch providers on a transport failure.
         limiter = await provider_rpm_limiter(route["provider"], self.settings.llm_rpm_limit)
-        daily_guard = get_daily_usage_guard()
-        if getattr(self.settings, "supabase_storage_configured", False):
-            daily_guard.configure_remote(
-                supabase_url=self.settings.resolved_supabase_url,
-                supabase_key=self.settings.supabase_server_key,
-                storage_bucket=self.settings.supabase_storage_bucket,
-                fail_open=not getattr(self.settings, "is_production", False),
-            )
-        max_daily_reqs = int(getattr(self.settings, "ai_daily_request_limit", 500) or 500)
-        max_daily_toks = int(getattr(self.settings, "ai_daily_token_limit", 1_500_000) or 1_500_000)
-        max_daily_usd = float(getattr(self.settings, "ai_daily_usd_limit", 1.00) or 1.00)
-        canary_guard = None
-        if getattr(self.settings, "ai_canary_budget_enabled", False):
-            canary_guard = get_canary_budget_guard(str(getattr(self.settings, "ai_canary_epoch", "") or "default"))
-            if getattr(self.settings, "supabase_storage_configured", False):
-                canary_guard.configure_remote(
-                    supabase_url=self.settings.resolved_supabase_url,
-                    supabase_key=self.settings.supabase_server_key,
-                    storage_bucket=self.settings.supabase_storage_bucket,
-                )
-        canary_max_reqs = int(getattr(self.settings, "ai_canary_max_requests", 5) or 5)
-        canary_max_toks = int(getattr(self.settings, "ai_canary_max_tokens", 20_000) or 20_000)
-        canary_max_usd = float(getattr(self.settings, "ai_canary_max_usd", 0.015) or 0.015)
         sem = provider_concurrency_semaphore(int(getattr(self.settings, "ai_max_concurrent_requests", 5) or 5))
         async with sem, httpx.AsyncClient(timeout=timeout, transport=self.transport) as client:
             for attempt in range(attempts):
-                est_tokens = max(512, int(payload.get("max_tokens") or 2048) + len(json.dumps(payload)) // 4)
-                canary_reserved = 0
-                if canary_guard is not None:
-                    canary_reserved = canary_guard.reserve_before_request(
-                        max_requests=canary_max_reqs,
-                        max_tokens=canary_max_toks,
-                        estimated_tokens=est_tokens,
-                        max_usd=canary_max_usd,
-                    )
-                reserved = daily_guard.reserve_before_request(
-                    max_requests=max_daily_reqs,
-                    max_tokens=max_daily_toks,
-                    estimated_tokens=est_tokens,
-                    max_usd=max_daily_usd,
-                )
+                reservations = reserve_llm_request(self.settings, payload)
                 await limiter.acquire()
                 try:
                     response = await client.post(
@@ -347,11 +312,7 @@ class GroqClient:
                     raise ApiError(502, "groq_request_rejected", message)
                 try:
                     body = response.json()
-                    usage = body.get("usage") if isinstance(body, dict) else None
-                    used_tokens = int(usage.get("total_tokens") or reserved) if isinstance(usage, dict) else reserved
-                    daily_guard.reconcile_usage(reserved_tokens=reserved, actual_tokens=used_tokens)
-                    if canary_guard is not None:
-                        canary_guard.reconcile_usage(reserved_tokens=canary_reserved, actual_tokens=used_tokens)
+                    reconcile_llm_request(reservations, body)
                     content = extract_message_content(body)
                 except (ValueError, KeyError, IndexError, TypeError) as exc:
                     raise ApiError(

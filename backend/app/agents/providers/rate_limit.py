@@ -480,3 +480,58 @@ def provider_concurrency_semaphore(max_concurrent: int) -> asyncio.Semaphore:
         sem = asyncio.Semaphore(limit)
         _concurrency_semaphores[limit] = sem
     return sem
+
+
+def reserve_llm_request(settings: Any, payload: dict[str, Any]) -> list[tuple[DailyUsageGuard, int]]:
+    """Charge every outbound attempt, including repairs and secondary providers."""
+    daily_guard = get_daily_usage_guard()
+    if getattr(settings, "supabase_storage_configured", False):
+        daily_guard.configure_remote(
+            supabase_url=settings.resolved_supabase_url,
+            supabase_key=settings.supabase_server_key,
+            storage_bucket=settings.supabase_storage_bucket,
+            fail_open=not getattr(settings, "is_production", False),
+        )
+    max_daily_reqs = int(getattr(settings, "ai_daily_request_limit", 500) or 500)
+    max_daily_toks = int(getattr(settings, "ai_daily_token_limit", 1_500_000) or 1_500_000)
+    max_daily_usd = float(getattr(settings, "ai_daily_usd_limit", 1.00) or 1.00)
+    canary_guard = None
+    if getattr(settings, "ai_canary_budget_enabled", False):
+        canary_guard = get_canary_budget_guard(str(getattr(settings, "ai_canary_epoch", "") or "default"))
+        if getattr(settings, "supabase_storage_configured", False):
+            canary_guard.configure_remote(
+                supabase_url=settings.resolved_supabase_url,
+                supabase_key=settings.supabase_server_key,
+                storage_bucket=settings.supabase_storage_bucket,
+            )
+    canary_max_reqs = int(getattr(settings, "ai_canary_max_requests", 5) or 5)
+    canary_max_toks = int(getattr(settings, "ai_canary_max_tokens", 20_000) or 20_000)
+    canary_max_usd = float(getattr(settings, "ai_canary_max_usd", 0.015) or 0.015)
+    est_tokens = max(512, int(payload.get("max_tokens") or 2048) + len(json.dumps(payload)) // 4)
+    canary_reserved = 0
+    if canary_guard is not None:
+        canary_reserved = canary_guard.reserve_before_request(
+            max_requests=canary_max_reqs,
+            max_tokens=canary_max_toks,
+            estimated_tokens=est_tokens,
+            max_usd=canary_max_usd,
+        )
+    reserved = daily_guard.reserve_before_request(
+        max_requests=max_daily_reqs,
+        max_tokens=max_daily_toks,
+        estimated_tokens=est_tokens,
+        max_usd=max_daily_usd,
+    )
+    reservations = [(daily_guard, reserved)]
+    if canary_guard is not None:
+        reservations.append((canary_guard, canary_reserved))
+    return reservations
+
+
+def reconcile_llm_request(reservations: list[tuple[DailyUsageGuard, int]], body: Any) -> None:
+    usage = body.get("usage") if isinstance(body, dict) else None
+    if isinstance(usage, dict) and usage.get("total_tokens"):
+        used = int(usage["total_tokens"])
+        if used > 0:
+            for guard, reserved in reservations:
+                guard.reconcile_usage(reserved_tokens=reserved, actual_tokens=used)
