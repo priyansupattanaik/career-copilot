@@ -107,6 +107,10 @@ def _wav_fmt_and_pcm(blob: bytes) -> tuple[bytes, bytes]:
         cid = blob[pos : pos + 4]
         size = struct.unpack_from("<I", blob, pos + 4)[0]
         start = pos + 8
+        # Streaming WAV encoders (Groq Orpheus) write 0 or 0xFFFFFFFF as the data
+        # size because the length is unknown while streaming. Read to end of blob.
+        if cid == b"data" and (size in (0, 0xFFFFFFFF) or start + size > len(blob)):
+            size = len(blob) - start
         end = start + size
         if end > len(blob):
             raise RuntimeError("WAV chunk is truncated")
@@ -114,6 +118,7 @@ def _wav_fmt_and_pcm(blob: bytes) -> tuple[bytes, bytes]:
             fmt = blob[pos:end]
         elif cid == b"data":
             pcm = blob[start:end]
+            break
         pos = end + (size % 2)
     if not fmt or not pcm:
         raise RuntimeError("WAV missing fmt or data")
@@ -238,10 +243,21 @@ def _synthesize_groq(settings: Settings, text: str) -> tuple[bytes, str]:
             estimated_usd_delta=(total_chars / 1_000_000.0) * 22.0,
             max_usd=float(getattr(settings, "ai_canary_max_usd", 0.015) or 0.015),
         )
-    audio_parts = [
-        _synthesize_groq_chunk(settings, chunk, model=model, voice=voice, timeout=timeout)
-        for chunk in chunks
-    ]
+    if len(chunks) == 1:
+        audio_parts = [_synthesize_groq_chunk(settings, chunks[0], model=model, voice=voice, timeout=timeout)]
+    else:
+        # Chunks are independent; synthesize them in parallel and keep sentence order.
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(max_workers=min(4, len(chunks))) as pool:
+            audio_parts = list(
+                pool.map(
+                    lambda chunk: _synthesize_groq_chunk(
+                        settings, chunk, model=model, voice=voice, timeout=timeout
+                    ),
+                    chunks,
+                )
+            )
     audio = concat_wav(audio_parts) if len(audio_parts) > 1 else audio_parts[0]
     return audio, "audio/wav"
 

@@ -355,13 +355,13 @@ async def generate_recruiter_turn(
                         system_prompt=system_prompt,
                         user_payload=user_payload,
                         schema_model=RecruiterTurnOutput,
-                        temperature=0.65,
-                        max_output_tokens=200,
+                                                temperature=0.65,
+                        max_output_tokens=500,
                         attempts_per_provider=1,
                         allow_repair=False,
-                        timeout_seconds=5.5,
+                        timeout_seconds=11.0,
                     ),
-                    timeout=6.5,
+                    timeout=12.0,
                 )
             if isinstance(parsed, RecruiterTurnOutput) and parsed.reply.strip():
                 cleaned_reply = re.sub(r"[*_`#]+", "", parsed.reply).strip()

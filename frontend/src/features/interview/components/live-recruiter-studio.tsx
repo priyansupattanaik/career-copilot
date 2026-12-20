@@ -590,7 +590,7 @@ export function LiveRecruiterStudio() {
       setInCall(false);
       inCallRef.current = false;
       if (sessionId) {
-        navigate(`/mock-interview/${sessionId}/report`);
+        navigate(`/mock-interview/report/${sessionId}`);
         return;
       }
     } catch (err) {
@@ -760,7 +760,7 @@ export function LiveRecruiterStudio() {
                       type="button"
                       className="button button-secondary"
                       style={{ minHeight: 32, padding: "4px 12px", fontSize: 12 }}
-                      onClick={() => navigate(`/mock-interview/${session.id}/report`)}
+                      onClick={() => navigate(`/mock-interview/report/${session.id}`)}
                     >
                       View Report
                     </button>

@@ -355,9 +355,9 @@ async def live_recruiter_attach_resume(
 
     det = extract_resume_deterministic(plain_text)
     experiences = [
-        " at ".join(part for part in (e.role, e.company) if part)
+        " at ".join(part for part in (e.title, e.company) if part)
         for e in (det.experience or [])
-        if e.role or e.company
+        if e.title or e.company
     ][:6]
     projects = [p.name for p in (det.projects or []) if p.name][:5]
     education = [
@@ -375,7 +375,7 @@ async def live_recruiter_attach_resume(
     summary = {
         "filename": filename,
         "full_name": full_name_val,
-        "current_role": headline_val or (det.experience[0].role if det.experience else None),
+        "current_role": headline_val or (det.experience[0].title if det.experience else None),
         "location": ", ".join(location_parts) or None,
         "skills": list(det.skills or [])[:25],
         "experiences": experiences,
