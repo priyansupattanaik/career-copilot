@@ -366,8 +366,8 @@ def _review_pdf_lines(page: Any) -> list[str]:
     original = (page.extract_text(visitor_text=visit) or "").splitlines()
     fallback = [line.strip() for line in original if line.strip()]
     # If the visitor doesn't account for the whole stream, don't discard any text.
-    if " ".join(" ".join(text.split()) for _, _, text in positions) != " ".join(
-        " ".join(line.split()) for line in fallback
+    if "".join("".join(text.split()) for _, _, text in positions) != "".join(
+        "".join(line.split()) for line in fallback
     ) or len(positions) < 2:
         return fallback
     starts = sorted({round(x) for x, _, _ in positions})

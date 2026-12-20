@@ -225,7 +225,14 @@ def test_production_demo_authentication_stays_disabled(started):
 def test_readiness_reports_database_state_without_infrastructure_detail(started, monkeypatch):
     from app.api.routers import health as health_router
 
-    client = started(_base())
+    client = started(
+        _base().model_copy(
+            update={
+                "supabase_url": "https://example.supabase.co",
+                "supabase_service_role_key": "service-role-test",
+            }
+        )
+    )
     with client:
         monkeypatch.setattr(
             health_router,

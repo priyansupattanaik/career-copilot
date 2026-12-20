@@ -147,7 +147,8 @@ def lookup_supabase_auth_ids(settings: Settings, *, supabase_uid: str, email: st
                         headers={"Authorization": f"Bearer {key}", "apikey": key},
                         params={"page": page, "per_page": 100}, timeout=15,
                     )
-                    rows = response.raise_for_status().json()["users"]
+                    response.raise_for_status()
+                    rows = response.json()["users"]
                     if not isinstance(rows, list):
                         raise ValueError("Invalid identity list")
                     if any(str(row.get("email") or "").lower() == email.lower() for row in rows):
