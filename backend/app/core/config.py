@@ -150,7 +150,7 @@ class Settings(BaseSettings):
     resume_parse_total_timeout_seconds: float = Field(default=65.0, gt=0, le=300)
     resume_parse_max_output_tokens: int = Field(default=8000, ge=512, le=16384)
     resume_parse_max_text_chars: int = Field(default=40000, ge=1000, le=100000)
-    resume_parse_max_per_hour_per_user: int = Field(default=5, ge=1, le=100)
+    resume_parse_max_per_hour_per_user: int = Field(default=20, ge=1, le=100)
     # Legacy Fish Audio fields. Interviewer voice now uses Groq Orpheus.
     fish_audio_api_key: str = ""
     fish_audio_base_url: str = "https://api.fish.audio"

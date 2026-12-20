@@ -1,3 +1,4 @@
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { matchPath, useLocation, useNavigate } from "react-router-dom";
 import { BrandMark } from "@/components/ui/brand-mark";
@@ -391,6 +392,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
   );
 
   return (
+    <MotionConfig reducedMotion="user">
     <TooltipProvider delayDuration={200}>
       <div className={`workspace workbench-shell${sidebarCollapsed ? " is-sidebar-collapsed" : ""}`} data-marked="" data-workspace-rail={rail} data-area={category?.icon}>
         <ToastProvider>
@@ -402,7 +404,13 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
           }}>
             Skip to content
           </a>
-          <aside className="modern-rail" aria-label="Workspace sidebar">
+          <motion.aside
+            className="modern-rail"
+            aria-label="Workspace sidebar"
+            initial={false}
+            animate={{ width: sidebarCollapsed ? 76 : 244 }}
+            transition={{ type: "spring", stiffness: 320, damping: 32, mass: 0.85 }}
+          >
                 <div className="workbench-mobile-brand modern-rail-header">
                   <WorkspaceLogo collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
                 </div>
@@ -420,8 +428,17 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                         return (
                           <Link key={item.href} href={item.href} aria-current={currentLocation(pathname, item)}
                             title={label}
+                            className="modern-rail-link"
                             onClick={event => markNavigation(event, item.href)}
                             onFocus={() => prefetchRoute(item.href)} onMouseEnter={() => prefetchRoute(item.href)}>
+                            {active && (
+                              <motion.span
+                                layoutId="sidebar-active-pill"
+                                className="modern-rail-active-pill"
+                                transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                                aria-hidden="true"
+                              />
+                            )}
                             <span className="workbench-rail-icon"><CopilotIcon name={item.icon} size={19} active={active} /></span>
                             <span className="modern-rail-label">{label}</span>
                           </Link>
@@ -437,8 +454,17 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                         return (
                           <Link key={item.href} href={item.href} aria-current={currentLocation(pathname, item)}
                             title={label}
+                            className="modern-rail-link"
                             onClick={event => markNavigation(event, item.href)}
                             onFocus={() => prefetchRoute(item.href)} onMouseEnter={() => prefetchRoute(item.href)}>
+                            {active && (
+                              <motion.span
+                                layoutId="sidebar-active-pill"
+                                className="modern-rail-active-pill"
+                                transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                                aria-hidden="true"
+                              />
+                            )}
                             <span className="workbench-rail-icon"><CopilotIcon name={item.icon} size={19} active={active} /></span>
                             <span className="modern-rail-label">{label}</span>
                           </Link>
@@ -450,8 +476,17 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                     <nav className="marked-nav modern-rail-utility" aria-label="Account and settings">
                       <Link href={settings.href} aria-current={currentLocation(pathname, settings)}
                         title="Settings"
+                        className="modern-rail-link"
                         onClick={event => markNavigation(event, settings.href)}
                         onFocus={() => prefetchRoute(settings.href)} onMouseEnter={() => prefetchRoute(settings.href)}>
+                        {Boolean(currentLocation(pathname, settings)) && (
+                          <motion.span
+                            layoutId="sidebar-active-pill"
+                            className="modern-rail-active-pill"
+                            transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                            aria-hidden="true"
+                          />
+                        )}
                         <span className="workbench-rail-icon"><CopilotIcon name={settings.icon} size={19} active={Boolean(currentLocation(pathname, settings))} /></span>
                         <span className="modern-rail-label">Settings</span>
                       </Link>
@@ -477,7 +512,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                       </button>
                     </div>
                   </div>
-          </aside>
+          </motion.aside>
           <div className="workbench-main">
             <header className={`workbench-topbar${isScrolled ? " is-scrolled" : ""}`}>
               <div className="workbench-topbar-inner">
@@ -547,7 +582,18 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
               </div>
             </header>
             <main id="main" ref={main} tabIndex={-1} aria-label={currentTitle} className="workbench-content">
-              <div key={pathname.startsWith("/settings") ? "/settings" : pathname} className="workbench-route-content">{children}</div>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={pathname.startsWith("/settings") ? "/settings" : pathname}
+                  className="workbench-route-content"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  {children}
+                </motion.div>
+              </AnimatePresence>
             </main>
           </div>
           <Sheet open={moreOpen} onOpenChange={(open) => {
@@ -634,5 +680,6 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
         </ToastProvider>
       </div>
     </TooltipProvider>
+    </MotionConfig>
   );
 }

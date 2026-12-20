@@ -4,6 +4,8 @@ import { Link } from "@/shared/ui/router-link";
 import LoadingState from "@/components/ui/loading-state";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "motion/react";
 import {
   checkUsernameAvailability,
   deleteAccount as deleteAccountRequest,
@@ -117,14 +119,35 @@ function SettingsFrame({
               className={cn("settings-nav-tab", active && "is-active")}
               href={tab.href}
               aria-current={active ? "page" : undefined}
+              style={{ position: "relative" }}
             >
-              <CopilotIcon name={tab.icon} size={15} />
-              <span>{tab.label}</span>
+              {active && (
+                <motion.span
+                  layoutId="settings-active-tab-pill"
+                  className="motion-settings-tab-pill"
+                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                  aria-hidden="true"
+                />
+              )}
+              <span className="settings-nav-tab-inner">
+                <CopilotIcon name={tab.icon} size={15} />
+                <span>{tab.label}</span>
+              </span>
             </Link>
           );
         })}
       </nav>
-      {children}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={path}
+          initial={{ opacity: 0, y: 7 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -5 }}
+          transition={{ duration: 0.17, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {children}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }

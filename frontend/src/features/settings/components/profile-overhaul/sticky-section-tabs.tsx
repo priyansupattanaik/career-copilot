@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { motion } from "motion/react";
 import {
   PROFILE_SECTIONS,
   type ProfileSectionId,
@@ -58,8 +59,17 @@ export function StickySectionTabs({
             onClick={() => onSelectSection(section.id)}
             onKeyDown={(e) => handleKeyDown(e, index)}
             className={`profile-section-tab-item ${isActive ? "is-active" : ""}`}
+            style={{ position: "relative" }}
           >
-            {section.label}
+            {isActive && (
+              <motion.span
+                layoutId="profile-section-active-pill"
+                className="motion-tab-indicator"
+                transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                aria-hidden="true"
+              />
+            )}
+            <span style={{ position: "relative", zIndex: 1 }}>{section.label}</span>
           </button>
         );
       })}

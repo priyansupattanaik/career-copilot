@@ -51,6 +51,8 @@ export function usePublicProfile<T extends { profile?: { username?: string } }>(
     enabled: Boolean(requestedUsername),
     retry: false,
     staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: "always",
   });
 
   let view: PublicProfileViewState<T>;

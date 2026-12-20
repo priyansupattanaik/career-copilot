@@ -92,10 +92,12 @@ function ExternalLink({ href, name }: { href: string; name: string }) {
 
 function PageChrome({
   isLoggedIn,
+  isOwner,
   onShare,
   copied,
 }: {
   isLoggedIn: boolean;
+  isOwner?: boolean;
   onShare?: () => void;
   copied?: boolean;
 }) {
@@ -111,6 +113,11 @@ function PageChrome({
           <button type="button" className="pp-button" onClick={onShare} aria-label={copied ? "Profile link copied" : "Share profile"}>
             {copied ? "Link copied" : "Share profile"}
           </button>
+        ) : null}
+        {isOwner ? (
+          <Link className="pp-text-link" href="/settings/profile">
+            Edit profile
+          </Link>
         ) : null}
         {isLoggedIn ? (
           <Link className="pp-text-link" href="/dashboard">
@@ -187,7 +194,7 @@ export function PublicProfile({ username }: { username: string }) {
         Skip to profile
       </a>
       <div className="pp-rail">
-        <PageChrome isLoggedIn={isLoggedIn} onShare={showShare ? share : undefined} copied={copied} />
+        <PageChrome isLoggedIn={isLoggedIn} isOwner={isOwner} onShare={showShare ? share : undefined} copied={copied} />
         <main id="profile-content" aria-busy={active.status === "loading" ? true : undefined}>
           {active.status === "loading" ? (
             <section className="pp-status" role="status" aria-live="polite">
@@ -257,6 +264,9 @@ function Portfolio({
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const [avatarFailed, setAvatarFailed] = useState(false);
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [profile.avatar_url]);
   const name = String(profile.full_name || profile.username || "Career profile");
   const handle = String(profile.username || "");
   const occupation = String(profile.current_role || "").trim();

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "motion/react";
 import { apiRequest } from "@/shared/lib/client";
 import LoadingState from "@/components/ui/loading-state";
 import {
@@ -45,6 +47,10 @@ interface ProfileFormData {
 }
 
 export function ProfileOverhaulView() {
+  const queryClient = useQueryClient();
+  const syncPublicCaches = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ["profile"] });
+  }, [queryClient]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const loadGeneration = useRef(0);
@@ -340,6 +346,7 @@ export function ProfileOverhaulView() {
           total: completeness.percentage,
         },
       });
+      syncPublicCaches();
     } catch (err) {
       setMutationError((err as Error)?.message || "Could not save profile changes.");
     } finally {
@@ -366,6 +373,7 @@ export function ProfileOverhaulView() {
       });
       setLinks((prev) => [...prev, created || link]);
       notifyProfileUpdated();
+      syncPublicCaches();
     } catch (err) {
       setMutationError((err as Error)?.message || "Could not add link.");
       throw err;
@@ -388,6 +396,7 @@ export function ProfileOverhaulView() {
         setLinks((prev) => prev.map((l, i) => (i === idOrIdx ? { ...l, ...link } : l)));
       }
       notifyProfileUpdated();
+      syncPublicCaches();
     } catch (err) {
       setMutationError((err as Error)?.message || "Could not update link.");
       throw err;
@@ -408,6 +417,7 @@ export function ProfileOverhaulView() {
         setLinks((prev) => prev.filter((_, i) => i !== idOrIdx));
       }
       notifyProfileUpdated();
+      syncPublicCaches();
     } catch (err) {
       setMutationError((err as Error)?.message || "Could not remove link. Please try again.");
       throw err;
@@ -424,6 +434,7 @@ export function ProfileOverhaulView() {
       });
       setSkills((prev) => [...prev, created || { name }]);
       notifyProfileUpdated();
+      syncPublicCaches();
     } catch (err) {
       setMutationError((err as Error)?.message || "Could not add skill.");
       throw err;
@@ -444,6 +455,7 @@ export function ProfileOverhaulView() {
         setSkills((prev) => prev.filter((_, i) => i !== idOrIdx));
       }
       notifyProfileUpdated();
+      syncPublicCaches();
     } catch (err) {
       setMutationError((err as Error)?.message || "Could not remove skill. Please try again.");
       throw err;
@@ -460,6 +472,7 @@ export function ProfileOverhaulView() {
       });
       setExperiences((prev) => [created || exp, ...prev]);
       notifyProfileUpdated();
+      syncPublicCaches();
     } catch (err) {
       setMutationError((err as Error)?.message || "Could not add experience.");
       throw err;
@@ -477,6 +490,7 @@ export function ProfileOverhaulView() {
         prev.map((item) => (item.id === id ? { ...item, ...(updated || exp) } : item))
       );
       notifyProfileUpdated();
+      syncPublicCaches();
     } catch (err) {
       setMutationError((err as Error)?.message || "Could not update experience.");
       throw err;
@@ -489,6 +503,7 @@ export function ProfileOverhaulView() {
       await apiRequest(`/profile/experiences/${id}`, { method: "DELETE" });
       setExperiences((prev) => prev.filter((e) => e.id !== id));
       notifyProfileUpdated();
+      syncPublicCaches();
     } catch (err) {
       setMutationError((err as Error)?.message || "Could not remove experience. Please try again.");
       throw err;
@@ -505,6 +520,7 @@ export function ProfileOverhaulView() {
       });
       setEducation((prev) => [created || edu, ...prev]);
       notifyProfileUpdated();
+      syncPublicCaches();
     } catch (err) {
       setMutationError((err as Error)?.message || "Could not add education.");
       throw err;
@@ -522,6 +538,7 @@ export function ProfileOverhaulView() {
         prev.map((item) => (item.id === id ? { ...item, ...(updated || edu) } : item))
       );
       notifyProfileUpdated();
+      syncPublicCaches();
     } catch (err) {
       setMutationError((err as Error)?.message || "Could not update education.");
       throw err;
@@ -534,6 +551,7 @@ export function ProfileOverhaulView() {
       await apiRequest(`/profile/education/${id}`, { method: "DELETE" });
       setEducation((prev) => prev.filter((e) => e.id !== id));
       notifyProfileUpdated();
+      syncPublicCaches();
     } catch (err) {
       setMutationError((err as Error)?.message || "Could not remove education. Please try again.");
       throw err;
@@ -558,6 +576,7 @@ export function ProfileOverhaulView() {
         setPostUploadResumeId(res.resume.id);
         setShowPostUploadModal(true);
         notifyProfileUpdated();
+      syncPublicCaches();
       }
     } catch (err) {
       setMutationError((err as Error)?.message || "Could not upload resume.");
@@ -578,6 +597,7 @@ export function ProfileOverhaulView() {
         prev.map((r) => (r.id === resumeId ? { ...r, filename: newTitle, ...updated } : r))
       );
       notifyProfileUpdated();
+      syncPublicCaches();
     } catch (err) {
       setMutationError((err as Error)?.message || "Could not rename resume.");
       throw err;
@@ -593,6 +613,7 @@ export function ProfileOverhaulView() {
         prev.map((r) => ({ ...r, is_active: r.id === resumeId }))
       );
       notifyProfileUpdated();
+      syncPublicCaches();
     } catch (err) {
       setMutationError((err as Error)?.message || "Could not activate resume.");
     }
@@ -614,6 +635,7 @@ export function ProfileOverhaulView() {
         setSavedForm((prev) => ({ ...prev, avatar_url: res.avatar_url }));
       }
       notifyProfileUpdated();
+      syncPublicCaches();
     } catch (err) {
       setMutationError((err as Error)?.message || "Could not upload profile picture.");
     } finally {
@@ -630,6 +652,7 @@ export function ProfileOverhaulView() {
       setForm((prev) => ({ ...prev, avatar_url: null }));
       setSavedForm((prev) => ({ ...prev, avatar_url: null }));
       notifyProfileUpdated();
+      syncPublicCaches();
     } catch (err) {
       setMutationError((err as Error)?.message || "Could not remove profile picture.");
     } finally {
@@ -719,12 +742,18 @@ export function ProfileOverhaulView() {
       />
 
       {/* Tab Panels: Only the active panel is rendered (D9) */}
-      <div
-        role="tabpanel"
-        id={`tabpanel-${activeSection}`}
-        aria-labelledby={`tab-${activeSection}`}
-        className="profile-tabpanel"
-      >
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={activeSection}
+          role="tabpanel"
+          id={`tabpanel-${activeSection}`}
+          aria-labelledby={`tab-${activeSection}`}
+          className="profile-tabpanel"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+        >
         {activeSection === "resume" && (
           <ResumeSection
             resumes={resumes}
@@ -795,7 +824,8 @@ export function ProfileOverhaulView() {
             onChange={setPreferences}
           />
         )}
-      </div>
+        </motion.div>
+      </AnimatePresence>
 
       {/* Sticky Dirty Action Bar */}
       <DirtyActionBar
@@ -890,6 +920,7 @@ export function ProfileOverhaulView() {
         onApplied={async () => {
           await loadAll();
           notifyProfileUpdated();
+      syncPublicCaches();
           setAutofillToast(true);
           setTimeout(() => setAutofillToast(false), 3000);
         }}

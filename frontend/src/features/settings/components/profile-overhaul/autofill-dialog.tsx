@@ -416,12 +416,12 @@ export function AutofillDialog({
               />
               <div className="space-y-1">
                 <p
-                  className="text-sm font-semibold text-white"
+                  className="text-sm font-semibold" style={{ color: "var(--ps-text, var(--text))" }}
                   aria-live="polite"
                 >
                   Reading your resume…
                 </p>
-                <p className="text-xs text-neutral-400 max-w-sm mx-auto">
+                <p className="text-xs max-w-sm mx-auto" style={{ color: "var(--ps-muted, var(--muted))" }}>
                   Extracting your work history, education, skills, and links without hallucination.
                 </p>
               </div>
@@ -443,10 +443,10 @@ export function AutofillDialog({
                 <CopilotIcon name="alert" className="w-6 h-6" />
               </div>
               <div className="space-y-1">
-                <h4 className="text-sm font-semibold text-white">
+                <h4 className="text-sm font-semibold" style={{ color: "var(--ps-text, var(--text))" }}>
                   We couldn't find profile details in this file.
                 </h4>
-                <p className="text-xs text-neutral-400 max-w-sm mx-auto">
+                <p className="text-xs max-w-sm mx-auto" style={{ color: "var(--ps-muted, var(--muted))" }}>
                   You can enter your information manually in each section.
                 </p>
               </div>
@@ -467,10 +467,10 @@ export function AutofillDialog({
                 <CopilotIcon name="alert" className="w-6 h-6" />
               </div>
               <div className="space-y-1">
-                <h4 className="text-sm font-semibold text-white">
+                <h4 className="text-sm font-semibold" style={{ color: "var(--ps-text, var(--text))" }}>
                   Autofill Notice
                 </h4>
-                <p className="text-xs text-neutral-300 max-w-md mx-auto leading-relaxed">
+                <p className="text-xs max-w-md mx-auto leading-relaxed" style={{ color: "var(--ps-muted, var(--muted))" }}>
                   {errorInfo.copy}
                 </p>
               </div>
@@ -499,7 +499,7 @@ export function AutofillDialog({
           {stage === "applying" && (
             <div className="py-12 text-center space-y-4">
               <div className="w-10 h-10 mx-auto border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              <p className="text-sm font-semibold text-white">
+              <p className="text-sm font-semibold" style={{ color: "var(--ps-text, var(--text))" }}>
                 Applying updates to your profile...
               </p>
             </div>
@@ -526,6 +526,51 @@ export function AutofillDialog({
                 </div>
               )}
 
+              {/* 0. Extracted Profile Photo Proposal */}
+              {parseResult.proposals?.avatar?.value && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between pb-1" style={{ borderBottom: "1px solid var(--ps-line, var(--border))" }}>
+                    <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ps-muted, var(--muted))" }}>
+                      Profile photo
+                    </h4>
+                  </div>
+                  <label
+                    className="p-3 rounded-xl flex items-center gap-3 cursor-pointer transition-all"
+                    style={{
+                      backgroundColor: selectedAvatar ? "var(--ps-soft, var(--surface-muted))" : "transparent",
+                      border: "1px solid var(--ps-line, var(--border))",
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedAvatar}
+                      onChange={(e) => setSelectedAvatar(e.target.checked)}
+                      className="rounded accent-[var(--accent)] focus:ring-0 shrink-0"
+                    />
+                    <img
+                      src={parseResult.proposals.avatar.value}
+                      alt="Extracted resume portrait"
+                      className="w-12 h-12 rounded-full object-cover shrink-0"
+                      style={{ border: "1px solid var(--ps-line, var(--border))" }}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-xs font-semibold" style={{ color: "var(--ps-text, var(--text))" }}>
+                          Portrait found in resume
+                        </span>
+                        <StatusBadge status={parseResult.proposals.avatar.status} />
+                      </div>
+                      <p className="text-[11px] mt-0.5" style={{ color: "var(--ps-muted, var(--muted))" }}>
+                        Will be applied as your profile and public photo
+                        {parseResult.proposals.avatar.width && parseResult.proposals.avatar.height
+                          ? ` (${parseResult.proposals.avatar.width}×${parseResult.proposals.avatar.height})`
+                          : ""}
+                      </p>
+                    </div>
+                  </label>
+                </div>
+              )}
+
               {/* 1. About You Proposals */}
               {parseResult.proposals?.about && (
                 <div className="space-y-3">
@@ -546,7 +591,7 @@ export function AutofillDialog({
                         }}
                         className="rounded border-neutral-700 bg-neutral-900 accent-[var(--accent)] focus:ring-0"
                       />
-                      <h4 className="text-xs font-semibold text-neutral-300 uppercase tracking-wider">
+                      <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ps-muted, var(--muted))" }}>
                         About you
                       </h4>
                     </div>
@@ -607,7 +652,7 @@ export function AutofillDialog({
                         }}
                         className="rounded border-neutral-700 bg-neutral-900 accent-[var(--accent)] focus:ring-0"
                       />
-                      <h4 className="text-xs font-semibold text-neutral-300 uppercase tracking-wider">
+                      <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ps-muted, var(--muted))" }}>
                         Skills ({parseResult.proposals.skills.length})
                       </h4>
                     </div>
@@ -619,12 +664,17 @@ export function AutofillDialog({
                       return (
                         <label
                           key={idx}
+                          style={{
+                            backgroundColor: selectedSkills[idx]
+                              ? "var(--ps-soft, var(--surface-muted))"
+                              : "var(--ps-panel, var(--surface))",
+                            borderColor: "var(--ps-line, var(--border))",
+                            color: isDup ? "var(--ps-muted, var(--muted))" : "var(--ps-text, var(--text))",
+                          }}
                           className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs border transition-all ${
                             isDup
-                              ? "bg-neutral-950/40 border-neutral-850 text-neutral-500 opacity-60 cursor-not-allowed"
-                              : selectedSkills[idx]
-                              ? "bg-neutral-900 border-neutral-700 text-white cursor-pointer"
-                              : "bg-neutral-950/60 border-neutral-850 text-neutral-400 cursor-pointer"
+                              ? "opacity-60 cursor-not-allowed"
+                              : "cursor-pointer"
                           }`}
                         >
                           <input
@@ -665,7 +715,7 @@ export function AutofillDialog({
                         }}
                         className="rounded border-neutral-700 bg-neutral-900 accent-[var(--accent)] focus:ring-0"
                       />
-                      <h4 className="text-xs font-semibold text-neutral-300 uppercase tracking-wider">
+                      <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ps-muted, var(--muted))" }}>
                         Experience ({parseResult.proposals.experience.length})
                       </h4>
                     </div>
@@ -724,7 +774,7 @@ export function AutofillDialog({
                         }}
                         className="rounded border-neutral-700 bg-neutral-900 accent-[var(--accent)] focus:ring-0"
                       />
-                      <h4 className="text-xs font-semibold text-neutral-300 uppercase tracking-wider">
+                      <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ps-muted, var(--muted))" }}>
                         Education ({parseResult.proposals.education.length})
                       </h4>
                     </div>
@@ -783,7 +833,7 @@ export function AutofillDialog({
                         }}
                         className="rounded border-neutral-700 bg-neutral-900 accent-[var(--accent)] focus:ring-0"
                       />
-                      <h4 className="text-xs font-semibold text-neutral-300 uppercase tracking-wider">
+                      <h4 className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ps-muted, var(--muted))" }}>
                         Links ({parseResult.proposals.links.length})
                       </h4>
                     </div>
@@ -881,12 +931,18 @@ function ProposalRow({
 
   return (
     <div
+      style={{
+        backgroundColor: isDup
+          ? "transparent"
+          : checked
+          ? "var(--ps-soft, var(--surface-muted))"
+          : "var(--ps-panel, var(--surface))",
+        borderColor: "var(--ps-line, var(--border))",
+      }}
       className={`p-3 rounded-xl border transition-all space-y-1.5 ${
         isDup
-          ? "bg-neutral-950/40 border-neutral-850 opacity-60"
-          : checked
-          ? "bg-neutral-900/70 border-neutral-750"
-          : "bg-neutral-950/60 border-neutral-850"
+          ? "opacity-60"
+          : ""
       }`}
     >
       <div className="flex items-start gap-3">
@@ -899,25 +955,25 @@ function ProposalRow({
         />
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="text-xs font-semibold text-white">
+            <span className="text-xs font-semibold" style={{ color: "var(--ps-text, var(--text))" }}>
               {label}
             </span>
             <StatusBadge status={status} />
           </div>
 
-          <p className="text-xs text-neutral-300 mt-0.5 leading-relaxed font-sans">
+          <p className="text-xs mt-0.5 leading-relaxed font-sans" style={{ color: "var(--ps-text, var(--text))" }}>
             {value}
           </p>
 
           {summary && (
-            <p className="text-[11px] text-neutral-400 mt-1 line-clamp-2 leading-relaxed">
+            <p className="text-[11px] mt-1 line-clamp-2 leading-relaxed" style={{ color: "var(--ps-muted, var(--muted))" }}>
               {summary}
             </p>
           )}
 
           {/* Differs from your profile: show current value below in --ink-3 */}
           {status === "differs" && currentValue && (
-            <p className="text-[11px] text-neutral-500 mt-1">
+            <p className="text-[11px] mt-1" style={{ color: "var(--ps-muted, var(--muted))" }}>
               Current: {String(currentValue)}
             </p>
           )}

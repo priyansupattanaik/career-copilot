@@ -1,5 +1,6 @@
 """Usernames and public profiles."""
 import logging
+import hashlib
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response
@@ -141,8 +142,44 @@ def public_profile_directory_cards(
     return [card for _, card in matches[:limit]]
 
 
+
+def _public_avatar_url(
+    request: Request,
+    settings: Settings,
+    username: Any,
+    avatar_path: Any,
+) -> str | None:
+    """Build a safe, token-free public avatar proxy URL for an explicitly published profile."""
+    raw_user = str(username or "").strip().lower()
+    raw_path = str(avatar_path or "").strip()
+    if not raw_user or not raw_path:
+        return None
+    base = (getattr(settings, "public_api_base_url", None) or "").strip().rstrip("/")
+    if not base:
+        base = str(request.base_url).rstrip("/")
+    prefix = (getattr(settings, "api_v1_prefix", "/api/v1") or "/api/v1").rstrip("/")
+    version = hashlib.sha256(raw_path.encode("utf-8")).hexdigest()[:10]
+    return f"{base}{prefix}/public/profiles/{raw_user}/avatar?v={version}"
+
+
+def _detect_public_avatar_mime(raw: bytes, avatar_path: str) -> str:
+    if raw[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if raw[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    if raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return "image/webp"
+    lowered = avatar_path.lower()
+    if lowered.endswith(".png"):
+        return "image/png"
+    if lowered.endswith(".webp"):
+        return "image/webp"
+    return "image/jpeg"
+
+
 @router.get("/public/profiles/search")
 def search_public_profiles(
+    request: Request,
     response: Response,
     q: str = Query(..., min_length=2, max_length=80),
     limit: int = Query(20, ge=1, le=50),
@@ -190,7 +227,9 @@ def search_public_profiles(
         # URL embeds the object path and a bearer token, so it is never published.
         # Only an already-public avatar_url survives; otherwise neutral initials.
         if not is_publicly_safe_avatar_url(enriched.get("avatar_url"), enriched.get("avatar_path")):
-            enriched["avatar_url"] = None
+            enriched["avatar_url"] = _public_avatar_url(
+                request, settings, enriched.get("username"), enriched.get("avatar_path")
+            )
         items.append(project_directory_card(enriched))
 
     next_cursor = None
@@ -228,10 +267,53 @@ def public_profile(
     profile = dict(payload["profile"])
     # Same rule as the directory: a signed private-storage URL is never published.
     if not is_publicly_safe_avatar_url(profile.get("avatar_url"), profile.get("avatar_path")):
-        profile["avatar_url"] = None
+        profile["avatar_url"] = _public_avatar_url(
+            request, settings, profile.get("username") or normalized, profile.get("avatar_path")
+        )
 
     return {
         "profile": project_public_profile(profile),
         "sections": project_public_sections(payload.get("sections")),
     }
 
+
+@router.get("/public/profiles/{username}/avatar")
+def public_profile_avatar(
+    username: str,
+    request: Request,
+    settings: Settings = Depends(get_settings),
+):
+    """Stream the avatar image of an explicitly published profile without leaking storage paths or tokens."""
+    community_rate_limiter.check("public_profile_avatar", client_ip_key(request), limit=120, window_seconds=60)
+    try:
+        normalized = validate_username(username)
+    except ValueError:
+        raise ApiError(404, "avatar_not_found", "Avatar not found.") from None
+
+    client = database_client(settings)
+    payload = client.rpc("community_get_public_profile", {"p_username": normalized})
+    if not isinstance(payload, dict) or not isinstance(payload.get("profile"), dict):
+        raise ApiError(404, "avatar_not_found", "Avatar not found.")
+
+    avatar_path = str(payload["profile"].get("avatar_path") or "").strip()
+    if not avatar_path:
+        raise ApiError(404, "avatar_not_found", "Avatar not found.")
+
+    try:
+        raw = client.storage.from_(settings.avatar_bucket).download(avatar_path)
+    except Exception:
+        raise ApiError(404, "avatar_not_found", "Avatar not found.") from None
+
+    if not isinstance(raw, (bytes, bytearray)) or not raw:
+        raise ApiError(404, "avatar_not_found", "Avatar not found.")
+
+    raw_bytes = bytes(raw)
+    mime = _detect_public_avatar_mime(raw_bytes, avatar_path)
+    return Response(
+        content=raw_bytes,
+        media_type=mime,
+        headers={
+            "Cache-Control": "public, max-age=300",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )

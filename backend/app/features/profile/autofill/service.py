@@ -47,6 +47,7 @@ from app.features.profile.autofill.portrait import decode_avatar_data_url, extra
 from app.features.profile.avatars import attach_avatar_url, avatar_extension_for_mime, validate_avatar_upload
 
 logger = logging.getLogger(__name__)
+EXTRACTION_ENGINE_VERSION = "2"
 
 
 def normalize_source_text_for_llm(text: str) -> str:
@@ -330,6 +331,8 @@ async def parse_resume_for_autofill(
         if (
             cached_autofill.get("schema_version") == "1"
             and cached_autofill.get("prompt_version") == PROMPT_VERSION
+            and cached_autofill.get("engine_version") == EXTRACTION_ENGINE_VERSION
+            and cached_autofill.get("quality") != "empty"
             and cached_autofill.get("text_sha256") == text_sha256
             and isinstance(cached_autofill.get("data"), dict)
         ):
@@ -471,6 +474,7 @@ async def parse_resume_for_autofill(
     autofill_storage = {
         "schema_version": "1",
         "prompt_version": PROMPT_VERSION,
+        "engine_version": EXTRACTION_ENGINE_VERSION,
         "provider": provider_used,
         "model": str(model_name),
         "text_sha256": text_sha256,
@@ -553,21 +557,42 @@ def apply_autofill_changes(
             if patch_dict:
                 payload = ProfilePatch(**patch_dict)
                 values = payload.model_dump(exclude_none=True)
-                client.table("profiles").update(values).eq("id", str(user.id)).execute()
-                applied["about"] = True
+                if "current_role" in values and "target_role" not in values:
+                    values["target_role"] = values["current_role"]
+                try:
+                    client.table("profiles").update(values).eq("id", str(user.id)).execute()
+                    applied["about"] = True
+                except Exception as first_exc:
+                    logger.warning("profile_autofill_apply full about update failed (%s); retrying core columns", first_exc)
+                    core_values = {
+                        k: v for k, v in values.items()
+                        if k in {"full_name", "bio", "location", "target_role", "years_experience"}
+                    }
+                    if core_values:
+                        client.table("profiles").update(core_values).eq("id", str(user.id)).execute()
+                        applied["about"] = True
         except Exception as exc:
             logger.warning("profile_autofill_apply about failed: %s", exc)
 
     # 2. Skills
     skills_data = changes.get("skills")
     if isinstance(skills_data, list):
+        existing_skill_names = {
+            normalize_text(str(r.get("name") or r.get("normalized_name") or ""))
+            for r in owned_rows(client, "candidate_skills", user)
+        }
         for item in skills_data:
             skill_name = str(item if isinstance(item, str) else (item.get("name") if isinstance(item, dict) else "")).strip()
             if not skill_name:
                 continue
+            norm_skill = normalize_text(skill_name)
+            if norm_skill in existing_skill_names:
+                applied["skills"] += 1
+                continue
             try:
                 prepared = _prepare_candidate_payload("skills", {"name": skill_name}, require_core=True)
                 client.table("candidate_skills").insert({**prepared, "user_id": str(user.id)}).execute()
+                existing_skill_names.add(norm_skill)
                 applied["skills"] += 1
             except Exception as exc:
                 logger.warning("profile_autofill_apply skill failed: %s", exc)
@@ -641,7 +666,9 @@ def apply_autofill_changes(
                 continue
             try:
                 link_type = item.get("link_type") or item.get("label") or "other"
-                url_val = item.get("url") or ""
+                url_val = str(item.get("url") or "").strip()
+                if url_val and not url_val.lower().startswith(("http://", "https://")):
+                    url_val = "https://" + url_val
                 prepared = _prepare_candidate_payload(
                     "links",
                     {"link_type": link_type, "url": url_val},
