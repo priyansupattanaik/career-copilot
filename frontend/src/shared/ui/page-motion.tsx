@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffectEvent, useLayoutEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 import { createPortal } from "react-dom";
 import "./page-motion.css";
@@ -8,13 +8,19 @@ const entryForm = /^\/sign-?(in|up)$/;
 // Inside Suspense so the animation begins when the destination is ready.
 // Keep the router, navigation chrome and focus targets mounted throughout.
 export function PageMotion({ workspace = false }: { workspace?: boolean }) {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   const direction = useNavigationType();
+  const navigation = useEffectEvent(() => ({ direction, hash }));
   const previous = useRef<string | null>(null);
 
   useLayoutEffect(() => {
     const from = previous.current;
     previous.current = pathname;
+    const visit = navigation();
+    // Filters, section anchors and history restoration own their scroll positions.
+    if (visit.direction !== "POP" && !visit.hash && from !== pathname) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (reduced.matches || (from && entryForm.test(from) && entryForm.test(pathname))) return;
 
@@ -25,7 +31,7 @@ export function PageMotion({ workspace = false }: { workspace?: boolean }) {
     if (!target?.animate) return;
 
     // Public pages can contain fixed controls. Only translate the workspace body.
-    const offset = direction === "POP" && from ? -7 : 9;
+    const offset = visit.direction === "POP" && from && from !== pathname ? -7 : 9;
     const animation = target.animate(
       [
         { opacity: 0.68, ...(workspace && { transform: `translate3d(0,${offset}px,0)` }) },
@@ -39,7 +45,7 @@ export function PageMotion({ workspace = false }: { workspace?: boolean }) {
       reduced.removeEventListener("change", cancel);
       cancel();
     };
-  }, [pathname, direction, workspace]);
+  }, [pathname, workspace]);
 
   return createPortal(
     <div key={pathname} aria-hidden="true" className="page-light-trail" />,

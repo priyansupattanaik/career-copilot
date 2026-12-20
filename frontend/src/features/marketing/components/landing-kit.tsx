@@ -46,6 +46,7 @@ export function Section({
   return (
     <section
       id={id}
+      tabIndex={id ? -1 : undefined}
       data-surface={surface}
       data-faq={dataFaq ? "" : undefined}
       data-space={dataSpace ? "" : undefined}
@@ -118,6 +119,7 @@ export function Stage({
     <section
       ref={ref}
       id={id}
+      tabIndex={id ? -1 : undefined}
       data-surface="stage"
       data-section={dataSection ?? id}
       aria-label={label}

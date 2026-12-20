@@ -51,3 +51,15 @@ test("mobile auth uses one light trail and honors reduced motion", async ({ page
   await expect(trail).toHaveCSS("display", "none");
   expect(await page.evaluate(() => document.getAnimations().some(a => a.id === "page-arrival"))).toBe(false);
 });
+
+
+test("links to a new page reset scroll while section navigation focuses its target", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/teams");
+  await page.locator('.lp-footer a[href="/#practice"]').click();
+  await expect(page.locator("#practice")).toBeFocused();
+  await expect(page.locator("#practice")).toBeInViewport();
+  await page.locator('.lp-footer a[href="/teams"]').click();
+  await expect(page).toHaveURL(/\/teams$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});
