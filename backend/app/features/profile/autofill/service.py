@@ -42,6 +42,7 @@ from app.features.profile.autofill.verifier import (
     verify_and_sanitize,
 )
 import uuid
+from app.features.profile.autofill.deterministic import extract_resume_deterministic
 from app.features.profile.autofill.portrait import decode_avatar_data_url, extract_resume_portrait
 from app.features.profile.avatars import attach_avatar_url, avatar_extension_for_mime, validate_avatar_upload
 
@@ -60,6 +61,129 @@ def normalize_source_text_for_llm(text: str) -> str:
     return collapsed_newlines.strip()
 
 
+
+
+
+
+def _normalize_iso_date(val: Any) -> str | None:
+    """Normalize YYYY or YYYY-MM or YYYY-MM-DD into a valid YYYY-MM-DD string for SQL DATE columns."""
+    if val is None:
+        return None
+    s = str(val).strip()
+    if not s:
+        return None
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
+        return s
+    if re.fullmatch(r"\d{4}-\d{2}", s):
+        return f"{s}-01"
+    if re.fullmatch(r"\d{4}", s):
+        return f"{s}-01-01"
+    return None
+
+
+def _extract_text_from_bytes_fallback(raw_bytes: bytes, filename: str | None) -> str:
+    """Extract plain text from PDF or DOCX bytes (including DOCX tables/headers/footers)."""
+    import io
+
+    fname = (filename or "").lower()
+    is_pdf = fname.endswith(".pdf") or raw_bytes[:5] == b"%PDF-"
+    is_docx = fname.endswith(".docx") or raw_bytes[:2] == b"PK"
+
+    if is_pdf:
+        parts: list[str] = []
+        try:
+            import pdfplumber
+
+            with pdfplumber.open(io.BytesIO(raw_bytes)) as pdf:
+                for page in pdf.pages:
+                    txt = (page.extract_text() or "").strip()
+                    if txt:
+                        parts.append(txt)
+        except Exception:
+            pass
+        if not parts:
+            try:
+                from pypdf import PdfReader
+
+                reader = PdfReader(io.BytesIO(raw_bytes))
+                for page in reader.pages:
+                    txt = (page.extract_text() or "").strip()
+                    if txt:
+                        parts.append(txt)
+            except Exception:
+                pass
+        return "\n\n".join(parts).strip()
+
+    if is_docx:
+        try:
+            from docx import Document
+
+            doc = Document(io.BytesIO(raw_bytes))
+            lines: list[str] = []
+            # Headers first (often contain name/contact in DOCX templates)
+            for section in doc.sections:
+                for hdr in (section.header, section.first_page_header):
+                    if hdr:
+                        for p in hdr.paragraphs:
+                            t = (p.text or "").strip()
+                            if t and t not in lines:
+                                lines.append(t)
+            from docx.oxml.table import CT_Tbl
+            from docx.oxml.text.paragraph import CT_P
+            from docx.table import Table
+            from docx.text.paragraph import Paragraph
+
+            for child in doc.element.body.iterchildren():
+                if isinstance(child, CT_P):
+                    t = (Paragraph(child, doc).text or "").strip()
+                    if t:
+                        lines.append(t)
+                elif isinstance(child, CT_Tbl):
+                    for row in Table(child, doc).rows:
+                        cells = []
+                        for c in row.cells:
+                            ct = " ".join((c.text or "").split())
+                            if ct and (not cells or ct != cells[-1]):
+                                cells.append(ct)
+                        if cells:
+                            lines.append(" | ".join(cells))
+            return "\n".join(lines).strip()
+        except Exception:
+            return ""
+    return ""
+
+
+def _merge_extractions(primary: ResumeAutofillExtraction, fallback: ResumeAutofillExtraction) -> ResumeAutofillExtraction:
+    """Fill missing fields in primary extraction from strictly grounded deterministic extraction."""
+    skills = list(primary.skills or [])
+    seen_skills = {normalize_text(s) for s in skills}
+    for s in fallback.skills or []:
+        sn = normalize_text(s)
+        if sn and sn not in seen_skills and len(skills) < 60:
+            seen_skills.add(sn)
+            skills.append(s)
+
+    links = list(primary.links or [])
+    seen_urls = {re.sub(r"^https?://(www\.)?", "", l.url.lower()).rstrip("/") for l in links}
+    for l in fallback.links or []:
+        u = re.sub(r"^https?://(www\.)?", "", l.url.lower()).rstrip("/")
+        if u not in seen_urls and len(links) < 10:
+            seen_urls.add(u)
+            links.append(l)
+
+    return ResumeAutofillExtraction(
+        schema_version="1",
+        full_name=primary.full_name or fallback.full_name,
+        headline=primary.headline or fallback.headline,
+        summary_text=primary.summary_text or fallback.summary_text,
+        location=primary.location or fallback.location,
+        skills=skills,
+        experience=primary.experience or fallback.experience,
+        education=primary.education or fallback.education,
+        projects=primary.projects or fallback.projects,
+        certifications=primary.certifications or fallback.certifications,
+        links=links,
+    )
 
 
 def _extract_portrait_proposal(client: Any, settings: Settings, version: dict[str, Any], profile: dict[str, Any], only_fill_empty: bool) -> dict[str, Any] | None:
@@ -157,8 +281,18 @@ async def parse_resume_for_autofill(
     max_per_hour = int(getattr(settings, "resume_parse_max_per_hour_per_user", 5))
     check_and_record_user_rate_limit(str(user.id), max_per_hour)
 
-    # 3. Get source text: confirmed text if available, else plain_text
+    # 3. Get source text: confirmed plain_text, else extract on-the-fly from storage_path
     source_text = (version.get("plain_text") or "").strip()
+    if not source_text:
+        storage_path = str(version.get("storage_path") or "").strip()
+        bucket = getattr(settings, "document_bucket", None) or getattr(settings, "supabase_storage_bucket", None)
+        if storage_path and bucket:
+            try:
+                raw_bytes = client.storage.from_(bucket).download(storage_path)
+                if isinstance(raw_bytes, (bytes, bytearray)):
+                    source_text = _extract_text_from_bytes_fallback(bytes(raw_bytes), version.get("original_filename"))
+            except Exception:
+                source_text = ""
     if not source_text:
         raise ApiError(
             422,
@@ -254,54 +388,58 @@ async def parse_resume_for_autofill(
         max(1.0, remaining_time - 2.0),
     )
 
-    provider_used = "unknown"
+    provider_used = "deterministic"
+    raw_extraction: ResumeAutofillExtraction | None = None
+    det_extraction = extract_resume_deterministic(source_text)
 
-    try:
-        if injected_llm_call is not None:
-            raw_extraction, provider_used = await injected_llm_call(
-                settings=settings,
-                system_prompt=system_prompt,
-                user_payload={"resume_text": user_message},
-                schema_model=ResumeAutofillExtraction,
-                timeout_seconds=call_timeout,
-            )
-        else:
-            if not getattr(settings, "ai_profile_autofill_enabled", False) or not settings.is_user_allowed_for_ai(str(user.id)):
-                raise ApiError(
-                    503,
-                    "ai_feature_disabled",
-                    "AI profile autofill is currently disabled. Manual profile editing remains available.",
+    llm_allowed = (
+        injected_llm_call is not None
+        or (
+            getattr(settings, "ai_profile_autofill_enabled", True)
+            and settings.is_user_allowed_for_ai(str(user.id))
+            and (getattr(settings, "groq_configured", False) or getattr(settings, "nvidia_configured", False))
+        )
+    )
+
+    if llm_allowed:
+        try:
+            if injected_llm_call is not None:
+                raw_extraction, provider_used = await injected_llm_call(
+                    settings=settings,
+                    system_prompt=system_prompt,
+                    user_payload={"resume_text": user_message},
+                    schema_model=ResumeAutofillExtraction,
+                    timeout_seconds=call_timeout,
                 )
-            raw_extraction, provider_used = await generate_structured_with_failover(
-                settings,
-                system_prompt=system_prompt,
-                user_payload={"resume_text": user_message},
-                schema_model=ResumeAutofillExtraction,
-                temperature_overrides={"groq": 0.0},
-                max_output_tokens=getattr(settings, "resume_parse_max_output_tokens", 8000),
-                strict_schema=True,
-                allow_repair=True,
-                timeout_seconds=call_timeout,
-            )
-    except ApiError as exc:
-        if exc.code == "llm_rpm_limit" or exc.status_code == 429:
-            raise ApiError(429, "PARSE_BUSY", "Autofill is busy right now. Try again in a minute.") from None
-        if exc.code in {"invalid_llm_response", "invalid_provider_response", "invalid_groq_response"}:
-            raise ApiError(422, "PARSE_INVALID", "We couldn't read this resume reliably. You can fill your profile manually.") from None
-        raise ApiError(
-            503,
-            "PARSE_UNAVAILABLE",
-            "Autofill isn't available right now. You can fill your profile manually and try again later.",
-        ) from None
-    except Exception:
-        raise ApiError(
-            503,
-            "PARSE_UNAVAILABLE",
-            "Autofill isn't available right now. You can fill your profile manually and try again later.",
-        ) from None
+            else:
+                raw_extraction, provider_used = await generate_structured_with_failover(
+                    settings,
+                    system_prompt=system_prompt,
+                    user_payload={"resume_text": user_message},
+                    schema_model=ResumeAutofillExtraction,
+                    temperature_overrides={"groq": 0.0},
+                    max_output_tokens=getattr(settings, "resume_parse_max_output_tokens", 8000),
+                    strict_schema=True,
+                    allow_repair=True,
+                    timeout_seconds=call_timeout,
+                )
+        except Exception as exc:
+            logger.warning("profile_autofill_llm_fallback_to_deterministic reason=%s", exc)
+            raw_extraction = None
 
-    # 8. Deterministic verification
-    verification = verify_and_sanitize(raw_extraction, source_text)
+    # 8. Deterministic zero-hallucination verification + grounded fallback merge
+    if raw_extraction is not None:
+        llm_verified = verify_and_sanitize(raw_extraction, source_text)
+        det_verified = verify_and_sanitize(det_extraction, source_text)
+        if llm_verified.kept_count == 0 and det_verified.kept_count > 0:
+            verification = det_verified
+            provider_used = "deterministic"
+        else:
+            merged = _merge_extractions(llm_verified.extraction, det_verified.extraction)
+            verification = verify_and_sanitize(merged, source_text)
+    else:
+        verification = verify_and_sanitize(det_extraction, source_text)
+        provider_used = "deterministic"
     sanitized = verification.extraction
     quality = verification.quality
     dropped_count = verification.dropped_count
@@ -402,11 +540,15 @@ def apply_autofill_changes(
         try:
             # Map about fields to ProfilePatch fields
             patch_dict: dict[str, Any] = {}
+            max_lens = {"full_name": 120, "headline": 240, "bio": 4000, "location": 160, "current_role": 160}
             for k in ("full_name", "headline", "bio", "location", "current_role", "years_experience"):
                 if k in about_data and about_data[k] is not None:
-                    patch_dict[k] = about_data[k]
+                    val = about_data[k]
+                    if k in max_lens and isinstance(val, str):
+                        val = val.strip()[: max_lens[k]]
+                    patch_dict[k] = val
             if "years_of_experience" in about_data and about_data["years_of_experience"] is not None:
-                patch_dict["years_experience"] = float(about_data["years_of_experience"])
+                patch_dict["years_experience"] = max(0.0, min(80.0, float(about_data["years_of_experience"])))
 
             if patch_dict:
                 payload = ProfilePatch(**patch_dict)
@@ -430,27 +572,62 @@ def apply_autofill_changes(
             except Exception as exc:
                 logger.warning("profile_autofill_apply skill failed: %s", exc)
 
-    # 3. Experience
+    # 3. Experience (strictly mapped to candidate_experiences columns & SQL DATE format)
     exp_data = changes.get("experience")
     if isinstance(exp_data, list):
         for item in exp_data:
             if not isinstance(item, dict):
                 continue
             try:
-                prepared = _prepare_candidate_payload("experiences", item, require_core=True)
+                company_name = str(item.get("company_name") or item.get("company") or "").strip()
+                role_title = str(item.get("role_title") or item.get("role") or item.get("title") or "").strip()
+                if not company_name or not role_title:
+                    continue
+                is_current = bool(item.get("is_current"))
+                start_date = _normalize_iso_date(item.get("start_date") or item.get("start"))
+                end_date = None if is_current else _normalize_iso_date(item.get("end_date") or item.get("end"))
+                if start_date and end_date and end_date < start_date:
+                    end_date = None
+                clean_exp: dict[str, Any] = {
+                    "company_name": company_name[:160],
+                    "role_title": role_title[:160],
+                    "is_current": is_current,
+                }
+                if start_date:
+                    clean_exp["start_date"] = start_date
+                if end_date:
+                    clean_exp["end_date"] = end_date
+                summary_txt = str(item.get("summary") or item.get("description") or "").strip()
+                if summary_txt:
+                    clean_exp["summary"] = summary_txt[:800]
+                prepared = _prepare_candidate_payload("experiences", clean_exp, require_core=True)
                 client.table("candidate_experiences").insert({**prepared, "user_id": str(user.id)}).execute()
                 applied["experience"] += 1
             except Exception as exc:
                 logger.warning("profile_autofill_apply experience failed: %s", exc)
 
-    # 4. Education
+    # 4. Education (strictly mapped to candidate_education columns & SQL DATE format)
     edu_data = changes.get("education")
     if isinstance(edu_data, list):
         for item in edu_data:
             if not isinstance(item, dict):
                 continue
             try:
-                prepared = _prepare_candidate_payload("education", item, require_core=True)
+                institution = str(item.get("institution") or "").strip()
+                if not institution:
+                    continue
+                clean_edu: dict[str, Any] = {"institution": institution[:180]}
+                if item.get("degree"):
+                    clean_edu["degree"] = str(item["degree"]).strip()[:140]
+                if item.get("field_of_study"):
+                    clean_edu["field_of_study"] = str(item["field_of_study"]).strip()[:140]
+                sd = _normalize_iso_date(item.get("start_date") or item.get("start_year"))
+                ed = _normalize_iso_date(item.get("end_date") or item.get("end_year"))
+                if sd:
+                    clean_edu["start_date"] = sd
+                if ed and (not sd or ed >= sd):
+                    clean_edu["end_date"] = ed
+                prepared = _prepare_candidate_payload("education", clean_edu, require_core=True)
                 client.table("candidate_education").insert({**prepared, "user_id": str(user.id)}).execute()
                 applied["education"] += 1
             except Exception as exc:

@@ -232,21 +232,21 @@ def build_proposals(
             "selected_by_default": (status == "new") or (status == "differs" and not only_fill_empty),
         }
 
-    # years_of_experience: derived arithmetic
+    # years_of_experience: derived arithmetic (only when grounded dated experience exists)
     years_val, basis = calculate_years_experience(extraction.experience or [])
-    curr_years = current_profile.get("years_experience")
-    is_unset = curr_years is None or curr_years == ""
-    # "Status is 'new' when the current value is null/unset, otherwise always 'differs'."
-    status = "new" if is_unset else "differs"
-    about["years_of_experience"] = {
-        "id": str(uuid.uuid4()),
-        "value": years_val,
-        "evidence": None,
-        "status": status,
-        "current": curr_years if not is_unset else None,
-        "selected_by_default": (status == "new") or (status == "differs" and not only_fill_empty),
-        "basis": basis,
-    }
+    if basis:
+        curr_years = current_profile.get("years_experience")
+        is_unset = curr_years is None or curr_years == ""
+        status = "new" if is_unset else "differs"
+        about["years_of_experience"] = {
+            "id": str(uuid.uuid4()),
+            "value": years_val,
+            "evidence": None,
+            "status": status,
+            "current": curr_years if not is_unset else None,
+            "selected_by_default": (status == "new") or (status == "differs" and not only_fill_empty),
+            "basis": basis,
+        }
 
     # 2. Skills proposals
     skills_proposals: list[dict[str, Any]] = []

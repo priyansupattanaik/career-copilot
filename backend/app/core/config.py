@@ -52,7 +52,7 @@ class Settings(BaseSettings):
     # Feature-level AI activation controls (safe disabled defaults).
     # Enabling GROQ_API_KEY / NVIDIA_API_KEY must never silently activate held features.
     ai_document_section_extract_enabled: bool = False
-    ai_profile_autofill_enabled: bool = False
+    ai_profile_autofill_enabled: bool = True
     ai_ats_improvement_brief_enabled: bool = False
     ai_resume_improvement_enabled: bool = False
     ai_interview_enabled: bool = False
