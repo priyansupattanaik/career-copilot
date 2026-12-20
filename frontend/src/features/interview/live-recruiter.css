@@ -777,3 +777,10 @@
     cursor: pointer;
   }
 }
+
+/* Watermark-safe overscan framing */
+.lrs-recruiter-video,
+.lrs-spotlight-video {
+  transform: scale(1.06);
+  transform-origin: 48% 36%;
+}
