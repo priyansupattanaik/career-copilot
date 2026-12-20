@@ -6,6 +6,7 @@ import logging
 import re
 import secrets
 import time
+import uuid
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -26,12 +27,14 @@ from app.database.repository import (
 )
 from app.features.auth.service import CurrentUser
 from app.features.profile.autofill.deriver import build_proposals
+from app.features.profile.autofill.deterministic import extract_resume_deterministic
 from app.features.profile.autofill.limiter import check_and_record_user_rate_limit
 from app.features.profile.autofill.options_mapper import (
     LOCATION_OPTIONS,
     map_value_to_catalog,
     pick_best_location,
 )
+from app.features.profile.autofill.portrait import decode_avatar_data_url, extract_resume_portrait
 from app.features.profile.autofill.prompts import (
     PROMPT_VERSION,
     build_system_prompt,
@@ -42,9 +45,6 @@ from app.features.profile.autofill.verifier import (
     normalize_text,
     verify_and_sanitize,
 )
-import uuid
-from app.features.profile.autofill.deterministic import extract_resume_deterministic
-from app.features.profile.autofill.portrait import decode_avatar_data_url, extract_resume_portrait
 from app.features.profile.avatars import attach_avatar_url, avatar_extension_for_mime, validate_avatar_upload
 
 logger = logging.getLogger(__name__)
@@ -205,12 +205,38 @@ def _merge_extractions(primary: ResumeAutofillExtraction, fallback: ResumeAutofi
             skills.append(s)
 
     links = list(primary.links or [])
-    seen_urls = {re.sub(r"^https?://(www\.)?", "", l.url.lower()).rstrip("/") for l in links}
-    for l in fallback.links or []:
-        u = re.sub(r"^https?://(www\.)?", "", l.url.lower()).rstrip("/")
+    seen_urls = {re.sub(r"^https?://(www\.)?", "", link.url.lower()).rstrip("/") for link in links}
+    for link in fallback.links or []:
+        u = re.sub(r"^https?://(www\.)?", "", link.url.lower()).rstrip("/")
         if u not in seen_urls and len(links) < 10:
             seen_urls.add(u)
-            links.append(l)
+            links.append(link)
+
+    # Contact redaction can mask a year range in the model input. Restore it
+    # only when both extractions identify a single stint in that role.
+    experience = list(primary.experience or fallback.experience)
+    if primary.experience and fallback.experience:
+        keys = [(normalize_text(job.company), normalize_text(job.title)) for job in experience]
+        for index, job in enumerate(experience):
+            key = keys[index]
+            if not all(key) or keys.count(key) != 1 or job.end:
+                continue
+            matches = [
+                entry for entry in fallback.experience
+                if (normalize_text(entry.company), normalize_text(entry.title)) == key
+            ]
+            if len(matches) != 1:
+                continue
+            source = matches[0]
+            if not source.start or not (source.end or source.is_current):
+                continue
+            if job.start and job.start[:4] != source.start[:4]:
+                continue
+            experience[index] = job.model_copy(update={
+                "start": job.start or source.start,
+                "end": source.end,
+                "is_current": source.is_current,
+            })
 
     return ResumeAutofillExtraction(
         schema_version="1",
@@ -219,7 +245,7 @@ def _merge_extractions(primary: ResumeAutofillExtraction, fallback: ResumeAutofi
         summary_text=primary.summary_text or fallback.summary_text,
         location=primary.location or fallback.location,
         skills=skills,
-        experience=primary.experience or fallback.experience,
+        experience=experience,
         education=primary.education or fallback.education,
         projects=primary.projects or fallback.projects,
         certifications=primary.certifications or fallback.certifications,

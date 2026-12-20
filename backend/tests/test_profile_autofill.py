@@ -32,6 +32,7 @@ from app.features.profile.autofill.schema import (
     ResumeAutofillExtraction,
 )
 from app.features.profile.autofill.service import (
+    _merge_extractions,
     apply_autofill_changes,
     parse_resume_for_autofill,
 )
@@ -121,6 +122,18 @@ def test_verify_and_sanitize_drops_hallucinated_evidence():
     # Education kept
     assert len(result.extraction.education) == 1
     assert result.extraction.education[0].institution == "Apex University"
+
+
+def test_merge_extractions_recovers_only_unambiguous_employment_dates():
+    role = ExperienceItem(company="Example Studio", title="Backend Engineer", evidence="Example Studio")
+    dated = role.model_copy(update={"start": "2021", "end": "2024"})
+    primary = ResumeAutofillExtraction(experience=[role])
+    fallback = ResumeAutofillExtraction(experience=[dated])
+    merged = _merge_extractions(primary, fallback)
+    assert merged.experience == [dated]
+    assert role.start is None
+    fallback.experience.append(role.model_copy(update={"start": "2017", "end": "2019"}))
+    assert _merge_extractions(primary, fallback).experience == [role]
 
 
 def test_experience_summary_token_subset_check():
