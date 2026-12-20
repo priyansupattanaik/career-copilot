@@ -6,6 +6,14 @@ import { resolveApiBase } from "@/shared/config";
  */
 const routeLoaders: Array<{ match: (path: string) => boolean; load: () => Promise<unknown> }> = [
   {
+    match: (p) => p === "/community",
+    load: () => import("@/features/community/components/community-profiles"),
+  },
+  {
+    match: (p) => p.endsWith("/improve") && p.startsWith("/resume-analysis/report/"),
+    load: () => import("@/features/resume/components/resume-improvement"),
+  },
+  {
     match: (p) => p === "/dashboard",
     load: () => import("@/features/dashboard/components/dashboard"),
   },
@@ -43,6 +51,8 @@ const routeLoaders: Array<{ match: (path: string) => boolean; load: () => Promis
   },
   {
     match: (p) =>
+      p === "/signin" ||
+      p === "/signup" ||
       p === "/sign-in" ||
       p === "/sign-up" ||
       p === "/forgot-password" ||

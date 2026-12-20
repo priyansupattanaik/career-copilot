@@ -1,3 +1,5 @@
+import { createPortal } from "react-dom";
+import { ProfileModal } from "./profile-modal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
@@ -836,54 +838,46 @@ export function ProfileOverhaulView() {
       />
 
       {/* Post-Upload Prompt Dialog */}
-      {showPostUploadModal && postUploadResumeId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-          <div
-            className="w-full max-w-sm rounded-2xl p-6 shadow-2xl space-y-4"
-            style={{
-              backgroundColor: "var(--ps-panel, var(--surface))",
-              border: "1px solid var(--ps-line, var(--border))",
-              borderRadius: "var(--ps-radius-lg, 20px)",
-              color: "var(--ps-text, var(--text))",
-            }}
+      <ProfileModal
+        open={showPostUploadModal && Boolean(postUploadResumeId)}
+        label="Fill your profile from this resume?"
+        className="max-w-sm p-6 space-y-4 overflow-y-auto"
+      >
+        <h4
+          className="text-base font-semibold"
+          style={{ color: "var(--ps-text, var(--text))", margin: 0 }}
+        >
+          Fill your profile from this resume?
+        </h4>
+        <p
+          className="text-xs leading-relaxed"
+          style={{ color: "var(--ps-muted, var(--muted))", margin: 0 }}
+        >
+          We'll extract your work history, education, skills, and links so you can
+          review and apply them to your profile.
+        </p>
+        <div className="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onClick={() => setShowPostUploadModal(false)}
+            className="button button-secondary"
+            style={{ minHeight: 36, padding: "6px 14px", fontSize: 13 }}
           >
-            <h4
-              className="text-base font-semibold"
-              style={{ color: "var(--ps-text, var(--text))", margin: 0 }}
-            >
-              Fill your profile from this resume?
-            </h4>
-            <p
-              className="text-xs leading-relaxed"
-              style={{ color: "var(--ps-muted, var(--muted))", margin: 0 }}
-            >
-              We'll extract your work history, education, skills, and links so you can
-              review and apply them to your profile.
-            </p>
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowPostUploadModal(false)}
-                className="button button-secondary"
-                style={{ minHeight: 36, padding: "6px 14px", fontSize: 13 }}
-              >
-                Not now
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowPostUploadModal(false);
-                  handleTriggerAutofill(postUploadResumeId, onlyFillEmpty);
-                }}
-                className="button button-primary"
-                style={{ minHeight: 36, padding: "6px 16px", fontSize: 13 }}
-              >
-                Autofill
-              </button>
-            </div>
-          </div>
+            Not now
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowPostUploadModal(false);
+              if (postUploadResumeId) handleTriggerAutofill(postUploadResumeId, onlyFillEmpty);
+            }}
+            className="button button-primary"
+            style={{ minHeight: 36, padding: "6px 16px", fontSize: 13 }}
+          >
+            Autofill
+          </button>
         </div>
-      )}
+      </ProfileModal>
 
       {/* Mutation error banner */}
       {mutationError && (
@@ -926,20 +920,12 @@ export function ProfileOverhaulView() {
         }}
       />
 
-      {/* Save success toast */}
-      {saveToast && (
-        <div className="fixed top-6 right-6 z-50 px-4 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold shadow-2xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2">
-          <span>✓</span>
-          <span>Profile changes saved successfully!</span>
-        </div>
-      )}
-
-      {/* Autofill success toast */}
-      {autofillToast && (
-        <div className="fixed top-6 right-6 z-50 px-4 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold shadow-2xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2">
-          <span>✓</span>
-          <span>Profile updated from your resume.</span>
-        </div>
+      {(saveToast || autofillToast) && createPortal(
+        <div role="status" className="cc-profile-toast">
+          <span aria-hidden="true">&#10003;</span>
+          {autofillToast ? "Profile updated from your resume." : "Profile changes saved successfully!"}
+        </div>,
+        document.body,
       )}
     </div>
   );

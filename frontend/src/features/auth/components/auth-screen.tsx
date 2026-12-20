@@ -1,3 +1,8 @@
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
+import { AtSign, Check, CircleAlert, LockKeyhole, Mail, UserRound } from "lucide-react";
+import { SignInLightBend } from "./signin-light-bend";
+import { supabaseAuthClient } from "@/features/auth/supabase";
+import { authCallbackUrl } from "@/features/auth/public-origin";
 import { EntryPreview } from "@/shared/ui/entry-preview";
 import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
@@ -9,42 +14,57 @@ import { APP_AUTH_TIMEOUT_MS, withTimeout } from "@/features/auth/api/timeout";
 import { passwordRevealName } from "@/features/auth/password-reveal";
 import { entryHref, returnDestination, safeRedirectPath } from "@/features/auth/safe-path";
 import { useUsernameAvailability } from "@/features/auth/hooks/use-username-availability";
-import { ACCESS_TOKEN_STORAGE_KEY } from "@/shared/config";
+import { ACCESS_TOKEN_STORAGE_KEY, supabaseUrl, supabasePublishableKey } from "@/shared/config";
 import { prefetchRoute, warmUpBackend } from "@/shared/route-prefetch";
 import { composePhone, isValidPhone, PhoneField, type PhoneValue } from "@/shared/ui/phone-field";
 import { Link } from "@/shared/ui/router-link";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import "../auth.css";
 
-function Shell({ children, wide = false, status = false }: { children: ReactNode; wide?: boolean; status?: boolean }) {
+type Mode = "signin" | "signup";
+
+function Shell({ children, mode, status }: { children: ReactNode; mode?: Mode; status?: boolean }) {
+  const { next } = useEntry();
+  const reduced = useReducedMotion();
   return (
-    <div className="auth-page">
-      <header className="auth-header">
-        <div className="auth-header-inner">
-          <Link className="auth-brand" href="/" aria-label="Career Copilot home">
-            <BrandMark compact currentThemeOnly />
-            <span>Career Copilot</span>
-          </Link>
-          <div className="auth-header-right">
-            <Link className="auth-home-link" href="/">Back to home</Link>
-            <ThemeToggle compact />
+    <MotionConfig reducedMotion="user">
+      <div className="auth-page">
+        <header className="auth-header">
+          <div className="auth-header-inner">
+            <Link className="auth-brand" href="/" aria-label="Career Copilot home">
+              <BrandMark compact currentThemeOnly />
+              <span>Career Copilot</span>
+            </Link>
+            <div className="auth-header-right">
+              <Link className="auth-home-link" href="/">Back to home</Link>
+              <ThemeToggle compact />
+            </div>
           </div>
-        </div>
-      </header>
-      <main id="main-content" className="auth-stage">
-        <EntryPreview />
-        <section className="auth-panel" aria-label="Authentication">
-          <div className={"auth-surface" + (wide ? " auth-surface-wide" : "") + (status ? " auth-status" : "")}>
-            {children}
-          </div>
-        </section>
-      </main>
-    </div>
+        </header>
+        <main id="main-content" className="auth-stage">
+          <EntryPreview background={<SignInLightBend ambient />} />
+          <section className="auth-panel" aria-label="Authentication">
+            <motion.div layout="position" className={"auth-surface" + (status ? " auth-status" : "")} data-mode={mode}>
+              <motion.div layout className="auth-paper" aria-hidden="true" style={{ borderRadius: 20 }} />
+              {mode && <AuthModeTabs mode={mode} next={next} />}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div key={mode ?? "status"}
+                  initial={{ opacity: 0, y: reduced ? 0 : 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: reduced ? 0 : -5 }}
+                  transition={{ duration: reduced ? 0 : 0.2, ease: "easeOut" }}>
+                  {children}
+                </motion.div>
+              </AnimatePresence>
+            </motion.div>
+          </section>
+        </main>
+      </div>
+    </MotionConfig>
   );
 }
 
-function Heading({ title, description, eyebrow, cue }: { title: string; description: string; eyebrow?: string; cue?: string }) {
-  const { pathname } = useLocation();
+function Heading({ title, description, cue }: { title: string; description: string; cue?: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const previous = document.title;
@@ -52,13 +72,12 @@ function Heading({ title, description, eyebrow, cue }: { title: string; descript
     document.title = nextTitle;
     ref.current?.focus({ preventScroll: true });
     return () => { if (document.title === nextTitle) document.title = previous; };
-  }, [pathname, title]);
+  }, [title]);
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [pathname]);
+  }, []);
   return (
     <div className="auth-heading">
-      {eyebrow && <p className="auth-eyebrow">{eyebrow}</p>}
       <h1 ref={ref} tabIndex={-1}>{title}</h1>
       <p className="auth-description">{description}</p>
       {cue && <p className="auth-return">{cue}</p>}
@@ -79,7 +98,9 @@ function useEntry() {
   };
 }
 
-function AuthModeTabs({ mode, next }: { mode: "signin" | "signup"; next: string | null }) {
+function AuthModeTabs({ mode, next }: { mode: Mode; next: string | null }) {
+  const pill = <motion.span className="auth-mode-pill" layoutId="auth-mode-pill"
+    transition={{ type: "spring", stiffness: 380, damping: 30 }} />;
   return (
     <nav className="auth-mode-tabs" aria-label="Authentication mode">
       <Link
@@ -87,14 +108,14 @@ function AuthModeTabs({ mode, next }: { mode: "signin" | "signup"; next: string 
         href={entryHref("/sign-in", next)}
         aria-current={mode === "signin" ? "page" : undefined}
       >
-        Sign in
+        {mode === "signin" && pill}<span>Sign in</span>
       </Link>
       <Link
         className={`auth-mode-tab${mode === "signup" ? " is-active" : ""}`}
         href={entryHref("/sign-up", next)}
         aria-current={mode === "signup" ? "page" : undefined}
       >
-        Create account
+        {mode === "signup" && pill}<span>Create account</span>
       </Link>
     </nav>
   );
@@ -139,19 +160,76 @@ function Action({ children, busy, disabled, secondary, type = "button", onClick 
   onClick?: () => void;
 }) {
   return (
-    <button className={"auth-action" + (secondary ? " auth-action-secondary" : "")} type={type} disabled={disabled} onClick={onClick}>
+    <motion.button whileTap={{ scale: 0.99 }} className={"auth-action" + (secondary ? " auth-action-secondary" : "")} type={type} disabled={disabled} onClick={onClick}>
       {busy ? <><Spinner />{busy}</> : children}
-    </button>
+    </motion.button>
   );
 }
 
 function Feedback({ children, tone = "error" }: { children: ReactNode; tone?: "error" | "success" | "warning" }) {
-  if (!children) return null;
   return (
-    <p role={tone === "error" ? "alert" : "status"} className={"auth-feedback auth-feedback-" + tone}>
-      <span className="auth-feedback-dot" aria-hidden="true" />
-      <span>{children}</span>
-    </p>
+    <AnimatePresence>
+      {children && (
+        <motion.p role={tone === "error" ? "alert" : "status"} className={"auth-feedback auth-feedback-" + tone}
+          initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+          {tone === "success" ? <Check size={16} /> : <CircleAlert size={16} />}
+          <span>{children}</span>
+        </motion.p>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function GoogleEntry({ next, disabled }: { next: string | null; disabled: boolean }) {
+  const [loading, setLoading] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+  useEffect(() => {
+    if (disabled) request.current?.abort();
+  }, [disabled]);
+  const [error, setError] = useState("");
+
+  async function connect() {
+    const controller = new AbortController();
+    request.current = controller;
+    const timer = window.setTimeout(() => controller.abort(), APP_AUTH_TIMEOUT_MS);
+    setLoading(true);
+    setError("");
+    try {
+      if (!supabaseUrl || !supabasePublishableKey) throw new Error("Missing configuration");
+      const response = await fetch(`${supabaseUrl}/auth/v1/settings`, {
+        headers: { apikey: supabasePublishableKey }, signal: controller.signal,
+      });
+      if (!response.ok || !(await response.json()).external?.google) throw new Error("Unavailable");
+      const client = await supabaseAuthClient();
+      controller.signal.throwIfAborted();
+      const result = await client.auth.signInWithOAuth({
+        provider: "google", options: { redirectTo: authCallbackUrl(safeRedirectPath(next)) },
+      });
+      if (result.error) throw result.error;
+    } catch {
+      setError("Google sign-in is unavailable. Continue with email instead.");
+    } finally {
+      window.clearTimeout(timer);
+      request.current = null;
+      setLoading(false);
+    }
+  }
+
+  return (
+    <>
+      <Action secondary disabled={disabled || loading} busy={loading && "Connecting…"} onClick={() => void connect()}>
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.4a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.6-5.1 3.6-8.8Z" />
+          <path fill="#34A853" d="M12 24c3.3 0 6-1.1 7.9-2.9l-3.9-3a7.3 7.3 0 0 1-10.8-3.9h-4v3.1A12 12 0 0 0 12 24Z" />
+          <path fill="#FBBC05" d="M5.2 14.2a7.2 7.2 0 0 1 0-4.4V6.7h-4a12 12 0 0 0 0 10.6Z" />
+          <path fill="#EA4335" d="M12 4.7c1.8 0 3.4.6 4.6 1.8L20 3.1A11.5 11.5 0 0 0 12 0 12 12 0 0 0 1.2 6.7l4 3.1A7.2 7.2 0 0 1 12 4.7Z" />
+        </svg>
+        Continue with Google
+      </Action>
+      <Feedback>{error}</Feedback>
+      <div className="auth-divider">or continue with email</div>
+    </>
   );
 }
 
@@ -169,6 +247,7 @@ function Field({ id, label, labelAction, hint, error, password, resetReveal = 0,
   const [shownAt, setShownAt] = useState<number | null>(null);
   const shown = shownAt === resetReveal;
   const describedBy = [hint && id + "-hint", error && id + "-error", props["aria-describedby"]].filter(Boolean).join(" ");
+  const Icon = password ? LockKeyhole : id === "signup-username" ? AtSign : id === "full-name" ? UserRound : Mail;
   const field = (
     <input
       {...props}
@@ -190,9 +269,10 @@ function Field({ id, label, labelAction, hint, error, password, resetReveal = 0,
       ) : (
         <label htmlFor={id}>{label}</label>
       )}
-      {password ? (
-        <div className="auth-password">
-          {field}
+      <div className={password ? "auth-control auth-password" : "auth-control"}>
+        <Icon className="auth-field-icon" size={16} aria-hidden="true" />
+        {field}
+        {password && (
           <button
             type="button"
             className="auth-reveal"
@@ -203,8 +283,8 @@ function Field({ id, label, labelAction, hint, error, password, resetReveal = 0,
           >
             <CopilotIcon name={shown ? "hide" : "show"} size={18} />
           </button>
-        </div>
-      ) : field}
+        )}
+      </div>
       {hint && <div className="auth-hint" id={id + "-hint"}>{hint}</div>}
       {error && <p className="auth-field-error" id={id + "-error"}>{error}</p>}
     </div>
@@ -219,6 +299,7 @@ function passwordStrength(value: string): { score: number; label: string } {
   if (/\d/.test(value)) score += 1;
   if (/[^A-Za-z0-9]/.test(value) || value.length >= 12) score += 1;
   const labels = ["", "Weak", "Fair", "Good", "Strong"];
+  score = Math.max(1, score);
   return { score, label: labels[score] };
 }
 
@@ -250,7 +331,8 @@ function ReturnLink({ next, secondary = false }: { next?: string | null; seconda
 export function AuthRoute() {
   const { pathname } = useLocation();
   useEffect(() => { warmUpBackend(); }, []);
-  return pathname === "/sign-up" ? <SignUpScreen /> : <SignInScreen />;
+  const signup = /^\/sign-?up\/?$/i.test(pathname);
+  return <Shell mode={signup ? "signup" : "signin"}>{signup ? <SignUpScreen /> : <SignInScreen />}</Shell>;
 }
 
 function SignInScreen() {
@@ -281,18 +363,17 @@ function SignInScreen() {
 
   const busy = !!pending;
   return (
-    <Shell>
-      <AuthModeTabs mode="signin" next={next} />
+    <>
       <Heading
-        eyebrow={signedOut ? "Session ended" : "Workspace access"}
         title={signedOut ? "You're signed out." : "Welcome back."}
         description={
           signedOut
             ? "Your session closed cleanly. Sign back in whenever you're ready to pick up where you left off."
-            : "Sign in with your email, username, or phone number to open your workspace."
+            : "Sign in to continue to your workspace."
         }
         cue={intentCopy(next, "Sign in")}
       />
+      <GoogleEntry next={next} disabled={!!pending} />
       <form className="auth-form" onSubmit={submit} aria-busy={busy}>
         <div className="auth-form-fields">
           {revocationFailed && <Feedback tone="warning">Signed out on this device. We could not confirm that the server ended your session.</Feedback>}
@@ -330,7 +411,7 @@ function SignInScreen() {
           <Feedback>{error}</Feedback>
         </div>
         <Action type="submit" disabled={busy} busy={pending === "signin" && "Signing in…"}>
-          <span>Sign in to workspace</span>
+          <span>Sign in</span>
           <span className="auth-action-arrow" aria-hidden="true">→</span>
         </Action>
       </form>
@@ -338,7 +419,7 @@ function SignInScreen() {
       <p className="auth-switch">
         New to Career Copilot? <Link href={entryHref("/sign-up", next)}>Create an account</Link>
       </p>
-    </Shell>
+    </>
   );
 }
 
@@ -408,20 +489,19 @@ function SignUpScreen() {
 
   const availability = {
     checking: "Checking availability…",
-    available: "Username is available.",
+    available: "Available",
     unavailable: "",
     failed: "Couldn't check availability. Try again.",
   }[usernameCheck?.state ?? "unavailable"];
 
   return (
-    <Shell wide>
-      <AuthModeTabs mode="signup" next={next} />
+    <>
       <Heading
-        eyebrow="Free workspace"
         title="Create your account."
-        description="Set up your Career Copilot workspace in under a minute—no email confirmation wall."
+        description="Set up your personal career workspace."
         cue={intentCopy(next, "Create an account")}
       />
+      <GoogleEntry next={next} disabled={!!pending} />
       <form className="auth-form" onSubmit={submit} aria-busy={pending !== null}>
         <div className="auth-form-fields">
           <div className="auth-row auth-row-2">
@@ -444,7 +524,7 @@ function SignUpScreen() {
               required
               type="email"
               autoComplete="email"
-              placeholder="you@example.com"
+              placeholder="you@work.com"
               value={email}
               onChange={event => setEmail(event.target.value)}
             />
@@ -472,7 +552,9 @@ function SignUpScreen() {
               }}
             />
             <div id="username-availability" className="auth-hint auth-username-status" role="status" data-available={usernameCheck?.state === "available"}>
-              {usernameError ? (usernameCheck?.state === "unavailable" ? "Username unavailable." : "") : availability || "Used for your Career Copilot profile handle."}
+              {!usernameError && usernameCheck?.state === "checking" && <Spinner />}
+              {!usernameError && usernameCheck?.state === "available" && <Check size={13} />}
+              {!usernameError && (availability || "Your public profile handle.")}
             </div>
             {!!usernameCheck?.suggestions?.length && (
               <div className="auth-suggestions">
@@ -515,7 +597,8 @@ function SignUpScreen() {
                 required
                 minLength={8}
                 autoComplete="new-password"
-                placeholder="Min. 8 characters"
+                placeholder="8+ chars"
+                aria-description="Use at least 8 characters."
                 value={password}
                 onChange={event => setPassword(event.target.value)}
               />
@@ -535,7 +618,7 @@ function SignUpScreen() {
               resetReveal={resetReveal}
               required
               autoComplete="new-password"
-              placeholder="Repeat password"
+              placeholder="Repeat"
               value={confirmation}
               error={mismatch}
               onChange={event => setConfirmation(event.target.value)}
@@ -544,15 +627,15 @@ function SignUpScreen() {
           <Feedback>{error}</Feedback>
         </div>
         <Action type="submit" disabled={!!pending} busy={pending === "signup" && "Creating account…"}>
-          <span>Create account &amp; enter</span>
+          <span>Create account</span>
           <span className="auth-action-arrow" aria-hidden="true">→</span>
         </Action>
       </form>
       <span className="auth-sr" role="status">{pending === "signup" ? "Creating account…" : ""}</span>
       <p className="auth-switch">
-        Already have an account? <Link href={entryHref("/sign-in", next)}>Sign in</Link>
+        Already have an account? <Link href={entryHref("/sign-in", next)}>Sign in instead</Link>
       </p>
-    </Shell>
+    </>
   );
 }
 

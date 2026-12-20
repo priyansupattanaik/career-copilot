@@ -118,3 +118,68 @@ def test_http_registration_and_session_revocation(registration, monkeypatch):
         session = client.post("/auth/session", headers={"Authorization": f"Bearer {token}"})
         assert session.status_code == 200
         assert session.json()["user"]["id"] == response.json()["user"]["id"]
+
+
+def test_contact_update_rotates_session_and_login_identifiers(registration, monkeypatch):
+    from app.features.auth import service
+
+    settings, db, identity, payload = registration
+    monkeypatch.setattr(service, "database_client", lambda _: db)
+    token = auth.auth_sign_up({**payload, "phone": "+12025550123"}, settings)["access_token"]
+    user = service._user_from_token(token, settings)
+    updates = []
+    monkeypatch.setattr(auth, "_sync_auth_contact", lambda _, uid, patch: updates.append((uid, patch)))
+    changes = {"email": "Next@example.org", "phone": "+1 (202) 555-0145", "current_password": payload["password"]}
+    result = auth.update_contact(changes, user, settings)
+    assert updates == [(identity["id"], {"email": "next@example.org", "phone": "+12025550145"})]
+    with pytest.raises(ApiError) as expired:
+        service._user_from_token(token, settings)
+    assert expired.value.code == "session_revoked"
+    current = service._user_from_token(result["access_token"], settings)
+    assert current.phone == db.get_table("profiles")[0]["phone"] == "+12025550145"
+    for identifier in (current.email, current.phone, payload["username"]):
+        data = auth.auth_sign_in({"identifier": identifier, "password": payload["password"]}, settings)
+        assert data["user"]["id"] == str(user.id)
+    for identifier in (payload["email"], "+12025550123"):
+        with pytest.raises(ApiError) as denied:
+            auth.auth_sign_in({"identifier": identifier, "password": payload["password"]}, settings)
+        assert denied.value.status_code == 401
+
+
+def test_contact_change_rejects_conflicts_and_restores_on_provider_failure(registration, monkeypatch):
+    from app.features.auth import service
+
+    settings, db, _, payload = registration
+    monkeypatch.setattr(service, "database_client", lambda _: db)
+    token = auth.auth_sign_up({**payload, "phone": "+12025550123"}, settings)["access_token"]
+    user = service._user_from_token(token, settings)
+    db.get_table("users").append({"id": str(uuid4()), "email": "taken@example.org", "phone": "+12025550111"})
+    for patch, code in [
+        ({"current_password": "wrong", "email": "new@example.org"}, 403),
+        ({"email": "broken"}, 400),
+        ({"phone": "not a number"}, 400),
+        ({"email": "TAKEN@example.org"}, 409),
+        ({"phone": "+1 202 555 0111"}, 409),
+        ({"phone": "+12025550145", "email": "new@example.org"}, 503),
+    ]:
+        with pytest.raises(ApiError) as failure:
+            auth.update_contact({"current_password": payload["password"], **patch}, user, settings)
+        assert failure.value.status_code == code
+        assert service._user_from_token(token, settings) == user
+        assert db.get_table("profiles")[0]["phone"] == user.phone
+
+
+def test_recreated_email_never_reuses_old_session(registration, monkeypatch):
+    from app.features.auth import service
+
+    settings, db, identity, payload = registration
+    monkeypatch.setattr(service, "database_client", lambda _: db)
+    first = auth.auth_sign_up(payload, settings)
+    for table in ("users", "profiles", "notification_preferences", "privacy_preferences", "candidate_preferences"):
+        db.set_table(table, [])
+    identity["id"] = str(uuid4())
+    second = auth.auth_sign_up(payload, settings)
+    assert first["user"]["id"] != second["user"]["id"]
+    with pytest.raises(ApiError) as invalid:
+        service._user_from_token(first["access_token"], settings)
+    assert invalid.value.code == "invalid_user_identity"

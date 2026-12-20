@@ -12,7 +12,21 @@ import { motionTokens } from "@/components/ui/motion-system";
 
 const EXIT_MS = Math.round(motionTokens.duration.fast * 1000);
 
-export function SignInLightBend() {
+export function SignInLightBend({ ambient = false }: { ambient?: boolean }) {
+  if (!ambient) return <WorkspaceTransition />;
+  return (
+    <div className="auth-light" aria-hidden="true">
+      <div className="auth-mesh" />
+      <svg viewBox="0 0 800 900" preserveAspectRatio="none" fill="none">
+        {Array.from({ length: 22 }, (_, i) => (
+          <path key={i} d={`M-60 ${640 + i * 7} C240 ${656 - i * 15} 460 ${610 + i * 8} 850 ${75 + i * 15}`} />
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+function WorkspaceTransition() {
   const [active, setActive] = useState(false);
   const [exiting, setExiting] = useState(false);
   const playingRef = useRef(false);

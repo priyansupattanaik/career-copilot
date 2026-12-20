@@ -3,6 +3,9 @@
 import logging
 import re
 from typing import Any
+from uuid import UUID
+
+import httpx
 
 from app.core.config import Settings
 from app.core.errors import ApiError
@@ -106,6 +109,8 @@ def collect_user_storage_paths(client, user: CurrentUser) -> dict[str, list[str]
         if not path:
             return
         cleaned = str(path).strip()
+        if cleaned and not cleaned.startswith(f"{uid}/"):
+            raise ApiError(500, "account_deletion_incomplete", "Could not verify ownership of a stored file.")
         if cleaned and cleaned not in buckets[bucket]:
             buckets[bucket].append(cleaned)
 
@@ -128,54 +133,35 @@ def collect_user_storage_paths(client, user: CurrentUser) -> dict[str, list[str]
 
 
 def lookup_supabase_auth_ids(settings: Settings, *, supabase_uid: str, email: str | None) -> list[str]:
-    """Collect every Auth user id that still belongs to this account."""
-    ids: list[str] = []
-    seen: set[str] = set()
-
-    def _add(value: str) -> None:
-        cleaned = str(value or "").strip()
-        if cleaned and cleaned not in seen:
-            seen.add(cleaned)
-            ids.append(cleaned)
-
-    _add(supabase_uid)
-    email_clean = str(email or "").strip().lower()
-    if not email_clean or not settings.resolved_supabase_url or not settings.supabase_server_key:
-        return ids
-    import httpx
-
-    url = f"{settings.resolved_supabase_url}/auth/v1/admin/users"
-    headers = {
-        "Authorization": f"Bearer {settings.supabase_server_key}",
-        "apikey": settings.supabase_server_key,
-    }
+    """Only the stable linked Auth ID proves ownership. Email can be reassigned."""
+    if not supabase_uid:
+        # A legacy local account can share an address with an unrelated identity.
+        # Require reconciliation before erasing either side in that case.
+        if settings.resolved_supabase_url and settings.supabase_server_key and email:
+            key = settings.supabase_server_key
+            try:
+                page = 1
+                while True:
+                    response = httpx.get(
+                        f"{settings.resolved_supabase_url}/auth/v1/admin/users",
+                        headers={"Authorization": f"Bearer {key}", "apikey": key},
+                        params={"page": page, "per_page": 100}, timeout=15,
+                    )
+                    rows = response.raise_for_status().json()["users"]
+                    if not isinstance(rows, list):
+                        raise ValueError("Invalid identity list")
+                    if any(str(row.get("email") or "").lower() == email.lower() for row in rows):
+                        raise ApiError(409, "unlinked_identity", "Verify your linked sign-in account before deleting.")
+                    if len(rows) < 100:
+                        break
+                    page += 1
+            except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as exc:
+                raise ApiError(503, "identity_lookup_failed", "Could not verify your sign-in account.") from exc
+        return []
     try:
-        response = httpx.get(
-            url,
-            headers=headers,
-            params={"page": 1, "per_page": 200},
-            timeout=30,
-        )
-        if response.status_code >= 400:
-            logger.warning(
-                "account_delete_auth_lookup_failed status=%s body=%s",
-                response.status_code,
-                response.text[:200],
-            )
-            return ids
-        payload = response.json() or {}
-        users = payload.get("users") if isinstance(payload, dict) else payload
-        if not isinstance(users, list):
-            return ids
-        for row in users:
-            if not isinstance(row, dict):
-                continue
-            row_email = str(row.get("email") or "").strip().lower()
-            if row_email == email_clean:
-                _add(str(row.get("id") or ""))
-    except Exception:
-        logger.exception("account_delete_auth_lookup_failed email=%s", email_clean)
-    return ids
+        return [str(UUID(supabase_uid))]
+    except ValueError as exc:
+        raise ApiError(500, "account_deletion_incomplete", "Invalid linked sign-in identity.") from exc
 
 
 def delete_supabase_auth_user(settings: Settings, supabase_uid: str) -> bool:
@@ -185,8 +171,6 @@ def delete_supabase_auth_user(settings: Settings, supabase_uid: str) -> bool:
     RuntimeError on any other failure so the caller can stop the destructive
     local purge while the provider identity still exists.
     """
-    import httpx
-
     base_url = settings.resolved_supabase_url
     key = settings.supabase_server_key
     if not base_url or not key:
@@ -198,14 +182,11 @@ def delete_supabase_auth_user(settings: Settings, supabase_uid: str) -> bool:
         timeout=30,
     )
     if response.status_code in (200, 204, 404):
-        # 404 means the identity was already removed; nothing left to purge.
-        return True
-    logger.error(
-        "account_delete_supabase_auth_failed uid=%s status=%s body=%s",
-        supabase_uid,
-        response.status_code,
-        response.text[:200],
-    )
+        check = httpx.get(url, headers={"Authorization": f"Bearer {key}", "apikey": key}, timeout=15)
+        if check.status_code == 404 and check.json().get("error_code") == "user_not_found":
+            return True
+        raise RuntimeError("Could not verify removal of the linked Auth user.")
+    logger.error("account_delete_supabase_auth_failed status=%s", response.status_code)
     raise RuntimeError(f"Supabase auth deletion failed with status {response.status_code}.")
 
 

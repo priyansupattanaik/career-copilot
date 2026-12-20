@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 from unittest.mock import MagicMock
 from uuid import uuid4
@@ -687,3 +688,40 @@ def test_apply_autofill_changes():
     assert applied["experience"] == 1
     assert applied["education"] == 1
     assert applied["links"] == 1
+
+@pytest.mark.anyio
+async def test_tight_deadline_with_hung_llm_returns_grounded_fields():
+    user = MagicMock(id=str(uuid4()))
+    resume_id = str(uuid4())
+    source = (
+        "Morgan Smith\nBackend Engineer\nPune, India\nSkills: Python, FastAPI, Docker\n"
+        "Experienced software developer building high throughput distributed systems in cloud environments."
+    )
+    client = FakeClient(
+        {"id": str(uuid4()), "resume_id": resume_id, "plain_text": source},
+        {"id": user.id, "full_name": None},
+    )
+    client.tables["resume_versions"][0]["storage_path"] = "resume.pdf"
+    client.storage = MagicMock()
+    download = client.storage.from_.return_value.download
+    download.side_effect = TimeoutError()
+    settings = MagicMock(resume_parse_total_timeout_seconds=0.1, resume_parse_max_per_hour_per_user=5,
+                         resume_parse_max_text_chars=50000, document_bucket="docs")
+    cancelled = asyncio.Event()
+
+    async def hung_llm(**kwargs):
+        try:
+            await asyncio.Event().wait()
+        finally:
+            cancelled.set()
+
+    result = await asyncio.wait_for(parse_resume_for_autofill(
+        client, settings, user, resume_id=resume_id, injected_llm_call=hung_llm,
+    ), timeout=6)
+    download.assert_called_once_with("resume.pdf")
+    assert cancelled.is_set()
+    proposals = result["proposals"]
+    assert proposals["about"]["full_name"]["value"] == "Morgan Smith"
+    assert proposals["skills"]
+    assert all(item["value"] in source for item in proposals["skills"])
+    assert not proposals["experience"] and not proposals["education"]

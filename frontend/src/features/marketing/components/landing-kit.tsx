@@ -274,14 +274,7 @@ export function Button({
         onClick={e => {
           if (!isInternal || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
           e.preventDefault();
-          const doc = document as Document & {
-            startViewTransition?: (cb: () => void) => void;
-          };
-          if (!reduced && typeof doc.startViewTransition === "function") {
-            doc.startViewTransition(() => navigate(href));
-          } else {
-            navigate(href);
-          }
+          navigate(href);
         }}
       >
         {inner}

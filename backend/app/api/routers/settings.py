@@ -188,9 +188,9 @@ def delete_account(
             .data
             or []
         )
-        if user_rows:
-            supabase_uid = str(user_rows[0].get("supabase_uid") or "").strip()
-            account_email = account_email or str(user_rows[0].get("email") or "").strip()
+        if not user_rows or not email_matches_account(payload.email, user_rows[0].get("email")):
+            raise ValueError("Account identity changed")
+        supabase_uid = str(user_rows[0].get("supabase_uid") or "").strip()
     except Exception as exc:
         logger.exception("account_delete_identity_lookup_failed user_id=%s", user.id)
         raise ApiError(
@@ -199,6 +199,15 @@ def delete_account(
             "The linked identity could not be verified. No local data was removed.",
         ) from exc
 
+    auth_ids = lookup_supabase_auth_ids(
+        settings, supabase_uid=supabase_uid, email=account_email or payload.email
+    )
+    if auth_ids and not (settings.resolved_supabase_url and settings.supabase_server_key):
+        raise ApiError(
+            500,
+            "account_deletion_incomplete",
+            "The Supabase identity could not be deleted because server credentials are missing.",
+        )
     admin = database_client(settings)
 
     # Fail closed: do not erase database identity while storage blobs may remain.
@@ -215,15 +224,6 @@ def delete_account(
     # Child rows first so a later retry can still authenticate.
     delete_user_owned_records(admin, user)
 
-    auth_ids = lookup_supabase_auth_ids(
-        settings, supabase_uid=supabase_uid, email=account_email or payload.email
-    )
-    if auth_ids and not (settings.resolved_supabase_url and settings.supabase_server_key):
-        raise ApiError(
-            500,
-            "account_deletion_incomplete",
-            "The Supabase identity could not be deleted because server credentials are missing.",
-        )
     for auth_id in auth_ids:
         try:
             delete_supabase_auth_user(settings, auth_id)

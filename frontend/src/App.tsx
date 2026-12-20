@@ -8,6 +8,7 @@ import {
   useNavigate,
   useParams,
 } from "react-router-dom";
+import { PageMotion } from "@/shared/ui/page-motion";
 import { LandingPage } from "@/features/marketing/components/landing";
 import {
   createClient,
@@ -182,7 +183,10 @@ function LazyBoundary({
   fallback?: ReactNode;
 }) {
   return (
-    <Suspense fallback={fallback ?? <RouteFallback />}>{children}</Suspense>
+    <Suspense fallback={fallback ?? <RouteFallback />}>
+      {children}
+      <PageMotion />
+    </Suspense>
   );
 }
 
@@ -273,7 +277,8 @@ function WorkspaceRoute() {
       <WorkspaceShell>
         <ErrorBoundary workspace resetKeys={[location.pathname.startsWith("/settings") ? "/settings" : location.pathname]}>
           <Suspense fallback={<WorkspacePageFallback />}>
-            <Outlet />
+            <Outlet key={location.pathname.startsWith("/settings/") ? "/settings" : location.pathname} />
+            <PageMotion workspace />
           </Suspense>
         </ErrorBoundary>
       </WorkspaceShell>
@@ -371,7 +376,7 @@ export function App() {
       <ThemeFavicon />
       <CaptureEmailConfirmationRedirect />
       <Routes>
-        <Route path="/" element={<LandingPage />} />
+        <Route path="/" element={<LazyBoundary><LandingPage /></LazyBoundary>} />
         <Route
           path="/teams"
           element={
@@ -389,6 +394,8 @@ export function App() {
         >
           <Route path="/sign-in" element={null} />
           <Route path="/sign-up" element={null} />
+          <Route path="/signin" element={null} />
+          <Route path="/signup" element={null} />
         </Route>
         <Route
           path="/forgot-password"
@@ -418,7 +425,7 @@ export function App() {
               </LazyBoundary>
             }
           />
-          <Route element={<WorkspaceRoute />}>
+          <Route element={<Suspense fallback={<RouteFallback />}><WorkspaceRoute /></Suspense>}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/jobs" element={<JobsHome />} />
             <Route path="/jobs/saved" element={<JobsHome savedOnly />} />
@@ -472,8 +479,8 @@ export function App() {
           </Route>
         </Route>
         <Route path="/u/:username" element={<LegacyPublicProfileRedirect />} />
-        <Route path="/:username" element={<PublicProfileRoute />} />
-        <Route path="*" element={<NotFoundPage />} />
+        <Route path="/:username" element={<LazyBoundary><PublicProfileRoute /></LazyBoundary>} />
+        <Route path="*" element={<LazyBoundary><NotFoundPage /></LazyBoundary>} />
       </Routes>
     </ErrorBoundary>
   );

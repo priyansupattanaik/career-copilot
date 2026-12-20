@@ -1,0 +1,48 @@
+import { useLayoutEffect, useRef } from "react";
+import { useLocation, useNavigationType } from "react-router-dom";
+import { createPortal } from "react-dom";
+import "./page-motion.css";
+
+const entryForm = /^\/sign-?(in|up)$/;
+
+// Inside Suspense so the animation begins when the destination is ready.
+// Keep the router, navigation chrome and focus targets mounted throughout.
+export function PageMotion({ workspace = false }: { workspace?: boolean }) {
+  const { pathname } = useLocation();
+  const direction = useNavigationType();
+  const previous = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    const from = previous.current;
+    previous.current = pathname;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (reduced.matches || (from && entryForm.test(from) && entryForm.test(pathname))) return;
+
+    const target = workspace
+      ? document.querySelector(".settings-route-content")
+        ?? document.querySelector(".workbench-route-content")
+      : document.querySelector("#root main") ?? document.getElementById("root");
+    if (!target?.animate) return;
+
+    // Public pages can contain fixed controls. Only translate the workspace body.
+    const offset = direction === "POP" && from ? -7 : 9;
+    const animation = target.animate(
+      [
+        { opacity: 0.68, ...(workspace && { transform: `translate3d(0,${offset}px,0)` }) },
+        { opacity: 1, ...(workspace && { transform: "translate3d(0,0,0)" }) },
+      ],
+      { id: "page-arrival", duration: 260, easing: "cubic-bezier(.2,.75,.24,1)" },
+    );
+    const cancel = () => animation.cancel();
+    reduced.addEventListener("change", cancel);
+    return () => {
+      reduced.removeEventListener("change", cancel);
+      cancel();
+    };
+  }, [pathname, direction, workspace]);
+
+  return createPortal(
+    <div key={pathname} aria-hidden="true" className="page-light-trail" />,
+    document.body,
+  );
+}

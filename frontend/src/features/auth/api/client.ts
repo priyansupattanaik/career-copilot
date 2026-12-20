@@ -32,6 +32,7 @@ function stripCallbackParamsFromLocation(url: URL) {
 type AuthUser = {
   id: string;
   email: string;
+  phone?: string | null;
   auth_provider?: "email" | "google" | "unknown";
   user_metadata?: { full_name?: string };
 };
@@ -46,7 +47,7 @@ function saveToken(value: string) {
   document.cookie = `career_copilot_demo=; Max-Age=0; Path=/; SameSite=Lax`;
 }
 
-function clearAccountClientState() {
+export function clearAccountClientState() {
   if (typeof window === "undefined") return;
   const keep = new Set(["career-copilot-theme", "career-copilot-motion-paused"]);
   for (const store of [window.localStorage, window.sessionStorage]) {
@@ -84,7 +85,7 @@ function authFailure(error: unknown): NonNullable<AuthError> {
 async function request(path: string, body?: unknown) {
   const accessToken = token();
   const endpoint = `${resolveApiBase()}${path}`;
-  const deadline = AbortSignal.timeout(APP_AUTH_TIMEOUT_MS);
+  const deadline = AbortSignal.timeout(path === "/auth/update-contact" ? 60000 : APP_AUTH_TIMEOUT_MS);
   let response: Response;
   try {
     response = await fetch(endpoint, {
@@ -225,6 +226,11 @@ export function createClient() {
           const status = (error as { status?: number }).status;
           return { data: { user: null }, error: { message: (error as Error).message, status } };
         }
+      },
+      async updateContact(changes: { email?: string; phone?: string; current_password: string }) {
+        const payload = await request("/auth/update-contact", changes);
+        saveToken(payload.access_token);
+        return { email: String(payload.user.email), phone: String(payload.phone || "") };
       },
       async updateUser({
         password,

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 import re
@@ -47,7 +48,7 @@ from app.features.profile.autofill.portrait import decode_avatar_data_url, extra
 from app.features.profile.avatars import attach_avatar_url, avatar_extension_for_mime, validate_avatar_upload
 
 logger = logging.getLogger(__name__)
-EXTRACTION_ENGINE_VERSION = "3"
+EXTRACTION_ENGINE_VERSION = "4"
 
 
 def normalize_source_text_for_llm(text: str) -> str:
@@ -226,20 +227,12 @@ def _merge_extractions(primary: ResumeAutofillExtraction, fallback: ResumeAutofi
     )
 
 
-def _extract_portrait_proposal(client: Any, settings: Settings, version: dict[str, Any], profile: dict[str, Any], only_fill_empty: bool) -> dict[str, Any] | None:
-    storage_path = str(version.get("storage_path") or "").strip()
-    if not storage_path:
+def _extract_portrait_proposal(
+    raw_file_bytes: bytes | None, version: dict[str, Any], profile: dict[str, Any], only_fill_empty: bool
+) -> dict[str, Any] | None:
+    if not raw_file_bytes:
         return None
-    bucket = getattr(settings, "document_bucket", None) or getattr(settings, "supabase_storage_bucket", None)
-    if not bucket:
-        return None
-    try:
-        raw_bytes = client.storage.from_(bucket).download(storage_path)
-    except Exception:
-        return None
-    if not isinstance(raw_bytes, (bytes, bytearray)):
-        return None
-    portrait = extract_resume_portrait(bytes(raw_bytes), version.get("original_filename"))
+    portrait = extract_resume_portrait(raw_file_bytes, version.get("original_filename"))
     if not portrait:
         return None
     has_existing_avatar = bool(profile.get("avatar_path"))
@@ -328,11 +321,14 @@ async def parse_resume_for_autofill(
     bucket = getattr(settings, "document_bucket", None) or getattr(settings, "supabase_storage_bucket", None)
     if storage_path and bucket:
         try:
-            dl = client.storage.from_(bucket).download(storage_path)
+            dl = await asyncio.wait_for(
+                asyncio.to_thread(client.storage.from_(bucket).download, storage_path),
+                timeout=6.0 if source_text else 15.0,
+            )
             if isinstance(dl, (bytes, bytearray)):
                 raw_file_bytes = bytes(dl)
-        except Exception:
-            raw_file_bytes = None
+        except Exception as exc:
+            logger.info("autofill_storage_unavailable reason=%s", type(exc).__name__)
     if not source_text and raw_file_bytes:
         source_text = _extract_text_from_bytes_fallback(raw_file_bytes, version.get("original_filename"))
     if source_text and raw_file_bytes:
@@ -400,7 +396,7 @@ async def parse_resume_for_autofill(
                     str(user.id),
                     cached_autofill.get("provider", "cached"),
                 )
-                avatar_prop = _extract_portrait_proposal(client, settings, version, profile, only_fill_empty)
+                avatar_prop = _extract_portrait_proposal(raw_file_bytes, version, profile, only_fill_empty)
                 if avatar_prop:
                     proposals["avatar"] = avatar_prop
                 return {
@@ -425,17 +421,7 @@ async def parse_resume_for_autofill(
 
     # Check remaining budget
     remaining_time = deadline - time.monotonic()
-    if remaining_time < 10.0:
-        raise ApiError(
-            503,
-            "PARSE_UNAVAILABLE",
-            "Autofill isn't available right now. You can fill your profile manually and try again later.",
-        )
-
-    call_timeout = min(
-        float(getattr(settings, "nvidia_timeout_seconds", 90.0)),
-        max(1.0, remaining_time - 2.0),
-    )
+    call_timeout = min(18.0, max(4.0, remaining_time - 3.0))
 
     provider_used = "deterministic"
     raw_extraction: ResumeAutofillExtraction | None = None
@@ -453,7 +439,7 @@ async def parse_resume_for_autofill(
     if llm_allowed:
         try:
             if injected_llm_call is not None:
-                raw_extraction, provider_used = await injected_llm_call(
+                generation = injected_llm_call(
                     settings=settings,
                     system_prompt=system_prompt,
                     user_payload={"resume_text": user_message},
@@ -461,7 +447,7 @@ async def parse_resume_for_autofill(
                     timeout_seconds=call_timeout,
                 )
             else:
-                raw_extraction, provider_used = await generate_structured_with_failover(
+                generation = generate_structured_with_failover(
                     settings,
                     system_prompt=system_prompt,
                     user_payload={"resume_text": user_message},
@@ -469,11 +455,13 @@ async def parse_resume_for_autofill(
                     temperature_overrides={"groq": 0.0},
                     max_output_tokens=getattr(settings, "resume_parse_max_output_tokens", 8000),
                     strict_schema=True,
+                    attempts_per_provider=1,
                     allow_repair=True,
                     timeout_seconds=call_timeout,
                 )
+            raw_extraction, provider_used = await asyncio.wait_for(generation, timeout=call_timeout)
         except Exception as exc:
-            logger.warning("profile_autofill_llm_fallback_to_deterministic reason=%s", exc)
+            logger.info("profile_autofill_llm_fallback_to_deterministic reason=%s", type(exc).__name__)
             raw_extraction = None
 
     # 8. Deterministic zero-hallucination verification + grounded fallback merge
@@ -550,7 +538,7 @@ async def parse_resume_for_autofill(
         quality,
     )
 
-    avatar_prop = _extract_portrait_proposal(client, settings, version, profile, only_fill_empty)
+    avatar_prop = _extract_portrait_proposal(raw_file_bytes, version, profile, only_fill_empty)
     if avatar_prop:
         proposals["avatar"] = avatar_prop
     return {

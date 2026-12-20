@@ -9,6 +9,7 @@ export type SettingsOverviewResponse = Record<string, unknown>;
 export function deleteAccount(body: { confirmation: string; email: string | null }) {
   return apiRequest<void>("/account", {
     method: "DELETE",
+    timeoutMs: 180000,
     body: JSON.stringify(body),
   });
 }
@@ -42,7 +43,7 @@ export function updateUsername(username: string) {
 }
 
 export function fetchAuthSession() {
-  return apiRequest<{ user?: { email?: string | null; auth_provider?: string | null } }>(
+  return apiRequest<{ user?: { email?: string | null; phone?: string | null; auth_provider?: string | null } }>(
     "/auth/session",
     { method: "POST" },
   );
@@ -54,6 +55,7 @@ export function parseProfileAutofill(params: {
   signal?: AbortSignal;
 }) {
   return apiRequest<AutofillParseResponse>("/profile/autofill/parse", {
+    timeoutMs: 90000,
     method: "POST",
     body: JSON.stringify({
       resume_id: params.resumeId,
@@ -71,8 +73,10 @@ export function applyProfileAutofill(body: { resumeId: string; changes: Autofill
       experience: number;
       education: number;
       links: number;
+      avatar: boolean;
     };
   }>("/profile/autofill/apply", {
+    timeoutMs: 60000,
     method: "POST",
     body: JSON.stringify({
       resume_id: body.resumeId,

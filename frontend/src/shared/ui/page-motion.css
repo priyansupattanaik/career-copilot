@@ -1,0 +1,39 @@
+/* A short light sweep above the page, independent of scrolling and modal layers. */
+.page-light-trail {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-light-trail {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    height: 28px;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0;
+    animation: page-trail-fade 440ms ease-out;
+  }
+
+  .page-light-trail::before {
+    content: "";
+    display: block;
+    width: 72%;
+    height: 100%;
+    background:
+      linear-gradient(90deg, transparent, #869cff 38%, #c9f53b 65%, transparent) top / 100% 2px no-repeat,
+      radial-gradient(ellipse at 50% 0, #879cff38, transparent 70%);
+    animation: page-trail-slide 440ms cubic-bezier(.23,.64,.29,1);
+  }
+}
+
+@keyframes page-trail-fade {
+  0%, 100% { opacity: 0; }
+  24% { opacity: 1; }
+}
+
+@keyframes page-trail-slide {
+  from { transform: translate3d(-100%,0,0); }
+  to { transform: translate3d(140%,0,0); }
+}

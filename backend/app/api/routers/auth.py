@@ -23,6 +23,7 @@ from app.features.auth.service import (
     session_claims,
 )
 from app.features.auth.username import validate_username
+from app.features.community.rate_limit import SlidingWindowRateLimiter
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["Auth"])
@@ -375,7 +376,7 @@ def auth_sign_up(payload: dict[str, Any] = Body(...), settings: Settings = Depen
             raise ApiError(503, "auth_unavailable", "The authentication service could not create the account.")
     try:
         record = {
-            "id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"career-copilot:{email}")),
+            "id": str(uuid.uuid4()),
             "email": email,
             "full_name": full_name,
             "password_hash": _password_hash(password),
@@ -445,7 +446,7 @@ def auth_sign_in(payload: dict[str, Any] = Body(...), settings: Settings = Depen
                             username = candidate_u
                     except ValueError:
                         username = None
-                user_id = granted_uid or str(uuid.uuid5(uuid.NAMESPACE_URL, f"career-copilot:{email_clean}"))
+                user_id = granted_uid or str(uuid.uuid4())
                 user = _create_user_records(
                     client,
                     {
@@ -494,12 +495,114 @@ def auth_sign_in(payload: dict[str, Any] = Body(...), settings: Settings = Depen
     return _auth_payload(user, settings)
 
 
+_contact_limit = SlidingWindowRateLimiter()
+
+
+def _sync_auth_contact(settings: Settings, auth_id: str, changes: dict[str, Any]) -> None:
+    headers = _supabase_admin_headers(settings)
+    if not headers or not _parse_uuid(auth_id):
+        raise ApiError(503, "auth_unavailable", "The linked sign-in account could not be verified.")
+    # Phone sign-in is an app identifier, not an SMS credential.
+    body: dict[str, Any] = {}
+    if "email" in changes:
+        body.update(email=changes["email"], email_confirm=True)
+    if "phone" in changes:
+        body["user_metadata"] = {"phone": changes["phone"]}
+    try:
+        response = httpx.put(
+            f"{settings.resolved_supabase_url}/auth/v1/admin/users/{auth_id}",
+            headers=headers, json=body, timeout=15,
+        )
+        if response.status_code in (400, 409, 422):
+            raise ApiError(409, "contact_unavailable", "Check the new contact details. They may already be in use.")
+        response.raise_for_status()
+        identity = response.json()
+        if identity.get("id") != auth_id or (
+            "email" in changes and identity.get("email") != changes["email"]
+        ) or ("phone" in changes and (identity.get("user_metadata") or {}).get("phone") != changes["phone"]):
+            raise ValueError("Contact update not confirmed")
+    except (httpx.HTTPError, ValueError, AttributeError) as exc:
+        raise ApiError(503, "contact_sync_failed", "Could not confirm the sign-in change. Please retry.") from exc
+
+
+@router.post("/auth/update-contact")
+def update_contact(
+    payload: dict[str, Any] = Body(...),
+    user: CurrentUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    uid = str(user.id)
+    _contact_limit.check("contact", uid, limit=8, window_seconds=300)
+    client = database_client(settings)
+    rows = client.table("users").select("*").eq("id", uid).limit(1).execute().data
+    if not rows:
+        raise ApiError(401, "invalid_user_identity", "Sign in again.")
+    row = rows[0]
+    password = str(payload.get("current_password") or "")
+    auth_id = str(row.get("supabase_uid") or "")
+    stored = row.get("password_hash")
+    if stored:
+        valid = _password_matches(password, stored)
+    else:
+        identity = _supabase_password_identity(row["email"], password, settings, auth_id) if auth_id else None
+        valid = bool(identity and identity.get("id") == auth_id)
+    if not valid:
+        raise ApiError(403, "invalid_current_password", "Current password is incorrect.")
+
+    changes = {}
+    if "email" in payload:
+        email = str(payload["email"] or "").strip().lower()
+        if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+", email):
+            raise ApiError(400, "invalid_email", "Enter a valid email address.")
+        if email != row["email"]:
+            changes["email"] = email
+    if "phone" in payload:
+        phone = sanitize_signup_phone(payload["phone"])
+        if not phone or not phone.isascii():
+            raise ApiError(400, "invalid_phone", "Enter a phone number with country code and 6 to 15 digits.")
+        if phone != row.get("phone"):
+            changes["phone"] = phone
+    if not changes:
+        raise ApiError(400, "unchanged_contact", "Enter a different email address or phone number.")
+    for field, value in changes.items():
+        if client.table("users").select("id").eq(field, value).limit(1).execute().data:
+            raise ApiError(409, "contact_unavailable", "These contact details are already in use.")
+
+    version = int(row.get("token_version") or 0)
+    _, session_version = session_claims(user.access_token, settings)
+    if version != session_version:
+        raise ApiError(401, "session_revoked", "Sign in again.")
+    previous = {key: row.get(key) for key in changes}
+    # Reserve this version before touching the provider. Concurrent edits cannot both win.
+    saved = client.table("users").update({**changes, "token_version": version + 1}).eq(
+        "id", uid
+    ).eq("token_version", version).execute().data
+    if not saved:
+        raise ApiError(409, "contact_conflict", "Account details changed. Reload and try again.")
+    try:
+        if "phone" in changes:
+            profile = client.table("profiles").update({"phone": changes["phone"]}).eq("id", uid).execute().data
+            if not profile or profile[0].get("phone") != changes["phone"]:
+                raise ApiError(500, "profile_sync_failed", "Could not update your profile phone.")
+        if auth_id:
+            _sync_auth_contact(settings, auth_id, changes)
+    except Exception:
+        restored = client.table("users").update({**previous, "token_version": version}).eq(
+            "id", uid
+        ).eq("token_version", version + 1).execute().data
+        if restored and "phone" in changes:
+            client.table("profiles").update({"phone": previous["phone"]}).eq("id", uid).execute()
+        raise
+    return {**_auth_payload(saved[0], settings), "phone": saved[0].get("phone")}
+
+
 @router.post("/auth/session")
 def auth_session(user: CurrentUser = Depends(get_current_user)):
     return {
         "user": {
             "id": str(user.id),
             "email": user.email,
+            "phone": user.phone,
             "full_name": user.full_name,
             "auth_provider": user.auth_provider,
         }

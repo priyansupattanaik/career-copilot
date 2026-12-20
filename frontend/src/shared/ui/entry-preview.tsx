@@ -1,172 +1,67 @@
-import { useState } from "react";
-import { CopilotIcon } from "@/components/ui/copilot-icons";
+import { useState, type ReactNode } from "react";
+import { AudioLines, Check, FileCheck2, LockKeyhole, Map, Mic, ScanText } from "lucide-react";
+import { motion } from "motion/react";
 
-type PreviewTab = "ats" | "interview" | "roadmap";
-
-const atsRows = [
-  {
-    term: "Python",
-    proof: "Built Python services for document extraction & scoring.",
-    matched: true,
-  },
-  {
-    term: "FastAPI",
-    proof: "Designed async FastAPI endpoints for low-latency search.",
-    matched: true,
-  },
-  {
-    term: "PostgreSQL",
-    proof: "Indexed multi-tenant queries across 2M+ records.",
-    matched: true,
-  },
-  {
-    term: "Docker",
-    proof: "Missing in resume · Queued to Study Plan",
-    matched: false,
-  },
-] as const;
-
-const roadmapSteps = [
-  { step: "01", title: "Containerize FastAPI service", tag: "Docker · 45 min", done: true },
-  { step: "02", title: "Add multi-stage production build", tag: "CI/CD · 35 min", done: false },
-  { step: "03", title: "Run targeted systems mock", tag: "Interview · 15 min", done: false },
-] as const;
-
-const tabs: { id: PreviewTab; label: string; icon: "resume" | "interview" | "learning" }[] = [
-  { id: "ats", label: "ATS Trace", icon: "resume" },
-  { id: "interview", label: "Mock Interview", icon: "interview" },
-  { id: "roadmap", label: "Study Plan", icon: "learning" },
+const tools = [
+  { title: "Resume match", icon: ScanText, detail: "Backend Engineer" },
+  { title: "Mock interview", icon: Mic, detail: "System design" },
+  { title: "Study plan", icon: Map, detail: "4 of 6 lessons complete" },
 ];
 
-export function EntryPreview() {
-  const [activeTab, setActiveTab] = useState<PreviewTab>("ats");
+function Waveform() {
+  return (
+    <span className="auth-wave" aria-hidden="true">
+      {[6, 12, 8, 19, 29, 15, 9, 20, 34, 24, 13, 19, 8, 14, 26, 18, 10, 5].map((height, i) =>
+        <i key={i} style={{ height, animationDelay: `-${i * 0.17}s` }} />,
+      )}
+    </span>
+  );
+}
 
+export function EntryPreview({ background }: { background: ReactNode }) {
+  const [active, setActive] = useState(0);
   return (
     <aside className="auth-showcase" aria-label="Career Copilot product preview">
-      <div className="auth-showcase-aurora" aria-hidden="true" />
-      <div className="auth-showcase-grid" aria-hidden="true" />
-
-      <div className="auth-showcase-inner">
-        <div className="auth-showcase-top">
-          <span className="auth-showcase-badge">
-            <span className="auth-showcase-pulse" aria-hidden="true" />
-            Evidence-first workspace
-          </span>
-          <h2 className="auth-showcase-title">
-            Every claim proved,
-            <br />
-            <span className="auth-showcase-accent">line by line.</span>
-          </h2>
-          <p className="auth-showcase-lede">
-            Upload your resume once. Career Copilot traces every job requirement back to your real work, drills the gaps in voice interviews, and builds your study roadmap.
-          </p>
-        </div>
-
-        <div className="auth-showcase-tabs" role="tablist" aria-label="Preview modes">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.id}
-              className={`auth-showcase-tab${activeTab === tab.id ? " is-active" : ""}`}
-              onClick={() => setActiveTab(tab.id)}
-            >
-              <CopilotIcon name={tab.icon} size={14} />
-              <span>{tab.label}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="auth-showcase-card" role="tabpanel">
-          <div className="auth-showcase-card-bar">
-            <div className="auth-showcase-dots" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
-            <span className="auth-showcase-card-label">
-              {activeTab === "ats"
-                ? "Backend Engineer · ATS Evidence"
-                : activeTab === "interview"
-                  ? "Voice Practice · Follow-up Drill"
-                  : "Gap Closure · Weekly Plan"}
-            </span>
-            <span className="auth-showcase-sample">Sample</span>
-          </div>
-
-          {activeTab === "ats" && (
-            <div className="auth-showcase-body">
-              <div className="auth-ats-meter">
-                <svg className="auth-ats-ring" viewBox="0 0 64 64" aria-hidden="true">
-                  <circle className="auth-ats-ring-track" cx="32" cy="32" r="26" />
-                  <circle className="auth-ats-ring-fill" cx="32" cy="32" r="26" />
-                </svg>
-                <div className="auth-ats-meta">
-                  <strong>88%</strong>
-                  <span>3 strong matches · 1 gap</span>
-                </div>
-              </div>
-              <ul className="auth-trace-list">
-                {atsRows.map((row) => (
-                  <li key={row.term} className="auth-trace-row" data-matched={row.matched ? "true" : "false"}>
-                    <span className="auth-trace-chip">{row.term}</span>
-                    <span className="auth-trace-proof">{row.proof}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {activeTab === "interview" && (
-            <div className="auth-showcase-body">
-              <div className="auth-interview-stage">
-                <div className="auth-waveform" aria-hidden="true">
-                  <span /><span /><span /><span /><span /><span /><span />
-                </div>
-                <p className="auth-interview-q">
-                  “You indexed multi-tenant PostgreSQL queries across 2M+ rows. How did you prevent lock contention during peak writes?”
-                </p>
-                <div className="auth-interview-rubric">
-                  <span>Grounded in your resume</span>
-                  <span>Real-time rubric</span>
-                  <span>Audio + transcript</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === "roadmap" && (
-            <div className="auth-showcase-body">
-              <ul className="auth-roadmap-list">
-                {roadmapSteps.map((item) => (
-                  <li key={item.step} className="auth-roadmap-row" data-done={item.done ? "true" : "false"}>
-                    <span className="auth-roadmap-num">{item.step}</span>
-                    <div className="auth-roadmap-copy">
-                      <strong>{item.title}</strong>
-                      <span>{item.tag}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-
-        <div className="auth-showcase-footer">
-          <span>
-            <CopilotIcon name="resume" size={14} />
-            Deterministic ATS
-          </span>
-          <span>
-            <CopilotIcon name="interview" size={14} />
-            Voice interviews
-          </span>
-          <span>
-            <CopilotIcon name="jobs" size={14} />
-            Instant access
-          </span>
-        </div>
+      {background}
+      <div className="auth-stack" role="group" aria-label="Sample workspace. Select a card for details.">
+        {tools.map(({ title, icon: Icon, detail }, index) => {
+          const slot = (index - active + tools.length) % tools.length;
+          return (
+            <motion.button type="button" key={title} layout="position"
+              transition={{ type: "spring", stiffness: 250, damping: 28 }}
+              className="auth-tile" data-slot={slot} aria-pressed={active === index}
+              onClick={() => setActive(index)}>
+              <span className="auth-glass">
+                <span className="auth-tile-row">
+                  <span className={`auth-symbol auth-symbol-${index}`}><Icon size={21} /></span>
+                  <span className="auth-tile-copy"><strong>{title}</strong><span>{detail}</span></span>
+                  {index === 0 && <span className="auth-score">88%</span>}
+                  {index === 1 && <Waveform />}
+                  {index === 2 && <span className="auth-progress" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>}
+                </span>
+                {slot === 0 && (
+                  <span className="auth-detail">
+                    {index === 0 && <>
+                      <span className="auth-detail-title">Matched skills</span>
+                      <span className="auth-skills">{["Python", "FastAPI", "SQL"].map(skill =>
+                        <span key={skill}><Check size={13} />{skill}</span>)}</span>
+                    </>}
+                    {index === 1 && <><span className="auth-detail-title">Practice question</span>How would you keep search fast as your dataset grows?</>}
+                    {index === 2 && <><span className="auth-detail-title">Up next · 35 min</span>Build a multi-stage Docker image for your API.</>}
+                  </span>
+                )}
+              </span>
+            </motion.button>
+          );
+        })}
+      </div>
+      <div className="auth-editorial">
+        <h2>One workspace.<br /><span>Your next role.</span></h2>
+        <ul>
+          <li><FileCheck2 />Resume insights</li>
+          <li><AudioLines />Voice practice</li>
+          <li><LockKeyhole />Private by default</li>
+        </ul>
       </div>
     </aside>
   );

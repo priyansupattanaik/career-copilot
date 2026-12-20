@@ -23,6 +23,7 @@ class CurrentUser:
     access_token: str
     full_name: str | None = None
     auth_provider: str = "unknown"
+    phone: str | None = None
 
 
 def parse_bearer_header(value: str | None) -> str:
@@ -138,7 +139,7 @@ def _user_from_token(token: str, settings: Settings) -> CurrentUser:
     rows = (
         database_client(settings)
         .table("users")
-        .select("id,email,full_name,token_version,password_hash,supabase_uid")
+        .select("id,email,full_name,token_version,password_hash,supabase_uid,phone")
         .eq("id", str(user_id))
         .limit(1)
         .execute()
@@ -156,6 +157,7 @@ def _user_from_token(token: str, settings: Settings) -> CurrentUser:
         access_token=token,
         full_name=row.get("full_name"),
         auth_provider=auth_provider,
+        phone=row.get("phone"),
     )
 
 

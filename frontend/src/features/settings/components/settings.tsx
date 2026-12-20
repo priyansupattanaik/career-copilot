@@ -5,7 +5,7 @@ import LoadingState from "@/components/ui/loading-state";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import {
   checkUsernameAvailability,
   deleteAccount as deleteAccountRequest,
@@ -15,7 +15,7 @@ import {
   saveSettingsRecord,
   updateUsername,
 } from "../settings.api";
-import { createClient } from "@/features/auth/api/client";
+import { clearAccountClientState, createClient } from "@/features/auth/api/client";
 import { Button, Card, Input, PageHeader, Select } from "@/shared/ui/primitives";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { useTheme } from "@/shared/theme";
@@ -137,17 +137,7 @@ function SettingsFrame({
           );
         })}
       </nav>
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={path}
-          initial={{ opacity: 0, y: 7 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -5 }}
-          transition={{ duration: 0.17, ease: [0.22, 1, 0.36, 1] }}
-        >
-          {children}
-        </motion.div>
-      </AnimatePresence>
+      <div className="settings-route-content" key={path}>{children}</div>
     </div>
   );
 }
@@ -574,6 +564,7 @@ function UsernameChangeCard() {
 
 type AccountIdentity = {
   email: string;
+  phone: string;
   provider: "email" | "google" | "unknown";
   loaded: boolean;
 };
@@ -583,9 +574,10 @@ type AccountIdentity = {
  * and otherwise from the authenticated session endpoint. Account deletion needs
  * a known address, so it must not depend on the browser SDK alone.
  */
-function useAccountIdentity(): AccountIdentity {
+function useAccountIdentity() {
   const [identity, setIdentity] = useState<AccountIdentity>({
     email: "",
+    phone: "",
     provider: "unknown",
     loaded: false,
   });
@@ -594,6 +586,7 @@ function useAccountIdentity(): AccountIdentity {
     let active = true;
     (async () => {
       let email = "";
+      let phone = "";
       let provider = "unknown";
       const authClient = createClient();
       if (authClient) {
@@ -602,6 +595,7 @@ function useAccountIdentity(): AccountIdentity {
             data: { user },
           } = await authClient.auth.getUser();
           email = user?.email || "";
+          phone = user?.phone || "";
           provider = user?.auth_provider || "unknown";
         } catch {
           // Fall through to the session endpoint.
@@ -611,6 +605,7 @@ function useAccountIdentity(): AccountIdentity {
         try {
           const session = await fetchAuthSession();
           email = session?.user?.email || "";
+          phone = session?.user?.phone || "";
           provider = session?.user?.auth_provider || "unknown";
         } catch {
           // Leave empty; the UI reports that the address is unknown.
@@ -619,6 +614,7 @@ function useAccountIdentity(): AccountIdentity {
       if (!active) return;
       setIdentity({
         email,
+        phone,
         provider: provider === "google" ? "google" : provider === "email" ? "email" : "unknown",
         loaded: true,
       });
@@ -628,7 +624,94 @@ function useAccountIdentity(): AccountIdentity {
     };
   }, []);
 
-  return identity;
+  return [identity, setIdentity] as const;
+}
+
+type Contact = Pick<AccountIdentity, "email" | "phone">;
+
+function ContactCard({ contact, onSaved }: { contact: Contact; onSaved: (next: Contact) => void }) {
+  const [email, setEmail] = useState(contact.email);
+  const [phone, setPhone] = useState(contact.phone);
+  const [password, setPassword] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const emailChanged = email.trim().toLowerCase() !== contact.email;
+  const phoneChanged = phone.trim() !== contact.phone;
+  const changed = emailChanged || phoneChanged;
+
+  async function save() {
+    if (saving || !changed || !password) return;
+    setSaving(true);
+    setError("");
+    try {
+      const client = createClient();
+      if (!client) throw new Error("Sign in again to change your details.");
+      const next = await client.auth.updateContact({
+        ...(emailChanged ? { email: email.trim() } : {}),
+        ...(phoneChanged ? { phone: phone.trim() } : {}),
+        current_password: password,
+      });
+      setEmail(next.email);
+      setPhone(next.phone);
+      onSaved(next);
+      setSaved(true);
+      notifyProfileUpdated();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save your sign-in details.");
+    } finally {
+      setPassword("");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Card className="settings-card settings-form-card">
+      <div className="settings-card-head">
+        <h2>Email and phone</h2>
+        <p>Use either to sign in with your existing password. Your username stays the same.</p>
+      </div>
+      <form className="grid gap-4 mt-4" onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }} onChange={() => { setSaved(false); setError(""); }}>
+        <label className="field-label settings-field">
+          <span>Email address</span>
+          <Input type="email" autoComplete="email" required maxLength={254} disabled={saving}
+            value={email} onChange={(event) => { setEmail(event.target.value); setPassword(""); }} />
+        </label>
+        <label className="field-label settings-field">
+          <span>Phone number</span>
+          <Input type="tel" autoComplete="tel" maxLength={20} disabled={saving}
+            required={Boolean(contact.phone)} value={phone} onChange={(event) => { setPhone(event.target.value); setPassword(""); }} />
+          <span className="field-hint">Include your country code, such as +91.</span>
+        </label>
+        {changed && (
+          <label className="field-label settings-field">
+            <span>Current password</span>
+            <Input type="password" autoComplete="current-password" required disabled={saving}
+              value={password} onChange={(event) => setPassword(event.target.value)} />
+            <span className="field-hint">Saving signs you out on other devices.</span>
+          </label>
+        )}
+        <div className="settings-inline-actions">
+          <Button type="submit" disabled={!changed || !password || saving}>
+            {saving ? "Saving…" : "Save sign-in details"}
+          </Button>
+          {changed && (
+            <Button type="button" variant="secondary" disabled={saving} onClick={() => {
+              setEmail(contact.email);
+              setPhone(contact.phone);
+              setPassword("");
+              setError("");
+            }}>Cancel</Button>
+          )}
+        </div>
+        {saved && <p role="status" className="settings-inline-note">Saved. You can sign in with your new details.</p>}
+        {error && <p role="alert" className="field-error">{error}</p>}
+      </form>
+    </Card>
+  );
 }
 
 function SessionCard({
@@ -692,6 +775,7 @@ function SessionCard({
 
 function DeleteAccountCard({ identity }: { identity: AccountIdentity }) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const accountEmail = identity.email;
   const [confirmEmail, setConfirmEmail] = useState("");
   const [confirmPhrase, setConfirmPhrase] = useState("");
@@ -736,12 +820,16 @@ function DeleteAccountCard({ identity }: { identity: AccountIdentity }) {
         confirmation: DELETE_ACCOUNT_PHRASE,
         email: confirmEmail.trim(),
       });
-      await createClient()?.auth.signOut();
-      navigate("/sign-in?signedOut=1", { replace: true });
     } catch (err) {
       setError((err as Error).message);
       setDeleting(false);
+      return;
     }
+    // Deletion already revoked this session. Clear cached account data locally.
+    clearAccountClientState();
+    queryClient.clear();
+    window.dispatchEvent(new CustomEvent("career-copilot:auth-expired", { detail: { signedOut: true } }));
+    navigate("/sign-in?signedOut=1", { replace: true });
   }
 
   function cancel() {
@@ -785,8 +873,7 @@ function DeleteAccountCard({ identity }: { identity: AccountIdentity }) {
           ) : null}
           <p className="settings-confirm-copy">
             This cannot be undone. Files are removed from storage before the account row
-            is deleted; if any step fails, the account is kept and the failure is
-            reported.
+            is deleted. An interrupted deletion may remove some data before it stops.
           </p>
           <label className="field-label settings-field">
             <span>Confirm your account email</span>
@@ -842,40 +929,12 @@ function DeleteAccountCard({ identity }: { identity: AccountIdentity }) {
 }
 
 export function AccountSettings() {
-  const navigate = useNavigate();
-  const [signingOut, setSigningOut] = useState(false);
-  const [signOutError, setSignOutError] = useState("");
-
-  async function logout() {
-    setSignOutError("");
-    setSigningOut(true);
-    try {
-      await createClient()?.auth.signOut();
-      navigate("/sign-in?signedOut=1", { replace: true });
-    } catch {
-      navigate("/sign-in?error=revocation_failed", { replace: true });
-    } finally {
-      setSigningOut(false);
-    }
-  }
-
-  const identity = useAccountIdentity();
-
   return (
     <SettingsFrame
       title="Your account"
       description="Your sign-in identity and the controls that affect this account."
     >
-      <div className="settings-canvas">
-        <UsernameChangeCard />
-        <SessionCard
-          identity={identity}
-          onSignOut={() => void logout()}
-          signingOut={signingOut}
-          error={signOutError}
-        />
-        <DeleteAccountCard identity={identity} />
-      </div>
+      <AccountSettingsBody />
     </SettingsFrame>
   );
 }
@@ -1469,7 +1528,7 @@ function AccountSettingsBody() {
   const navigate = useNavigate();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
-  const identity = useAccountIdentity();
+  const [identity, setIdentity] = useAccountIdentity();
 
   async function logout() {
     setSignOutError("");
@@ -1486,6 +1545,9 @@ function AccountSettingsBody() {
 
   return (
     <div className="settings-canvas">
+      {identity.loaded && identity.email && (
+        <ContactCard contact={identity} onSaved={(next) => setIdentity({ ...identity, ...next })} />
+      )}
       <UsernameChangeCard />
       <SessionCard
         identity={identity}
@@ -1493,7 +1555,7 @@ function AccountSettingsBody() {
         signingOut={signingOut}
         error={signOutError}
       />
-      <DeleteAccountCard identity={identity} />
+      <DeleteAccountCard key={identity.email} identity={identity} />
     </div>
   );
 }

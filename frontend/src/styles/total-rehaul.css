@@ -37,7 +37,6 @@ time,
 .workbench-shell,
 .modern-rail,
 .workbench-topbar,
-.auth-page,
 .origin,
 .wb-main,
 .wb-content {
@@ -46,7 +45,6 @@ time,
   color: var(--wb-text);
 }
 
-.auth-surface,
 .origin-card,
 .wb-card,
 .wb-panel,
@@ -67,20 +65,19 @@ time,
   border: 1px solid #1f1f1f;
 }
 
-[data-theme="dark"] :is(input, textarea, select, .auth-input, .auth-password, .wb-input) {
+[data-theme="dark"] :is(input, textarea, select, .wb-input) {
   background-color: #050505;
   border-color: #1f1f1f;
   color: #ededed;
 }
 
-[data-theme="dark"] :is(input, textarea, select, .auth-input, .auth-password, .wb-input):focus,
-[data-theme="dark"] :is(input, textarea, select, .auth-input, .auth-password, .wb-input):focus-within {
+[data-theme="dark"] :is(input, textarea, select, .wb-input):focus,
+[data-theme="dark"] :is(input, textarea, select, .wb-input):focus-within {
   border-color: #3de0ff;
 }
 
 /* Primary NEON action button across the app */
 .wb-btn-primary,
-.auth-submit,
 .origin-submit,
 .button-primary,
 button.primary {
@@ -93,7 +90,6 @@ button.primary {
 }
 
 .wb-btn-primary:hover,
-.auth-submit:hover,
 .origin-submit:hover,
 .button-primary:hover,
 button.primary:hover {
@@ -102,7 +98,6 @@ button.primary:hover {
 }
 
 .wb-btn-primary:active,
-.auth-submit:active,
 .origin-submit:active,
 .button-primary:active,
 button.primary:active {
@@ -642,7 +637,6 @@ html[data-theme="dark"] .landing-page .lh-root {
 /* Dark mode: outer cards sit on true #000000 AMOLED canvas with #1F1F1F hairline border;
    interactive inner controls retain #050505 raised fill. */
 [data-theme="dark"] :is(
-  .auth-surface,
   .origin-card,
   .wb-card,
   .wb-panel,
@@ -689,8 +683,6 @@ html[data-theme="dark"] .landing-page .lh-root {
   .interview-page,
   .settings-page,
   .settings-section,
-  .auth-page,
-  .auth-surface,
   .origin,
   .origin-card,
   .workbench-bottom-bar
@@ -708,7 +700,6 @@ html[data-theme="dark"] .landing-page .lh-root {
   .today-path,
   .ui-card,
   .cc-card,
-  .auth-surface,
   .origin-card
 ) {
   background-color: #ffffff;
@@ -737,8 +728,7 @@ html[data-theme="dark"] .landing-page .lh-root {
 
 /* Ensure primary CTAs across all app screens use NEON lime pill with dark ink */
 .ui-button,
-.wb-primary-btn,
-.auth-primary-btn {
+.wb-primary-btn {
   background-color: #c6ff1a;
   color: #0a0a0a;
   border: 1px solid #0a0a0a;
@@ -747,8 +737,7 @@ html[data-theme="dark"] .landing-page .lh-root {
 }
 
 .ui-button:hover,
-.wb-primary-btn:hover,
-.auth-primary-btn:hover {
+.wb-primary-btn:hover {
   background-color: #d4ff4d;
   box-shadow: var(--wb-active-glow);
 }
@@ -803,11 +792,6 @@ html[data-theme="dark"] .landing-page .lh-root {
   .cc-grid,
   .cc-empty,
   .cc-hero,
-  .auth-card,
-  .auth-form,
-  .auth-input,
-  .auth-password,
-  .auth-panel,
   .iv-hub,
   .iv-card,
   .jobs-shell,
@@ -832,8 +816,7 @@ html[data-theme="dark"] .landing-page .lh-root {
   }
 }
 
-[data-theme="dark"] .workspace :is(section, article, form, aside, main, header, nav),
-[data-theme="dark"] .auth-page :is(section, article, form, main, header) {
+[data-theme="dark"] .workspace :is(section, article, form, aside, main, header, nav) {
   background-color: #000000;
 }
 
@@ -851,16 +834,6 @@ html[data-theme="dark"] .landing-page .lh-root {
   background-image: none;
 }
 
-[data-theme="dark"] .auth-page {
-  --auth-bg: #000000;
-  --auth-surface: #000000;
-  --auth-input: #000000;
-  --auth-secondary: #050505;
-  --auth-muted-surface: #050505;
-  --auth-border: #1f1f1f;
-  --auth-shadow: none;
-}
-
 [data-theme="dark"] .workbench-shell .mi-page :is(.mi-card, .mi-state, .mi-dialog, .mi-history, .mi-banner, .mi-panel, .mi-row) {
   background-color: #000000;
   border-color: #1f1f1f;
@@ -873,24 +846,17 @@ html[data-theme="dark"] .landing-page .lh-root {
    ============================================================================ */
 
 /* 1. Light-mode hero cards: ensure dark ink on crisp #ffffff surface */
-[data-theme="light"] :is(.ui-hero, .dash-action, .auth-surface) {
+[data-theme="light"] :is(.ui-hero, .dash-action) {
   background-color: #ffffff;
   color: #0a0a0a;
 }
 
-[data-theme="light"] :is(.ui-hero, .dash-action, .auth-surface) :is(h1, h2, h3, h4, strong, b) {
+[data-theme="light"] :is(.ui-hero, .dash-action) :is(h1, h2, h3, h4, strong, b) {
   color: #0a0a0a;
 }
 
-[data-theme="light"] :is(.ui-hero, .dash-action, .auth-surface) :is(p, small, .dash-kicker, .ui-hero-copy) {
+[data-theme="light"] :is(.ui-hero, .dash-action) :is(p, small, .dash-kicker, .ui-hero-copy) {
   color: #5a5a5a;
-}
-
-/* Keep the dark evidence-trace mini card on /sign-in readable in light mode */
-[data-theme="light"] .auth-surface .auth-preview,
-[data-theme="light"] .auth-surface [class*="trace"],
-[data-theme="light"] .auth-surface [class*="demo"] {
-  color: #ededed;
 }
 
 /* 2. All NEON lime buttons: always #0a0a0a ink and icons (never white on lime) */
@@ -1026,7 +992,7 @@ html[data-theme="dark"] .landing-page .lh-root {
   transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-:is(.lp-nav-brand, .auth-brand, .modern-rail-brand):hover .brand-mark {
+:is(.lp-nav-brand, .modern-rail-brand):hover .brand-mark {
   transform: scale(1.08) rotate(-4deg);
 }
 
@@ -1037,91 +1003,6 @@ html[data-theme="dark"] .landing-page .lh-root {
     transition: none !important;
     transform: none !important;
   }
-}
-
-/* 3. Revamped Sign-In / Sign-Up / Sign-Out UI */
-.auth-header-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.auth-home-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--wb-divider);
-  color: var(--wb-text-secondary);
-  font-size: 13px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: border-color 160ms ease, color 160ms ease;
-}
-
-.auth-home-link:hover {
-  border-color: var(--wb-text);
-  color: var(--wb-text);
-}
-
-.tr-auth-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  padding: 4px;
-  margin-bottom: 22px;
-  border-radius: 999px;
-  border: 1px solid var(--wb-divider);
-  background-color: var(--wb-panel);
-}
-
-.tr-auth-tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--wb-text-secondary);
-  text-decoration: none;
-  transition: background-color 180ms ease, color 180ms ease;
-}
-
-.tr-auth-tab:hover {
-  color: var(--wb-text);
-}
-
-.tr-auth-tab.is-active {
-  background-color: #c6ff1a;
-  color: #0a0a0a;
-}
-
-.auth-page .auth-surface {
-  border-radius: 24px;
-  padding: clamp(24px, 3vw, 36px);
-}
-
-.auth-page .auth-heading h1 {
-  font-family: var(--title-face, var(--wb-interface));
-  font-size: clamp(28px, 3.2vw, 38px);
-  letter-spacing: -0.03em;
-  line-height: 1.08;
-}
-
-.auth-page .auth-action:not(.auth-action-secondary) {
-  background-color: #c6ff1a;
-  color: #0a0a0a;
-  border: 1px solid #0a0a0a;
-  border-radius: 999px;
-  min-height: 48px;
-  font-weight: 600;
-}
-
-.auth-page .auth-action:not(.auth-action-secondary):hover:not(:disabled) {
-  background-color: #d4ff4d;
-  box-shadow: var(--wb-active-glow);
 }
 
 /* ============================================================================
@@ -2181,6 +2062,59 @@ html[data-theme="dark"] .landing-page .lh-root {
   z-index: 0;
 }
 
-.workbench-route-content {
-  will-change: opacity, transform;
+.cc-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(5, 8, 16, 0.68);
+  -webkit-backdrop-filter: blur(14px) saturate(125%);
+  backdrop-filter: blur(14px) saturate(125%);
+}
+
+[data-theme="light"] .cc-modal-backdrop {
+  background: rgba(241, 245, 249, 0.62);
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+  backdrop-filter: blur(14px) saturate(145%);
+}
+
+.cc-modal-card,
+.cc-profile-toast {
+  /* Body portals sit outside the workspace token overrides. */
+  --ink: var(--wb-text);
+  --ink-2: var(--wb-text-secondary);
+  --surface: var(--wb-panel);
+  --surface-2: var(--wb-secondary);
+  --border: var(--wb-divider);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border, var(--wb-divider));
+  border-radius: 20px;
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.58);
+}
+
+.cc-modal-card {
+  width: 100%;
+  max-height: 88dvh;
+  overflow-wrap: anywhere;
+}
+
+[data-theme="light"] .cc-modal-card,
+[data-theme="light"] .cc-profile-toast {
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.14), 0 4px 18px rgba(15, 23, 42, 0.06);
+}
+
+.cc-profile-toast {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 1001;
+  display: flex;
+  gap: 8px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 600;
 }

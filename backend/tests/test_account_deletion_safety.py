@@ -149,3 +149,31 @@ def test_purge_user_storage_fails_closed_when_relist_fails(monkeypatch: pytest.M
         account_deletion.purge_user_storage(fake_admin, settings, _user(), {})
     assert exc_info.value.status_code == 500
     assert exc_info.value.code == "account_deletion_incomplete"
+
+
+def test_auth_deletion_requires_verified_absence(monkeypatch):
+    import httpx
+
+    settings = SimpleNamespace(resolved_supabase_url="https://example.invalid", supabase_server_key="test")
+    monkeypatch.setattr(httpx, "delete", lambda *a, **kw: httpx.Response(204))
+    for status, body in [(200, {"id": "still-present"}), (404, {}), (503, {})]:
+        monkeypatch.setattr(httpx, "get", lambda *a, **kw: httpx.Response(status, json=body))
+        with pytest.raises(RuntimeError):
+            account_deletion.delete_supabase_auth_user(settings, str(_user().id))
+    monkeypatch.setattr(httpx, "get", lambda *a, **kw: httpx.Response(404, json={"error_code": "user_not_found"}))
+    assert account_deletion.delete_supabase_auth_user(settings, str(_user().id))
+
+
+def test_unlinked_email_match_stops_deletion_even_on_second_page(monkeypatch):
+    import httpx
+
+    settings = SimpleNamespace(resolved_supabase_url="https://example.invalid", supabase_server_key="test")
+
+    def list_page(url, *, params, **kwargs):
+        rows = [{"email": "other@example.org"}] * 100 if params["page"] == 1 else [{"email": "owner@example.org"}]
+        return httpx.Response(200, request=httpx.Request("GET", url), json={"users": rows})
+
+    monkeypatch.setattr(httpx, "get", list_page)
+    with pytest.raises(ApiError) as conflict:
+        account_deletion.lookup_supabase_auth_ids(settings, supabase_uid="", email="owner@example.org")
+    assert conflict.value.code == "unlinked_identity"
