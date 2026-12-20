@@ -38,6 +38,20 @@ class SensitiveLogFilter(logging.Filter):
     """Logging filter that redacts sensitive values from formatted log records."""
 
     def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.msg, str):
+            record.msg = redact_sensitive_text(record.msg)
+        if isinstance(record.args, tuple) and record.args:
+            record.args = tuple(
+                redact_sensitive_text(a) if isinstance(a, str) else a
+                for a in record.args
+            )
+            return True
+        if isinstance(record.args, dict) and record.args:
+            record.args = {
+                k: (redact_sensitive_text(v) if isinstance(v, str) else v)
+                for k, v in record.args.items()
+            }
+            return True
         try:
             rendered = record.getMessage()
         except Exception:

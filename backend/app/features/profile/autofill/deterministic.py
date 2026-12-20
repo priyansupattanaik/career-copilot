@@ -93,11 +93,11 @@ DATE_RANGE_RE = re.compile(
 SINGLE_YEAR_RE = re.compile(r"\b(19\d{2}|20\d{2})\b")
 
 DEGREE_RE = re.compile(
-    r"\b(?:Ph\.?D\.?|Doctor\s+of\s+[A-Za-z\s]+|M\.?B\.?A\.?|M\.?Tech\.?|M\.?E\.?|M\.?S\.?c?\.?|Master(?:'s)?\s+of\s+[A-Za-z\s]+|B\.?Tech\.?|B\.?E\.?|B\.?S\.?c?\.?|B\.?A\.?|B\.?Com\.?|Bachelor(?:'s)?\s+of\s+[A-Za-z\s]+|Associate(?:'s)?\s+Degree|Diploma\s+in\s+[A-Za-z\s]+)\b",
+    r"\b(?:Ph\.?D\.?|Doctor\s+of\s+[A-Za-z\s]+|M\.?B\.?A\.?|M\.?Tech\.?|M\.?E\.?|M\.?S\.?c?\.?|Master(?:'s)?\s+of\s+[A-Za-z\s]+|B\.?Tech\.?|B\.?E\.?|B\.?S\.?c?\.?|B\.?A\.?|B\.?Com\.?|Bachelor(?:'s)?\s+of\s+[A-Za-z\s]+|Associate(?:'s)?\s+Degree|Diploma\s+in\s+[A-Za-z\s]+|Post\s+Graduate\s+Certificate(?:\s+Program)?|PGCP(?:-[A-Za-z]+)?|Certificate\s+Program)\b",
     re.IGNORECASE,
 )
 INSTITUTION_RE = re.compile(
-    r"\b(?:University|Institute|College|School|Academy|Polytechnic|IIT|NIT|IIIT|BITS|MIT|Stanford|Harvard|Berkeley|CMU|Oxford|Cambridge)\b",
+    r"\b(?:University|Institute|College|School|Academy|Polytechnic|Centre|Center|CDAC|IIT|NIT|IIIT|BITS|MIT|Stanford|Harvard|Berkeley|CMU|Oxford|Cambridge)\b",
     re.IGNORECASE,
 )
 GRADE_RE = re.compile(
@@ -380,8 +380,14 @@ def _extract_experience(lines: list[str]) -> list[ExperienceItem]:
         title: str | None = None
         company: str | None = None
         location_text: str | None = None
+        if after_date and LOCATION_HINT_RE.fullmatch(after_date):
+            location_text = after_date
 
         parts = [p.strip() for p in re.split(r"\s*(?:\||—|–| - | @ | at )\s*", head_text) if p.strip()]
+        if len(parts) == 1 and ", " in parts[0]:
+            c_parts = [p.strip() for p in parts[0].split(",") if p.strip()]
+            if len(c_parts) == 2 and (ROLE_HINT_RE.search(c_parts[0]) or ROLE_HINT_RE.search(c_parts[1])):
+                parts = c_parts
         if len(parts) >= 2:
             if ROLE_HINT_RE.search(parts[0]) and not ROLE_HINT_RE.search(parts[1]):
                 title, company = parts[0], parts[1]
@@ -468,13 +474,12 @@ def _extract_education(lines: list[str]) -> list[EducationItem]:
                 chunks.append(current)
                 current = []
             continue
-        if current and (INSTITUTION_RE.search(ln) or DEGREE_RE.search(ln)) and any(
-            INSTITUTION_RE.search(c) or DEGREE_RE.search(c) for c in current
-        ):
-            # Only start a new chunk if the current chunk already has an institution AND a degree or year
+        if current:
             has_inst = any(INSTITUTION_RE.search(c) for c in current)
             has_deg = any(DEGREE_RE.search(c) for c in current)
-            if has_inst and has_deg:
+            starts_new_deg = bool(DEGREE_RE.search(ln)) and has_deg
+            starts_new_inst = bool(INSTITUTION_RE.search(ln)) and has_inst and not DEGREE_RE.search(ln)
+            if (has_inst and has_deg and (INSTITUTION_RE.search(ln) or DEGREE_RE.search(ln))) or starts_new_deg or starts_new_inst:
                 chunks.append(current)
                 current = [ln]
                 continue
@@ -520,12 +525,18 @@ def _extract_education(lines: list[str]) -> list[EducationItem]:
                 else:
                     institution = seg
             elif not degree and DEGREE_RE.search(seg):
-                m_in = re.search(r"\bin\s+([A-Za-z][A-Za-z\s&/-]{2,60})", seg, re.IGNORECASE)
+                seg_no_yr = SINGLE_YEAR_RE.sub("", seg).strip(" ,.-–—|")
+                m_in = re.search(r"\bin\s+([A-Za-z][A-Za-z\s&/()-]{2,80})", seg_no_yr, re.IGNORECASE)
                 if m_in:
                     field_of_study = m_in.group(1).strip(" ,.-")
-                    degree = seg[: m_in.start()].strip(" ,.-") or seg
+                    degree = seg_no_yr[: m_in.start()].strip(" ,.-") or seg_no_yr
+                elif "," in seg_no_yr:
+                    d_left, d_right = [p.strip(" ,.-") for p in seg_no_yr.split(",", 1)]
+                    degree = d_left or seg_no_yr
+                    if d_right and len(d_right) >= 3:
+                        field_of_study = d_right
                 else:
-                    degree = seg
+                    degree = seg_no_yr or seg
 
         if not institution:
             continue
@@ -554,18 +565,35 @@ def _extract_projects(lines: list[str]) -> list[ProjectItem]:
     idx = 0
     while idx < len(non_empty) and len(items) < 12:
         ln = non_empty[idx]
-        if BULLET_PREFIX_RE.match(ln):
+        if BULLET_PREFIX_RE.match(ln) or ln.strip() in {"•", "-", "*", "·"}:
+            idx += 1
+            continue
+        # Skip plain sentence / wrapped bullet lines that are not project headers
+        if (ln[0].islower() or (ln.endswith(".") and "|" not in ln and "—" not in ln and "–" not in ln and len(ln) > 45)):
             idx += 1
             continue
         title = re.split(r"\s*(?:\||—|–)\s*", ln)[0].strip()
-        if not title or len(title) > 100:
+        if not title or len(title) > 90 or title.endswith("."):
             idx += 1
             continue
         desc_parts: list[str] = []
         j = idx + 1
-        while j < len(non_empty) and BULLET_PREFIX_RE.match(non_empty[j]):
-            desc_parts.append(BULLET_PREFIX_RE.sub("", non_empty[j]).strip())
-            j += 1
+        while j < len(non_empty):
+            nxt = non_empty[j]
+            if nxt.strip() in {"•", "-", "*", "·"}:
+                j += 1
+                continue
+            is_bullet = bool(BULLET_PREFIX_RE.match(nxt))
+            is_sentence = (
+                nxt[0].islower()
+                or (nxt.endswith(".") and "|" not in nxt and "—" not in nxt and "–" not in nxt)
+                or (len(nxt) > 70 and "|" not in nxt)
+            )
+            if is_bullet or is_sentence:
+                desc_parts.append(BULLET_PREFIX_RE.sub("", nxt).strip())
+                j += 1
+            else:
+                break
         url_m = URL_RE.search(ln)
         url = url_m.group(0) if url_m else None
         items.append(
@@ -619,6 +647,34 @@ def extract_resume_deterministic(source_text: str) -> ResumeAutofillExtraction:
     projects = _extract_projects(sections.get("projects", []))
     certifications = _extract_certifications(sections.get("certifications", []))
     links = _extract_links(source_text)
+
+    if location is None:
+        loc_cand: str | None = None
+        for exp in experience:
+            if exp.location_text and LOCATION_HINT_RE.fullmatch(exp.location_text):
+                loc_cand = exp.location_text
+                break
+        if loc_cand is None:
+            for ln in sections.get("education", []):
+                for seg in re.split(r"\s*[|•·]\s*", ln):
+                    seg_c = seg.strip()
+                    if LOCATION_HINT_RE.fullmatch(seg_c):
+                        loc_cand = seg_c
+                        break
+                if loc_cand:
+                    break
+        if loc_cand:
+            parts = [p.strip() for p in loc_cand.split(",") if p.strip()]
+            city = parts[0] if len(parts) >= 1 else None
+            region = parts[1] if len(parts) >= 2 else None
+            country = parts[2] if len(parts) >= 3 else None
+            if len(parts) == 2 and parts[1].lower() in {
+                "india", "usa", "uk", "united states", "united kingdom", "canada",
+                "germany", "singapore", "australia", "france", "netherlands", "uae",
+            }:
+                country = parts[1]
+                region = None
+            location = LocationEvidence(city=city, region=region, country=country, evidence=_clip_evidence(loc_cand))
 
     return ResumeAutofillExtraction(
         schema_version="1",

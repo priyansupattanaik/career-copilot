@@ -47,7 +47,7 @@ from app.features.profile.autofill.portrait import decode_avatar_data_url, extra
 from app.features.profile.avatars import attach_avatar_url, avatar_extension_for_mime, validate_avatar_upload
 
 logger = logging.getLogger(__name__)
-EXTRACTION_ENGINE_VERSION = "2"
+EXTRACTION_ENGINE_VERSION = "3"
 
 
 def normalize_source_text_for_llm(text: str) -> str:
@@ -81,6 +81,45 @@ def _normalize_iso_date(val: Any) -> str | None:
         return f"{s}-01-01"
     return None
 
+
+
+def _extract_pdf_uri_links(raw_bytes: bytes, filename: str | None) -> list[str]:
+    """Extract clean http/https profile URLs embedded as PDF link annotations."""
+    fname = (filename or "").lower()
+    if not (fname.endswith(".pdf") or raw_bytes[:5] == b"%PDF-"):
+        return []
+    import io
+    urls: list[str] = []
+    seen: set[str] = set()
+    try:
+        from pypdf import PdfReader
+        reader = PdfReader(io.BytesIO(raw_bytes))
+        for page in reader.pages:
+            annots = page.get("/Annots") or []
+            for a in annots:
+                try:
+                    obj = a.get_object()
+                    act = obj.get("/A")
+                    uri = str(act.get("/URI") or "").strip() if act else ""
+                except Exception:
+                    continue
+                if not uri.lower().startswith(("http://", "https://")):
+                    continue
+                low = uri.lower()
+                # Skip certificate tracking URLs; prioritize profile/portfolio/github/linkedin URLs
+                if any(k in low for k in ("udemy.com/certificate", "coursera.org/verify", "linkedin.com/learning/certificates")):
+                    continue
+                # Skip sub-repo links if root github profile is already present, or keep max 1 per host
+                norm = re.sub(r"^https?://(www\.)?", "", low).rstrip("/")
+                if norm in seen:
+                    continue
+                seen.add(norm)
+                urls.append(uri)
+                if len(urls) >= 8:
+                    return urls
+    except Exception:
+        return []
+    return urls
 
 def _extract_text_from_bytes_fallback(raw_bytes: bytes, filename: str | None) -> str:
     """Extract plain text from PDF or DOCX bytes (including DOCX tables/headers/footers)."""
@@ -284,16 +323,23 @@ async def parse_resume_for_autofill(
 
     # 3. Get source text: confirmed plain_text, else extract on-the-fly from storage_path
     source_text = (version.get("plain_text") or "").strip()
-    if not source_text:
-        storage_path = str(version.get("storage_path") or "").strip()
-        bucket = getattr(settings, "document_bucket", None) or getattr(settings, "supabase_storage_bucket", None)
-        if storage_path and bucket:
-            try:
-                raw_bytes = client.storage.from_(bucket).download(storage_path)
-                if isinstance(raw_bytes, (bytes, bytearray)):
-                    source_text = _extract_text_from_bytes_fallback(bytes(raw_bytes), version.get("original_filename"))
-            except Exception:
-                source_text = ""
+    raw_file_bytes: bytes | None = None
+    storage_path = str(version.get("storage_path") or "").strip()
+    bucket = getattr(settings, "document_bucket", None) or getattr(settings, "supabase_storage_bucket", None)
+    if storage_path and bucket:
+        try:
+            dl = client.storage.from_(bucket).download(storage_path)
+            if isinstance(dl, (bytes, bytearray)):
+                raw_file_bytes = bytes(dl)
+        except Exception:
+            raw_file_bytes = None
+    if not source_text and raw_file_bytes:
+        source_text = _extract_text_from_bytes_fallback(raw_file_bytes, version.get("original_filename"))
+    if source_text and raw_file_bytes:
+        embedded_uris = _extract_pdf_uri_links(raw_file_bytes, version.get("original_filename"))
+        missing_uris = [u for u in embedded_uris if u.lower() not in source_text.lower()]
+        if missing_uris:
+            source_text = source_text + "\n" + " | ".join(missing_uris)
     if not source_text:
         raise ApiError(
             422,
@@ -606,6 +652,8 @@ def apply_autofill_changes(
             try:
                 company_name = str(item.get("company_name") or item.get("company") or "").strip()
                 role_title = str(item.get("role_title") or item.get("role") or item.get("title") or "").strip()
+                if not company_name and ", " in role_title:
+                    role_title, company_name = [p.strip() for p in role_title.split(",", 1)]
                 if not company_name or not role_title:
                     continue
                 is_current = bool(item.get("is_current"))

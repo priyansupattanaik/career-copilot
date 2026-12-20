@@ -143,6 +143,26 @@ def public_profile_directory_cards(
 
 
 
+
+def _lookup_published_avatar_path(client: Any, username: str) -> str | None:
+    """Fallback lookup of profiles.avatar_path AFTER community_get_public_profile confirms publication."""
+    try:
+        rows = (
+            client.table("profiles")
+            .select("avatar_path")
+            .eq("username", username)
+            .limit(1)
+            .execute()
+            .data
+            or []
+        )
+        if rows:
+            val = str(rows[0].get("avatar_path") or "").strip()
+            return val or None
+    except Exception:
+        return None
+    return None
+
 def _public_avatar_url(
     request: Request,
     settings: Settings,
@@ -266,9 +286,12 @@ def public_profile(
 
     profile = dict(payload["profile"])
     # Same rule as the directory: a signed private-storage URL is never published.
-    if not is_publicly_safe_avatar_url(profile.get("avatar_url"), profile.get("avatar_path")):
+    avatar_path = str(profile.get("avatar_path") or "").strip() or None
+    if not avatar_path and not is_publicly_safe_avatar_url(profile.get("avatar_url"), None):
+        avatar_path = _lookup_published_avatar_path(client, normalized)
+    if not is_publicly_safe_avatar_url(profile.get("avatar_url"), avatar_path):
         profile["avatar_url"] = _public_avatar_url(
-            request, settings, profile.get("username") or normalized, profile.get("avatar_path")
+            request, settings, profile.get("username") or normalized, avatar_path
         )
 
     return {
@@ -296,6 +319,8 @@ def public_profile_avatar(
         raise ApiError(404, "avatar_not_found", "Avatar not found.")
 
     avatar_path = str(payload["profile"].get("avatar_path") or "").strip()
+    if not avatar_path:
+        avatar_path = _lookup_published_avatar_path(client, normalized) or ""
     if not avatar_path:
         raise ApiError(404, "avatar_not_found", "Avatar not found.")
 
