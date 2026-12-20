@@ -1278,67 +1278,6 @@
   }
 }
 
-/* Toast with Undo */
-.wb-toast-viewport {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 360px;
-  max-width: calc(100vw - 32px);
-  z-index: 100;
-  pointer-events: none;
-}
-
-@media (max-width: 767px) {
-  .wb-toast-viewport {
-    top: calc(12px + env(safe-area-inset-top));
-    bottom: auto;
-    left: 16px;
-    right: 16px;
-    width: auto;
-  }
-}
-
-.wb-toast-root {
-  background-color: var(--surface-3);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-md);
-  padding: 12px 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--ink);
-  font-size: 13px;
-  pointer-events: auto;
-  animation: wb-fade-in 180ms ease;
-}
-
-.wb-toast-message {
-  margin: 0;
-  flex: 1;
-}
-
-.wb-toast-undo {
-  background: transparent;
-  border: none;
-  color: var(--accent);
-  font-weight: 600;
-  font-size: 13px;
-  cursor: pointer;
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-}
-
-@media (hover: hover) {
-  .wb-toast-undo:hover {
-    text-decoration: underline;
-  }
-}
-
 @keyframes wb-fade-in {
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: translateY(0); }
@@ -1364,43 +1303,41 @@
   }
 }
 
-/* Toast with Undo */
+/* One compact stack above the workspace, clear of the mobile dock. */
 .wb-toast-viewport {
   position: fixed;
-  bottom: 24px;
-  right: 24px;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  width: 380px;
-  max-width: calc(100vw - 32px);
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: min(340px, calc(100vw - 24px));
   margin: 0;
+  padding: 0;
   list-style: none;
-  z-index: 1000;
+  z-index: 1001;
   outline: none;
   pointer-events: none;
-}
-
-@media (max-width: 767px) {
-  .wb-toast-viewport {
-    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
-    left: 16px;
-    right: 16px;
-    width: auto;
-  }
 }
 
 .wb-toast-root {
   pointer-events: auto;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background-color: var(--surface-2);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-control);
-  padding: 12px 16px;
-  box-shadow: none;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  gap: 10px;
+  padding: 9px 14px;
+  box-shadow: 0 5px 18px rgb(0 0 0 / 14%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wb-toast-root, .cc-profile-toast {
+    animation: wb-fade-in 180ms cubic-bezier(.22,.8,.32,1);
+  }
 }
 
 .wb-toast-message {
@@ -1639,8 +1576,4 @@
 
 @media (max-width: 359px) {
   .workbench-shell .wb-page-title { font-size: 28px; }
-}
-
-@media (max-height: 479px) {
-  .workbench-shell .wb-toast-viewport { bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
 }

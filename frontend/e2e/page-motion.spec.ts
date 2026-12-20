@@ -52,7 +52,6 @@ test("mobile auth uses one light trail and honors reduced motion", async ({ page
   expect(await page.evaluate(() => document.getAnimations().some(a => a.id === "page-arrival"))).toBe(false);
 });
 
-
 test("links to a new page reset scroll while section navigation focuses its target", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/teams");
@@ -63,3 +62,26 @@ test("links to a new page reset scroll while section navigation focuses its targ
   await expect(page).toHaveURL(/\/teams$/);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
+
+for (const width of [390, 1440]) {
+  test(`profile reminders and save confirmations stay compact at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/settings/profile#about");
+    const reminder = page.getByRole("status", { name: "Complete your profile reminder" });
+    await expect(reminder).toBeVisible();
+    const bounds = await reminder.boundingBox();
+    expect(bounds!.width).toBeLessThanOrEqual(310);
+    expect(bounds!.height).toBeLessThanOrEqual(60);
+    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(width === 390 ? 765 : 844);
+    await reminder.getByRole("button", { name: "Dismiss reminder" }).click();
+    await expect(reminder).toBeHidden();
+    await page.locator("#profile-years-exp").fill("3");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    const toast = page.locator(".wb-toast-root");
+    await expect(toast).toHaveText("Profile saved");
+    const saved = await toast.boundingBox();
+    expect(saved!.width).toBeLessThanOrEqual(220);
+    expect(saved!.height).toBeLessThanOrEqual(52);
+    await expect(toast).toHaveCount(0, { timeout: 6000 });
+  });
+}

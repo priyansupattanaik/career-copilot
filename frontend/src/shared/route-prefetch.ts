@@ -107,17 +107,31 @@ const WORKSPACE_PREFETCH_HREFS = [
   "/learning",
   "/jobs",
   "/settings/profile",
+  "/community",
 ];
 
-/** Idle-load workspace chunks after first paint so later clicks skip the loading flash. */
-export function prefetchWorkspace(): void {
+/** Give each route its own idle slot so parsing chunks does not block a navigation. */
+export function prefetchWorkspace() {
   if (typeof window === "undefined") return;
   warmUpBackend();
-  const run = () => {
-    for (const href of WORKSPACE_PREFETCH_HREFS) prefetchRoute(href);
+  let index = 0;
+  let idleId: number | undefined;
+  let timer: number | undefined;
+  function schedule() {
+    if (index === WORKSPACE_PREFETCH_HREFS.length) return;
+    if (typeof window.requestIdleCallback === "function") {
+      idleId = window.requestIdleCallback(loadNext, { timeout: 1200 });
+    } else {
+      timer = window.setTimeout(loadNext, 180);
+    }
+  }
+  function loadNext() {
+    prefetchRoute(WORKSPACE_PREFETCH_HREFS[index++]);
+    timer = window.setTimeout(schedule, 100);
+  }
+  schedule();
+  return () => {
+    if (idleId !== undefined) window.cancelIdleCallback(idleId);
+    window.clearTimeout(timer);
   };
-  const idle = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
-    .requestIdleCallback;
-  if (typeof idle === "function") idle(run, { timeout: 1800 });
-  else window.setTimeout(run, 180);
 }

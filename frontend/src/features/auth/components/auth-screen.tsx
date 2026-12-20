@@ -44,15 +44,15 @@ function Shell({ children, mode, status }: { children: ReactNode; mode?: Mode; s
         <main id="main-content" className="auth-stage">
           <EntryPreview background={<SignInLightBend ambient />} />
           <section className="auth-panel" aria-label="Authentication">
-            <motion.div layout="position" className={"auth-surface" + (status ? " auth-status" : "")} data-mode={mode}>
-              <motion.div layout className="auth-paper" aria-hidden="true" style={{ borderRadius: 20 }} />
+            <motion.div layout="position" transition={{ layout: { duration: reduced ? 0 : 0.24, ease: [0.22, 0.75, 0.3, 1] } }} className={"auth-surface" + (status ? " auth-status" : "")} data-mode={mode}>
+              <motion.div layout transition={{ duration: reduced ? 0 : 0.24, ease: [0.22, 0.75, 0.3, 1] }} className="auth-paper" aria-hidden="true" style={{ borderRadius: 20 }} />
               {mode && <AuthModeTabs mode={mode} next={next} />}
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div key={mode ?? "status"}
-                  initial={{ opacity: 0, y: reduced ? 0 : 8 }}
+                  initial={{ opacity: 0, y: reduced ? 0 : 5 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: reduced ? 0 : -5 }}
-                  transition={{ duration: reduced ? 0 : 0.2, ease: "easeOut" }}>
+                  exit={{ opacity: 0, y: reduced ? 0 : -3, transition: { duration: reduced ? 0 : 0.075 } }}
+                  transition={{ duration: reduced ? 0 : 0.18, ease: [0.22, 0.75, 0.3, 1] }}>
                   {children}
                 </motion.div>
               </AnimatePresence>

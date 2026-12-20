@@ -8,12 +8,12 @@
     display: block;
     position: fixed;
     inset: 0 0 auto;
-    height: 28px;
+    height: 16px;
     overflow: hidden;
     pointer-events: none;
     z-index: 999;
     opacity: 0;
-    animation: page-trail-fade 440ms ease-out;
+    animation: page-trail-fade 340ms ease-out;
   }
 
   .page-light-trail::before {
@@ -23,14 +23,14 @@
     height: 100%;
     background:
       linear-gradient(90deg, transparent, #869cff 38%, #c9f53b 65%, transparent) top / 100% 2px no-repeat,
-      radial-gradient(ellipse at 50% 0, #879cff38, transparent 70%);
-    animation: page-trail-slide 440ms cubic-bezier(.23,.64,.29,1);
+      radial-gradient(ellipse at 50% 0, #879cff24, transparent 70%);
+    animation: page-trail-slide 340ms cubic-bezier(.32,.52,.48,1);
   }
 }
 
 @keyframes page-trail-fade {
   0%, 100% { opacity: 0; }
-  24% { opacity: 1; }
+  28% { opacity: .78; }
 }
 
 @keyframes page-trail-slide {

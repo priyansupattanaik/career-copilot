@@ -31,13 +31,14 @@ export function PageMotion({ workspace = false }: { workspace?: boolean }) {
     if (!target?.animate) return;
 
     // Public pages can contain fixed controls. Only translate the workspace body.
-    const offset = visit.direction === "POP" && from && from !== pathname ? -7 : 9;
+    const reverse = visit.direction === "POP" && from && from !== pathname;
+    const offset = reverse ? -4 : 5;
     const animation = target.animate(
       [
-        { opacity: 0.68, ...(workspace && { transform: `translate3d(0,${offset}px,0)` }) },
+        { opacity: workspace ? 0.78 : 0.88, ...(workspace && { transform: `translate3d(0,${offset}px,0)` }) },
         { opacity: 1, ...(workspace && { transform: "translate3d(0,0,0)" }) },
       ],
-      { id: "page-arrival", duration: 260, easing: "cubic-bezier(.2,.75,.24,1)" },
+      { id: "page-arrival", duration: 260, easing: "cubic-bezier(.25,.65,.3,1)" },
     );
     const cancel = () => animation.cancel();
     reduced.addEventListener("change", cancel);

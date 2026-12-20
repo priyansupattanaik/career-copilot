@@ -137,7 +137,7 @@ test("guards duplicate requests and uses action-specific throttling and offline 
   await page.getByLabel("Password", { exact: true }).fill(synthetic);
   await page.locator(".auth-form").evaluate((form: HTMLFormElement) => { form.requestSubmit(); form.requestSubmit(); });
   await expect(page.getByRole("button", { name: "Signing in…" })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Continue with Google" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeDisabled();
   await expect(page.getByRole("alert")).toHaveText("Too many sign-in attempts. Wait a moment and try again.");
   expect(count).toBe(1);
   offline = true;
@@ -227,52 +227,54 @@ test("password update guards duplicates and clears a linked current-password rej
   await expect(current).not.toHaveAttribute("aria-invalid", "true");
 });
 
-test("signup ends signed out and requires a manual login", async ({ page }, testInfo) => {
+test("signup provisions one app session, logout clears it and manual login restores access", async ({ page }) => {
   const calls: string[] = [];
-  const user = { id: "00000000-0000-4000-8000-000000000007", email, identities: [{provider:"email"}] };
-  await page.route("**/public/username-availability?*", route => route.fulfill({json:{available:true}}));
-  await page.route("**/auth/v1/**", async route => {
-    const path = new URL(route.request().url()).pathname;
-    calls.push(path);
-    if (path.endsWith("/signup")) {
-      await route.fulfill({json:{user,access_token:"temporary",refresh_token:"temporary-refresh",expires_in:3600,token_type:"bearer"}});
-    } else if (path.endsWith("/logout")) {
-      expect(new URL(route.request().url()).searchParams.get("scope")).toBe("local");
-      await route.fulfill({status:204});
-    } else await route.abort();
+  const user = { id: "00000000-0000-4000-8000-000000000007", email };
+  const sessionKey = "career_copilot_access_token";
+  await page.route("**/public/username-availability?*", route => route.fulfill({ json: { available: true } }));
+  await page.route("**/auth/v1/**", route => {
+    calls.push(new URL(route.request().url()).pathname);
+    return route.abort();
   });
   await page.route("**/auth/sign-up", async route => {
     calls.push("provision");
-    expect(route.request().postDataJSON().access_token).toBe("temporary");
-    await route.fulfill({status:201,json:{user,email_confirmation_required:false}});
+    const body = route.request().postDataJSON();
+    expect(body).toMatchObject({ email, username: "sample_candidate", full_name: "Sample Candidate" });
+    expect(body).not.toHaveProperty("access_token");
+    await route.fulfill({ status: 201, json: { user, access_token: "registration-session" } });
   });
   await page.route("**/auth/sign-out", route => {
     calls.push("clear");
-    return route.fulfill({status:204});
+    return route.fulfill({ status: 204 });
   });
   await page.route("**/auth/sign-in", route => {
     calls.push("manual");
-    return route.fulfill({json:{user,access_token:"manual-session"}});
+    return route.fulfill({ json: { user, access_token: "manual-session" } });
   });
-  await page.route("**/auth/session", route => route.fulfill({json:{user}}));
+  await page.route("**/auth/session", route => route.fulfill({ json: { user } }));
   await open(page, "/sign-up?next=%2Fonboarding");
-  await expect(page.locator(".auth-page")).not.toContainText(/Google|verification email/);
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeEnabled();
+  await expect(page.locator(".auth-page")).not.toContainText(/verification email|Resend/);
   await page.locator("#full-name").fill("Sample Candidate");
   await page.locator("#signup-email").fill(email);
   await page.locator("#signup-username").fill("sample_candidate");
   await page.locator("#mobile-number").fill("9876543210");
   await page.locator("#signup-password").fill(synthetic);
   await page.locator("#signup-confirmation").fill(synthetic);
-  await page.getByRole("button",{name:"Create account"}).click();
-  await expect(page.getByText("Account created successfully. Sign in to continue.")).toBeVisible();
-  await page.screenshot({path:testInfo.outputPath("created.png")});
-  expect(new URL(page.url()).pathname).toBe("/sign-in");
-  expect(calls).toEqual(["/auth/v1/signup","provision","/auth/v1/logout","clear"]);
-  expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>/access_token|auth-token|copilot-signup/.test(k)))).toEqual([]);
-  await expect(page.locator(".auth-page")).not.toContainText(/Google|Resend/);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/onboarding$/);
+  expect(calls).toEqual(["provision"]);
+  expect(await page.evaluate(key => localStorage.getItem(key), sessionKey)).toBe("registration-session");
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "Log out", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/sign-in\?signedOut=1$/);
+  expect(calls).toEqual(["provision", "clear"]);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter(k => /access_token|auth-token|copilot-signup/.test(k)))).toEqual([]);
+  await open(page, "/sign-in?next=%2Fonboarding");
   await page.locator("#identifier").fill(email);
   await page.locator("#password").fill(synthetic);
   await page.getByRole("button",{name:"Sign in",exact:true}).click();
   await expect(page).toHaveURL(/\/onboarding$/);
-  expect(calls.at(-1)).toBe("manual");
+  expect(calls).toEqual(["provision", "clear", "manual"]);
+  expect(await page.evaluate(key => localStorage.getItem(key), sessionKey)).toBe("manual-session");
 });

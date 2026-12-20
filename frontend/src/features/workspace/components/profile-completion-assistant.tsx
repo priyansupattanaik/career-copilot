@@ -449,29 +449,13 @@ export function ProfileCompletionAssistant() {
     <>
       {toastOpen && !chatOpen ? (
         <aside className="cc-profile-toast" role="status" aria-live="polite" aria-label="Complete your profile reminder">
-          <div className="cc-profile-toast-top">
-            <span className="cc-profile-toast-badge">Profile · {completionPct}% complete</span>
-            <button
-              type="button"
-              className="cc-profile-toast-close"
-              onClick={dismissToastLater}
-              aria-label="Dismiss reminder"
-            >
-              <CopilotIcon name="close" size={15} />
-            </button>
-          </div>
-          <p className="cc-profile-toast-title">Complete your profile for a better experience</p>
-          <p className="cc-profile-toast-body">
-            Fill the remaining details in a quick 1-minute chat to improve resume matches and mock interviews.
-          </p>
-          <div className="cc-profile-toast-actions">
-            <button type="button" className="cc-profile-toast-cta" onClick={openChat}>
-              Quick fill now
-            </button>
-            <button type="button" className="cc-profile-toast-later" onClick={dismissToastLater}>
-              Later
-            </button>
-          </div>
+          <button type="button" className="cc-profile-reminder-action" onClick={openChat}>
+            <strong>Profile {completionPct}% complete</strong>
+            <span>Quick fill</span>
+          </button>
+          <button type="button" className="cc-profile-toast-close" onClick={dismissToastLater} aria-label="Dismiss reminder">
+            <CopilotIcon name="close" size={15} />
+          </button>
         </aside>
       ) : null}
 

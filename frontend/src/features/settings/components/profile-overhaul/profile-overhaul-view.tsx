@@ -1,8 +1,8 @@
-import { createPortal } from "react-dom";
+import { useToast } from "@/shared/ui/workbench";
 import { ProfileModal } from "./profile-modal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AnimatePresence, motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { apiRequest } from "@/shared/lib/client";
 import LoadingState from "@/components/ui/loading-state";
 import {
@@ -125,9 +125,9 @@ export function ProfileOverhaulView() {
   const [saving, setSaving] = useState(false);
   const [uploadBusy, setUploadBusy] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState(false);
-  const [saveToast, setSaveToast] = useState(false);
+  const { showToast } = useToast();
+  const reducedMotion = useReducedMotion();
   const [mutationError, setMutationError] = useState("");
-  const [autofillToast, setAutofillToast] = useState(false);
 
   // Autofill option checkbox in Resume section (default ON per Step 3.1)
   const [onlyFillEmpty, setOnlyFillEmpty] = useState(true);
@@ -338,8 +338,7 @@ export function ProfileOverhaulView() {
 
       setSavedForm({ ...form, username: trimmedUsername || form.username });
       setSavedPreferences({ ...preferences });
-      setSaveToast(true);
-      setTimeout(() => setSaveToast(false), 2500);
+      showToast({ message: "Profile saved", duration: 2500 });
 
       notifyProfileUpdated({
         profile_completion: completeness.percentage,
@@ -744,18 +743,16 @@ export function ProfileOverhaulView() {
       />
 
       {/* Tab Panels: Only the active panel is rendered (D9) */}
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={activeSection}
-          role="tabpanel"
-          id={`tabpanel-${activeSection}`}
-          aria-labelledby={`tab-${activeSection}`}
-          className="profile-tabpanel"
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -4 }}
-          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-        >
+      <motion.div
+        key={activeSection}
+        role="tabpanel"
+        id={`tabpanel-${activeSection}`}
+        aria-labelledby={`tab-${activeSection}`}
+        className="profile-tabpanel"
+        initial={reducedMotion ? false : { opacity: 0.72, y: 4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+      >
         {activeSection === "resume" && (
           <ResumeSection
             resumes={resumes}
@@ -826,8 +823,7 @@ export function ProfileOverhaulView() {
             onChange={setPreferences}
           />
         )}
-        </motion.div>
-      </AnimatePresence>
+      </motion.div>
 
       {/* Sticky Dirty Action Bar */}
       <DirtyActionBar
@@ -915,18 +911,9 @@ export function ProfileOverhaulView() {
           await loadAll();
           notifyProfileUpdated();
       syncPublicCaches();
-          setAutofillToast(true);
-          setTimeout(() => setAutofillToast(false), 3000);
+          showToast({ message: "Profile updated from resume", duration: 3000 });
         }}
       />
-
-      {(saveToast || autofillToast) && createPortal(
-        <div role="status" className="cc-profile-toast">
-          <span aria-hidden="true">&#10003;</span>
-          {autofillToast ? "Profile updated from your resume." : "Profile changes saved successfully!"}
-        </div>,
-        document.body,
-      )}
     </div>
   );
 }

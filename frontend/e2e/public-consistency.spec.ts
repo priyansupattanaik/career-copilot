@@ -13,18 +13,27 @@ for (const theme of ["light", "dark"] as const) {
       page.on("pageerror", error => errors.push(error.message));
       await page.goto(route);
       const mark = page.locator("header .brand-mark img:visible").first();
-      // The liquid header sits on dark blobs in both themes, so it always uses the dark-surface mark.
-      const markTheme = route === "/" || route === "/teams" ? "dark" : theme;
-      await expect(mark).toHaveAttribute("src", "/brand/career-copilot-" + markTheme + ".svg");
-      await expect(mark).toHaveJSProperty("currentSrc", new URL(page.url()).origin + "/brand/career-copilot-" + markTheme + ".svg#still");
+      await expect(mark).toHaveAttribute("src", "/brand/career-copilot-" + theme + ".svg");
+      await expect(mark).toHaveJSProperty("currentSrc", new URL(page.url()).origin + "/brand/career-copilot-" + theme + ".svg#still");
       await expect.poll(() => mark.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
       await expect(mark).toHaveCSS("width", "26px");
       const action = page.locator("main .lp-primary, .teams-link, .auth-action:not(.auth-action-secondary)").first();
-      await expect(action).toHaveCSS("background-color", "rgb(201, 245, 59)");
-      await expect(action).toHaveCSS("border-radius", "14px");
+      await expect(action).toBeVisible();
       if (route === "/" || route === "/teams") {
+        await expect(action).toHaveCSS("border-radius", "999px");
+        if (route === "/teams") {
+          await expect(action).toHaveText("LinkedIn");
+          await action.hover();
+        }
+        await expect(action).toHaveCSS("background-color", "rgb(198, 255, 26)");
         await expect(page.locator(".lp-header .lh-bar")).toBeVisible();
-        await expect(page.locator(".lp-footer a")).toHaveText(["Career Copilot", "Video practice", "How it works", "Team", "Sign in", "Get started"]);
+        await expect(page.locator(".lp-footer a")).toHaveText([
+          "Career Copilot", "Resume check", "Practice interview", "Study plan", "Jobs",
+          "How it works", "Video practice", "Community", "Team", "Sign in", "Get started",
+        ]);
+      } else {
+        await expect(action).toHaveCSS("background-color", "rgb(201, 245, 59)");
+        await expect(action).toHaveCSS("border-radius", "14px");
       }
       for (const width of [1440, 768, 320]) {
         await page.setViewportSize({ width, height: 840 });

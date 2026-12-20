@@ -308,12 +308,15 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
   const currentTitle = detail ?? category?.label ?? "Workspace";
 
   useEffect(() => {
-    prefetchWorkspace();
+    const cancelPrefetch = prefetchWorkspace();
     function onScroll() {
       setIsScrolled(window.scrollY > 8);
     }
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      cancelPrefetch?.();
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   useEffect(() => {
