@@ -64,8 +64,12 @@ function clearAccountClientState() {
     }
     keys.forEach((key) => store.removeItem(key));
   }
-  document.cookie = `career_copilot_session=; Max-Age=0; Path=/; SameSite=Lax`;
-  document.cookie = `career_copilot_demo=; Max-Age=0; Path=/; SameSite=Lax`;
+  for (const cookie of document.cookie.split(";")) {
+    const name = cookie.trim().split("=")[0];
+    if (name.startsWith("career_copilot") || name.startsWith("sb-")) {
+      document.cookie = `${name}=; Max-Age=0; Path=/; SameSite=Lax`;
+    }
+  }
 }
 
 function authFailure(error: unknown): NonNullable<AuthError> {
@@ -106,7 +110,6 @@ async function request(path: string, body?: unknown) {
   if (
     path !== "/auth/reset-password" &&
     path !== "/auth/sign-out" &&
-    path !== "/auth/sign-up" &&
     path !== "/auth/confirm-email" &&
     path !== "/auth/session" &&
     !payload?.access_token
@@ -195,7 +198,7 @@ export function createClient() {
             throw new Error("Account setup was not completed.");
           }
           clearAccountClientState();
-          await request("/auth/sign-out").catch(() => undefined);
+          saveToken(registered.access_token);
           return { error: null as AuthError };
         } catch (error) {
           return { error: authFailure(error) };
@@ -320,26 +323,18 @@ export function createClient() {
       },
       async signOut() {
         const wasDemo = isDemoCookiePresent();
-        window.localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
-        clearAccountClientState();
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new CustomEvent("career-copilot:auth-expired"));
-        }
+        const revoke = wasDemo ? Promise.resolve() : request("/auth/sign-out");
+        const hasProvider = Object.keys(window.localStorage).some(key => key.startsWith("sb-") && key.endsWith("-auth-token"));
         try {
-          await withTimeout(
-            supabaseAuthClient().then((client) => client.auth.signOut({ scope: "local" })),
-            "Supabase sign-out",
-            2000,
-          );
-        } catch {
-          // Best-effort local Supabase sign-out; never block navigation
+          const provider = hasProvider ? supabaseAuthClient().then(async client => {
+            const { error } = await client.auth.signOut({ scope: "local" });
+            if (error) throw error;
+          }) : Promise.resolve();
+          await withTimeout(Promise.all([revoke, provider]), "Sign out", 1800);
+        } finally {
+          clearAccountClientState();
+          window.dispatchEvent(new CustomEvent("career-copilot:auth-expired", { detail: { signedOut: true } }));
         }
-        if (wasDemo) return { error: null as AuthError };
-        await withTimeout(
-          request("/auth/sign-out").catch(() => undefined),
-          "App sign-out",
-          2500,
-        ).catch(() => undefined);
         return { error: null as AuthError };
       },
     },

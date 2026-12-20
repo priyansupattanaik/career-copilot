@@ -21,11 +21,11 @@ def registration(monkeypatch):
     return settings, database, identity, payload
 
 
-def test_signup_provisions_before_manual_login(registration):
+def test_signup_provisions_and_returns_session(registration):
     settings, database, identity, payload = registration
     response = auth.auth_sign_up(payload, settings)
     assert response["email_confirmation_required"] is False
-    assert "access_token" not in response
+    assert response["access_token"]
     assert database.table("users").select("*").execute().data[0]["supabase_uid"] == identity["id"]
     for table in ("profiles", "notification_preferences", "privacy_preferences", "candidate_preferences"):
         assert len(database.table(table).select("*").execute().data) == 1
@@ -88,7 +88,7 @@ def test_incomplete_profile_rolls_back(registration, monkeypatch):
     assert not database.table("users").select("*").execute().data
 
 
-def test_http_registration_requires_new_login(registration, monkeypatch):
+def test_http_registration_and_session_revocation(registration, monkeypatch):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
@@ -105,11 +105,15 @@ def test_http_registration_requires_new_login(registration, monkeypatch):
     with TestClient(api) as client:
         response = client.post("/auth/sign-up", json=payload)
         assert response.status_code == 201
-        assert not response.cookies and "access_token" not in response.json()
+        headers = {"Authorization": "Bearer " + response.json()["access_token"]}
+        assert client.post("/auth/session", headers=headers).status_code == 200
+        assert client.post("/auth/sign-out", headers=headers).status_code == 204
+        assert client.post("/auth/session", headers=headers).status_code == 401
         assert client.post("/auth/sign-out").status_code == 204
         assert client.post("/auth/session").status_code == 401
         login = client.post("/auth/sign-in", json={"identifier": payload["username"], "password": payload["password"]})
         assert login.status_code == 200
+        assert client.post("/auth/sign-out", headers=headers).status_code == 204
         token = login.json()["access_token"]
         session = client.post("/auth/session", headers={"Authorization": f"Bearer {token}"})
         assert session.status_code == 200

@@ -116,7 +116,7 @@ def parse_file_access_token(
         raise ApiError(401, "invalid_file_token", f"[FileToken] Invalid sub for bucket '{bucket}' path '{str(path)[:80]}': type={type(token).__name__} token={trunc_token[:40]}") from exc
 
 
-def _user_from_token(token: str, settings: Settings) -> CurrentUser:
+def session_claims(token: str, settings: Settings) -> tuple[UUID, int]:
     try:
         payload = jwt.decode(
             token,
@@ -124,11 +124,17 @@ def _user_from_token(token: str, settings: Settings) -> CurrentUser:
             algorithms=[JWT_ALGORITHM],
             options={"require": ["sub", "exp", "iat"]},
         )
-        user_id = UUID(str(payload["sub"]))
+        if "scope" in payload:
+            raise ValueError("Expected a session token")
+        return UUID(str(payload["sub"])), int(payload.get("ver") or 0)
     except jwt.ExpiredSignatureError as exc:
         raise ApiError(401, "token_expired", "The authentication session has expired. Sign in again.") from exc
     except (jwt.PyJWTError, KeyError, TypeError, ValueError) as exc:
         raise ApiError(401, "invalid_access_token", "The authentication session is invalid or expired.") from exc
+
+
+def _user_from_token(token: str, settings: Settings) -> CurrentUser:
+    user_id, version = session_claims(token, settings)
     rows = (
         database_client(settings)
         .table("users")
@@ -141,7 +147,7 @@ def _user_from_token(token: str, settings: Settings) -> CurrentUser:
     if not rows:
         raise ApiError(401, "invalid_user_identity", "The authentication identity is invalid.")
     row = rows[0]
-    if int(payload.get("ver") or 0) != int(row.get("token_version") or 0):
+    if version != int(row.get("token_version") or 0):
         raise ApiError(401, "session_revoked", "This session is no longer valid. Sign in again.")
     auth_provider = auth_provider_from_user_row(row)
     return CurrentUser(

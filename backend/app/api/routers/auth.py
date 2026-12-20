@@ -15,7 +15,13 @@ from app.core.config import Settings, get_settings
 from app.core.constants import MIN_PASSWORD_LENGTH
 from app.core.errors import ApiError
 from app.database.client import database_client
-from app.features.auth.service import CurrentUser, create_access_token, get_current_user
+from app.features.auth.service import (
+    CurrentUser,
+    create_access_token,
+    get_current_user,
+    parse_bearer_header,
+    session_claims,
+)
 from app.features.auth.username import validate_username
 
 logger = logging.getLogger(__name__)
@@ -139,34 +145,56 @@ def _supabase_email_is_confirmed(settings: Settings, *, email: str, supabase_uid
         return False
 
 
-def _supabase_password_identity(email: str, password: str, settings: Settings) -> dict[str, Any] | None:
+def _supabase_password_identity(email: str, password: str, settings: Settings, expected_uid: str | None = None) -> dict[str, Any] | None:
     """Return the GoTrue user when this email/password is valid. None otherwise."""
     base_url = settings.resolved_supabase_url
     api_key = getattr(settings, "supabase_publishable_key", "") or getattr(settings, "supabase_server_key", "")
     if not base_url or not api_key or "@" not in email or not password:
         return None
-    try:
-        response = httpx.post(
+
+    def grant():
+        return httpx.post(
             f"{base_url}/auth/v1/token?grant_type=password",
-            headers={
-                "apikey": api_key,
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json",
-            },
+            headers={"apikey": api_key},
             json={"email": email, "password": password},
-            timeout=15,
+            timeout=10,
         )
-    except httpx.HTTPError:
-        logger.warning("sign_in_supabase_password_unreachable email=%s", email[:40])
-        return None
-    if response.status_code != 200:
-        return None
+
     try:
-        payload = response.json()
-    except ValueError:
+        response = grant()
+        confirmed_uid = None
+        if response.status_code == 400 and response.json().get("error_code") == "email_not_confirmed":
+            # Only the password grant's specific confirmation error permits this transition.
+            # Never mutate accounts on invalid_credentials or a failed network request.
+            headers = _supabase_admin_headers(settings)
+            if not headers:
+                return None
+            url = f"{base_url}/auth/v1/admin/users"
+            page = 1
+            while True:
+                users = httpx.get(url, headers=headers, params={"page": page, "per_page": 100},
+                                  timeout=10).raise_for_status().json()["users"]
+                match = next((u for u in users if str(u.get("email") or "").lower() == email), None)
+                if match:
+                    confirmed_uid = _parse_uuid(match.get("id"))
+                    break
+                if len(users) < 100:
+                    return None
+                page += 1
+            if not confirmed_uid or (expected_uid and confirmed_uid != expected_uid):
+                return None
+            httpx.put(f"{url}/{confirmed_uid}", headers=headers, json={"email_confirm": True},
+                      timeout=10).raise_for_status()
+            response = grant()
+        if response.status_code in (400, 422):
+            return None
+        response.raise_for_status()
+        identity = response.json()["user"]
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+        raise ApiError(503, "auth_unavailable", "Supabase authentication is unavailable.") from exc
+    if not isinstance(identity, dict) or not _parse_uuid(identity.get("id")):
         return None
-    identity = payload.get("user") if isinstance(payload, dict) else None
-    if not isinstance(identity, dict):
+    if confirmed_uid and identity["id"] != confirmed_uid:
         return None
     granted_email = str(identity.get("email") or "").strip().lower()
     if granted_email != email.strip().lower():
@@ -225,9 +253,9 @@ def _create_user_records(client, user: dict[str, Any]) -> dict[str, Any]:
             ("notification_preferences", notification_preferences_for_new_account(user_id)),
             ("privacy_preferences", {"user_id": user_id}),
         ):
-            created_children.append(table)
             if not client.table(table).insert(row).execute().data:
                 raise RuntimeError(f"The {table} record was not created")
+            created_children.append(table)
         return created[0]
     except Exception as exc:
         for table in reversed(created_children):
@@ -320,62 +348,32 @@ def auth_sign_up(payload: dict[str, Any] = Body(...), settings: Settings = Depen
         raise ApiError(409, "user_already_exists", "This identity already has an account.")
     if client.table("users").select("id").eq("email", email).limit(1).execute().data:
         raise ApiError(409, "user_already_exists", "An account with this email already exists.")
+    if username and client.table("profiles").select("id").eq("username", username).limit(1).execute().data:
+        raise ApiError(409, "username_taken", "That username is already taken.")
+    if phone and client.table("users").select("id").eq("phone", phone).limit(1).execute().data:
+        raise ApiError(409, "phone_taken", "That phone number is already taken.")
     if not supabase_uid:
         headers = _supabase_admin_headers(settings)
-        base_url = settings.resolved_supabase_url
-        if headers and base_url:
-            meta = {
-                "full_name": full_name or "",
-                **({"username": username} if username else {}),
-                **({"phone": phone} if phone else {}),
-            }
-            try:
-                created_sb = httpx.post(
-                    f"{base_url}/auth/v1/admin/users",
-                    headers={**headers, "Content-Type": "application/json"},
-                    json={
-                        "email": email,
-                        "password": password,
-                        "email_confirm": True,
-                        "user_metadata": meta,
-                    },
-                    timeout=15,
-                )
-                if created_sb.status_code in (200, 201):
-                    sb_body = created_sb.json()
-                    if isinstance(sb_body, dict):
-                        supabase_uid = _parse_uuid(sb_body.get("id"))
-                elif created_sb.status_code in (400, 422):
-                    # Recover orphaned/unconfirmed Supabase Auth user not yet in app users table.
-                    existing_sb = httpx.get(
-                        f"{base_url}/auth/v1/admin/users",
-                        headers=headers,
-                        params={"page": 1, "per_page": 200, "email": email},
-                        timeout=15,
-                    )
-                    if existing_sb.status_code == 200:
-                        sb_list = existing_sb.json()
-                        rows_sb = sb_list.get("users") if isinstance(sb_list, dict) else sb_list
-                        if isinstance(rows_sb, list):
-                            for row in rows_sb:
-                                if isinstance(row, dict) and str(row.get("email") or "").strip().lower() == email:
-                                    uid = _parse_uuid(row.get("id"))
-                                    if uid:
-                                        httpx.put(
-                                            f"{base_url}/auth/v1/admin/users/{uid}",
-                                            headers={**headers, "Content-Type": "application/json"},
-                                            json={"email_confirm": True, "password": password, "user_metadata": meta},
-                                            timeout=15,
-                                        )
-                                        supabase_uid = uid
-                                    break
-            except (httpx.HTTPError, ValueError):
-                supabase_uid = None
-    # A stable document id makes the email identity collision-safe across
-    # concurrent workers; the preflight lookup remains a fast user-facing path.
+        if not headers:
+            raise ApiError(503, "auth_unavailable", "Account registration is unavailable.")
+        admin_url = f"{settings.resolved_supabase_url}/auth/v1/admin/users"
+        try:
+            result = httpx.post(
+                admin_url, headers=headers, timeout=15,
+                json={"email": email, "password": password, "email_confirm": True,
+                      "user_metadata": {"full_name": full_name or "", "username": username, "phone": phone}},
+            )
+            body = result.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise ApiError(503, "auth_unavailable", "Could not reach the authentication service.") from exc
+        if result.status_code in (400, 409, 422):
+            if body.get("error_code") in {"email_exists", "user_already_exists"} or result.status_code == 409:
+                raise ApiError(409, "user_already_exists", "An account with this email already exists.")
+            raise ApiError(400, "invalid_signup", "Check the email address and password requirements.")
+        supabase_uid = _parse_uuid(body.get("id"))
+        if result.status_code not in (200, 201) or not supabase_uid:
+            raise ApiError(503, "auth_unavailable", "The authentication service could not create the account.")
     try:
-        if username and client.table("profiles").select("id").ilike("username", username).limit(1).execute().data:
-            raise ApiError(409, "username_taken", "That username is already taken.")
         record = {
             "id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"career-copilot:{email}")),
             "email": email,
@@ -389,17 +387,13 @@ def auth_sign_up(payload: dict[str, Any] = Body(...), settings: Settings = Depen
             record["supabase_uid"] = supabase_uid
         user = _create_user_records(client, record)
     except ApiError:
-        if client.table("users").select("id").eq("email", email).limit(1).execute().data:
-            raise ApiError(409, "user_already_exists", "An account with this email already exists.") from None
+        if not access_token:
+            try:
+                httpx.delete(f"{admin_url}/{supabase_uid}", headers=headers, timeout=15).raise_for_status()
+            except httpx.HTTPError:
+                logger.error("Failed to roll back the newly created Auth identity")
         raise
-    return {
-        "email_confirmation_required": False,
-        "user": {
-            "id": str(user["id"]),
-            "email": user.get("email"),
-            "full_name": user.get("full_name"),
-        },
-    }
+    return {"email_confirmation_required": False, **_auth_payload(user, settings)}
 
 
 def _sync_profile_identity(client, user_id: str, *, full_name: str | None, phone: str | None, username: str | None) -> None:
@@ -417,45 +411,6 @@ def _sync_profile_identity(client, user_id: str, *, full_name: str | None, phone
             values["username"] = candidate
     if values:
         client.table("profiles").update(values).eq("id", user_id).execute()
-
-
-def _ensure_supabase_email_confirmed(email: str, settings: Settings) -> str | None:
-    """If a Supabase Auth account exists for this email and is unconfirmed, confirm it via Admin API."""
-    headers = _supabase_admin_headers(settings)
-    base_url = settings.resolved_supabase_url
-    email_clean = email.strip().lower()
-    if not headers or not base_url or "@" not in email_clean:
-        return None
-    try:
-        res = httpx.get(
-            f"{base_url}/auth/v1/admin/users",
-            headers=headers,
-            params={"page": 1, "per_page": 200, "email": email_clean},
-            timeout=15,
-        )
-        if res.status_code != 200:
-            return None
-        payload = res.json()
-        users = payload.get("users") if isinstance(payload, dict) else payload
-        if not isinstance(users, list):
-            return None
-        for row in users:
-            if not isinstance(row, dict):
-                continue
-            if str(row.get("email") or "").strip().lower() != email_clean:
-                continue
-            uid = _parse_uuid(row.get("id"))
-            if uid and not _identity_is_confirmed(row):
-                httpx.put(
-                    f"{base_url}/auth/v1/admin/users/{uid}",
-                    headers={**headers, "Content-Type": "application/json"},
-                    json={"email_confirm": True},
-                    timeout=15,
-                )
-            return uid
-    except (httpx.HTTPError, ValueError):
-        return None
-    return None
 
 
 @router.post("/auth/sign-in")
@@ -477,9 +432,6 @@ def auth_sign_in(payload: dict[str, Any] = Body(...), settings: Settings = Depen
         if identifier_uses_email_lookup(identifier) and password:
             email_clean = identifier.lower()
             identity = _supabase_password_identity(email_clean, password, settings)
-            if not identity:
-                if _ensure_supabase_email_confirmed(email_clean, settings):
-                    identity = _supabase_password_identity(email_clean, password, settings)
             if identity:
                 granted_uid = _parse_uuid(identity.get("id"))
                 metadata = identity.get("user_metadata") if isinstance(identity.get("user_metadata"), dict) else {}
@@ -515,18 +467,13 @@ def auth_sign_in(payload: dict[str, Any] = Body(...), settings: Settings = Depen
     stored_hash = str(user.get("password_hash") or "")
     email = str(user.get("email") or "").strip().lower()
     authenticated = bool(stored_hash and _password_matches(password, stored_hash))
-    if not authenticated and email and password:
-        identity = _supabase_password_identity(email, password, settings)
-        if not identity:
-            if _ensure_supabase_email_confirmed(email, settings):
-                identity = _supabase_password_identity(email, password, settings)
+    if not authenticated and email and password and user.get("supabase_uid"):
+        identity = _supabase_password_identity(email, password, settings, user["supabase_uid"])
         granted_uid = str((identity or {}).get("id") or "").strip()
         existing_uid = str(user.get("supabase_uid") or "").strip()
-        if identity and (not existing_uid or existing_uid == granted_uid):
+        if identity and existing_uid == granted_uid:
             digest = _password_hash(password)
             patch: dict[str, Any] = {"password_hash": digest}
-            if granted_uid and not existing_uid:
-                patch["supabase_uid"] = granted_uid
             client.table("users").update(patch).eq("id", str(user["id"])).execute()
             user.update(patch)
             authenticated = True
@@ -559,6 +506,20 @@ def auth_session(user: CurrentUser = Depends(get_current_user)):
 
 @router.post("/auth/sign-out", status_code=204)
 def auth_sign_out(request: Request, response: Response, settings: Settings = Depends(get_settings)):
+    authorization = request.headers.get("authorization")
+    try:
+        token = parse_bearer_header(authorization) if authorization else request.cookies.get("career_copilot_session")
+        claims = session_claims(token, settings) if token else None
+    except ApiError as exc:
+        if exc.status_code != 401:
+            raise
+        claims = None
+    if claims:
+        user_id, version = claims
+        # Replaying logout cannot revoke a newer session.
+        database_client(settings).table("users").update({"token_version": version + 1}).eq(
+            "id", str(user_id)
+        ).eq("token_version", version).execute()
     response.delete_cookie(
         "career_copilot_session",
         path="/",

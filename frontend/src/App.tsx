@@ -257,7 +257,11 @@ function ProtectedRoute() {
   }, []);
 
   useEffect(() => {
-    const onAuthExpired = () => setState("no");
+    const onAuthExpired = (event: Event) => {
+      // Explicit logout owns its redirect. Only an expired session needs a return path.
+      if (event instanceof CustomEvent && event.detail?.signedOut) return;
+      setState("no");
+    };
     window.addEventListener("career-copilot:auth-expired", onAuthExpired);
     return () =>
       window.removeEventListener("career-copilot:auth-expired", onAuthExpired);

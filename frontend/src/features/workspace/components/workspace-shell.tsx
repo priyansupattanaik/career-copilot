@@ -468,7 +468,9 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
     try {
       await createClient()?.auth.signOut();
       document.cookie = `${DEMO_COOKIE_NAME}=; Max-Age=0; Path=/; SameSite=Lax`;
-      navigate("/sign-in?signedOut=1");
+      navigate("/sign-in?signedOut=1", { replace: true });
+    } catch {
+      navigate("/sign-in?error=revocation_failed", { replace: true });
     } finally {
       setLoggingOut(false);
     }

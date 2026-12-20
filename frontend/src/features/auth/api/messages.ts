@@ -29,7 +29,9 @@ export function authMessage(operation: AuthOperation, error: AuthFailure): strin
   if (operation === "signin" && (error.status === 401 || code === "invalid_credentials" || /invalid login credentials|password is incorrect/i.test(detail))) {
     return "The sign-in details are incorrect. Check them and try again.";
   }
-  if (operation === "signup" && (error.status === 409 || code === "user_already_exists") && !usernameTaken(error)) {
+  if (operation === "signup" && code === "phone_taken") return "That phone number is already taken.";
+  if (operation === "signup" && code === "user_already_exists") return "An account with this email already exists.";
+  if (operation === "signup" && error.status === 409 && !usernameTaken(error)) {
     return "We couldn't create an account with these details. Check them or try signing in.";
   }
   if (operation === "password" && code === "invalid_current_password") {

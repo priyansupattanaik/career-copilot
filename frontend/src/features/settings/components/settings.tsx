@@ -783,7 +783,7 @@ export function AccountSettings() {
     setSigningOut(true);
     try {
       await createClient()?.auth.signOut();
-      navigate("/");
+      navigate("/sign-in?signedOut=1", { replace: true });
     } catch (err) {
       setSignOutError((err as Error).message || "Sign out did not complete.");
       setSigningOut(false);

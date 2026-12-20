@@ -170,16 +170,16 @@ describe("auth callback and confirmation flows", () => {
   const user = { id: "uid", identities: [{ provider: "email" }] };
   const session = { user, access_token: "temporary" };
 
-  it("creates the app account directly via backend and clears any stale session", async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(Response.json({user, email_confirmation_required:false}, {status:201}));
+  it("stores the backend signup session without signing out", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({...session, email_confirmation_required:false}, {status:201}));
     expect((await signup()).error).toBeNull();
     expect(signupMock).not.toHaveBeenCalled();
-    expect(fetch).toHaveBeenLastCalledWith(expect.stringMatching(/auth\/sign-out$/), expect.anything());
-    expect((await createClient().auth.getSession()).data.session).toBeNull();
+    expect(fetch).toHaveBeenLastCalledWith(expect.stringMatching(/auth\/sign-up$/), expect.anything());
+    expect((await createClient().auth.getSession()).data.session?.access_token).toBe(session.access_token);
   });
 
   it("allows immediate signup without client-side provider calls and surfaces backend duplicates", async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(Response.json({user, email_confirmation_required:false}, {status:201}));
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({...session, email_confirmation_required:false}, {status:201}));
     expect((await signup()).error).toBeNull();
     vi.mocked(fetch).mockResolvedValueOnce(
       Response.json({error:{code:"user_already_exists",message:"An account with this email already exists."}}, {status:409}),
@@ -192,11 +192,9 @@ describe("auth callback and confirmation flows", () => {
     expect((await signup()).error?.status).toBe(status);
   });
 
-  it("completes signup cleanly even if local provider logout reports an error", async () => {
-    signupMock.mockResolvedValueOnce({data:{user,session}});
+  it("rejects signup without an app session", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(Response.json({user,email_confirmation_required:false}));
-    signOutMock.mockResolvedValueOnce({error:{message:"Logout unavailable",status:503}});
-    expect((await signup()).error).toBeNull();
+    expect((await signup()).error?.message).toContain("incomplete session");
   });
 
   it("12. synchronizes confirmed account with /auth/confirm-email", async () => {

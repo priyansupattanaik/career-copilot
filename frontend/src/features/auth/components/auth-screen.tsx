@@ -72,6 +72,7 @@ function useEntry() {
   return {
     next: returnDestination(params.get("next")),
     verified: params.get("verified") === "1" && state?.emailConfirmed === true,
+    revocationFailed: params.get("error") === "revocation_failed",
     signedOut: params.get("signedOut") === "1",
     prefillEmail: typeof state?.email === "string" ? state.email : "",
     configurationRequired: params.get("error") === "configuration_required",
@@ -253,7 +254,7 @@ export function AuthRoute() {
 }
 
 function SignInScreen() {
-  const { next, verified, signedOut, prefillEmail, configurationRequired } = useEntry();
+  const { next, verified, signedOut, revocationFailed, prefillEmail, configurationRequired } = useEntry();
   const navigate = useNavigate();
   const [identifier, setIdentifier] = useState(prefillEmail);
   const [password, setPassword] = useState("");
@@ -294,6 +295,7 @@ function SignInScreen() {
       />
       <form className="auth-form" onSubmit={submit} aria-busy={busy}>
         <div className="auth-form-fields">
+          {revocationFailed && <Feedback tone="warning">Signed out on this device. We could not confirm that the server ended your session.</Feedback>}
           {signedOut && <Feedback tone="success">Signed out successfully. Enter your credentials to sign back in.</Feedback>}
           {created && <Feedback tone="success">Account ready. Sign in with your credentials to continue.</Feedback>}
           {verified && <Feedback tone="success">Email verified. Sign in to continue.</Feedback>}
@@ -397,16 +399,10 @@ function SignUpScreen() {
         }
         return;
       }
-      // Immediately sign the newly created account in so there is no extra step or verification gate.
-      const login = await client.auth.signInWithPassword({ identifier: address, password });
       setPassword("");
       setConfirmation("");
-      if (!login.error && login.data?.session) {
-        prefetchRoute(destination);
-        navigate(destination, { replace: true });
-        return;
-      }
-      navigate(entryHref("/sign-in", next), { replace: true, state: { accountCreated: true, email: address } });
+      prefetchRoute(destination);
+      navigate(destination, { replace: true });
     }, setError);
   }
 
