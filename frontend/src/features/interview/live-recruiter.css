@@ -674,13 +674,15 @@
 
   .lrs-call-grid {
     grid-template-columns: 1fr !important;
+    min-height: 0 !important;
+    height: auto !important;
     gap: 10px;
   }
 
   .lrs-stage {
-    min-height: 420px;
-    height: 450px;
-    max-height: 480px;
+    min-height: 480px;
+    height: 510px;
+    max-height: 540px;
     border-radius: 20px;
   }
 
