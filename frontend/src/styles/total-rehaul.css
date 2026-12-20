@@ -1123,3 +1123,222 @@ html[data-theme="dark"] .landing-page .lh-root {
   background-color: #d4ff4d;
   box-shadow: var(--wb-active-glow);
 }
+
+/* ============================================================================
+   Sidebar Product Hierarchy, Collapse Fix & Topbar Breadcrumbs
+   ============================================================================ */
+@media (min-width: 861px) {
+  .modern-rail {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    position: sticky;
+    top: 0;
+  }
+}
+
+@media (max-width: 860px) {
+  .modern-rail .modern-rail-scroll,
+  .modern-rail .modern-rail-footer,
+  .modern-rail .tr-shell-collapse-btn {
+    display: none;
+  }
+  .modern-rail .modern-rail-header {
+    padding-bottom: 0;
+    margin-bottom: 0;
+    border-bottom: 0;
+  }
+}
+
+.modern-rail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--wb-divider);
+  margin-bottom: 10px;
+}
+
+.modern-rail-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-right: 2px;
+}
+
+.modern-rail-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.modern-rail-section-title {
+  font-family: var(--wb-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--wb-text-secondary);
+  padding: 4px 10px 4px;
+  opacity: 0.78;
+}
+
+.modern-rail-footer {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--wb-divider);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.modern-rail-account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--wb-divider);
+  background: var(--wb-panel);
+}
+
+.modern-rail-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+  text-decoration: none;
+  color: var(--wb-text);
+}
+
+.modern-rail-user-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.modern-rail-user-meta strong {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.modern-rail-user-meta small {
+  font-size: 11.5px;
+  color: var(--wb-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.modern-rail-signout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--wb-text-secondary);
+  cursor: pointer;
+  transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+}
+
+.modern-rail-signout:hover {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.1);
+  border-color: rgba(248, 113, 113, 0.28);
+}
+
+/* Fix collapsed rail: hide logo text & account text, center icons cleanly */
+.workspace.is-sidebar-collapsed .workbench-logo-text,
+.workspace.is-sidebar-collapsed .modern-rail-user-meta {
+  display: none;
+}
+
+.workspace.is-sidebar-collapsed .modern-rail-header {
+  flex-direction: column;
+  gap: 10px;
+  justify-content: center;
+}
+
+.workspace.is-sidebar-collapsed .marked-nav a {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.workspace.is-sidebar-collapsed .modern-rail-account {
+  flex-direction: column;
+  padding: 6px 4px;
+  gap: 6px;
+}
+
+.workspace.is-sidebar-collapsed .modern-rail-user {
+  justify-content: center;
+}
+
+/* Topbar Breadcrumb for Nested Detail Routes */
+.workspace-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.workspace-breadcrumb-parent {
+  color: var(--wb-text-secondary);
+  text-decoration: none;
+  font-weight: 500;
+  transition: color var(--dur-fast) ease;
+}
+
+.workspace-breadcrumb-parent:hover {
+  color: var(--wb-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.workspace-breadcrumb-sep {
+  color: var(--wb-text-secondary);
+  opacity: 0.55;
+}
+
+.workspace-breadcrumb-current {
+  color: var(--wb-text);
+  font-weight: 600;
+}
+
+.workbench-logo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.workbench-logo-text {
+  white-space: nowrap;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.modern-rail-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.modern-rail-kbd {
+  white-space: nowrap;
+  flex-shrink: 0;
+}

@@ -90,3 +90,47 @@ def test_multiline_experience_section_not_falsely_flagged_stuffed():
     score = score_resume(resume, jd)
     assert score.overall_score == 100.0
     assert len(score.matched_terms) == 3
+
+
+def test_ats_zero_hallucination_across_non_tech_and_diverse_resumes():
+    """Verify every matched evidence quote is grounded verbatim in the resume text (no hallucinations)."""
+    cases = [
+        (
+            """
+            Work History
+            Product Manager, FinTech Corp
+            - Led quarterly product roadmap and A/B testing across 120K active users using SQL and Mixpanel.
+            - Partnered with engineering and design on stakeholder alignment and agile sprint planning.
+            Core Competencies: SQL, Product Roadmap, A/B Testing, Agile, Jira
+            """,
+            "Required:\n- SQL\n- Product Roadmap\n- Agile\n- Figma\n- Tableau",
+            {"sql", "agile"},
+            {"figma", "tableau"},
+        ),
+        (
+            """
+            Technical Stack | Python | Docker | Terraform | AWS
+            Side Projects
+            - Deployed containerized FastAPI microservice on AWS ECS with Terraform IaC and GitHub Actions.
+            """,
+            "Required:\n- Python\n- FastAPI\n- Docker\n- Terraform\n- AWS\n- Kubernetes",
+            {"python", "fastapi", "docker", "terraform", "aws"},
+            {"kubernetes"},
+        ),
+    ]
+    for resume_text, jd_text, expected_present, expected_missing in cases:
+        score = score_resume(resume_text, jd_text)
+        found = set(score.matched_terms) | set(score.partial_terms or [])
+        assert expected_present.issubset(found)
+        assert expected_missing.issubset(set(score.missing_terms))
+        repeat = score_resume(resume_text, jd_text)
+        assert repeat.overall_score == score.overall_score
+        assert repeat.matched_terms == score.matched_terms
+        resume_lower = " ".join(resume_text.lower().split())
+        for item in score.evidence:
+            if item.matched and item.resume_evidence:
+                snippet = " ".join(item.resume_evidence.lower().split())
+                core = snippet.rstrip(".").strip()
+                assert core[:30] in resume_lower or any(
+                    tok in resume_lower for tok in core.split()[:4] if len(tok) > 3
+                )

@@ -784,8 +784,9 @@ export function AccountSettings() {
     try {
       await createClient()?.auth.signOut();
       navigate("/sign-in?signedOut=1", { replace: true });
-    } catch (err) {
-      setSignOutError((err as Error).message || "Sign out did not complete.");
+    } catch {
+      navigate("/sign-in?error=revocation_failed", { replace: true });
+    } finally {
       setSigningOut(false);
     }
   }

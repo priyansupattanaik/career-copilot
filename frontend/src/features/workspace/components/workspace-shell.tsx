@@ -494,8 +494,8 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
           }}>
             Skip to content
           </a>
-          <aside className="modern-rail">
-                <div className="workbench-mobile-brand" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+          <aside className="modern-rail" aria-label="Workspace sidebar">
+                <div className="workbench-mobile-brand modern-rail-header">
                   <WorkspaceLogo onNavigate={markNavigation} />
                   <button
                     type="button"
@@ -508,30 +508,99 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                     <span aria-hidden="true">{sidebarCollapsed ? "»" : "«"}</span>
                   </button>
                 </div>
-                  <nav className="marked-nav" aria-label="Primary">
-                    {[dashboard, resume, interview, jobs, learning, community, settings].map((item, index) => {
-                      const active = Boolean(currentLocation(pathname, item));
-                      const label = ["Today", "Resume", "Interview", "Jobs", "Learn", "Community", "Settings"][index];
-                      const hint = ["G D", "G R", "G I", "G J", "G L", "G C", "G S"][index];
-                      return (
-                        <Link key={item.href} href={item.href} aria-current={currentLocation(pathname, item)}
-                          title={label}
-                          onClick={event => markNavigation(event, item.href)}
-                          onFocus={() => prefetchRoute(item.href)} onMouseEnter={() => prefetchRoute(item.href)}>
-                          <span className="workbench-rail-icon"><CopilotIcon name={item.icon} size={19} active={active} /></span>
-                          <span className="modern-rail-label">{label}</span>
-                          <kbd className="modern-rail-kbd">{hint}</kbd>
-                        </Link>
-                      );
-                    })}
+                  <nav className="marked-nav modern-rail-scroll" aria-label="Primary">
+                    <div className="modern-rail-group">
+                      <span className="modern-rail-section-title">Workspace</span>
+                      {[
+                        { item: dashboard, label: "Today", hint: "G D" },
+                        { item: resume, label: "Resume", hint: "G R" },
+                        { item: interview, label: "Interview", hint: "G I" },
+                        { item: learning, label: "Learning", hint: "G L" },
+                        { item: jobs, label: "Jobs", hint: "G J" },
+                      ].map(({ item, label, hint }) => {
+                        const active = Boolean(currentLocation(pathname, item));
+                        return (
+                          <Link key={item.href} href={item.href} aria-current={currentLocation(pathname, item)}
+                            title={sidebarCollapsed ? `${label} (${hint})` : label}
+                            onClick={event => markNavigation(event, item.href)}
+                            onFocus={() => prefetchRoute(item.href)} onMouseEnter={() => prefetchRoute(item.href)}>
+                            <span className="workbench-rail-icon"><CopilotIcon name={item.icon} size={19} active={active} /></span>
+                            <span className="modern-rail-label">{label}</span>
+                            <kbd className="modern-rail-kbd">{hint}</kbd>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                    <div className="modern-rail-group">
+                      <span className="modern-rail-section-title">Network</span>
+                      {[
+                        { item: community, label: "Community", hint: "G C" },
+                      ].map(({ item, label, hint }) => {
+                        const active = Boolean(currentLocation(pathname, item));
+                        return (
+                          <Link key={item.href} href={item.href} aria-current={currentLocation(pathname, item)}
+                            title={sidebarCollapsed ? `${label} (${hint})` : label}
+                            onClick={event => markNavigation(event, item.href)}
+                            onFocus={() => prefetchRoute(item.href)} onMouseEnter={() => prefetchRoute(item.href)}>
+                            <span className="workbench-rail-icon"><CopilotIcon name={item.icon} size={19} active={active} /></span>
+                            <span className="modern-rail-label">{label}</span>
+                            <kbd className="modern-rail-kbd">{hint}</kbd>
+                          </Link>
+                        );
+                      })}
+                    </div>
                   </nav>
+                  <div className="modern-rail-footer">
+                    <nav className="marked-nav modern-rail-utility" aria-label="Account and settings">
+                      <Link href={settings.href} aria-current={currentLocation(pathname, settings)}
+                        title={sidebarCollapsed ? "Settings (G S)" : "Settings"}
+                        onClick={event => markNavigation(event, settings.href)}
+                        onFocus={() => prefetchRoute(settings.href)} onMouseEnter={() => prefetchRoute(settings.href)}>
+                        <span className="workbench-rail-icon"><CopilotIcon name={settings.icon} size={19} active={Boolean(currentLocation(pathname, settings))} /></span>
+                        <span className="modern-rail-label">Settings</span>
+                        <kbd className="modern-rail-kbd">G S</kbd>
+                      </Link>
+                    </nav>
+                    <div className="modern-rail-account">
+                      <Link href={publicProfileHref} className="modern-rail-user" title={fullName}
+                        onClick={event => markNavigation(event, publicProfileHref)}>
+                        {avatar}
+                        <span className="modern-rail-user-meta">
+                          <strong>{fullName}</strong>
+                          <small>{username ? `@${username}` : "Workspace"}</small>
+                        </span>
+                      </Link>
+                      <button
+                        type="button"
+                        className="modern-rail-signout"
+                        onClick={() => void logout()}
+                        disabled={loggingOut}
+                        aria-label={loggingOut ? "Signing out" : "Log out"}
+                        title="Log out"
+                      >
+                        <CopilotIcon name="logout" size={16} />
+                      </button>
+                    </div>
+                  </div>
           </aside>
           <div className="workbench-main">
             <header className={`workbench-topbar${isScrolled ? " is-scrolled" : ""}`}>
               <div className="workbench-topbar-inner">
-                <span className="workspace-context" data-subpage={pathname !== routes.dashboard ? "true" : undefined}>{pathname === routes.dashboard
-                  ? bootstrap?.profile?.full_name?.trim() ? "Good to see you, " + fullName.split(/\s+/)[0] : "Today"
-                  : currentTitle}</span>
+                <span className="workspace-context" data-subpage={pathname !== routes.dashboard ? "true" : undefined}>
+                  {pathname === routes.dashboard ? (
+                    bootstrap?.profile?.full_name?.trim() ? "Good to see you, " + fullName.split(/\s+/)[0] : "Today"
+                  ) : detail && category && pathname !== category.href ? (
+                    <span className="workspace-breadcrumb">
+                      <Link href={category.href} className="workspace-breadcrumb-parent" onClick={(event) => markNavigation(event, category.href)}>
+                        {category.label}
+                      </Link>
+                      <span className="workspace-breadcrumb-sep" aria-hidden="true">/</span>
+                      <span className="workspace-breadcrumb-current">{detail}</span>
+                    </span>
+                  ) : (
+                    currentTitle
+                  )}
+                </span>
                 <div className="workbench-topbar-actions">
                   <WorkspaceSearch />
                   <ThemeToggle compact />

@@ -348,7 +348,7 @@ def auth_sign_up(payload: dict[str, Any] = Body(...), settings: Settings = Depen
         raise ApiError(409, "user_already_exists", "This identity already has an account.")
     if client.table("users").select("id").eq("email", email).limit(1).execute().data:
         raise ApiError(409, "user_already_exists", "An account with this email already exists.")
-    if username and client.table("profiles").select("id").eq("username", username).limit(1).execute().data:
+    if username and client.table("profiles").select("id").ilike("username", username).limit(1).execute().data:
         raise ApiError(409, "username_taken", "That username is already taken.")
     if phone and client.table("users").select("id").eq("phone", phone).limit(1).execute().data:
         raise ApiError(409, "phone_taken", "That phone number is already taken.")
@@ -467,13 +467,15 @@ def auth_sign_in(payload: dict[str, Any] = Body(...), settings: Settings = Depen
     stored_hash = str(user.get("password_hash") or "")
     email = str(user.get("email") or "").strip().lower()
     authenticated = bool(stored_hash and _password_matches(password, stored_hash))
-    if not authenticated and email and password and user.get("supabase_uid"):
-        identity = _supabase_password_identity(email, password, settings, user["supabase_uid"])
+    if not authenticated and email and password:
+        existing_uid = str(user.get("supabase_uid") or "").strip() or None
+        identity = _supabase_password_identity(email, password, settings, existing_uid)
         granted_uid = str((identity or {}).get("id") or "").strip()
-        existing_uid = str(user.get("supabase_uid") or "").strip()
-        if identity and existing_uid == granted_uid:
+        if identity and (not existing_uid or existing_uid == granted_uid):
             digest = _password_hash(password)
             patch: dict[str, Any] = {"password_hash": digest}
+            if granted_uid and not existing_uid:
+                patch["supabase_uid"] = granted_uid
             client.table("users").update(patch).eq("id", str(user["id"])).execute()
             user.update(patch)
             authenticated = True
