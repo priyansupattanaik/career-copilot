@@ -101,8 +101,8 @@ const COMMAND_ENTRIES: CommandEntry[] = [
   { href: routes.dashboard, label: "Today (Dashboard)", segment: "goto" },
   { href: routes.resume, label: "Resume Analysis", segment: "goto" },
   { href: routes.interview, label: "Mock Interview", segment: "goto" },
-  { href: routes.jobs, label: "Jobs", segment: "goto" },
-  { href: routes.learning, label: "Learning Plan", segment: "goto" },
+  { href: routes.jobs, label: "Jobs", hint: "Recommended Jobs", segment: "goto" },
+  { href: routes.learning, label: "Learning Plan", hint: "Learning Path", segment: "goto" },
   { href: routes.community, label: "Community", segment: "goto" },
   { href: routes.settings, label: "Settings", segment: "goto" },
   { href: "/resume-analysis/new", label: "New resume check", segment: "actions" },
@@ -135,7 +135,7 @@ function WorkspaceSearch() {
   const filtered = COMMAND_ENTRIES.filter((entry) => {
     if (segment !== "all" && entry.segment !== segment) return false;
     if (!q) return true;
-    return entry.label.toLowerCase().includes(q);
+    return entry.label.toLowerCase().includes(q) || entry.hint?.toLowerCase().includes(q);
   });
 
   const activeIdx = filtered.length ? Math.min(selectedIdx, filtered.length - 1) : 0;
@@ -153,15 +153,16 @@ function WorkspaceSearch() {
   }
 
   useEffect(() => {
-    if (open) {
-      window.setTimeout(() => inputRef.current?.focus(), 20);
-    }
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
+    if (open) inputRef.current?.focus();
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.defaultPrevented || event.isComposing) return;
+      if (open && event.key === "Escape") setOpen(false);
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k") {
+        if (!open && document.querySelector('[aria-modal="true"]')) return;
+        event.preventDefault();
+        if (open) inputRef.current?.select();
+        else setOpen(true);
+      }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -176,10 +177,13 @@ function WorkspaceSearch() {
       <button
         type="button"
         className="tr-search-pill workspace-search"
+        aria-label="Search"
+        aria-keyshortcuts="Control+k Meta+k"
         onClick={() => setOpen(true)}
       >
         <CopilotIcon name="search" size={16} />
-        <span>Search or jump to…</span>
+        <span>Search</span>
+        <kbd aria-hidden="true">{/Mac|iPhone|iPad/.test(navigator.platform) ? "\u2318 K" : "Ctrl K"}</kbd>
       </button>
 
       {open ? (
@@ -196,7 +200,7 @@ function WorkspaceSearch() {
               <input
                 ref={inputRef}
                 className="tr-palette-input"
-                aria-label="Search or jump to a page or action"
+                aria-label="Find a page or action"
                 placeholder="Search or jump to…"
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setSelectedIdx(0); }}
