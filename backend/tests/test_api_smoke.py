@@ -59,3 +59,23 @@ def test_validation_error_shape():
     # POST to /api/v1/ats/score without payload should return 422
     response = client.post("/api/v1/ats/score", json={})
     assert response.status_code in (401, 422)
+
+
+def test_profile_rewrite_reaches_provider_before_generic_resource_route(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from app.agents.providers import reliable
+    from app.features.auth.service import get_current_user
+
+    path = "/api/v1/profile/rewrite-field"
+    payload = {"field": "headline", "text": "python engineer"}
+    assert client.post(path, json=payload).status_code == 401
+    monkeypatch.setitem(app.dependency_overrides, get_current_user, lambda: object())
+    generate = AsyncMock(return_value=(SimpleNamespace(rewritten="Python engineer"), "nvidia"))
+    monkeypatch.setattr(reliable, "generate_structured_with_failover", generate)
+    response = client.post(path, json=payload)
+    assert response.status_code == 200
+    assert response.json() == {"field": "headline", "rewritten": "Python engineer", "source": "nvidia"}
+    generate.assert_awaited_once()
+    assert client.post(path, json={"field": "password", "text": "x"}).status_code == 400

@@ -14,7 +14,6 @@ from app.api.schemas import (
     ProfilePatch,
 )
 from app.api.support import (
-    _normalize_token,
     _prepare_candidate_payload,
     ensure_preference_row,
     ensure_profile_row,
@@ -408,25 +407,6 @@ def list_candidate_records(
     return rows
 
 
-@router.post("/profile/{resource}", status_code=201)
-def create_candidate_record(
-    resource: str,
-    payload: dict[str, Any] = Body(...),
-    user: CurrentUser = Depends(get_current_user),
-    settings: Settings = Depends(get_settings),
-):
-    table = CANDIDATE_TABLES.get(resource)
-    if not table:
-        raise ApiError(404, "resource_not_found", "The requested profile resource does not exist.")
-    if "user_id" in payload or "id" in payload:
-        raise ApiError(400, "ownership_field_forbidden", "Ownership fields cannot be supplied.")
-    client = client_for(settings, user)
-    prepared = _prepare_candidate_payload(resource, payload, require_core=True)
-    result = client.table(table).insert({**prepared, "user_id": str(user.id)}).execute().data[0]
-    recalculate_completion(client, user)
-    return result
-
-
 @router.patch("/profile/{resource}/{record_id}")
 def update_candidate_record(
     resource: str,
@@ -503,7 +483,11 @@ async def rewrite_profile_field(
         raise ApiError(400, "text_too_long", "Text is too long to rewrite.")
 
     from pydantic import BaseModel as _BM
+
     from app.agents.providers.reliable import generate_structured_with_failover
+
+    context = payload.get("context")
+    role = str(context.get("current_role") or "")[:200] if isinstance(context, dict) else ""
 
     class _RewriteOut(_BM):
         rewritten: str
@@ -517,7 +501,7 @@ async def rewrite_profile_field(
         result, provider = await generate_structured_with_failover(
             settings,
             system_prompt=system_prompt,
-            user_payload={"field": field, "draft": raw_text, "context": payload.get("context") or {}},
+            user_payload={"field": field, "draft": raw_text, "context": {"current_role": role}},
             schema_model=_RewriteOut,
             max_output_tokens=400,
             timeout_seconds=18.0,
@@ -525,6 +509,25 @@ async def rewrite_profile_field(
         rewritten = (result.rewritten or "").strip()
         if rewritten:
             return {"field": field, "rewritten": rewritten, "source": provider}
-    except Exception:
-        pass
+    except ApiError as exc:
+        logger.warning("profile_rewrite_fallback reason=%s", exc.code)
     return {"field": field, "rewritten": _deterministic_profile_polish(field, raw_text), "source": "local_polish"}
+
+
+@router.post("/profile/{resource}", status_code=201)
+def create_candidate_record(
+    resource: str,
+    payload: dict[str, Any] = Body(...),
+    user: CurrentUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    table = CANDIDATE_TABLES.get(resource)
+    if not table:
+        raise ApiError(404, "resource_not_found", "The requested profile resource does not exist.")
+    if "user_id" in payload or "id" in payload:
+        raise ApiError(400, "ownership_field_forbidden", "Ownership fields cannot be supplied.")
+    client = client_for(settings, user)
+    prepared = _prepare_candidate_payload(resource, payload, require_core=True)
+    result = client.table(table).insert({**prepared, "user_id": str(user.id)}).execute().data[0]
+    recalculate_completion(client, user)
+    return result
