@@ -50,13 +50,13 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
     const selected = options.find((item) => item.value === selectedValue);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const menuRef = useRef<HTMLDivElement>(null);
-    const ignoreClick = useRef(false);
     const [open, setOpen] = useState(false);
     const [highlight, setHighlight] = useState(0);
     const [menuBox, setMenuBox] = useState<{
       top: number;
       left: number;
       width: number;
+      openUp: boolean;
       maxHeight: number;
     } | null>(null);
     const listId = useId();
@@ -78,23 +78,20 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
       if (!trigger) return;
       const rect = trigger.getBoundingClientRect();
       const gutter = 8;
-      const width = Math.max(rect.width, 180);
-      const estimated = Math.min(280, window.innerHeight - gutter * 2);
-      const spaceBelow = window.innerHeight - rect.bottom - gutter;
-      const spaceAbove = rect.top - gutter;
-      const openUp = spaceBelow < 160 && spaceAbove > spaceBelow;
-      const maxHeight = Math.max(
-        120,
-        Math.min(estimated, openUp ? spaceAbove : spaceBelow),
-      );
+      const viewport = window.visualViewport;
+      const left = (viewport?.offsetLeft ?? 0) + gutter;
+      const top = (viewport?.offsetTop ?? 0) + gutter;
+      const availableWidth = (viewport?.width ?? window.innerWidth) - gutter * 2;
+      const bottom = top + (viewport?.height ?? window.innerHeight) - gutter * 2;
+      const width = Math.min(Math.max(rect.width, 180), availableWidth);
+      const below = bottom - rect.bottom - 6;
+      const above = rect.top - top - 6;
+      const openUp = below < 160 && above > below;
+      const maxHeight = Math.min(280, bottom - top, openUp ? above : below);
       setMenuBox({
-        top: openUp
-          ? Math.max(gutter, rect.top - maxHeight - 6)
-          : rect.bottom + 6,
-        left: Math.min(
-          rect.left,
-          Math.max(gutter, window.innerWidth - width - gutter),
-        ),
+        top: openUp ? Math.min(bottom, rect.top - 6) : Math.max(top, rect.bottom + 6),
+        openUp,
+        left: Math.max(left, Math.min(rect.left, left + availableWidth - width)),
         width,
         maxHeight,
       });
@@ -121,15 +118,18 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         const target = event.target as Node;
         if (triggerRef.current?.contains(target)) return;
         if (menuRef.current?.contains(target)) return;
-        ignoreClick.current = true;
         setOpen(false);
       };
       const onReposition = () => placeMenu();
-      document.addEventListener("mousedown", onDoc);
+      document.addEventListener("pointerdown", onDoc);
+      window.visualViewport?.addEventListener("resize", onReposition);
+      window.visualViewport?.addEventListener("scroll", onReposition);
       window.addEventListener("resize", onReposition);
       window.addEventListener("scroll", onReposition, true);
       return () => {
-        document.removeEventListener("mousedown", onDoc);
+        document.removeEventListener("pointerdown", onDoc);
+        window.visualViewport?.removeEventListener("resize", onReposition);
+        window.visualViewport?.removeEventListener("scroll", onReposition);
         window.removeEventListener("resize", onReposition);
         window.removeEventListener("scroll", onReposition, true);
       };
@@ -203,10 +203,6 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           aria-labelledby={ariaLabelledBy}
           onClick={() => {
             if (disabled) return;
-            if (ignoreClick.current) {
-              ignoreClick.current = false;
-              return;
-            }
             setOpen((current) => !current);
           }}
           onKeyDown={onTriggerKey}
@@ -255,8 +251,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
                   left: menuBox.left,
                   width: menuBox.width,
                   maxHeight: menuBox.maxHeight,
-                  backgroundColor: "var(--surface)",
-                  color: "var(--text)",
+                  transform: menuBox.openUp ? "translateY(-100%)" : undefined,
                 }}
               >
                 {options.map((item, index) => (
@@ -276,8 +271,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
                     onMouseEnter={() => {
                       if (!item.disabled) setHighlight(index);
                     }}
-                    onMouseDown={(event) => {
-                      event.preventDefault();
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
                       if (!item.disabled) commit(item.value);
                     }}
                   >

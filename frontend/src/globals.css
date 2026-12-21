@@ -4908,6 +4908,115 @@ body,
     0 18px 40px rgb(0 0 0 / 42%);
 }
 
+
+.cc-select { position: relative; min-width: 0; max-width: 100%; }
+.cc-select .cc-select-native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  clip-path: inset(50%);
+  pointer-events: none;
+  opacity: 0;
+}
+.workspace .cc-select .cc-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: start;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  height: auto;
+  padding: 10px 14px;
+  border: 1px solid var(--wb-divider);
+  border-radius: 12px;
+  color: var(--wb-text);
+  background: var(--wb-panel);
+}
+.cc-select-value { overflow-wrap: anywhere; }
+.cc-select-trigger svg { flex: none; }
+.cc-select-trigger[aria-expanded=true] svg { transform: rotate(180deg); }
+.cc-select-menu.menu-surface {
+  position: fixed;
+  z-index: 10000;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  background: var(--wb-panel);
+  color: var(--wb-text);
+  border: 1px solid var(--wb-divider);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+}
+.cc-select-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.cc-select-option.is-active { background: var(--wb-secondary); }
+.cc-select-option.is-selected { font-weight: 650; }
+.cc-select-option.is-selected::after { content: "✓"; }
+.cc-select-option.is-disabled { opacity: .55; cursor: default; }
+.workspace select:not(.cc-select-native, [multiple], [size]) {
+  min-height: 44px;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  color: var(--wb-text);
+  background-color: var(--wb-panel);
+  border: 1px solid var(--wb-divider);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.workspace :is(select, .cc-select-trigger):focus-visible {
+  outline: 2px solid var(--wb-text);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cc-select-trigger svg { transition: transform 160ms ease; }
+  .cc-select-menu { animation: cc-options-in 120ms ease-out; }
+}
+@keyframes cc-options-in { from { opacity: 0; } }
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    .workspace select:not(.cc-select-native, [multiple], [size]),
+    .workspace select:not(.cc-select-native, [multiple], [size])::picker(select) {
+      appearance: base-select;
+    }
+    .workspace select:not(.cc-select-native, [multiple], [size]) {
+      background-image: none;
+      padding-inline: 12px;
+    }
+    .workspace select::picker(select) {
+      margin-block: 5px;
+      padding: 5px;
+      max-width: calc(100vw - 16px);
+      max-height: min(320px, 55dvh);
+      border: 1px solid var(--wb-divider);
+      border-radius: 14px;
+      background: var(--wb-panel);
+      color: var(--wb-text);
+      box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+    }
+    .workspace select option {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      padding: 10px 12px;
+      min-height: 44px;
+      border-radius: 10px;
+    }
+    .workspace select option:is(:hover, :focus, :checked) { background: var(--wb-secondary); }
+  }
+}
+
 select.field {
   appearance: none;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2370869c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
@@ -4926,7 +5035,7 @@ select.field {
 .phone-country-option {
   border-radius: 11px;
   margin: 0 4px;
-  min-height: 40px;
+  min-height: 44px;
 }
 .phone-country-option.is-selected {
   background: color-mix(in srgb, var(--app-blue) 12%, var(--app-panel-soft));

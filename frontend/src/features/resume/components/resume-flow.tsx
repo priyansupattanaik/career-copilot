@@ -1159,6 +1159,8 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
       source = null;
       setMessage("Comparing your resume with the job requirements…");
       const analysis = await apiRequest<Analysis>("/ats-analyses", {
+        // Source validation and AI feedback can finish after the ordinary API deadline.
+        timeoutMs: 180_000,
         method: "POST",
         body: JSON.stringify({
           resume_version_id: confirmedVersion.id,

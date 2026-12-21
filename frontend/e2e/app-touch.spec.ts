@@ -111,3 +111,30 @@ test("profile reminder clears when typing on a phone", async ({ page }) => {
   await page.locator("#jobs-search").tap();
   await expect(reminder).toBeHidden();
 });
+
+for (const viewport of [{ width: 320, height: 640 }, { width: 844, height: 390 }, { width: 1280, height: 800 }]) {
+  test(`privacy pickers reopen on first tap and stay in view at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/settings/privacy");
+    const camera = page.getByRole("combobox", { name: /^Camera/ });
+    const menu = page.getByRole("listbox");
+    await camera.tap();
+    await expect(menu).toBeVisible();
+    await page.touchscreen.tap(3, 3);
+    await expect(menu).toBeHidden();
+    await camera.tap();
+    await expect(menu).toBeVisible();
+    const box = await menu.boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+    await page.getByRole("option", { name: "Disabled", exact: true }).tap();
+    await expect(camera).toContainText("Disabled");
+    await expect(menu).toBeHidden();
+    await camera.press("ArrowDown");
+    await expect(menu).toBeVisible();
+    await camera.press("Escape");
+    await expect(menu).toBeHidden();
+  });
+}
