@@ -51,6 +51,10 @@ def run(call=None, decision="ALLOW", enabled=True):
 
 async def review(**kwargs):
     assert kwargs["timeout_seconds"] == 18 and kwargs["allow_repair"]
+    return valid_review()
+
+
+def valid_review():
     return dict(
         verdict="tailor_before_applying",
         executive_summary="Python",
@@ -121,3 +125,47 @@ def test_programming_languages_keep_technical_skills_together():
     )
     assert sections["skills"] == ["Languages: Python, Java", "Backend: FastAPI"]
     assert sections["languages"] == ["English, Hindi"]
+
+
+def test_regenerate_unverified_review_once():
+    calls = []
+
+    async def regenerate(**kwargs):
+        calls.append(kwargs)
+        result = valid_review()
+        if len(calls) == 1:
+            result["bullet_critiques"][0]["original_bullet"] = "invented evidence"
+        return result
+
+    assert run(regenerate)["ai_feedback"]["status"] == "ready"
+    assert [c["allow_repair"] for c in calls] == [True, False]
+
+
+def test_never_accept_unverified_quotes():
+    calls = []
+
+    async def unsupported(**kwargs):
+        calls.append(kwargs)
+        result = valid_review()
+        result["bullet_critiques"][0]["original_bullet"] = "invented evidence"
+        return result
+
+    report = run(unsupported)
+    assert len(calls) == 2
+    assert "could not be verified" in report["ai_feedback"]["error_reason"]
+    assert report["composite_score"] == report["deterministic_composite_score"]
+
+
+def test_provider_auth_failure_does_not_retry_or_expose_detail():
+    from app.core.errors import ApiError
+
+    calls = []
+
+    async def rejected(**kwargs):
+        calls.append(kwargs)
+        raise ApiError(503, "nvidia_authentication_failed", "private")
+
+    feedback = run(rejected)["ai_feedback"]
+    assert len(calls) == 1
+    assert feedback["status"] == "unavailable"
+    assert "private" not in feedback["error_reason"]

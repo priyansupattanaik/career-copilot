@@ -201,7 +201,11 @@ async function replay(width) {
       seen.set(key, occurrence + 1);
       let target;
       if (path === "/" && item.name === "Published") target = page.getByRole("switch", { name: "Published" });
-      else if (path === "/settings/privacy" && /^(Camera,|Microphone,|Recording retention,)/.test(item.name)) {
+      else if (path === "/" && item.href === "/") {
+        target = page.getByRole("link", { name: item.name, exact: true }).nth(occurrence);
+      } else if (path === "/" && item.name.endsWith("\n+")) {
+        target = page.getByRole("button", { name: item.name.split("\n")[0], exact: true });
+      } else if (path === "/settings/privacy" && /^(Camera,|Microphone,|Recording retention,)/.test(item.name)) {
         target = page.getByRole("combobox", { name: item.name, exact: true });
       } else if (item.name === "New upload" && item.type === "button") {
         target = page.getByRole("tab", { name: item.name, exact: true });
