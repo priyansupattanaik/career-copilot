@@ -209,17 +209,28 @@ async function replay(width) {
       else if (item.name.includes("Demo Candidate")) target = page.locator(".modern-rail-user");
       else if (path === "/signin") target = page.locator(".auth-tile").filter({ hasText: item.name.split("\n")[0] });
       else if (item.tag === "SUMMARY") target = page.locator("summary").filter({ hasText: item.name });
-      else if (item.tag === "SELECT") target = page.locator("select:visible").nth(occurrence);
-      else if (item.tag === "A") target = page.locator("a:visible").filter({ hasText: item.name.split("\n")[0] }).nth(occurrence);
-      else if (path.startsWith("/settings") && ["Resume", "About you"].includes(item.name)) {
+      else if (item.type === "checkbox") target = page.getByRole("checkbox", { name: item.name, exact: true });
+      else if (path === "/community" && item.name.endsWith("↗")) {
+        target = page.getByRole("button", { name: item.name.split("\n")[0], exact: true });
+      } else if (path === "/learning" && item.tag === "SELECT") {
+        target = page.getByRole("combobox", { name: "Resume check", exact: true });
+      } else if (item.tag === "SELECT") target = page.locator("select:visible").nth(occurrence);
+      else if (item.tag === "A" && width === 375 && ["/dashboard", "/jobs", "/mock-interview", "/resume-analysis"].includes(item.href)) {
+        target = page.getByRole("link", { name: item.name, exact: true }).nth(occurrence);
+      } else if (item.tag === "A") target = page.locator("a:visible").filter({ hasText: item.name.split("\n")[0] }).nth(occurrence);
+      else if (path.startsWith("/settings") && ["Resume", "About you", "Experience & education", "Job preferences", "Skills"].includes(item.name)) {
         target = page.getByRole("tab", { name: item.name, exact: true });
       } else target = page.getByRole("button", { name: item.name, exact: true }).nth(occurrence);
       if (path === "/teams") target = page.getByRole("link", { name: item.name, exact: true });
       if (item.type === "file") {
         await target.setInputFiles({ name: "sample.txt", mimeType: "text/plain", buffer: Buffer.from("Sample resume") });
       } else if (item.tag === "SELECT") {
-        await target.selectOption({ index: 1 });
-        if (await target.evaluate(el => el.selectedIndex) !== 1) throw new Error("Selection did not change");
+        // The demo account has one saved report. Exercise the picker without inventing a second report.
+        const singleReport = path === "/learning" && await target.evaluate(el => el.options.length === 1);
+        const index = singleReport ? 0 : 1;
+        await target.selectOption({ index });
+        if (singleReport) result.singleOption = true;
+        if (await target.evaluate(el => el.selectedIndex) !== index) throw new Error("Selection did not change");
       } else {
         await press(target);
       }
