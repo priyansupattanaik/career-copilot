@@ -209,20 +209,20 @@ test("phase 4 visual and responsive evidence", async () => {
     const page = await context.newPage();
     await fixture(page);
 
-    await page.goto(base + "/mock-interview");
-    await page.getByRole("heading", { name: "Generic practice" }).waitFor();
+    await page.goto(base + "/mock-interview/practice");
+    await page.getByRole("heading", { name: "Structured practice" }).waitFor();
     await page.evaluate(({ key, draft }) => sessionStorage.setItem(key, JSON.stringify(draft)), { key: draftKey, draft: liveDraft(1) });
     await page.reload();
     await page.getByRole("link", { name: "Resume local draft" }).waitFor();
 
     const scenes: Array<{ name: string; open: () => Promise<void> }> = [
-      { name: "hub", open: async () => { await page.evaluate(({ key, draft }) => sessionStorage.setItem(key, JSON.stringify(draft)), { key: draftKey, draft: liveDraft(1) }); await page.goto(base + "/mock-interview"); await page.getByRole("heading", { name: "Generic practice" }).waitFor(); } },
+      { name: "hub", open: async () => { await page.evaluate(({ key, draft }) => sessionStorage.setItem(key, JSON.stringify(draft)), { key: draftKey, draft: liveDraft(1) }); await page.goto(base + "/mock-interview/practice"); await page.getByRole("heading", { name: "Structured practice" }).waitFor(); } },
       { name: "setup", open: async () => { await page.evaluate((key) => sessionStorage.removeItem(key), draftKey); await page.goto(base + "/mock-interview/setup"); await page.getByRole("combobox", { name: "Interview source" }).selectOption("role_topic"); await page.getByRole("textbox", { name: "Target role" }).fill("Backend engineer"); await page.getByRole("textbox", { name: "Topic" }).fill("REST APIs"); await page.getByRole("checkbox", { name: /Allow AI processing/ }).check(); await page.getByRole("button", { name: "Start practice" }).waitFor(); } },
       { name: "question", open: async () => { await page.evaluate(({ key, draft }) => sessionStorage.setItem(key, JSON.stringify(draft)), { key: draftKey, draft: liveDraft(1) }); await page.goto(base + "/mock-interview/session/local-33333333-3333-3333-3333-333333333333"); await page.getByRole("heading", { level: 1 }).waitFor(); } },
       { name: "complete", open: async () => { await page.evaluate(({ key, draft }) => sessionStorage.setItem(key, JSON.stringify(draft)), { key: draftKey, draft: liveDraft(3) }); await page.goto(base + "/mock-interview/session/local-33333333-3333-3333-3333-333333333333"); await page.getByRole("button", { name: "Save and review answers" }).waitFor(); } },
       { name: "report", open: async () => { await page.goto(base + "/mock-interview/report/" + reportId); await page.getByRole("heading", { name: "Practice assessment" }).waitFor(); } },
       { name: "legacy", open: async () => { await page.goto(base + "/mock-interview/report/" + legacyId); await page.getByText("Historical overall score 0/100").waitFor(); } },
-      { name: "preparation", open: async () => { await page.goto(base + "/mock-interview/preparation"); await page.getByRole("button", { name: "Review preparation" }).click(); await page.getByText("Study plan").waitFor(); } },
+      { name: "preparation", open: async () => { await page.goto(base + "/mock-interview/preparation"); await page.getByRole("button", { name: "Review preparation" }).click(); await page.getByRole("heading", { name: "Requirements to revisit" }).waitFor(); } },
     ];
 
     for (const scene of scenes) {
@@ -294,7 +294,7 @@ test("phase 4 visual and responsive evidence", async () => {
       await page.setViewportSize({ width: 320, height: 568 });
       const measure = await page.evaluate(() => {
         const controls = Array.from(document.querySelectorAll<HTMLElement>(
-          "main button, main select, main textarea, main summary, main a.wb-button",
+          "main button, main select, main textarea, main summary, main a.wb-button, main .mi-history-actions a",
         )).filter((element) => {
           const rect = element.getBoundingClientRect();
           const style = getComputedStyle(element);
@@ -304,9 +304,13 @@ test("phase 4 visual and responsive evidence", async () => {
           h1s: Array.from(document.querySelectorAll("main h1")).map((heading) => heading.textContent?.trim() ?? ""),
           controls: controls.length,
           smallTargets: controls
-            .filter((element) => element.getBoundingClientRect().height < 44)
+            .filter((element) => {
+              const { width, height } = element.getBoundingClientRect();
+              return width < 44 || height < 44;
+            })
             .map((element) => ({
               label: (element.getAttribute("aria-label") || element.textContent || element.tagName).trim().slice(0, 60),
+              width: Math.round(element.getBoundingClientRect().width),
               height: Math.round(element.getBoundingClientRect().height),
             })),
         };
@@ -320,7 +324,7 @@ test("phase 4 visual and responsive evidence", async () => {
     // The mobile history row must give the title a readable line instead of
     // squeezing it beside a long evidence-only status chip.
     await page.setViewportSize({ width: 320, height: 568 });
-    await page.goto(base + "/mock-interview");
+    await page.goto(base + "/mock-interview/practice");
     await page.getByText("Recent sessions").waitFor();
     await page.getByRole("article").first().scrollIntoViewIfNeeded();
     const history = await page.evaluate(() => {
@@ -361,8 +365,8 @@ test("phase 4 walkthrough recording", async () => {
     await fixture(page);
     const pause = (ms: number) => page.waitForTimeout(ms);
 
-    await page.goto(base + "/mock-interview");
-    await page.getByRole("heading", { name: "Generic practice" }).waitFor();
+    await page.goto(base + "/mock-interview/practice");
+    await page.getByRole("heading", { name: "Structured practice" }).waitFor();
     await pause(1400);
 
     await page.evaluate((key) => sessionStorage.removeItem(key), draftKey);
@@ -422,8 +426,8 @@ test("phase 4 runtime diagnostics", async () => {
       if (response.url().includes("/api/") && response.status() >= 400) failures.push({ url: response.url(), status: response.status() });
     });
 
-    await page.goto(base + "/mock-interview");
-    await page.getByRole("heading", { name: "Generic practice" }).waitFor();
+    await page.goto(base + "/mock-interview/practice");
+    await page.getByRole("heading", { name: "Structured practice" }).waitFor();
     await page.evaluate(({ key, draft }) => sessionStorage.setItem(key, JSON.stringify(draft)), { key: draftKey, draft: liveDraft(1) });
     await page.reload();
     await page.getByRole("link", { name: "Resume local draft" }).waitFor();
@@ -436,7 +440,7 @@ test("phase 4 runtime diagnostics", async () => {
     await page.getByRole("heading", { name: "Practice assessment" }).waitFor();
     await page.goto(base + "/mock-interview/preparation");
     await page.getByRole("button", { name: "Review preparation" }).click();
-    await page.getByText("Study plan").waitFor();
+    await page.getByRole("heading", { name: "Requirements to revisit" }).waitFor();
 
     const record = { consoleErrors, pageErrors, failures };
     await writeFile(resolve(dir, "runtime.json"), JSON.stringify(record, null, 2));
@@ -469,7 +473,7 @@ test("phase 4 capability and failure states", async () => {
         name: "hub-empty",
         route: async (page) => { await page.route("**/api/backend/interviews", (route) => route.fulfill({ json: [] })); },
         open: async (page) => {
-          await page.goto(base + "/mock-interview");
+          await page.goto(base + "/mock-interview/practice");
           await page.getByText("No saved sessions yet.").waitFor();
         },
       },
@@ -477,7 +481,7 @@ test("phase 4 capability and failure states", async () => {
         name: "hub-error",
         route: async (page) => { await page.route("**/api/backend/interviews", (route) => route.fulfill({ status: 500, json: { error: { message: "Synthetic failure" } } })); },
         open: async (page) => {
-          await page.goto(base + "/mock-interview");
+          await page.goto(base + "/mock-interview/practice");
           await page.getByRole("alert").first().waitFor();
         },
       },

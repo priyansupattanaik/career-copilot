@@ -56,7 +56,10 @@ export function StickySectionTabs({
             aria-selected={isActive}
             aria-controls={`tabpanel-${section.id}`}
             tabIndex={isActive ? 0 : -1}
-            onClick={() => onSelectSection(section.id)}
+            onClick={event => {
+              onSelectSection(section.id);
+              event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+            }}
             onKeyDown={(e) => handleKeyDown(e, index)}
             className={`profile-section-tab-item ${isActive ? "is-active" : ""}`}
             style={{ position: "relative" }}

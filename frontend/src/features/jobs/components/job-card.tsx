@@ -54,13 +54,14 @@ export function JobCard({ job, recommendation, status, busy, onOpen, onToggleSav
     <article className="jobs-listing">
       <span className="jobs-company-mark" aria-hidden="true">{job.company.trim().slice(0, 1).toUpperCase() || "–"}</span>
       <div className="jobs-listing-copy">
+        <p className="jobs-employer">{job.company}</p>
         <h2>
           <button type="button" className="jobs-title-trigger" onClick={event => onOpen(event.currentTarget)}>
             {job.title}
           </button>
         </h2>
         <p className="jobs-listing-meta">
-          {[job.company, job.location, job.work_mode, job.employment_type, posted ? `Posted ${posted}` : null].filter(Boolean).join(", ")}
+          {[job.location, job.work_mode, job.employment_type, posted ? `Posted ${posted}` : null].filter(Boolean).join(" · ")}
         </p>
         {evidence ? <p className="jobs-card-evidence">{evidence}</p> : null}
       </div>
@@ -73,6 +74,7 @@ export function JobCard({ job, recommendation, status, busy, onOpen, onToggleSav
             type="button"
             className="wb-button wb-button-ghost jobs-save"
             disabled={busy || (job.availability === "catalog_unavailable" && !status)}
+            aria-pressed={status === "saved"}
             onClick={onToggleSave}
             aria-label={status === "saved" ? "Unsave job" : "Save job"}
           >

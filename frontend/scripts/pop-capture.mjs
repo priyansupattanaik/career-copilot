@@ -62,16 +62,6 @@ while(queue.length){
  await page.setViewportSize({width,height})
  await page.waitForTimeout(modern ? 700 : 220)
  if(modern && i===1 && width===1440) await page.evaluate(()=>Promise.all([...document.querySelectorAll(".teams-photo")].map(img=>img.decode())))
- if((stage==='shell' || stage.startsWith('loop2')) && i===10 && width===1440){
-   await page.keyboard.press('Control+k')
-   const search=page.getByRole('textbox',{name:'Find a page or action'})
-   await search.fill('saved jobs',{timeout:5000})
-   await page.screenshot({path:dir+'/search-'+theme+'.jpg'})
-   await page.keyboard.press('Enter')
-   await page.waitForURL('**/jobs/saved',{timeout:5000})
-   await page.goto('http://127.0.0.1:3176/dashboard')
-   await page.locator('.dash-root').waitFor()
- }
  if(stage.startsWith('loop5') && i===11){
    const trigger=page.locator('.jobs-title-trigger').first()
    await trigger.click({timeout:8000})

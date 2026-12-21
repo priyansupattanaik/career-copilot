@@ -178,3 +178,26 @@ def test_ats_plan_orders_container_lessons_and_excludes_demonstrated_skills():
     assert topics["docker"]["position"] < topics["kubernetes"]["position"]
     assert topics["kubernetes"]["prerequisite_keys"] == ["docker"]
     assert topics["terraform"]["prerequisite_keys"] == []
+
+def test_resume_priority_and_custom_selection():
+    from app.features.learning.ats_adapter import normalize_ats_evidence_row
+
+    rows = [
+        normalize_ats_evidence_row(dict(requirement_text=term, requirement_type=kind, match_status=status))
+        for term, kind, status in [
+            ("Terraform", "preferred", "not_found"),
+            ("Docker", "required", "partial_match"),
+            ("Kubernetes", "required", "not_found"),
+            ("Python", "required", "strong_match"),
+            ("ExampleFramework", "preferred", "not_found"),
+        ]
+    ]
+    plan = build_curriculum_proposal(mode="ats_report", evidence_rows=rows)
+    keys = [item["topic_key"] for item in plan["topics"]]
+    assert keys.index("docker") < keys.index("kubernetes") < keys.index("terraform")
+    assert "python-core" not in keys
+    docker = next(t for t in plan["topics"] if t["topic_key"] == "docker")
+    assert docker["metadata"]["gap_status"] == "partial_match"
+    assert docker["metadata"]["gap_priority"] == "required"
+    custom = build_curriculum_proposal(mode="ats_report", evidence_rows=rows, selected_topics=["terraform"])
+    assert [item["topic_key"] for item in custom["topics"]] == ["terraform"]

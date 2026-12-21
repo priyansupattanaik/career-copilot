@@ -90,6 +90,7 @@ def build_curriculum_proposal(
         if spec is not None:
             familiar_ids.add(spec.skill_id)
 
+    gap_sources: dict[str, dict[str, str]] = {}
     demonstrated_ids: set[str] = set()
     target_skill_ids: list[str] = []
     unsupported_terms: list[str] = []
@@ -143,15 +144,28 @@ def build_curriculum_proposal(
     elif mode in {"ats_report", "job_handoff"}:
         raw_terms: list[str] = []
         if mode == "ats_report":
-            for row in evidence_rows or []:
+            # Prioritize missing requirements, preserving source order within each tier.
+            tiers = {"required": 0, "preferred": 1}
+            rows = sorted(evidence_rows or [], key=lambda row: (
+                tiers.get(row.get("requirement_type"), 2),
+                row.get("match_status") == "partial_match",
+            ))
+            for row in rows:
                 status = str(row.get("match_status") or "").lower()
-                if status == "strong_match":
-                    demonstrated = resolve_skill(str(row.get("requirement_text") or "").strip())
-                    if demonstrated:
-                        demonstrated_ids.add(demonstrated.skill_id)
-                if status in {"not_found", "partial_match"}:
-                    term = str(row.get("requirement_text") or "").strip()
-                    if term:
+                term = str(row.get("requirement_text") or "").strip()
+                if not term:
+                    continue
+                spec = resolve_skill(term)
+                if status in {"strong_match", "matched"} and spec:
+                    demonstrated_ids.add(spec.skill_id)
+                elif status in {"not_found", "partial_match"}:
+                    key = spec.skill_id if spec else f"unmapped:{term.lower()[:40]}"
+                    if key not in gap_sources:
+                        gap_sources[key] = {
+                            "gap_status": status,
+                            "gap_priority": row.get("requirement_type") or "unspecified",
+                            "source_term": term,
+                        }
                         raw_terms.append(term)
         else:
             for req in job_requirements or []:
@@ -169,6 +183,8 @@ def build_curriculum_proposal(
             if spec is None:
                 if term not in unsupported_terms:
                     unsupported_terms.append(term)
+                continue
+            if spec.skill_id in demonstrated_ids:
                 continue
             if spec.skill_id not in seen_targets:
                 seen_targets.add(spec.skill_id)
@@ -197,6 +213,7 @@ def build_curriculum_proposal(
     if selected_topics is not None:
         selected_set = {t.strip() for t in selected_topics if t and t.strip()}
         target_skill_ids = [sid for sid in target_skill_ids if sid in selected_set]
+        unsupported_terms = [term for term in unsupported_terms if f"unmapped:{term.lower()[:40]}" in selected_set]
 
     ordered_ids, active_prereqs, closure_omitted = resolve_foundation_closure(
         target_skill_ids,
@@ -274,6 +291,26 @@ def build_curriculum_proposal(
                     "unmapped_from_taxonomy": True,
                 },
             })
+
+    if mode == "ats_report":
+        # A prerequisite must precede its first dependent, even when it has lower priority.
+        by_key = {topic["topic_key"]: topic for topic in topics}
+        ranked = {}
+
+        def include(key: str) -> None:
+            if key in ranked or key not in by_key:
+                return
+            topic = by_key[key]
+            for dependency in topic["prerequisite_keys"]:
+                include(dependency)
+            topic["metadata"].update(gap_sources.get(key, {"gap_status": "foundation"}))
+            topic["position"] = len(ranked) + 1
+            ranked[key] = topic
+
+        for key in gap_sources:
+            if key in target_skill_ids or key.startswith("unmapped:"):
+                include(key)
+        topics = list(ranked.values())
 
     proposal_body = {
         "supported": True,

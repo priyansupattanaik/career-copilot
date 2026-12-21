@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { apiRequest } from "@/shared/lib/client";
-import { routes } from "@/shared/routes";
 import {
   attachLiveRecruiterResume,
   commitLiveRecruiterSession,
@@ -121,6 +120,21 @@ export function LiveRecruiterStudio() {
   const lobbyVideoRef = useRef<HTMLVideoElement | null>(null);
   const pipVideoRef = useRef<HTMLVideoElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const chatTrigger = useRef<HTMLButtonElement>(null);
+  const closeDrawer = useCallback(() => {
+    setDrawerOpen(false);
+    chatTrigger.current?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
+    if (!inCall || !drawerOpen) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) closeDrawer();
+    };
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, [inCall, drawerOpen, closeDrawer]);
+
   const drawerEndRef = useRef<HTMLDivElement | null>(null);
 
   // Refs for async callbacks & barge-in
@@ -637,6 +651,9 @@ export function LiveRecruiterStudio() {
             <p className="lrs-subtitle">
               Hop on a realistic two-way video call. Your recruiter greets you naturally, asks for your resume right in the call, and talks back and forth with real follow-ups and cross-talk.
             </p>
+            <Link className="wb-button wb-button-secondary" to="/mock-interview/practice">
+              Practice questions and drafts
+            </Link>
           </div>
         </div>
 
@@ -988,8 +1005,11 @@ export function LiveRecruiterStudio() {
 
         {/* Collapsible Live Conversation & Text Composer Drawer */}
         {drawerOpen && (
-          <aside className="lrs-drawer" aria-label="Live interview transcript">
+          <aside id="interview-chat" className="lrs-drawer" aria-label="Live interview transcript">
             <div className="lrs-drawer-header">
+              <button type="button" className="lrs-drawer-mobile-close" onClick={closeDrawer} aria-label="Close chat">
+                &times;
+              </button>
               <div>
                 <div style={{ fontWeight: 650, fontSize: 14 }}>Live Conversation</div>
                 <div style={{ fontSize: 12, color: "var(--ink-2)" }}>
@@ -1038,6 +1058,7 @@ export function LiveRecruiterStudio() {
                 type="text"
                 className="lrs-input"
                 style={{ minHeight: 38, fontSize: 13 }}
+                aria-label="Interview reply"
                 placeholder={`Reply to ${persona.name} (or speak into mic)...`}
                 value={textDraft}
                 onChange={(e) => setTextDraft(e.target.value)}
@@ -1127,6 +1148,9 @@ export function LiveRecruiterStudio() {
         <button
           type="button"
           className={`lrs-ctrl-btn ${drawerOpen ? "is-active" : ""}`}
+          ref={chatTrigger}
+          aria-expanded={drawerOpen}
+          aria-controls={drawerOpen ? "interview-chat" : undefined}
           onClick={() => setDrawerOpen((v) => !v)}
         >
           {drawerOpen ? "Hide Chat" : "Show Chat"}

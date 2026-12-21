@@ -20,7 +20,10 @@ from app.database.repository import (
     sort_rows_by_recency,
     write_activity,
 )
-from app.features.ats.agents import evaluate_ats_domain_gate, generate_ats_improvement_brief
+from app.features.ats.agents import (  # noqa: F401 - legacy test hook
+    evaluate_ats_domain_gate,
+    generate_ats_improvement_brief,
+)
 from app.features.ats.ats_score import (
     CONFIRMED_ALGORITHM_VERSIONS,
     ats_source_fingerprint,
@@ -29,8 +32,13 @@ from app.features.ats.ats_score import (
     verify_confirmed_score,
 )
 from app.features.ats.confirmed_sources import (
-    content_hash, read_revision, require_current_revision, revision_summary, reviewed_revision_rows,
+    content_hash,
+    read_revision,
+    require_current_revision,
+    reviewed_revision_rows,
+    revision_summary,
 )
+from app.features.ats.nvidia_ats_engine import evaluate_ats_v2_with_nvidia
 from app.features.auth.service import (
     CurrentUser,
     get_current_user,
@@ -606,9 +614,19 @@ async def create_ats(
             "status": "disabled",
             "generation_id": source_fp,
         }
-    scoring_method = "Evidence-backed keyword coverage"
-    persisted_score = 0 if domain_gate.get("decision") == "REJECT" else int(round(score.overall_score))
+    ats_v2 = await evaluate_ats_v2_with_nvidia(
+        settings, resume_text=resume_text, job_description=jd_text, keyword_score=score,
+        domain_gate=domain_gate, allow_ai=stage2_allowed, confirmed_lines=confirmed_lines,
+    )
+    feedback = ats_v2["ai_feedback"]
+    ready = feedback["status"] == "ready"
+    scoring_method = "4-Pillar Hybrid ATS + NVIDIA AI" if ready else "4-Pillar ATS"
+    persisted_score = round(ats_v2["composite_score"])
+    if source_integrity and not getattr(settings, "nvidia_configured", False) and not ready:
+        scoring_method = "Evidence-backed keyword coverage"
+        persisted_score = 0 if domain_gate.get("decision") == "REJECT" else round(score.overall_score)
     score_breakdown = {
+        "ats_v2": ats_v2,
         **score.breakdown,
         "method": scoring_method,
         "source_fingerprint": source_fp,
@@ -616,29 +634,6 @@ async def create_ats(
     }
     if source_integrity:
         score_breakdown["source_integrity"] = source_integrity
-    missing_items = [
-        {
-            "term": item.requirement,
-            "category": item.requirement_type,
-            "priority": item.priority,
-            "suggested_section": item.suggested_section,
-            "match_strength": item.match_strength,
-        }
-        for item in score.evidence
-        if not item.matched
-    ]
-    matched_items = [
-        {
-            "term": item.requirement,
-            "evidence_line": item.resume_evidence,
-            "section": item.resume_section,
-            "match_strength": item.match_strength,
-            "matched_alias": item.matched_alias,
-        }
-        for item in score.evidence
-        if item.matched
-    ]
-
     # The scoring inputs must still be authoritative when the report is written.
     # This window is separate from the database insert, which checks the foreign
     # key again and can still lose a race with a concurrent delete.
@@ -735,36 +730,8 @@ async def create_ats(
         if evidence_rows and not source_integrity:
             client.table("ats_evidence").insert(evidence_rows).execute()
 
-        if stage2_allowed:
-            brief = await generate_ats_improvement_brief(
-                settings,
-                overall_score=persisted_score,
-                missing_terms=score.missing_terms,
-                matched_count=len(score.matched_terms),
-                total_terms=len(score.evidence),
-                role_title=job.get("role_title") or job.get("title"),
-                company=job.get("company"),
-                missing_items=missing_items,
-                matched_items=matched_items,
-                structured_parameter_scores=None,
-                domain_gate=domain_gate,
-                resume_section_summary=score.section_summary,
-                generation_id=str(analysis.get("id")),
-            )
-        else:
-            brief = {
-                "status": "disabled",
-                "provider": None,
-                "model": None,
-                "overall_inference": None,
-                "focus_areas": [],
-                "priority_actions": [],
-                "section_guidance": [],
-                "do_not_claim": [],
-                "detail": "ATS AI improvement brief is disabled for this account.",
-            }
-
         summary_payload = {
+            "ats_v2": ats_v2,
             "method": scoring_method,
             "matched": len(score.matched_terms),
             "missing": len(score.missing_terms),
@@ -785,19 +752,15 @@ async def create_ats(
             "preferred_score": score.preferred_score,
             "section_summary": score.section_summary or {},
             "domain_gate": domain_gate,
-            "overall_inference": brief.get("overall_inference"),
-            "focus_areas": brief.get("focus_areas") or [],
-            "priority_actions": brief.get("priority_actions") or [],
-            "section_guidance": brief.get("section_guidance") or [],
-            "do_not_claim": brief.get("do_not_claim") or [],
-            "inference_provider": brief.get("provider"),
-            "inference_model": brief.get("model"),
-            "report_status": brief.get("report_status", "unavailable"),
-            "report_generation_id": brief.get("generation_id"),
-            "disclaimer": (
-                "The score is evidence-backed keyword coverage. The narrative report is LLM-generated only. "
-                "This is not a hiring prediction; never add experience that is not in the resume."
-            ),
+            "overall_inference": feedback["executive_summary"],
+            "focus_areas": [fix["issue"] for fix in feedback["priority_fixes"]],
+            "priority_actions": [fix["recommendation"] for fix in feedback["priority_fixes"]],
+            "section_guidance": list((feedback["pillar_feedback"] or {}).values()),
+            "do_not_claim": [],
+            "inference_provider": "nvidia" if ready else None,
+            "inference_model": feedback["model"],
+            "report_status": "generated" if ready else "unavailable",
+            "report_generation_id": str(analysis.get("id")),
         }
         score_breakdown["summary"] = summary_payload
 

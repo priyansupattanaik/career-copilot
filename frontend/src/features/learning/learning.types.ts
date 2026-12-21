@@ -46,6 +46,12 @@ export type SelfCheck = {
   explanation?: string;
 };
 
+export type GapSource = {
+  gap_status?: "foundation" | "not_found" | "partial_match";
+  gap_priority?: "required" | "preferred" | "unspecified";
+  source_term?: string;
+};
+
 export type LearningItem = {
   id: string;
   title: string;
@@ -64,7 +70,7 @@ export type LearningItem = {
   practice_completed?: boolean | null;
   self_check?: SelfCheck | null;
   self_check_completed?: boolean | null;
-  metadata?: {
+  metadata?: GapSource & {
     requirement?: string;
     source?: string;
   } | null;
@@ -93,6 +99,7 @@ export type LearningCatalog = {
 };
 
 export type ProposedTopic = {
+  metadata?: GapSource;
   position: number;
   topic_key: string;
   title: string;
@@ -178,6 +185,8 @@ export type AtsAnalysis = {
   created_at?: string;
   completed_at?: string;
   summary?: {
+    critical_missing?: string[];
+    preferred_missing?: string[];
     missing?: number;
     matched?: number;
     total?: number;

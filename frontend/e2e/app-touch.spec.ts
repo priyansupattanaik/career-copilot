@@ -1,0 +1,80 @@
+import { expect, test } from "@playwright/test";
+
+test.use({ hasTouch: true, isMobile: true, contextOptions: { reducedMotion: "reduce" } });
+
+test.beforeEach(async ({ context, baseURL }) => {
+  const origin = new URL(baseURL!).origin;
+  await context.addCookies([{ name: "career_copilot_demo", value: "1", url: origin }]);
+  await context.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin || url.pathname.startsWith("/api/")) return route.abort();
+    return route.continue();
+  });
+});
+
+for (const viewport of [{ width: 320, height: 640 }, { width: 844, height: 390 }]) {
+  test(`assistant stays reachable and closes on navigation at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/jobs/saved");
+    const job = page.getByRole("link", { name: "Browse jobs" });
+    await expect(job).toBeVisible();
+    const open = () => page.evaluate(() => window.dispatchEvent(new Event("career-copilot:open-profile-assistant")));
+    await page.getByRole("button", { name: /Quick fill/ }).tap();
+    const close = page.getByRole("button", { name: "Close profile assistant" });
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await expect.poll(async () => (await close.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await close.tap();
+    await expect(close).toBeHidden();
+    await open();
+    await expect(close).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(close).toBeHidden();
+    await open();
+    await expect(close).toBeVisible();
+    await page.evaluate(() => {
+      history.pushState({}, "", "/dashboard");
+      dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await expect(page.locator(".dash-root")).toBeVisible();
+    await expect(close).toBeHidden();
+    await page.goBack();
+    await job.tap();
+    await expect(page).toHaveURL(/\/jobs$/);
+  });
+}
+
+test("live chat can be dismissed without losing a draft", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "mediaDevices", {
+      value: { getUserMedia: async () => { throw new DOMException("Test denial", "NotAllowedError"); } },
+    });
+  });
+  await page.goto("/mock-interview");
+  await page.getByRole("button", { name: /Join Live Call/ }).tap();
+  const show = page.getByRole("button", { name: "Show Chat" });
+  await show.tap();
+  const reply = page.getByLabel("Interview reply");
+  await reply.fill("Draft reply");
+  await page.getByRole("button", { name: "Close chat" }).tap();
+  await expect(show).toBeFocused();
+  await show.tap();
+  await expect(reply).toHaveValue("Draft reply");
+  await page.keyboard.press("Escape");
+  await expect(reply).toBeHidden();
+});
+
+test("profile checklist dismisses with Escape and outside touch", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/settings/profile");
+  const trigger = page.getByRole("button", { name: /What's missing/ });
+  await trigger.tap();
+  const dialog = page.getByRole("dialog", { name: "Profile completeness checklist" });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await trigger.tap();
+  await expect(dialog).toBeVisible();
+  await page.touchscreen.tap(5, 12);
+  await expect(dialog).toBeHidden();
+});

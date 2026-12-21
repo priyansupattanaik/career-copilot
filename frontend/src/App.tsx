@@ -103,6 +103,9 @@ const LearningPath = lazy(() =>
     default: m.LearningPath,
   })),
 );
+const PracticeHub = lazy(() =>
+  import("@/features/interview/components/interview-hub").then(m => ({ default: m.InterviewHome })),
+);
 const InterviewHome = lazy(() =>
   import("@/features/interview/components/interview-flow").then((m) => ({
     default: m.InterviewHome,
@@ -450,6 +453,7 @@ export function App() {
               path="/mock-interview/session/:sessionId"
               element={<InterviewSession />}
             />
+            <Route path="/mock-interview/practice" element={<PracticeHub />} />
             <Route path="/mock-interview/setup" element={<InterviewSetup />} />
             <Route path="/resume-analysis" element={<AnalysisHistory />} />
             <Route path="/resume-analysis/new" element={<NewAnalysis />} />

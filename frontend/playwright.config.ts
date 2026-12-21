@@ -1,6 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const e2ePort = process.env.FRONTEND_PORT || process.env.PORT || "3000";
+// Keep the bundled demo build outside dist. Production deliberately ignores demo cookies.
+const preview = process.env.E2E_PREVIEW === "development"
+  ? "preview --outDir ../audit-output/test-browser-build "
+  : process.env.E2E_PREVIEW === "1" ? "preview " : "";
 const e2eBase = process.env.PLAYWRIGHT_BASE_URL || `http://127.0.0.1:${e2ePort}`;
 
 export default defineConfig({
@@ -21,7 +25,7 @@ export default defineConfig({
   webServer: process.env.PLAYWRIGHT_SKIP_WEBSERVER
     ? undefined
     : {
-        command: `node node_modules/vite/bin/vite.js --host 127.0.0.1 --port ${e2ePort}`,
+        command: `node node_modules/vite/bin/vite.js ${preview}--host 127.0.0.1 --port ${e2ePort}`,
         url: e2eBase,
         reuseExistingServer: true,
         timeout: 120_000,

@@ -152,8 +152,8 @@ test("measure five local synthetic practice samples", async () => {
         stages[name] = { milliseconds: Math.round(performance.now() - start), requests: requests - requestStart };
       }
       await measure("hub_ready", async () => {
-        await page.goto(base + "/mock-interview");
-        await page.getByRole("heading", { name: "Generic practice" }).waitFor();
+        await page.goto(base + "/mock-interview/practice");
+        await page.getByRole("heading", { name: "Structured practice" }).waitFor();
       });
       await page.waitForTimeout(250);
       const vitals = await page.evaluate(() => Reflect.get(window, "interviewVitals"));
@@ -511,7 +511,7 @@ test("responsive matrix captures real viewport and PNG dimensions", async ({ bas
       await fixture(page);
       await preflight(page);
       const routeStates = [
-        { name: "hub", url: "/mock-interview", ready: "Generic practice" },
+        { name: "hub", url: "/mock-interview/practice", ready: "Structured practice" },
         { name: "preparation", url: "/mock-interview/preparation", ready: "Prepare from your resume" },
         { name: "setup", url: "/mock-interview/setup", ready: "Set up practice" },
         { name: "session", url: "", ready: "Your answer" },

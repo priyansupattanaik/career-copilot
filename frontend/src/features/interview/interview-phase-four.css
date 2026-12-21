@@ -356,6 +356,10 @@
   transition: border-color 140ms ease, background-color 140ms ease;
 }
 
+@media (any-pointer: coarse), (max-width: 768px) {
+  .mi-page :is(.mi-input, .mi-select, .mi-textarea) { font-size: 16px; }
+}
+
 .mi-input:hover,
 .mi-select:hover,
 .mi-textarea:hover {
@@ -521,10 +525,15 @@
   font-size: 13px;
 }
 
-.mi-history-actions .mi-delete {
+.mi-history-actions :is(.mi-link, .mi-delete) {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
+}
+
+.mi-history-actions .mi-delete {
   margin-left: auto;
   padding: 6px 0;
   border: 0;

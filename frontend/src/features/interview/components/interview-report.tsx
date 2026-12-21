@@ -81,7 +81,7 @@ function Report({ sessionId }: { sessionId: string }) {
         {error ? (
           <section className="mi-card">
             <p className="mi-notice" data-tone="danger" role="alert">A saved report could not be opened.</p>
-            <div className="mi-card-actions"><Link className="wb-button wb-button-secondary" href="/mock-interview">Back to practice</Link></div>
+            <div className="mi-card-actions"><Link className="wb-button wb-button-secondary" href="/mock-interview/practice">Back to practice</Link></div>
           </section>
         ) : (
           <div className="mi-skeleton" role="status" aria-label="Loading report">
@@ -116,7 +116,7 @@ function Report({ sessionId }: { sessionId: string }) {
     <div className="mi-page mi-report">
       <PageHeader
         title={session.target_role ? session.target_role + " practice report" : "Practice *report*"}
-        actions={reviews.length ? <Link className="wb-button wb-button-secondary" href="/mock-interview">All sessions</Link> : undefined}
+        actions={reviews.length ? <Link className="wb-button wb-button-secondary" href="/mock-interview/practice">All sessions</Link> : undefined}
       />
 
       <div className="mi-report-grid">
@@ -127,7 +127,7 @@ function Report({ sessionId }: { sessionId: string }) {
               <h2 id="mi-questions-title">Questions and answers</h2>
               {reviews.length > 0 && <p>Answers are shown exactly as saved.</p>}
             </div>
-            {reviews.length === 0 ? <><p className="mi-muted">This session has no saved transcript. You can still review its assessment below.</p><div><Link className="wb-button wb-button-primary" href="/mock-interview">Choose another session</Link></div></> : null}
+            {reviews.length === 0 ? <><p className="mi-muted">This session has no saved transcript. You can still review its assessment below.</p><div><Link className="wb-button wb-button-primary" href="/mock-interview/practice">Choose another session</Link></div></> : null}
             <div className="mi-review-list">
               {reviews.map((review, index) => {
                 const attempted = Boolean(review.answer?.trim()) && review.verdict !== "unattempted";
@@ -320,7 +320,7 @@ export function InterviewReport() {
         {!loading ? (
           <section className="mi-card">
             <p className="mi-muted">Sign in with the account that completed this round, or return to your own practice sessions.</p>
-            <div className="mi-card-actions"><Link className="wb-button wb-button-secondary" href="/mock-interview">Back to practice</Link></div>
+            <div className="mi-card-actions"><Link className="wb-button wb-button-secondary" href="/mock-interview/practice">Back to practice</Link></div>
           </section>
         ) : null}
       </div>

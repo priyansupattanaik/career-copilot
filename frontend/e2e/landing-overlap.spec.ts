@@ -19,11 +19,12 @@ for (const theme of ["light", "dark"] as const) {
     for (const viewport of widths) {
       await page.setViewportSize(viewport);
       await page.evaluate(() => window.scrollTo(0, 0));
+      await page.evaluate(() => document.fonts.ready);
       const report = await page.evaluate(() => {
         const overflow = document.documentElement.scrollWidth - window.innerWidth;
-        const mark = document.querySelector(".lp-mark");
-        const stroke = mark?.querySelector(".lp-highlighter");
-        const next = mark?.closest("h1, h2")?.nextElementSibling;
+        const mark = document.querySelector(".lr-hero-copy");
+        const stroke = mark?.querySelector("#home-hero-title");
+        const next = mark?.querySelector(".lr-lead");
         const boxes = (node: Element | null | undefined) => (node ? node.getBoundingClientRect() : null);
         const strokeBox = boxes(stroke ?? null);
         const nextBox = boxes(next ?? null);
@@ -33,21 +34,21 @@ for (const theme of ["light", "dark"] as const) {
           strokeBox.right > nextBox.left &&
           strokeBox.left < nextBox.right,
         );
-        const header = document.querySelector(".lp-header");
+        const header = document.querySelector(".lh");
         const title = document.querySelector("#home-hero-title");
         const headerBox = boxes(header);
         const titleBox = boxes(title);
         const headerHitsTitle = Boolean(
           headerBox && titleBox && headerBox.bottom > titleBox.top + 1 && headerBox.right > titleBox.left && headerBox.left < titleBox.right,
         );
-        const rail = document.querySelector(".lp-rail");
-        const frame = document.querySelector(".lp-hero .lp-frame, .lp-hero-inner");
+        const rail = document.querySelector(".lr-proof-rail");
+        const frame = document.querySelector(".lr-hero-grid");
         const railBox = rail && getComputedStyle(rail).display !== "none" ? boxes(rail) : null;
         const frameBox = boxes(frame);
         const railHitsFrame = Boolean(
           railBox && frameBox && railBox.right > frameBox.left + 1 && railBox.left < frameBox.right,
         );
-        const scenes = [...document.querySelectorAll("#system .journey-scene")].map(scene => ({
+        const scenes = [...document.querySelectorAll(innerWidth <= 960 ? ".lr-story-mobile-tabs button" : ".lr-chapter-btn")].map(scene => ({
           height: scene.getBoundingClientRect().height,
           text: (scene.textContent ?? "").replace(/\s+/g, " ").trim().length,
         }));
@@ -60,10 +61,10 @@ for (const theme of ["light", "dark"] as const) {
       expect(report.scenes.length).toBe(4);
       for (const scene of report.scenes) {
         expect(scene.height, `${viewport.width} scene height`).toBeGreaterThan(40);
-        expect(scene.text, `${viewport.width} scene text`).toBeGreaterThan(20);
+        expect(scene.text, `${viewport.width} scene text`).toBeGreaterThan(viewport.width <= 960 ? 0 : 20);
       }
       if ((viewport.width === 1366 && viewport.height === 768) || (viewport.width === 1440 && viewport.height === 900)) {
-        const boardBottom = await page.locator(".lp-board").boundingBox();
+        const boardBottom = await page.locator(".lr-hero-board").boundingBox();
         expect(boardBottom, "board").toBeTruthy();
         expect((boardBottom?.y ?? 0) + (boardBottom?.height ?? 0), `${viewport.width} hero board`).toBeLessThanOrEqual(viewport.height);
       }

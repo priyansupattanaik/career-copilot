@@ -80,18 +80,30 @@ export function IdentityStrip({
   const cleanUsername = normalizePublicProfileUsername(username || "");
   const publicUrl = cleanUsername ? publicProfileUrl(cleanUsername) : "";
 
-  // Close photo menu on outside click
+  const checklist = useRef<HTMLDivElement>(null);
+  const checklistTrigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (photoMenuRef.current && !photoMenuRef.current.contains(event.target as Node)) {
-        setShowPhotoMenu(false);
+    if (!showPhotoMenu && !showMissing) return;
+    function outside(event: PointerEvent) {
+      const target = event.target as Node;
+      if (!photoMenuRef.current?.contains(target)) setShowPhotoMenu(false);
+      if (!checklist.current?.contains(target) && !checklistTrigger.current?.contains(target)) {
+        setShowMissing(false);
       }
     }
-    if (showPhotoMenu) {
-      document.addEventListener("mousedown", handleClickOutside);
-      return () => document.removeEventListener("mousedown", handleClickOutside);
+    function dismiss(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      if (showMissing) checklistTrigger.current?.focus();
+      setShowMissing(false);
+      setShowPhotoMenu(false);
     }
-  }, [showPhotoMenu]);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", dismiss);
+    };
+  }, [showPhotoMenu, showMissing]);
 
   async function handleCopyLink() {
     if (!publicUrl) return;
@@ -424,6 +436,7 @@ export function IdentityStrip({
                     textAlign: "left",
                   }}
                   className="wb-ghost-link"
+                  ref={checklistTrigger}
                   aria-expanded={showMissing}
                 >
                   <span>What's missing</span>
@@ -447,13 +460,16 @@ export function IdentityStrip({
                   right: 0,
                   top: 64,
                   zIndex: 30,
-                  width: 280,
+                  width: "min(280px, calc(100vw - 64px))",
+                  maxHeight: "55dvh",
+                  overflowY: "auto",
                   borderRadius: "var(--radius-lg, 12px)",
                   backgroundColor: "var(--surface-3)",
                   border: "1px solid var(--hairline-strong)",
                   padding: "var(--space-4, 16px)",
                 }}
                 role="dialog"
+                ref={checklist}
                 aria-label="Profile completeness checklist"
               >
                 <div
@@ -486,6 +502,8 @@ export function IdentityStrip({
                       cursor: "pointer",
                       padding: 0,
                       lineHeight: 1,
+                      minWidth: 44,
+                      minHeight: 44,
                     }}
                     aria-label="Close checklist"
                   >

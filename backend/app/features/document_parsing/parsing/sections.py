@@ -75,6 +75,12 @@ def reviewable_resume_sections(text: str) -> dict[str, list[str]]:
         heading, delimiter, content = line.partition(":")
         # Match the entire heading so prose containing a keyword stays content.
         key = canonical_section_key(heading if delimiter else line)
+        # A programming language list inside Technical Skills is a category, not a new section.
+        if current == "skills" and key == "languages" and delimiter and re.search(
+            r"(?i)\b(?:python|javascript|typescript|java|rust|golang|kotlin|php|ruby|scala|sql)\b|C[+#]", content
+        ):
+            sections.setdefault(current, []).append(line)
+            continue
         if key in HEADING_ALIASES or key == "core_skills":
             current = "skills" if key == "core_skills" else key
             if not delimiter or not content.strip():

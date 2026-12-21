@@ -33,6 +33,7 @@ test.beforeEach(async ({ context, page }) => {
 });
 
 test("stacks preparation under the next action and keeps one link per metric", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/dashboard");
   await expect(page.locator(".dash-root")).toHaveAttribute("data-readiness", "91");

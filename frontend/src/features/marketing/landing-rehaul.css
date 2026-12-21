@@ -2216,19 +2216,23 @@ html[data-theme="dark"] .landing-page .lr-v1-panel,
   .lr-hero-grid {
     gap: 20px;
   }
-  .lr-v1-board {
-    padding: 16px;
+  .lr-hero-board .lr-media-canvas,
+  .lr-hero-board .lr-v1-sheet {
+    padding: 12px;
+  }
+  .lr-hero-board .lr-v1-layout {
+    grid-template-columns: minmax(0, 1fr) 176px;
     gap: 12px;
   }
-  .lr-v1-panel {
-    padding: 12px;
+  .lr-hero-board .lr-v1-docs {
+    gap: 14px;
   }
   .lr-v1-job-text {
     line-height: 1.5;
     font-size: 15px;
   }
-  .lr-v1-line {
-    padding: 8px 10px;
+  .lr-hero-board .lr-proof-line {
+    padding: 6px 8px;
     font-size: 14px;
   }
 }

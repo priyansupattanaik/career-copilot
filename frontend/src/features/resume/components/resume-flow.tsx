@@ -1,3 +1,4 @@
+import { AtsV2Scorecard, type AtsV2Report } from "./ats-v2-scorecard";
 import { ScoreMeter } from "@/shared/ui/score-meter";
 import { Link } from "@/shared/ui/router-link";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
@@ -85,6 +86,7 @@ type Analysis = {
   overall_score: number | null;
   source_integrity?: SourceIntegrity;
   score_breakdown?: {
+    ats_v2?: AtsV2Report | null;
     algorithm_version?: string;
     matched_terms?: string[];
     partial_terms?: string[];
@@ -99,6 +101,7 @@ type Analysis = {
     domain_gate?: { decision?: "ALLOW" | "REJECT" | "UNVERIFIED"; reason?: string } | null;
   };
   summary?: {
+    ats_v2?: AtsV2Report | null;
     method?: string;
     disclaimer?: string;
     matched?: number;
@@ -324,12 +327,15 @@ export function AnalysisHistory() {
 
   return (
     <div className="ra-page">
-      {tab === "ats" ? (
-        <header className="ui-hero ui-card ui-enter">
-          <div><h1>Resume analysis</h1><p>Compare your resume with a job description and review the evidence behind each match.</p></div>
-          <button className="ui-button" onClick={() => selectTab("upload")}>New upload</button>
-        </header>
-      ) : <PageHeader title="Resume analysis" />}
+      <header className="analysis-title">
+        <div>
+          <h1>Resume analysis</h1>
+          <p>{tab === "ats" ? "Revisit a comparison or start one for a new role."
+            : tab === "resumes" ? "Preview and manage your saved resumes."
+            : "Compare one resume with a job posting."}</p>
+        </div>
+        {tab !== "upload" && <Button onClick={() => selectTab("upload")}>New upload</Button>}
+      </header>
       <div role="tablist" className="wb-tabs ra-hub-tabs" aria-label="Resume analysis sections"
         onBlur={event => {
           if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null);
@@ -878,7 +884,7 @@ function ExtractionPanel({
   const contentCount = entries.reduce((total, [, lines]) => total + lines.length, 0);
   const isResume = title.toLowerCase().startsWith("resume");
   return (
-    <article className="ra-docpanel ui-card">
+    <article id={isResume ? "review-resume" : "review-job"} className="ra-docpanel ui-card">
       <div className="ra-docpanel-head">
         <div className="ra-docpanel-id">
           <span className="ra-intake-icon" aria-hidden="true">
@@ -1184,11 +1190,15 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
   const jobSections = job?.structured_content?.sections || {};
 
   const steps = [
-    { index: 1, label: "Select sources" },
-    { index: 2, label: "Review content" },
-    { index: 3, label: "Analysis report" },
+    { index: 1, label: "Documents" },
+    { index: 2, label: "Review" },
+    { index: 3, label: "Report" },
   ];
   const currentStepIndex = step === "upload" ? 1 : 2;
+  const reviewTitle = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (step === "review" && !busy) reviewTitle.current?.focus();
+  }, [step, busy]);
 
   return (
     <div className="ra-page">
@@ -1243,7 +1253,7 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
 
       {step === "upload" && !busy && (
         <section className="ra-section" aria-label="Choose source files">
-          <p className="ra-hint">Confirm both documents before scoring.</p>
+
           <div className="ra-intake">
             <article className="ra-intake-card ui-card ui-enter">
               <div className="ra-intake-head">
@@ -1252,7 +1262,7 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                 </span>
                 <div>
                   <h2>Resume</h2>
-                  <p>Choose a saved resume or upload a text-based PDF or DOCX up to 10 MiB.</p>
+                  <p>Text-based PDF or DOCX · Up to 10 MiB</p>
                 </div>
               </div>
               {loadingResumes ? (
@@ -1358,10 +1368,10 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                       <>
                         <span className="ra-filepick">
                           <span className="ra-filepick-btn" aria-hidden="true">
-                            Choose file
+                            {file ? "Replace file" : "Choose file"}
                           </span>
                           <span className="ra-filepick-name" aria-hidden="true">
-                            {file ? file.name : "PDF or DOCX"}
+                            {file ? file.name : "or drop a PDF or DOCX here"}
                           </span>
                           <Input
                             type="file"
@@ -1370,7 +1380,7 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                             onChange={event => { changeSource("resume"); setFile(event.target.files?.[0] ?? null); }}
                           />
                         </span>
-                        {file && <p className="ra-hint">Selected: {file.name} / {Math.ceil(file.size / 1024)} KB</p>}
+                        {file && <p className="ra-hint">File size · {Math.ceil(file.size / 1024)} KB</p>}
                         {file && !hasUsableFile(file) && <ErrorBanner>Choose a nonempty PDF or DOCX no larger than 10 MiB.</ErrorBanner>}
                       </>
                     )}
@@ -1386,7 +1396,7 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                 </span>
                 <div>
                   <h2>Job description</h2>
-                  <p>Paste the posting text, or upload it as a PDF/DOCX. Saved when you proceed.</p>
+                  <p>Include the role, responsibilities and qualifications.</p>
                 </div>
               </div>
               <div className="ra-mode" role="group" aria-label="Job description format">
@@ -1448,17 +1458,20 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                     <Textarea
                       value={jd}
                       onChange={event => { changeSource("jd"); setJd(event.target.value); }}
-                      placeholder="Paste the job description…"
+                      placeholder="Paste the complete job posting here…"
                     />
+                    <span className="analysis-count" aria-hidden="true">
+                      {jdReady ? `${jd.trim().split(/\s+/).length} words` : `${jd.trim().length} / 20 characters minimum`}
+                    </span>
                   </label>
                 ) : (
                   <>
                     <span className="ra-filepick">
                       <span className="ra-filepick-btn" aria-hidden="true">
-                        Choose file
+                        {jdFile ? "Replace file" : "Choose file"}
                       </span>
                       <span className="ra-filepick-name" aria-hidden="true">
-                        {jdFile ? jdFile.name : "PDF or DOCX"}
+                        {jdFile ? jdFile.name : "or drop a PDF or DOCX here"}
                       </span>
                       <Input
                         type="file"
@@ -1467,7 +1480,7 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                         onChange={event => { changeSource("jd"); setJdFile(event.target.files?.[0] ?? null); }}
                       />
                     </span>
-                    {jdFile && <p className="ra-hint">Selected: {jdFile.name} / {Math.ceil(jdFile.size / 1024)} KB</p>}
+                    {jdFile && <p className="ra-hint">File size · {Math.ceil(jdFile.size / 1024)} KB</p>}
                     {jdFile && !hasUsableFile(jdFile) && <ErrorBanner>Choose a nonempty PDF or DOCX no larger than 10 MiB.</ErrorBanner>}
                   </>
                 )}
@@ -1489,9 +1502,9 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
             <p className="ra-ready-copy">
               {canProceed
                 ? resumeSource === "stored"
-                  ? "Proceed will use your saved resume, save the job description, then show both extractions for confirmation."
-                  : "Proceed will save both documents, extract their contents, then show them for confirmation."
-                : "Add both sources to continue. Pasted job descriptions need at least 20 characters."}
+                  ? "We’ll save the job description and open both documents for review."
+                  : "We’ll save both documents. You can check the extracted text before scoring."
+                : "Add both documents to unlock review."}
             </p>
             <Button disabled={!canProceed || busy || loadingResumes} onClick={proceed}>
               Proceed to review
@@ -1509,7 +1522,7 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
         >
           <div className="ra-section-head">
             <div>
-              <h2 className="ra-section-title">Check the extracted content</h2>
+              <h2 ref={reviewTitle} tabIndex={-1} className="ra-section-title">Check the extracted content</h2>
               <p className="ra-sub" style={{ marginTop: 6 }}>
                 {resumeVersion.scoring_policy
                   ? "Only the confirmed entries are used for scoring. Add or correct information from your experience, or clear an entry to omit it."
@@ -1543,6 +1556,11 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
             </Button>
           </div>
 
+          <nav className="analysis-jumps" aria-label="Jump to document">
+            <a href="#review-resume">Resume · {Object.values(editedResumeSections).flat().filter(line => line.trim()).length} entries</a>
+            <a href="#review-job">Job description</a>
+            <a href="#review-confirm">Confirmation</a>
+          </nav>
           <div className="ra-docs">
             <ExtractionPanel
               title={`Resume / ${resume?.title || "Uploaded resume"}`}
@@ -1573,7 +1591,7 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
             />
           </div>
 
-          <div className="ra-confirm">
+          <div className="ra-confirm" id="review-confirm">
             <label className="ra-confirm-check">
               <input
                 type="checkbox"
@@ -1723,7 +1741,8 @@ function ReportReader({ reportId }: { reportId: string }) {
   if (state.kind === "loading") {
     return (
       <div className="marked-report" aria-busy="true" data-workspace-loading>
-        <h1>Analysis report</h1>
+        <Link className="analysis-back" href="/resume-analysis">← All analyses</Link>
+          <h1>Analysis report</h1>
         <p className="ra-sub" role="status">Opening your report…</p>
         <div className="ra-report-skeleton" aria-hidden="true"><span /><span /></div>
       </div>
@@ -1743,7 +1762,8 @@ function ReportReader({ reportId }: { reportId: string }) {
   const { analysis } = state;
   const evidence = state.evidence ?? [];
   const metrics = reportMetrics(analysis, evidence, state.evidence !== null);
-  const ringValue = metrics.stored ?? metrics.coverage;
+  const atsV2 = analysis.score_breakdown?.ats_v2 ?? analysis.summary?.ats_v2 ?? null;
+  const ringValue = atsV2?.composite_score ?? metrics.stored ?? metrics.coverage;
   const domain = analysis.score_breakdown?.domain_gate ?? analysis.summary?.domain_gate;
   const decision = domain?.decision;
   const overallInference = typeof analysis.summary?.overall_inference === "string" ? analysis.summary.overall_inference : "";
@@ -1780,6 +1800,7 @@ function ReportReader({ reportId }: { reportId: string }) {
       <div className="report-intro ui-grid">
       <header className="report-heading ui-card ui-hero ui-enter">
         <div>
+          <Link className="analysis-back" href="/resume-analysis">← All analyses</Link>
           <h1>Analysis report</h1>
           <p>{[roleTitle, formatDate(analysis.created_at)].filter(Boolean).join(" / ")}</p>
         </div>
@@ -1800,6 +1821,9 @@ function ReportReader({ reportId }: { reportId: string }) {
               <CopilotIcon name="improve" size={16} /> Improve resume
             </Link>
           )}
+          {analysis.status === "completed" && hasGaps && (
+            <Link className="ui-button" href={`/learning?source_analysis_id=${encodeURIComponent(analysis.id)}`}>Learn missing skills</Link>
+          )}
           <Link className="ui-button" href="/resume-analysis?tab=upload">New analysis</Link>
         </div>
       </header>
@@ -1811,6 +1835,15 @@ function ReportReader({ reportId }: { reportId: string }) {
         <small>This comparison is not a hiring prediction.</small>
       </aside>
       </div>
+      {atsV2 && <>
+        <nav className="analysis-jumps" aria-label="Report sections">
+          <a href="#screening">Score breakdown</a>
+          <a href="#report-gaps">Gaps</a>
+          <a href="#report-sources">Sources</a>
+          <a href="#requirement-evidence">Evidence</a>
+        </nav>
+        <AtsV2Scorecard report={atsV2} />
+      </>}
       <div className="report-spread">
         {(analysis.parsed_inputs?.resume || evidence.length > 0) && <ResumePage analysis={analysis} evidence={evidence} />}
         <aside className="report-margin" aria-label="Review notes">
@@ -1918,7 +1951,7 @@ function ReportReader({ reportId }: { reportId: string }) {
           </>
         ) : <p>{metrics.complete ? "No scored requirements were recorded." : "No evidence rows are available for this report."}</p>}
       </section>
-      <section className="ra-section" aria-label="Generated guidance">
+      {!atsV2 && <section className="ra-section" aria-label="Generated guidance">
         <div className="ra-section-head">
           <h2 className="ra-section-title">Generated guidance</h2>
           <span className="ra-stamp" data-tone={overallReportStatus === "generated" ? "done" : "stored"}>
@@ -1982,7 +2015,7 @@ function ReportReader({ reportId }: { reportId: string }) {
             </div>
           </details>
         ) : null}
-      </section>
+      </section>}
       {analysis.parsed_inputs && (
         <details className="ra-result-panel ra-source-details">
           <summary>Referenced source details</summary>

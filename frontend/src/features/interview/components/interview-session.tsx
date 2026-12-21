@@ -421,7 +421,7 @@ function LocalSession({ initial, auth }: { initial: LiveInterview; auth: string 
         <p>Your draft stays in this browser tab, so you can resume it later or discard it permanently.</p>
         <div className="mi-dialog-actions">
           <Button variant="primary" onClick={() => leave.current?.close()}>Continue interview</Button>
-          <Button variant="secondary" onClick={() => navigate("/mock-interview")}>Leave and keep draft</Button>
+          <Button variant="secondary" onClick={() => navigate("/mock-interview/practice")}>Leave and keep draft</Button>
           <Button variant="secondary" onClick={async () => {
             if (auth !== interviewAuthentication()) return;
             try {
@@ -432,7 +432,7 @@ function LocalSession({ initial, auth }: { initial: LiveInterview; auth: string 
               return;
             }
             clearLiveInterview(initial.ownerId, initial.id);
-            navigate("/mock-interview", { replace: true });
+            navigate("/mock-interview/practice", { replace: true });
           }}>Discard round</Button>
         </div>
       </dialog>
@@ -469,7 +469,7 @@ function SavedSession({ sessionId }: { sessionId: string }) {
           </dl>
           <div className="mi-card-actions">
             {session.status === "completed" ? <Link className="wb-button wb-button-primary" href={"/mock-interview/report/" + session.id}>Open report</Link> : null}
-            <Link className="wb-button wb-button-secondary" href="/mock-interview">Back to practice</Link>
+            <Link className="wb-button wb-button-secondary" href="/mock-interview/practice">Back to practice</Link>
           </div>
           {session.status !== "completed" ? (
             <p className="mi-muted">This older session has a saved status of {(session.status || "unavailable").replaceAll("_", " ")}. You can start a generic round from Mock Interview.</p>
@@ -492,7 +492,7 @@ export function InterviewSession() {
       {!loading ? (
         <section className="mi-card">
           <p className="mi-muted">Drafts can be opened in the original browser tab by their owner.</p>
-          <div className="mi-card-actions"><Link className="wb-button wb-button-secondary" href="/mock-interview">Back to practice</Link></div>
+          <div className="mi-card-actions"><Link className="wb-button wb-button-secondary" href="/mock-interview/practice">Back to practice</Link></div>
         </section>
       ) : null}
     </div>

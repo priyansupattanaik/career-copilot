@@ -194,7 +194,7 @@ test.describe("Phase 4.1 release-critical frontend behavior", () => {
     });
     await page.getByRole("button", { name: "Proceed to review" }).click();
     await expect(page.getByRole("heading", { name: "Check the extracted content" })).toBeVisible();
-    await expect(page.getByRole("status")).toContainText("1 of 2 pages had no text layer");
+    await expect(page.locator(".ra-review").getByRole("status")).toContainText("1 of 2 pages had no text layer");
 
     // 3 & 4. Historical report rendering + ATS evidence marked unavailable after source deletion
     await page.goto("/resume-analysis/report/hist-1", { waitUntil: "domcontentloaded" });

@@ -225,34 +225,6 @@
    App Shell: Sidebar, Top bar, Bottom bar, Navigation
    ========================================================================== */
 
-.workspace-search {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding-inline: 12px;
-  border-radius: 14px;
-  background: var(--wb-secondary);
-  color: var(--wb-text);
-  font: 700 14px/1.4 var(--body-face);
-  cursor: pointer;
-}
-
-.workspace-palette.wb-sheet-content {
-  width: min(100%, 540px);
-  margin: auto;
-  top: 8dvh;
-  bottom: auto;
-  border-radius: 20px;
-}
-.workspace-palette .workspace-search { position: absolute; top: 8px; right: 16px; }
-.workspace-palette nav { display: grid; overflow-y: auto; }
-.workspace-palette a {
-  color: var(--wb-text);
-  border-radius: 14px;
-  padding: 12px;
-}
-.workspace-palette a:is(:hover, :focus-visible) { background: var(--wb-secondary); }
 @media (max-width: 540px) {
   .workbench-topbar-actions .workbench-demo-badge { display: none; }
 }

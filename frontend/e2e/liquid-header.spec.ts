@@ -69,7 +69,7 @@ test.describe("Liquid landing header", () => {
     await expect(platform).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("scroll past 80px splits the body, scrolling up from deep hides and reveals with transform only", async ({ page }) => {
+  test("scroll past 80px splits the body, deep scrolling keeps navigation visible without shifting content", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page);
     const lh = page.locator(".lh");
@@ -79,7 +79,9 @@ test.describe("Liquid landing header", () => {
     await expect(lh).toHaveAttribute("data-split", "true");
     await expect.poll(async () => page.locator(".goo").evaluate((g) => (g.closest(".lh") as HTMLElement).dataset.sep)).toBe("1.000");
     await page.evaluate(() => window.scrollTo(0, 1600));
-    await expect(lh).toHaveAttribute("data-hidden", "true");
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1500);
+    await expect(lh).toHaveAttribute("data-hidden", "false");
+    await expect(lh).toBeInViewport();
     await page.mouse.wheel(0, -200);
     await expect(lh).toHaveAttribute("data-hidden", "false");
     await page.evaluate(() => window.scrollTo(0, 0));

@@ -113,7 +113,7 @@ export function InterviewSetupView() {
       <PageHeader
         title="Set up *practice*"
         description="Choose what the round covers. The plan is fixed before you start, and your answers stay in this tab until you save."
-        actions={<Link className="wb-button wb-button-secondary" href="/mock-interview">Back to practice</Link>}
+        actions={<Link className="wb-button wb-button-secondary" href="/mock-interview/practice">Back to practice</Link>}
       />
 
       {existing ? (

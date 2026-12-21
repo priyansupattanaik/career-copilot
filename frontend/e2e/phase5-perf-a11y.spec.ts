@@ -76,7 +76,7 @@ test("phase 5 keyboard, rendered a11y, and 5-sample performance", async () => {
     await fixture(page);
 
     // Keyboard traversal
-    await page.goto(base + "/mock-interview");
+    await page.goto(base + "/mock-interview/practice");
     await page.evaluate(({ key, draft }) => sessionStorage.setItem(key, JSON.stringify(draft)), { key: draftKey, draft: liveDraft(1) });
     await page.goto(base + "/mock-interview/session/local-33333333-3333-3333-3333-333333333333");
     await page.getByRole("textbox", { name: "Your answer" }).focus();
@@ -108,8 +108,8 @@ test("phase 5 keyboard, rendered a11y, and 5-sample performance", async () => {
     const samples: Array<Record<string, unknown>> = [];
     for (let i = 0; i < 5; i += 1) {
       const t0 = Date.now();
-      await page.goto(base + "/mock-interview");
-      await page.getByRole("heading", { name: "Generic practice" }).waitFor();
+      await page.goto(base + "/mock-interview/practice");
+      await page.getByRole("heading", { name: "Structured practice" }).waitFor();
       const hubMs = Date.now() - t0;
 
       const t1 = Date.now();

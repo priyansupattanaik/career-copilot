@@ -225,7 +225,7 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
   }, []);
   const activeJob = selected?.key === filterKey ? list.find(job => job.id === selected.id) : undefined;
 
-  const preview = activeJob ?? list[0];
+  const preview = compact ? undefined : activeJob ?? list[0];
 
   function changeSearch(values: Record<string, string>) {
     const next = new URLSearchParams(Object.entries(values).filter(([, value]) => value.trim()));
@@ -269,7 +269,7 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
         <div className="jobs-tools">
           <PageHeader
             title={personalized ? "Recommended jobs" : "Explore jobs"}
-            description={personalized ? "Ranked using term evidence from your confirmed resume." : "Search open roles, check eligibility details, and save jobs to your pipeline."}
+            description={personalized ? "Ranked by matches with your confirmed resume." : "Find openings and track your applications."}
             actions={
               <div className="jobs-actions">
                 <Button variant="secondary" disabled={searching} onClick={() => void refresh()} data-testid="freehire-sync">
@@ -321,7 +321,10 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
         </div>
       ) : list.length === 0 ? (
         <EmptyState
-          cta={savedOnly ? <Link className="wb-button wb-button-primary" href="/jobs">Browse jobs</Link> : undefined}
+          cta={savedOnly ? <Link className="wb-button wb-button-primary" href="/jobs">Browse jobs</Link>
+            : query.q || query.location || Object.keys(query.values).length
+              ? <Button onClick={() => changeSearch({})}>Reset search</Button>
+              : <Button disabled={searching} onClick={() => void refresh()}>Refresh listings</Button>}
           headline={savedOnly ? "No jobs in this view" : "No matching listings"}
           description={savedOnly ? "Save or track a job to see it here." : "Change the filters or refresh the listing source."}
         />
@@ -333,7 +336,7 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
               ? ` / ${current.catalogTotal} catalog matches before shortlisting`
               : ""}
           </p>
-          <div className="jobs-split ui-grid">
+          <div className="jobs-split">
           <div className="jobs-grid" role="list" aria-label={savedOnly ? "Saved jobs" : "Job matches"}>
             {list.map(job => (
               <div key={job.id} role="listitem" data-selected={job.id === preview?.id}>
@@ -349,6 +352,7 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
             ))}
           </div>
           {preview && <aside className="jobs-preview ui-card ui-enter" aria-label="Job details">
+            <p className="jobs-preview-company">{preview.company}</p>
             <h2>{preview.title}</h2>
             <JobFacts preview={!activeJob} key={preview.id} job={preview}
               recommendation={recommendations.find(row => row.job.id === preview.id)}

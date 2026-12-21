@@ -201,8 +201,8 @@ test("phase 5 typography, screenshots, responsive, keyboard, and 5-sample perfor
     await fixture(page);
 
     const scenes: Array<{ name: string; open: () => Promise<void> }> = [
-      { name: "hub", open: async () => { await page.evaluate(({ key, draft }) => sessionStorage.setItem(key, JSON.stringify(draft)), { key: draftKey, draft: liveDraft(1) }); await page.goto(base + "/mock-interview"); await page.getByRole("heading", { name: "Generic practice" }).waitFor(); } },
-      { name: "preparation", open: async () => { await page.goto(base + "/mock-interview/preparation"); await page.getByRole("button", { name: "Review preparation" }).click(); await page.getByText("Study plan").waitFor(); } },
+      { name: "hub", open: async () => { await page.evaluate(({ key, draft }) => sessionStorage.setItem(key, JSON.stringify(draft)), { key: draftKey, draft: liveDraft(1) }); await page.goto(base + "/mock-interview/practice"); await page.getByRole("heading", { name: "Structured practice" }).waitFor(); } },
+      { name: "preparation", open: async () => { await page.goto(base + "/mock-interview/preparation"); await page.getByRole("button", { name: "Review preparation" }).click(); await page.getByRole("heading", { name: "Requirements to revisit" }).waitFor(); } },
       { name: "setup", open: async () => { await page.evaluate((key) => sessionStorage.removeItem(key), draftKey); await page.goto(base + "/mock-interview/setup"); await page.getByRole("button", { name: "Start practice" }).waitFor(); } },
       { name: "question", open: async () => { await page.evaluate(({ key, draft }) => sessionStorage.setItem(key, JSON.stringify(draft)), { key: draftKey, draft: liveDraft(1) }); await page.goto(base + "/mock-interview/session/local-33333333-3333-3333-3333-333333333333"); await page.getByRole("heading", { level: 1 }).waitFor(); } },
       { name: "complete", open: async () => { await page.evaluate(({ key, draft }) => sessionStorage.setItem(key, JSON.stringify(draft)), { key: draftKey, draft: liveDraft(3) }); await page.goto(base + "/mock-interview/session/local-33333333-3333-3333-3333-333333333333"); await page.getByRole("button", { name: "Save and review answers" }).waitFor(); } },
@@ -210,7 +210,7 @@ test("phase 5 typography, screenshots, responsive, keyboard, and 5-sample perfor
       { name: "legacy", open: async () => { await page.goto(base + "/mock-interview/report/" + legacyId); await page.getByText("Historical overall score 0/100").waitFor(); } },
     ];
 
-    await page.goto(base + "/mock-interview");
+    await page.goto(base + "/mock-interview/practice");
 
     // 1. Computed typography verification across all 7 headings
     const typography: Array<Record<string, unknown>> = [];
@@ -301,8 +301,8 @@ test("phase 5 typography, screenshots, responsive, keyboard, and 5-sample perfor
     const samples: Array<Record<string, unknown>> = [];
     for (let i = 0; i < 5; i += 1) {
       const t0 = Date.now();
-      await page.goto(base + "/mock-interview");
-      await page.getByRole("heading", { name: "Generic practice" }).waitFor();
+      await page.goto(base + "/mock-interview/practice");
+      await page.getByRole("heading", { name: "Structured practice" }).waitFor();
       const hubMs = Date.now() - t0;
 
       const t1 = Date.now();

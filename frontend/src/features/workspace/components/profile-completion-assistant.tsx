@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { useWorkspaceBootstrap } from "@/features/workspace/bootstrap-context";
 import { notifyProfileUpdated } from "@/features/profile/model/profile-completion";
@@ -241,6 +241,25 @@ export function ProfileCompletionAssistant() {
     };
   }, [isIncomplete, chatOpen]);
 
+  const location = useLocation();
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    setChatOpen(false);
+  }, [location]);
+
+  useEffect(() => {
+    if (!chatOpen) return;
+    const trigger = document.activeElement;
+    closeRef.current?.focus({ preventScroll: true });
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      setChatOpen(false);
+      if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
+    };
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, [chatOpen]);
+
   // Allow opening assistant from anywhere via custom event
   useEffect(() => {
     const onOpen = () => openChat();
@@ -474,6 +493,7 @@ export function ProfileCompletionAssistant() {
               type="button"
               className="cc-profile-toast-close"
               onClick={() => setChatOpen(false)}
+              ref={closeRef}
               aria-label="Close profile assistant"
             >
               <CopilotIcon name="close" size={16} />

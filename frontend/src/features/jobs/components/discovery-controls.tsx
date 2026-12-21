@@ -55,7 +55,7 @@ export function DiscoveryControls({ state, onChange }: {
             id="jobs-search"
             name="q"
             type="search"
-            placeholder="Role, company, location or skill"
+            placeholder="Search jobs or skills"
             defaultValue={state.q}
             maxLength={160}
           />

@@ -4,7 +4,7 @@
  * Captures:
  *  1. Updated screenshots of fixed screens at 1440 & 390 (Light & Dark) after lazy-load settles
  *  2. Full axe-core WCAG accessibility audit across key public + app routes
- *  3. Interactive flow walk screenshots (Try-before-signup, Ctrl+K, ?, Dashboard Table, Onboarding Step 2)
+ *  3. Interactive flow walk screenshots (Try-before-signup, Account menu, ?, Dashboard Table, Onboarding Step 2)
  *  4. Smooth scroll recordings of / at 1440x900 and 390x844
  */
 import fs from "node:fs";
@@ -128,19 +128,13 @@ async function main() {
       flowLines.push("[FLOW] Try-before-signup Step 2 rendered");
     }
 
-    // Flow 3: Command Palette (Ctrl+K) on /dashboard
+    // Flow 3: Workspace account menu
     await gotoReady(page, "/dashboard", "dark");
-    const searchPill = page.locator(".tr-search-pill").first();
-    if (await searchPill.count()) {
-      await searchPill.click();
-    } else {
-      await page.keyboard.press("Control+k");
-    }
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: path.join(FLOWS_DIR, "flow-03-cmdk-palette.png") });
-    flowLines.push("[FLOW] Ctrl+K Command Palette opened on /dashboard");
+    await page.getByRole("button", { name: /Account menu for/ }).click();
+    await page.getByRole("menu").waitFor();
+    await page.screenshot({ path: path.join(FLOWS_DIR, "flow-03-account-menu.png") });
+    flowLines.push("[FLOW] Account menu opened on /dashboard");
     await page.keyboard.press("Escape");
-    await page.waitForTimeout(200);
 
     // Flow 4: Shortcuts sheet (?)
     await page.keyboard.type("?");

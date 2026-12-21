@@ -3,22 +3,22 @@ import { test, expect } from "@playwright/test";
 test("trace by keyboard, reduced motion and mobile action", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const requirements = page.locator(".requirements button");
+  const requirements = page.locator(".lr-v1-req");
   await expect(requirements.first()).toHaveAttribute("aria-pressed", "true");
   await requirements.nth(1).press("Enter");
-  await expect(page.locator("[data-lit=true] mark")).toHaveText("FastAPI");
+  await expect(page.locator(".lr-v1-resume-sheet .lr-hl.is-drawn")).toHaveText("FastAPI");
   await requirements.last().press("Enter");
-  await expect(page.locator(".trace")).toHaveCount(0);
-  await expect(page.locator(".result")).toContainText("Only add it");
+  await expect(page.locator(".lr-connector-svg")).toHaveCount(0);
+  await expect(page.locator(".lr-proof-line.is-missing")).toContainText("Only add it");
   await page.waitForTimeout(1000);
   await expect(requirements.last()).toHaveAttribute("aria-pressed", "true");
   for (const width of [2560,1920,1440,1024,768,390,320]) {
     await page.setViewportSize({width,height:844});
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   }
-  await expect(page.locator(".mobile-check")).toBeHidden();
+  await expect(page.locator(".lr-mobile-bar.is-visible")).toBeHidden();
   await page.locator("#practice").scrollIntoViewIfNeeded();
-  await expect(page.locator(".mobile-check a")).toBeVisible();
+  await expect(page.locator(".lr-mobile-bar.is-visible a")).toBeVisible();
   await expect(page.locator(".lp-scene video")).toHaveCount(0);
 });
 
@@ -39,12 +39,12 @@ test("manual pause freezes practice and resumes one clip", async ({page}) => {
 
 test("switch roles and replay, then check the team portraits", async ({page}) => {
   await page.goto("/");
-  for (const [role, term] of [["Data","SQL"],["Marketing","SEO"],["Software","Python"]]) {
-    await page.getByRole("button",{name:role,exact:true}).click();
-    await expect(page.locator("[data-lit=true] mark")).toHaveText(term);
+  for (const [role, term] of [["Data","SQL"],["Marketing","GA4"],["Software","Python"]]) {
+    await page.getByRole("tab",{name:role,exact:true}).click();
+    await expect(page.locator(".lr-v1-resume-sheet .lr-hl.is-drawn")).toHaveText(term);
   }
   await page.getByRole("button",{name:"Replay"}).click();
-  await expect(page.locator(".result")).toContainText("Docker not found");
+  await expect(page.locator(".lr-proof-line.is-missing")).toContainText("Docker");
   await page.goto("/teams");
   await expect(page.locator(".teams-photo")).toHaveCount(5);
   for(const width of [320,390,768,1024,1440,1920,2560]){

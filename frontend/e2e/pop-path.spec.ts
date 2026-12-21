@@ -11,22 +11,21 @@ test.beforeEach(async ({ context, baseURL }) => {
   });
 });
 
-test("keyboard search, job save and learning deletion cancellation", async ({ page }) => {
+test("keyboard navigation without global search, job save and learning deletion cancellation", async ({ page }) => {
   await page.goto("/dashboard");
-  const search = page.getByRole("button", { name: "Search", exact: true });
-  await expect(search).toBeVisible();
-  await page.keyboard.press("Control+k");
-  const query = page.getByRole("textbox", { name: "Find a page or action" });
-  await expect(query).toBeFocused();
-  await query.fill("Recommended Jobs");
-  await query.press("Enter");
+  const primary = page.getByRole("navigation", { name: "Primary", exact: true });
+  await expect(primary).toBeVisible();
+  await expect(page.getByRole("button", { name: "Search", exact: true })).toHaveCount(0);
+  for (const shortcut of ["Control+k", "Meta+k"]) {
+    await page.keyboard.press(shortcut);
+    await expect(page.getByRole("dialog", { name: "Search workspace" })).toHaveCount(0);
+  }
+  await primary.getByRole("link", { name: "Jobs", exact: true }).press("Enter");
   await expect(page).toHaveURL(/\/jobs$/);
   const save = page.getByRole("button", { name: "Save job", exact: true }).first();
   await save.press("Enter");
   await expect(page.getByRole("button", { name: "Unsave job" })).toBeVisible();
-  await page.keyboard.press("Control+k");
-  await query.fill("Learning Path");
-  await query.press("Enter");
+  await primary.getByRole("link", { name: "Learning", exact: true }).press("Enter");
   await expect(page).toHaveURL(/\/learning$/);
   const trigger = page.getByRole("button", { name: /Delete learning path/ }).first();
   await trigger.press("Enter");

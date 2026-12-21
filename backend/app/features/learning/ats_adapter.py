@@ -6,7 +6,7 @@ from typing import Any
 
 from app.features.auth.service import CurrentUser
 
-_VALID_MATCH_STATUSES = {"not_found", "partial_match", "matched"}
+_VALID_MATCH_STATUSES = {"not_found", "partial_match", "matched", "strong_match"}
 
 
 def _clean_term(value: Any) -> str:
@@ -43,6 +43,7 @@ def normalize_ats_evidence_row(row: dict[str, Any]) -> dict[str, Any] | None:
     return {
         "requirement_text": req,
         "match_status": match_status,
+        "requirement_type": row.get("requirement_type") if row.get("requirement_type") in ("required", "preferred") else None,
         "category": category,
         "explanation": explanation,
         "source_reference": source_reference,

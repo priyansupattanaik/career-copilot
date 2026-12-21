@@ -13,9 +13,9 @@ test.describe("Polished navigation", () => {
     if (!desktop) return;
     expect(desktop.height).toBeGreaterThanOrEqual(64);
     expect(desktop.height).toBeLessThanOrEqual(72);
-    expect(desktop.width).toBeLessThanOrEqual(1201);
+    expect(desktop.width).toBe(1248);
     expect(Math.abs(desktop.x + desktop.width / 2 - 720)).toBeLessThanOrEqual(2);
-    await expect(page.locator(".lp-header")).toHaveCSS("position", "sticky");
+    await expect(page.locator(".lp-header")).toHaveCSS("position", "fixed");
     for (const name of ["Practice", "How it works", "Platform", "Community", "Team"]) {
       await expect(page.locator(".lp-nav-links").getByText(name, { exact: true })).toBeVisible();
     }

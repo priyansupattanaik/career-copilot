@@ -50,8 +50,7 @@ time,
 .wb-panel,
 .card,
 .panel,
-.surface-card,
-.workspace-search {
+.surface-card {
   background-color: var(--wb-panel);
   border: 1px solid var(--wb-divider);
   box-shadow: none;
@@ -153,59 +152,7 @@ button.primary:active {
   border: 1px solid var(--wb-divider);
 }
 
-/* Global Search Pill (Airbnb / Linear) */
-.tr-search-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--wb-divider);
-  background-color: var(--wb-panel);
-  color: var(--wb-text-secondary);
-  font-size: 14px;
-  cursor: pointer;
-  transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease;
-}
-
-.tr-search-pill:hover {
-  border-color: var(--wb-text);
-  color: var(--wb-text);
-}
-
-.tr-search-pill kbd {
-  font-family: var(--wb-mono);
-  font-size: 12px;
-  padding: 2px 6px;
-  border-radius: 6px;
-  border: 1px solid var(--wb-divider);
-  color: var(--wb-text-secondary);
-}
-
-/* Command Palette & Shortcut Help Sheet */
-.tr-palette-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 900;
-  background: rgba(0, 0, 0, 0.72);
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 88px 16px 24px;
-}
-
-.tr-palette-sheet {
-  width: 100%;
-  max-width: 620px;
-  background-color: var(--wb-canvas);
-  border: 1px solid var(--wb-divider);
-  border-radius: 20px;
-  overflow: hidden;
-  animation: tr-palette-in 180ms var(--ease-out) both;
-}
-
-@keyframes tr-palette-in {
+@keyframes tr-profile-chat-in {
   from {
     opacity: 0;
     transform: translateY(-8px) scale(0.98);
@@ -214,95 +161,6 @@ button.primary:active {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
-}
-
-.tr-palette-input-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--wb-divider);
-}
-
-.tr-palette-input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--wb-text);
-  font-size: 16px;
-  outline: none;
-}
-
-.tr-palette-tabs {
-  display: flex;
-  gap: 6px;
-  padding: 10px 18px;
-  border-bottom: 1px solid var(--wb-divider);
-  overflow-x: auto;
-}
-
-.tr-palette-tab {
-  min-height: 32px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--wb-divider);
-  background: var(--wb-panel);
-  color: var(--wb-text-secondary);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.tr-palette-tab.is-active {
-  background-color: #c6ff1a;
-  border-color: #0a0a0a;
-  color: #0a0a0a;
-}
-
-.tr-palette-list {
-  max-height: 360px;
-  overflow-y: auto;
-  padding: 8px;
-}
-
-.tr-palette-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--wb-text);
-  font-size: 15px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.tr-palette-item.is-selected,
-.tr-palette-item:hover {
-  background-color: var(--wb-panel);
-  border-color: var(--wb-divider);
-}
-
-.tr-palette-item-meta {
-  font-family: var(--wb-mono);
-  font-size: 12px;
-  color: var(--wb-text-secondary);
-}
-
-.tr-palette-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 18px;
-  border-top: 1px solid var(--wb-divider);
-  font-family: var(--wb-mono);
-  font-size: 12px;
-  color: var(--wb-text-secondary);
 }
 
 /* ============================================================================
@@ -604,27 +462,7 @@ html[data-theme="dark"] .landing-page .lh-root {
   gap: 20px;
 }
 
-@media (max-width: 640px) {
-  .tr-palette-backdrop {
-    padding: 0;
-    align-items: stretch;
-  }
-  .tr-palette-sheet {
-    max-width: none;
-    height: 100vh;
-    border-radius: 0;
-    border: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  .tr-palette-list {
-    flex: 1;
-    max-height: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .tr-palette-sheet,
   .tr-onboard-fill,
   .landing-page .lr-v1-board {
     animation: none !important;
@@ -911,20 +749,7 @@ html[data-theme="dark"] .landing-page .lh-root {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .tr-search-pill {
-    padding: 0 10px;
-    gap: 6px;
-    flex-shrink: 0;
-    max-width: 150px;
-  }
-  .tr-search-pill span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .tr-search-pill kbd {
-    display: none;
-  }
+
 }
 
 /* ============================================================================
@@ -1008,7 +833,7 @@ html[data-theme="dark"] .landing-page .lh-root {
 /* ============================================================================
    Sidebar Product Hierarchy, Collapse Fix & Topbar Breadcrumbs
    ============================================================================ */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 480px) {
   .modern-rail {
     display: flex;
     flex-direction: column;
@@ -1409,7 +1234,7 @@ html[data-theme="dark"] .landing-page .lh-root {
   border-radius: 18px;
   overflow: hidden;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-  animation: tr-palette-in 200ms var(--ease-out) both;
+  animation: tr-profile-chat-in 200ms var(--ease-out) both;
 }
 
 .cc-profile-chat-head {
@@ -1638,16 +1463,6 @@ html[data-theme="dark"] .landing-page .lh-root {
     margin-inline-start: 4px;
     flex-shrink: 0;
   }
-  .workbench-topbar .workspace-search {
-    width: 38px;
-    height: 38px;
-    padding: 0;
-    justify-content: center;
-    border-radius: 999px;
-  }
-  .workbench-topbar .workspace-search > span {
-    display: none;
-  }
   .workbench-topbar .theme-toggle {
     width: 38px !important;
     height: 38px !important;
@@ -1819,7 +1634,7 @@ html[data-theme="dark"] .landing-page .lh-root {
 /* ============================================================================
    Smooth Spring Sidebar Collapse/Expand & Motion Graphics Page/Tab Transitions
    ============================================================================ */
-@media (min-width: 861px) {
+@media (min-width: 861px) and (min-height: 480px) {
   .workspace.workbench-shell {
     display: flex !important;
     align-items: flex-start;
@@ -1921,6 +1736,7 @@ html[data-theme="dark"] .landing-page .lh-root {
   /* Keep nav icons pinned at the exact same left anchor so zero horizontal jump */
   .modern-rail .marked-nav a,
   .modern-rail .marked-nav a.modern-rail-link {
+    min-height: 44px;
     position: relative;
     display: flex;
     align-items: center;
@@ -2086,4 +1902,82 @@ html[data-theme="dark"] .landing-page .lh-root {
 
 [data-theme="light"] .cc-modal-card {
   box-shadow: 0 24px 64px rgba(15, 23, 42, 0.14), 0 4px 18px rgba(15, 23, 42, 0.06);
+}
+
+/* Coarse pointers also occur on wide tablets and touch laptops. */
+@media (any-pointer: coarse), (max-width: 768px) {
+  .workbench-topbar .workbench-topbar-actions :is(.theme-toggle, .workbench-avatar-btn),
+  .theme-toggle.theme-toggle-compact,
+  .workspace .settings-page .identity-strip-avatar-badge {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .workspace .workbench-topbar .workspace-breadcrumb-parent,
+  .workspace .dash-root :is(.dash-profile-link, a:not([class])),
+  .workspace .mi-link,
+  .workspace .marked-report :is(.analysis-back, .report-verdict a, .report-margin a),
+  .workspace .ra-run-title a,
+  .workspace .ra-segnav-item,
+  .community-page .cc-link-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .workspace :is(.tr-block-toggle, .button.button-secondary, .ra-mode-btn, .dash-disclosure summary, .marked-report summary),
+  .landing-page :is(.lr-v1-tab, .lr-v1-req, .lr-v8-switch) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .landing-page .lr-v1-req { display: inline-block; margin-block: 3px; }
+  .workspace :is(.marked-report, .dash-root) summary { padding-block: 10px; cursor: pointer; }
+  .workspace .settings-page input.field,
+  .workspace .settings-page textarea.field { font-size: 16px; }
+  :is(button, a[href], summary, [role="tab"], [role="switch"]) { touch-action: manipulation; }
+  :is(.workspace, .auth-page, .landing-page) :is(button, input, textarea, select, summary, a[href]) {
+    scroll-margin-block: 84px calc(104px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 640px) {
+  .workbench-topbar .workspace-breadcrumb :is(.workspace-breadcrumb-current, .workspace-breadcrumb-sep) { display: none; }
+  .workbench-topbar .workspace-breadcrumb-parent { max-width: 100%; white-space: normal; line-height: 1.2; }
+  .workbench-topbar .workspace-breadcrumb { max-width: 100%; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .workspace .profile-section-tabs { position: static; }
+  .workspace :is(button, input, textarea, select, summary, a[href]) { scroll-margin-block: 48px 76px; }
+}
+
+@media (any-pointer: coarse), (max-width: 860px) {
+  .cc-profile-chat { max-height: min(560px, calc(100dvh - 108px - env(safe-area-inset-bottom, 0px))); }
+  .cc-profile-chat-messages { min-height: 0; overscroll-behavior: contain; }
+  .cc-profile-chat :is(input, textarea, select) { font-size: 16px; }
+  .cc-profile-chat button, .cc-profile-toast button.cc-profile-toast-close { min-width: 44px; min-height: 44px; }
+}
+
+/* Keep tablet controls usable even where desktop density or inline sizing applies. */
+@media (any-pointer: coarse), (max-width: 768px) {
+  .workspace:not(.is-sidebar-collapsed) .modern-rail-signout { min-width: 44px; }
+  .cc-profile-toast .cc-profile-reminder-action, .tr-block-toggle, .skip-link, .wb-skip-link,
+  .workspace :is(.modern-rail-link, .modern-rail-signout, .modern-rail-user,
+    .workbench-logo-toggle, .settings-nav-tab, .settings-text-link, .settings-publication-badge,
+    .settings-segment, .profile-section-tab-item, .jobs-title-trigger, .tr-block-toggle,
+    .cc-link-button, .wb-ghost-link, .dash-root summary),
+  .lrs-shell .button, .teams-link, .auth-page a, .lp-nav-brand, .landing-page footer a {
+    min-height: 44px !important;
+  }
+  .auth-page a, .landing-page footer a, .lr-closing-line a, .workspace .cc-link-button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .auth-page :is(.auth-input, .phone-national, .phone-country-search), .workspace .settings-page :is(input.field, textarea.field),
+  .workspace select { font-size: 16px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cc-profile-chat, .cc-profile-toast { animation: none; }
+}
+
+/* A delayed reminder must never cover the active conversation or a modal. */
+body:has(.lrs-call-grid, [aria-modal="true"], .cc-profile-chat) .cc-profile-toast {
+  display: none;
 }

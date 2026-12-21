@@ -1,3 +1,4 @@
+import { atsFixture } from "../src/features/resume/__tests__/ats-v2-fixture";
 import { expect, test, type Page } from "@playwright/test";
 
 const stamp = "2026-11-02T00:00:00Z";
@@ -295,4 +296,32 @@ test("native saved select contains long names on the narrow rail", async ({ page
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await select.selectOption("another-resume");
   await expect(select).toHaveValue("another-resume");
+});
+
+test("four-pillar report fits phones and desktops in both themes", async ({ page, baseURL }) => {
+  await fixture(page, baseURL!);
+  await page.route("**/auth/session", route => route.fulfill({ json: { user: { id: "synthetic" } } }));
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  await page.route("**/ats-analyses/a", route => route.fulfill({ json: {
+    ...analysis("a"), overall_score: 76, score_breakdown: { ats_v2: atsFixture(true) },
+  } }));
+  await page.goto("/resume-analysis/report/a");
+  const card = page.locator(".ats2");
+  await expect(card.getByText("Model summary")).toBeVisible();
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate(value => { document.documentElement.dataset.theme = value; }, theme);
+      await expect(page.getByRole("link", { name: "Improve resume" })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      expect(await card.evaluate(el => [...el.querySelectorAll("*")].filter(node =>
+        node.clientWidth && node.scrollWidth > node.clientWidth + 1).map(node => node.tagName))).toEqual([]);
+      expect(await card.locator(".ats2-grid").first().evaluate(el =>
+        getComputedStyle(el).gridTemplateColumns.split(" ").length)).toBe(width === 375 ? 1 : 2);
+      await card.screenshot({ path: "../audit-output/ats-v2-" + width + "-" + theme + ".png", animations: "disabled" });
+    }
+  }
+  expect(errors).toEqual([]);
 });

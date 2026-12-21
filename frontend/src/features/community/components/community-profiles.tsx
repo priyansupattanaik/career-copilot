@@ -97,7 +97,7 @@ function ProfileCard({ person }: { person: PublicProfileResult }) {
         <span className="cc-card-body">
           <span className="cc-card-name-row">
             <span className="cc-card-name">{displayNameFor(person)}</span>
-            <span className="cc-card-handle">@{person.username}</span>
+            {person.full_name?.trim() && <span className="cc-card-handle">@{person.username}</span>}
           </span>
 
           {showCurrent || showTarget ? (
@@ -148,7 +148,7 @@ function LoadingRows() {
 }
 
 export function CommunityProfiles() {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(readLastQuery);
   const [results, setResults] = useState<PublicProfileResult[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -162,7 +162,8 @@ export function CommunityProfiles() {
   const lastRunNeedle = useRef("");
   const needleRef = useRef("");
   const immediateRef = useRef(false);
-  const restored = useRef(false);
+  const input = useRef<HTMLInputElement>(null);
+  const pageRequest = useRef<AbortController | null>(null);
 
   const needle = normalizeSearchQuery(query);
   const searching = needle.length >= SEARCH_MIN_LENGTH;
@@ -171,15 +172,8 @@ export function CommunityProfiles() {
     needleRef.current = needle;
   }, [needle]);
 
-  // Restore the last query for Back/Forward, then re-validate it against the API.
   useEffect(() => {
-    if (restored.current) return;
-    restored.current = true;
-    const previous = readLastQuery();
-    if (previous) setQuery(previous);
-  }, []);
-
-  useEffect(() => {
+    setLoadingMore(false);
     if (!searching) {
       // Invalidate any in-flight response so it cannot land on the idle state.
       requestSeq.current += 1;
@@ -242,6 +236,8 @@ export function CommunityProfiles() {
     return () => {
       window.clearTimeout(timer);
       controller.abort();
+      pageRequest.current?.abort();
+      pageRequest.current = null;
     };
   }, [needle, searching, nonce]);
 
@@ -273,11 +269,12 @@ export function CommunityProfiles() {
   }
 
   function applySuggestion(value: string) {
-    setFailure(null);
+    input.current?.focus();
     setQuery(value);
   }
 
   function clearSearch() {
+    input.current?.focus();
     requestSeq.current += 1;
     setQuery("");
     setResults([]);
@@ -294,17 +291,19 @@ export function CommunityProfiles() {
   }
 
   const loadMore = useCallback(async () => {
-    if (!nextCursor || loadingMore) return;
+    if (!nextCursor || loadingMore || pageRequest.current) return;
     const forNeedle = needleRef.current;
     if (forNeedle.length < SEARCH_MIN_LENGTH) return;
     const fingerprint = sessionFingerprint();
+    const controller = new AbortController();
+    pageRequest.current = controller;
     setLoadingMore(true);
     setPageFailure("");
     try {
-      const page = await fetchPublicProfilesPage(forNeedle, { cursor: nextCursor });
+      const page = await fetchPublicProfilesPage(forNeedle, { cursor: nextCursor, signal: controller.signal });
       // Reject a late page that belongs to a different owner or a superseded query.
       if (sessionFingerprint() !== fingerprint) return;
-      if (needleRef.current !== forNeedle) return;
+      if (controller.signal.aborted || needleRef.current !== forNeedle) return;
       setResults((current) => {
         const seen = new Set(current.map((row) => row.username));
         return [...current, ...page.items.filter((row) => !seen.has(row.username))];
@@ -313,10 +312,13 @@ export function CommunityProfiles() {
       setHasMore(page.has_more);
     } catch (reason) {
       if (sessionFingerprint() !== fingerprint) return;
-      if (needleRef.current !== forNeedle) return;
+      if (controller.signal.aborted || needleRef.current !== forNeedle) return;
       setPageFailure(describeSearchFailure(reason).message);
     } finally {
-      setLoadingMore(false);
+      if (pageRequest.current === controller) {
+        pageRequest.current = null;
+        setLoadingMore(false);
+      }
     }
   }, [loadingMore, nextCursor]);
 
@@ -331,25 +333,34 @@ export function CommunityProfiles() {
 
   return (
     <div className="community-page">
-      <header className="ui-hero ui-card ui-enter">
-        <div>
-          <h1>Find a profile</h1>
-          <p>Discover professionals through the information they choose to share.</p>
-        </div>
-        <Link className="ui-button" href="/settings/privacy">Manage profile visibility</Link>
-      </header>
-
       <section className="cc-search-region" aria-labelledby="cc-search-heading">
-        <h2 className="cc-section-title" id="cc-search-heading">
-          Search the directory
-        </h2>
+        <header className="cc-header">
+          <div>
+            <h1 id="cc-search-heading">Find a profile</h1>
+            <p>Search by name, username, target role or location.</p>
+          </div>
+          <svg className="cc-network" aria-hidden="true" viewBox="0 0 300 132" fill="none">
+            <g stroke="currentColor" strokeOpacity=".35" strokeDasharray="4 5">
+              <path d="M0 99 Q57 -28 153 65 T300 21M0 48 Q85 149 153 65 T300 85" />
+              <ellipse cx="153" cy="65" rx="71" ry="58" />
+            </g>
+            {[[55,47,23],[153,65,35],[244,84,26]].map(([x,y,r], i) =>
+              <g key={x} transform={`translate(${x} ${y}) scale(${r / 30})`}>
+                <circle r="30" fill={["#e3daff","#c9f53b","#ffcf98"][i]} stroke="#181b13" strokeWidth="2" />
+                <circle cy="-8" r="8" fill="#181b13" />
+                <path d="M-16 15a16 13 0 0 1 32 0Z" fill="#181b13" />
+              </g>
+            )}
+          </svg>
+        </header>
         <form className="cc-search-form" role="search" onSubmit={onSubmit} noValidate>
-          <label className="cc-search-label" htmlFor="cc-search-input">
+          <label className="sr-only" htmlFor="cc-search-input">
             Search <span className="cc-state-public">published</span> profiles
           </label>
           <div className="cc-search-field">
             <SearchIcon />
             <input
+              ref={input}
               id="cc-search-input"
               name="q"
               type="search"
@@ -361,7 +372,6 @@ export function CommunityProfiles() {
               placeholder={SEARCH_PLACEHOLDER}
               aria-describedby="cc-search-hint"
               onChange={(event) => {
-                setFailure(null);
                 setQuery(event.target.value);
               }}
             />
@@ -370,40 +380,28 @@ export function CommunityProfiles() {
             </button>
           </div>
           <p className="cc-search-hint" id="cc-search-hint">
-            Matches name, username, target role and location. <span className="cc-state-private">Private</span> and limited profiles are never
-            included.
+            {query && !searching ? "Enter at least two characters." : "Only published profiles appear in search."}
           </p>
+          {query && <button type="button" className="cc-link-button" onClick={clearSearch}
+            aria-label="Clear search and results">Clear search</button>}
         </form>
 
-        <div className="cc-suggestions">
-          <span className="cc-suggestions-label" id="cc-suggestions-label">
-            Try
-          </span>
-          <ul className="cc-suggestion-list" aria-labelledby="cc-suggestions-label">
-            {SUGGESTIONS.map((suggestion) => (
+      </section>
+
+      {status === "idle" && (
+        <section aria-labelledby="cc-suggestions-label">
+          <h2 className="cc-section-title" id="cc-suggestions-label">Try a search</h2>
+          <ul className="cc-suggestion-list">
+            {SUGGESTIONS.map(suggestion => (
               <li key={suggestion}>
-                <button
-                  type="button"
-                  className="cc-chip"
-                  onClick={() => applySuggestion(suggestion)}
-                >
-                  {suggestion}
+                <button type="button" className="cc-chip" onClick={() => applySuggestion(suggestion)}>
+                  <SearchIcon />{suggestion}<span aria-hidden="true">↗</span>
                 </button>
               </li>
             ))}
           </ul>
-          {query ? (
-            <button
-              type="button"
-              className="cc-link-button"
-              onClick={clearSearch}
-              aria-label="Clear search and results"
-            >
-              Clear search
-            </button>
-          ) : null}
-        </div>
-      </section>
+        </section>
+      )}
 
       {failure ? (
         <div className="cc-notice cc-notice-error" role="alert">
@@ -443,9 +441,7 @@ export function CommunityProfiles() {
             <button type="button" className="cc-button cc-button-secondary" onClick={clearSearch}>
               Clear search
             </button>
-            <Link className="cc-link-button" href="/settings/privacy">
-              Manage profile visibility
-            </Link>
+
           </div>
         </div>
       ) : null}
@@ -492,44 +488,12 @@ export function CommunityProfiles() {
         </section>
       ) : null}
 
-      {status === "idle" ? (
-        <section className="cc-idle" aria-labelledby="cc-idle-heading">
-          <div className="cc-idle-mark" aria-hidden="true">
-            <CompassMark />
-          </div>
-          <h2 className="cc-idle-title" id="cc-idle-heading">
-            Start with a name, a role or a place.
-          </h2>
-          <ul className="cc-idle-list">
-            <li>
-              <strong>Name or username</strong> — full or partial, with or without an @.
-            </li>
-            <li>
-              <strong>Target role</strong> — the role a professional is working towards.
-            </li>
-            <li>
-              <strong>Location</strong> — a city or region as published.
-            </li>
-          </ul>
-          <p className="cc-idle-note">
-            Those are the only searchable fields. Skills, career level and goals are published
-            information but are not searchable.
-          </p>
-        </section>
-      ) : null}
-
       <aside className="cc-privacy" aria-labelledby="cc-privacy-heading">
-        <h2 className="cc-privacy-title" id="cc-privacy-heading">
-          Your profile, your choice.
-        </h2>
-        <p className="cc-privacy-text">
-          Only explicitly published profiles are discoverable. Your private career-preparation
-          information — resumes, interview practice, saved jobs and learning activity — is not
-          included in the directory.
-        </p>
-        <Link className="cc-link-button" href="/settings/privacy">
-          Manage profile visibility
-        </Link>
+        <div>
+          <h2 id="cc-privacy-heading">Your profile visibility</h2>
+          <p>Resumes, interviews, saved jobs and learning activity stay out of the directory.</p>
+        </div>
+        <Link className="cc-link-button" href="/settings/privacy">Manage profile visibility</Link>
       </aside>
     </div>
   );

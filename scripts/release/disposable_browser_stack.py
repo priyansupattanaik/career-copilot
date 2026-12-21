@@ -320,6 +320,9 @@ def main() -> int:
                         return self._send(200, {"message": "deleted"})
                 if path.startswith("/storage/v1/object/list/") or path.startswith("/storage/v1/object/sign/"):
                     return self._send(200, [] if "list" in path else {"signedURL": "/storage/v1/object/sign/stub?token=STUB"})
+                if path == "/auth/v1/admin/users" and self.command == "GET":
+                    # This stack seeds application users only, with no hosted Auth identities.
+                    return self._send(200, {"users": []})
                 if path.startswith("/auth/v1/"):
                     return self._send(200, {"id": str(uuid4()), "email": "local@career-copilot.local"})
                 rel = path.removeprefix("/rest/v1/").strip("/")

@@ -11,7 +11,7 @@ import { ACCESS_TOKEN_STORAGE_KEY } from "@/shared/config";
  */
 export const SEARCHABLE_FIELDS = ["username", "full_name", "target_role", "location"] as const;
 
-export const SEARCH_PLACEHOLDER = "Name, username, target role or location";
+export const SEARCH_PLACEHOLDER = "Search profiles";
 export const SEARCH_MIN_LENGTH = 2;
 export const SEARCH_MAX_LENGTH = 80;
 
