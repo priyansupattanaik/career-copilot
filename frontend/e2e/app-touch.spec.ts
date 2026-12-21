@@ -78,3 +78,36 @@ test("profile checklist dismisses with Escape and outside touch", async ({ page 
   await page.touchscreen.tap(5, 12);
   await expect(dialog).toBeHidden();
 });
+
+test("history filters clear hidden selections and restore the list", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/resume-analysis");
+  const filters = page.getByRole("group", { name: "Filter resume checks" });
+  const all = page.getByLabel("Select all resume checks");
+  await all.tap();
+  await expect(all).toBeChecked();
+  await filters.getByRole("button", { name: /Unfinished/ }).tap();
+  await expect(all).not.toBeChecked();
+  await filters.getByRole("button", { name: /Completed/ }).tap();
+  await expect(page.locator(".ra-run").first()).toBeVisible();
+  await expect(all).not.toBeChecked();
+});
+
+test("filter jobs from the bottom of the touch form", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/jobs");
+  await page.locator(".jobs-extra-filters summary").tap();
+  await page.locator("#discovery-location").fill("Bengaluru");
+  await page.getByRole("button", { name: "Apply filters" }).tap();
+  await expect(page).toHaveURL(/location=Bengaluru/);
+  await expect(page.locator(".jobs-active-chips")).toContainText("Bengaluru");
+});
+
+test("profile reminder clears when typing on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/jobs");
+  const reminder = page.getByRole("button", { name: /Quick fill/ });
+  await expect(reminder).toBeVisible();
+  await page.locator("#jobs-search").tap();
+  await expect(reminder).toBeHidden();
+});

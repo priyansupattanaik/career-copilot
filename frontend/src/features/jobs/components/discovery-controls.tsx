@@ -69,12 +69,12 @@ export function DiscoveryControls({ state, onChange }: {
       <div className="jobs-search-options">
         <div className="jobs-filter-field jobs-sort-field">
           <label htmlFor={`discovery-${sort}`}>{sortLabel}</label>
-          <select id={`discovery-${sort}`} name={sort} defaultValue={state.values[sort] || "relevance"}>
+          <select id={`discovery-${sort}`} name={sort} onChange={(event) => event.currentTarget.form?.requestSubmit()} defaultValue={state.values[sort] || "relevance"}>
             {sortOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </div>
 
-        <details className="jobs-extra-filters" open={active > 0 || undefined}>
+        <details className="jobs-extra-filters">
           <summary>Filters{active ? ` (${active})` : ""}</summary>
           <div className="jobs-filter-grid">
             <div className="jobs-filter-field">
@@ -93,6 +93,7 @@ export function DiscoveryControls({ state, onChange }: {
               </div>
             ))}
           </div>
+          <Button type="submit" className="jobs-apply-filters">Apply filters</Button>
         </details>
 
         {hasReset ? (

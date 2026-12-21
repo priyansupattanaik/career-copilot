@@ -334,7 +334,6 @@ export function AnalysisHistory() {
             : tab === "resumes" ? "Preview and manage your saved resumes."
             : "Compare one resume with a job posting."}</p>
         </div>
-        {tab !== "upload" && <Button onClick={() => selectTab("upload")}>New upload</Button>}
       </header>
       <div role="tablist" className="wb-tabs ra-hub-tabs" aria-label="Resume analysis sections"
         onBlur={event => {
@@ -619,6 +618,7 @@ function AtsHistoryList() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [scope, setScope] = useState<"all" | "completed" | "other">("all");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
 
@@ -705,24 +705,41 @@ function AtsHistoryList() {
   }
 
   const completedCount = analyses.filter((item) => item.status === "completed").length;
-  const otherCount = analyses.length - completedCount;
+  const groups = [
+    ["all", "All checks", analyses.length],
+    ["completed", "Completed", completedCount],
+    ["other", "Unfinished", analyses.length - completedCount],
+  ] as const;
+  const visible = analyses.filter((item) =>
+    scope === "all" || (item.status === "completed") === (scope === "completed")
+  );
 
   return (
     <section className="ra-section" aria-label="Past resume checks">
       {error ? <ErrorBanner>{error}</ErrorBanner> : null}
       {message ? <StatusNote>{message}</StatusNote> : null}
       {analyses.length ? (
-        <div className="ra-section-head">
-          <p className="ra-summary-line" aria-label="Resume check summary">
-            <strong>{analyses.length}</strong> {analyses.length === 1 ? "run" : "runs"}, <strong>{completedCount}</strong> completed,{" "}
-            <strong>{otherCount}</strong> need attention
-          </p>
+        <div className="ra-history-tools">
+          <div className="ra-overview" role="group" aria-label="Filter resume checks">
+            {groups.map(([key, label, count]) => (
+              <button key={key} type="button" aria-pressed={scope === key}
+                onClick={() => {
+                  if (scope === key) return;
+                  setSelectedIds(new Set());
+                  setScope(key);
+                }}>
+                {label}<strong>{count}</strong>
+              </button>
+            ))}
+          </div>
+          {!visible.length && <p role="status">No checks match this filter. Choose All checks to see your history.</p>}
           <div className="ra-head-actions">
             <label className="ra-selectall">
               <input
                 type="checkbox"
-                checked={analyses.every((analysis) => selectedIds.has(analysis.id))}
-                onChange={(event) => setSelectedIds(event.target.checked ? new Set(analyses.map((analysis) => analysis.id)) : new Set())}
+                disabled={!visible.length}
+                checked={visible.length > 0 && visible.every((analysis) => selectedIds.has(analysis.id))}
+                onChange={(event) => setSelectedIds(event.target.checked ? new Set(visible.map((analysis) => analysis.id)) : new Set())}
                 aria-label="Select all resume checks"
               />
               Select all
@@ -766,7 +783,7 @@ function AtsHistoryList() {
       ) : null}
       {analyses.length ? (
         <div className="ra-ledger">
-          {analyses.map((analysis) => {
+          {visible.map((analysis) => {
             const score = scoreValue(analysis.overall_score);
             const stamp = statusStamp(analysis.status);
             return (
@@ -774,6 +791,7 @@ function AtsHistoryList() {
                 <div className="ra-scoretile">
                   <strong>{score === null ? "Unavailable" : `${score} / 100`}</strong>
                   <small>Analysis score</small>
+                  {score !== null && <progress aria-label="Analysis score" max={100} value={score} />}
                 </div>
                 <div className="ra-run-main">
                   <h3 className="ra-run-title">{analysis.status === "completed" ? <Link href={`/resume-analysis/report/${analysis.id}`}>{jdLabel(analysis)}</Link> : jdLabel(analysis)}</h3>

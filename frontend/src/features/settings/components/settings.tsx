@@ -112,7 +112,7 @@ function SettingsFrame({
       <PageHeader title={title} description={description} />
       <nav className="settings-nav ui-tabs" aria-label="Settings sections">
         {SETTINGS_TABS.map((tab) => {
-          const active = path === tab.href;
+          const active = (path === "/settings" ? "/settings/profile" : path) === tab.href;
           return (
             <Link
               key={tab.href}
@@ -131,7 +131,7 @@ function SettingsFrame({
               )}
               <span className="settings-nav-tab-inner">
                 <CopilotIcon name={tab.icon} size={15} />
-                <span>{tab.label}</span>
+                <span>{tab.label}<small aria-hidden="true">{tab.hint}</small></span>
               </span>
             </Link>
           );

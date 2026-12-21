@@ -214,6 +214,22 @@ export function ProfileCompletionAssistant() {
 
   const isIncomplete = Boolean(bootstrap?.profile) && (completionPct < 100 || steps.length > 0);
 
+  // Keep the floating reminder clear of touch scrolling and form entry.
+  useEffect(() => {
+    if (!toastOpen) return;
+    const hide = () => setToastOpen(false);
+    const onFocus = () => {
+      if (document.activeElement?.matches("input, textarea, select, [contenteditable=true]")) hide();
+    };
+    onFocus();
+    document.addEventListener("focusin", onFocus);
+    document.addEventListener("touchmove", hide, { passive: true });
+    return () => {
+      document.removeEventListener("focusin", onFocus);
+      document.removeEventListener("touchmove", hide);
+    };
+  }, [toastOpen]);
+
   // Schedule login toast + 2-3x/day randomized reminder
   useEffect(() => {
     if (!isIncomplete || chatOpen) return;
