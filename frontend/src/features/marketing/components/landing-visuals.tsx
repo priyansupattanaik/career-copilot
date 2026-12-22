@@ -139,21 +139,45 @@ export function ProofBoardVisual({
     const hRect = host.getBoundingClientRect();
     const rRect = reqEl.getBoundingClientRect();
     const lRect = lineEl.getBoundingClientRect();
+    // Account for ancestor CSS scale transitions (e.g. role switch .is-flipping scale(0.985)).
+    const scaleX = host.offsetWidth > 0 ? hRect.width / host.offsetWidth : 1;
+    const scaleY = host.offsetHeight > 0 ? hRect.height / host.offsetHeight : 1;
+    // Dot radius is 4.5px + 1px stroke (5.5px); offset by 8px to keep a crisp ~2.5px gap outside both boxes.
     setCoords({
-      from: { x: rRect.right - hRect.left + 2, y: rRect.top - hRect.top + rRect.height / 2 },
-      to: { x: lRect.left - hRect.left - 2, y: lRect.top - hRect.top + lRect.height / 2 },
-      w: Math.round(hRect.width),
-      h: Math.round(hRect.height),
+      from: {
+        x: (rRect.right - hRect.left) / scaleX + 8,
+        y: (rRect.top - hRect.top + rRect.height / 2) / scaleY,
+      },
+      to: {
+        x: (lRect.left - hRect.left) / scaleX - 8,
+        y: (lRect.top - hRect.top + lRect.height / 2) / scaleY,
+      },
+      w: Math.round(host.offsetWidth || hRect.width),
+      h: Math.round(host.offsetHeight || hRect.height),
     });
   };
 
   useLayoutEffect(() => {
     measure();
+    const host = boardRef.current;
     const onResize = () => measure();
     window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    let ro: ResizeObserver | undefined;
+    if (host && typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(onResize);
+      ro.observe(host);
+    }
+    let alive = true;
+    document.fonts?.ready?.then(() => {
+      if (alive) measure();
+    });
+    return () => {
+      alive = false;
+      window.removeEventListener("resize", onResize);
+      ro?.disconnect();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roleIndex, activeIdx, replaySignal]);
+  }, [roleIndex, activeIdx, replaySignal, flipping]);
 
   const handleRoleSwitch = (idx: number) => {
     if (idx === roleIndex) return;

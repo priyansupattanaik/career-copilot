@@ -351,21 +351,24 @@
 
 /* Tablet: tighten spacing so logo, shortened nav and actions keep necks between them. */
 @media (min-width: 768px) and (max-width: 1023px) {
-  .landing-page .lh .lp-nav-link { padding-inline: 9px; }
+  .landing-page .lh .lh-content { display: flex; justify-content: space-between; gap: 8px; }
+  .landing-page .lh .lp-nav-link { padding-inline: 8px; }
   .landing-page .lh .lh-brand { margin-left: 8px; }
-  .landing-page .lh .lh-actions { margin-right: 4px; gap: 0; }
+  .landing-page .lh .lh-actions { margin-right: 8px; gap: 8px; }
   .landing-page .lh .lh-cta { padding-inline: 14px; }
-  .landing-page .lh .lh-actions .lp-nav-signin { padding-inline: 8px; }
+  .landing-page .lh .lh-actions .lp-nav-signin { display: inline-flex; padding-inline: 10px; }
 }
 /* Platform panel blob must extend past the content: pad via measured box. */
 
 /* Sheet must cover the viewport even though the header hides with a transform. */
 .landing-page .lh[data-hidden="true"]:has(.lh-sheet) { transform: none; }
 
-/* Narrow tablet: the grid centres the nav, so free room by moving Sign in (still in the footer and Platform is unaffected) out of the bar. */
+/* Narrow tablet: keep Sign in visible with compact spacing so no header action disappears. */
 @media (min-width: 768px) and (max-width: 899px) {
-  .landing-page .lh .lh-actions .lp-nav-signin { display: none; }
-  .landing-page .lh .lp-nav-link { padding-inline: 8px; }
+  .landing-page .lh .lh-theme { width: 38px; }
+  .landing-page .lh .lp-nav-link { padding-inline: 7px; font-size: 13.5px; }
+  .landing-page .lh .lh-cta { padding-inline: 12px; font-size: 13.5px; }
+  .landing-page .lh .lh-brand { gap: 6px; font-size: 14px; }
 }
 
 /* Keep the page free of horizontal overflow when labels are very long (translated copy). */
