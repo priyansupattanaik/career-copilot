@@ -87,6 +87,8 @@ export function createResumeImprovement(body: {
   section_keys: string[];
 }) {
   return apiRequest<ImprovementCreateResponse>("/resume-improvements", {
+    // AI suggestion generation can exceed the default 30s API timeout (live runs hit ~20-21s).
+    timeoutMs: 180_000,
     method: "POST",
     body: JSON.stringify(body),
   });

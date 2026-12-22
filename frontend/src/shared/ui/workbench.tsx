@@ -129,6 +129,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(
           "wb-button",
           `wb-button-${variant}`,
+          "max-md:min-h-11 touch-manipulation active:scale-[0.98]",
           loading && "is-loading",
           className,
         )}
@@ -167,7 +168,10 @@ export const TabsList = forwardRef<
 >(({ className, ...props }, ref) => (
   <RadixTabs.List
     ref={ref}
-    className={cn("wb-tabs", className)}
+    className={cn(
+      "wb-tabs max-w-full overflow-x-auto flex-nowrap [scrollbar-width:none] [-webkit-overflow-scrolling:touch]",
+      className,
+    )}
     {...props}
   />
 ));
@@ -179,7 +183,7 @@ export const TabsTrigger = forwardRef<
 >(({ className, ...props }, ref) => (
   <RadixTabs.Trigger
     ref={ref}
-    className={cn("wb-tab-item", className)}
+    className={cn("wb-tab-item max-md:min-h-11 shrink-0 whitespace-nowrap touch-manipulation", className)}
     {...props}
   />
 ));
@@ -210,7 +214,10 @@ export function SegmentedControl<T extends string | number>({
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className={cn("wb-segmented-control", className)}
+      className={cn(
+        "wb-segmented-control max-w-full overflow-x-auto [scrollbar-width:none] [-webkit-overflow-scrolling:touch]",
+        className,
+      )}
     >
       {options.map((opt) => {
         const isSelected = opt.value === value;
@@ -220,7 +227,10 @@ export function SegmentedControl<T extends string | number>({
             type="button"
             role="radio"
             aria-checked={isSelected}
-            className={cn("wb-segmented-item", isSelected && "is-active")}
+            className={cn(
+              "wb-segmented-item max-md:min-h-11 shrink-0 whitespace-nowrap touch-manipulation",
+              isSelected && "is-active",
+            )}
             onClick={() => onChange(opt.value)}
           >
             {opt.label}
@@ -268,7 +278,7 @@ export function RadioCardGroup<T extends string>({
         return (
           <label
             key={opt.value}
-            className={cn("wb-radio-card", isSelected && "is-selected")}
+            className={cn("wb-radio-card touch-manipulation active:scale-[0.99]", isSelected && "is-selected")}
             onClick={() => onChange(opt.value)}
           >
             <input
@@ -313,7 +323,7 @@ export function Switch({
   disabled,
 }: SwitchProps) {
   return (
-    <label className="wb-switch-label" htmlFor={id}>
+    <label className="wb-switch-label max-md:min-h-11 cursor-pointer touch-manipulation" htmlFor={id}>
       <span className="wb-switch-title">{label}</span>
       <RadixSwitch.Root
         id={id}
@@ -360,7 +370,11 @@ export function Checkbox({
   return (
     <label
       htmlFor={inputId}
-      className={cn("wb-checkbox-label", disabled && "is-disabled", className)}
+      className={cn(
+        "wb-checkbox-label max-md:min-h-11 cursor-pointer touch-manipulation",
+        disabled && "is-disabled",
+        className,
+      )}
     >
       <RadixCheckbox.Root
         id={inputId}
@@ -413,7 +427,7 @@ export function Chip({
     return (
       <button
         type="button"
-        className={cn("wb-chip", active && "is-active", className)}
+        className={cn("wb-chip max-md:min-h-11 touch-manipulation active:scale-[0.98]", active && "is-active", className)}
         onClick={onClick}
         {...props}
       >
@@ -659,6 +673,7 @@ export function InlineNotice({
             <button
               type="button"
               onClick={() => setShowDetails((p) => !p)}
+              className="max-md:min-h-11 touch-manipulation"
               style={{
                 background: "none",
                 border: "none",
@@ -748,7 +763,7 @@ export const DropdownMenuItem = forwardRef<
 >(({ className, isDanger, ...props }, ref) => (
   <RadixDropdown.Item
     ref={ref}
-    className={cn("wb-dropdown-item", isDanger && "is-danger", className)}
+    className={cn("wb-dropdown-item max-md:min-h-11 touch-manipulation", isDanger && "is-danger", className)}
     {...props}
   />
 ));
@@ -824,7 +839,10 @@ export const SheetContent = forwardRef<
     <RadixDialog.Content
       ref={ref}
       data-workspace-overlay=""
-      className={cn("wb-sheet-content", className)}
+      className={cn(
+        "wb-sheet-content max-h-[90dvh] overflow-y-auto overscroll-contain pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]",
+        className,
+      )}
       {...props}
     >
       {showHandle ? <div className="wb-sheet-handle" aria-hidden="true" /> : null}
@@ -891,7 +909,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <RadixToast.Action asChild altText={t.undoLabel || "Undo"}>
                 <button
                   type="button"
-                  className="wb-toast-undo"
+                  className="wb-toast-undo max-md:min-h-11 touch-manipulation"
                   onClick={() => {
                     t.onUndo?.();
                     setToasts((prev) => prev.filter((item) => item.id !== t.id));

@@ -287,6 +287,7 @@
   transition: border-color 140ms ease, background-color 140ms ease;
 }
 
+.lp-step:active, .lp-chip-row button:active { transform: scale(0.985); }
 .lp-step:hover {
   border-color: var(--wb-accent);
 }

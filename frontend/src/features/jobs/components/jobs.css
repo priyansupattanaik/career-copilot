@@ -593,3 +593,30 @@
   .jobs-radar-page .jobs-tools .jobs-actions > :is(button,a) { width:auto; flex:1 1 auto; padding-inline:8px; font-size:13px; }
   .jobs-extra-filters .jobs-apply-filters { width:100%; }
 }
+
+/* Mobile native-app touch & safe-area ergonomics */
+.jobs-radar-page :is(button, a, summary, .jobs-filter-chip),
+.jobs-dialog :is(button, a, .jobs-dialog-close) {
+  touch-action: manipulation;
+}
+.jobs-dialog[data-workspace-overlay] .jobs-dialog-header {
+  padding-top: max(1.1rem, env(safe-area-inset-top));
+}
+.jobs-dialog[data-workspace-overlay] .jobs-dialog-body {
+  padding-bottom: max(1.35rem, env(safe-area-inset-bottom));
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 767px) {
+  .jobs-filters :is(input, select),
+  .jobs-search-form :is(input, select) {
+    font-size: 16px;
+  }
+  .jobs-filter-chip,
+  .jobs-dialog-close {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .jobs-tabs {
+    -webkit-overflow-scrolling: touch;
+  }
+}

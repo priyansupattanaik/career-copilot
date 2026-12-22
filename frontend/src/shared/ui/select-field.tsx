@@ -192,7 +192,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           ref={triggerRef}
           id={id}
           type="button"
-          className="field cc-select-trigger"
+          className="field cc-select-trigger max-md:min-h-11 text-base md:text-sm touch-manipulation active:scale-[0.99]"
           disabled={disabled}
           role="combobox"
           aria-haspopup="listbox"
@@ -243,7 +243,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
               <div
                 ref={menuRef}
                 id={listId}
-                className="cc-select-menu menu-surface"
+                className="cc-select-menu menu-surface overscroll-contain"
                 role="listbox"
                 aria-label={ariaLabel || "Options"}
                 style={{
@@ -251,6 +251,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
                   left: menuBox.left,
                   width: menuBox.width,
                   maxHeight: menuBox.maxHeight,
+                  paddingBottom: "calc(5px + env(safe-area-inset-bottom, 0px))",
                   transform: menuBox.openUp ? "translateY(-100%)" : undefined,
                 }}
               >
@@ -263,7 +264,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
                     aria-disabled={item.disabled || undefined}
                     data-highlighted={highlight === index ? "true" : undefined}
                     className={cn(
-                      "cc-select-option",
+                      "cc-select-option max-md:min-h-11 max-md:flex max-md:items-center touch-manipulation",
                       item.value === selectedValue && "is-selected",
                       highlight === index && "is-active",
                       item.disabled && "is-disabled",

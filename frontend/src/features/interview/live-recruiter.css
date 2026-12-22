@@ -796,3 +796,16 @@
   .lrs-drawer-header > span { max-width: 40%; max-height: 3em; overflow: auto; }
   .lrs-drawer-mobile-close { width: 44px; height: 44px; font-size: 22px; }
 }
+
+/* Mobile native-app touch & safe-area ergonomics */
+.lrs-shell :is(button, a, .lrs-persona-card, .lrs-ctrl-btn, .lrs-drawer-mobile-close) {
+  touch-action: manipulation;
+}
+@media (max-width: 768px) {
+  .lrs-shell {
+    padding-bottom: max(92px, calc(72px + env(safe-area-inset-bottom, 0px)));
+  }
+  .lrs-drawer-messages {
+    -webkit-overflow-scrolling: touch;
+  }
+}

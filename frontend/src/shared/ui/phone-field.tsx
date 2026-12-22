@@ -121,10 +121,10 @@ export function CountrySelect({ iso2, onChange, disabled, restoreFocus }: Countr
         if (restoreFocus) triggerRef.current?.focus();
       }
     };
-    document.addEventListener("mousedown", onDocDown);
+    document.addEventListener("pointerdown", onDocDown);
     document.addEventListener("keydown", onDocEsc);
     return () => {
-      document.removeEventListener("mousedown", onDocDown);
+      document.removeEventListener("pointerdown", onDocDown);
       document.removeEventListener("keydown", onDocEsc);
     };
   }, [open, restoreFocus]);
@@ -134,7 +134,7 @@ export function CountrySelect({ iso2, onChange, disabled, restoreFocus }: Countr
       <button
         ref={triggerRef}
         type="button"
-        className="phone-country-trigger"
+        className="phone-country-trigger max-md:min-h-11 touch-manipulation"
         disabled={disabled}
         aria-haspopup={restoreFocus ? "dialog" : "listbox"}
         aria-controls={restoreFocus && open ? popupId : undefined}
@@ -153,7 +153,8 @@ export function CountrySelect({ iso2, onChange, disabled, restoreFocus }: Countr
         <div className="phone-country-pop" id={restoreFocus ? popupId : undefined} role={restoreFocus ? "dialog" : "listbox"} aria-label="Country codes">
           <input
             ref={searchRef}
-            className="phone-country-search"
+            className="phone-country-search text-base md:text-sm max-md:min-h-11"
+            style={{ fontSize: "max(16px, 1rem)" }}
             type="text"
             placeholder="Search country or code…"
             aria-label="Search country or code"
@@ -185,7 +186,7 @@ export function CountrySelect({ iso2, onChange, disabled, restoreFocus }: Countr
                 role={restoreFocus ? undefined : "option"}
                 aria-selected={restoreFocus ? undefined : c.iso2 === iso2}
                 aria-pressed={restoreFocus ? c.iso2 === iso2 : undefined}
-                className={`phone-country-option ${c.iso2 === iso2 ? "is-selected" : ""}`}
+                className={`phone-country-option max-md:min-h-11 touch-manipulation ${c.iso2 === iso2 ? "is-selected" : ""}`}
                 onClick={() => {
                   onChange(c.iso2);
                   setOpen(false);
@@ -237,7 +238,7 @@ export function PhoneField({ value, onChange, id, required, disabled, label = "M
         <input
           id={id}
           name={inputAccessibility ? "tel-national" : undefined}
-          className="field phone-national"
+          className="field phone-national text-base md:text-sm max-md:min-h-11"
           type="tel"
           inputMode="tel"
           autoComplete="tel-national"

@@ -8,10 +8,12 @@
   color: var(--pen);
   font: 400 16px/1.5 var(--body-face);
   overflow-wrap: anywhere;
+  overflow-x: clip;
   padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
 }
 .community-page :is(ul, h1, h2, p) { margin: 0; padding: 0; list-style: none; }
-.community-page :is(button, a) { cursor: pointer; color: inherit; }
+.community-page :is(button, a) { cursor: pointer; color: inherit; touch-action: manipulation; }
+.community-page :is(.cc-button, .cc-chip, .cc-card):active { transform: scale(0.98); }
 .community-page :is(button, a):focus-visible { outline: 3px solid var(--pen); outline-offset: 3px; }
 .community-page .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .cc-search-region {
@@ -92,7 +94,7 @@
 .community-page .cc-link-button {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 44px;
   font-size: 14px;
   font-weight: 600;
   text-decoration: underline;

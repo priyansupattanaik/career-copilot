@@ -365,7 +365,8 @@ export function AutofillDialog({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-base transition-colors"
+            aria-label="Close autofill dialog"
+            className="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-lg transition-colors touch-manipulation"
             style={{ color: "var(--ink-2)", background: "none", border: "none", cursor: "pointer" }}
           >
             ×
@@ -837,7 +838,7 @@ export function AutofillDialog({
         {/* Modal Footer */}
         {stage === "review" && (
           <div
-            className="p-4 flex items-center justify-between shrink-0"
+            className="p-4 flex flex-wrap items-center justify-between gap-2 shrink-0 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]"
             style={{
               borderTop: "1px solid var(--border)",
               backgroundColor: "color-mix(in srgb, var(--surface-2) 50%, var(--surface))",
@@ -850,8 +851,8 @@ export function AutofillDialog({
               <button
                 type="button"
                 onClick={onClose}
-                className="button button-secondary"
-                style={{ minHeight: 36, padding: "6px 14px", fontSize: 13 }}
+                className="button button-secondary touch-manipulation"
+                style={{ minHeight: 44, padding: "6px 14px", fontSize: 13 }}
               >
                 Cancel
               </button>
@@ -859,8 +860,8 @@ export function AutofillDialog({
                 type="button"
                 disabled={totalSelected === 0}
                 onClick={handleApply}
-                className="button button-primary"
-                style={{ minHeight: 36, padding: "6px 16px", fontSize: 13 }}
+                className="button button-primary touch-manipulation"
+                style={{ minHeight: 44, padding: "6px 16px", fontSize: 13 }}
               >
                 Apply selected ({totalSelected})
               </button>
@@ -914,13 +915,13 @@ function ProposalRow({
           : ""
       }`}
     >
-      <div className="flex items-start gap-3">
+      <label className={`flex items-start gap-3 ${isDup ? "cursor-not-allowed" : "cursor-pointer touch-manipulation"}`}>
         <input
           type="checkbox"
           disabled={isDup}
           checked={checked}
           onChange={(e) => onToggle(e.target.checked)}
-          className="mt-0.5 rounded border-[var(--border)] bg-[var(--surface-2)] accent-[var(--accent)] focus:ring-0 shrink-0 disabled:opacity-40"
+          className="mt-0.5 w-5 h-5 rounded border-[var(--border)] bg-[var(--surface-2)] accent-[var(--accent)] focus:ring-0 shrink-0 disabled:opacity-40"
         />
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -946,14 +947,16 @@ function ProposalRow({
               Current: {String(currentValue)}
             </p>
           )}
+        </div>
+      </label>
 
           {/* Expandable 'From your resume' line */}
           {evidence && (
-            <div className="pt-1">
+            <div className="pt-1 pl-8">
               <button
                 type="button"
                 onClick={onToggleEvidence}
-                className="text-[10px] font-medium inline-flex items-center gap-1 hover:underline"
+                className="text-[11px] font-medium inline-flex items-center gap-1 max-md:min-h-11 touch-manipulation hover:underline"
                 style={{ color: "var(--wb-accent)" }}
               >
                 <span>From your resume</span>
@@ -969,8 +972,6 @@ function ProposalRow({
               )}
             </div>
           )}
-        </div>
-      </div>
     </div>
   );
 }

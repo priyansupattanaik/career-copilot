@@ -51,11 +51,11 @@ function ErrorContent({
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-3 sm:justify-start pointer-events-auto">
+      <div className="flex flex-wrap items-center justify-start gap-3 pointer-events-auto">
         {buttonHref ? (
           <Link
             href={buttonHref}
-            className="button button-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold"
+            className="button button-primary inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 text-sm font-semibold active:scale-[0.985] motion-reduce:active:scale-100"
           >
             <span>{buttonLabel}</span>
             <CopilotIcon name={isRetry ? "refresh" : "go"} size={16} />
@@ -64,7 +64,7 @@ function ErrorContent({
           <button
             type="button"
             onClick={onAction}
-            className="button button-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold"
+            className="button button-primary inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 text-sm font-semibold active:scale-[0.985] motion-reduce:active:scale-100"
           >
             <span>{buttonLabel}</span>
             <CopilotIcon name={isRetry ? "refresh" : "go"} size={16} />
@@ -74,7 +74,7 @@ function ErrorContent({
         {secondaryHref ? (
           <Link
             href={secondaryHref}
-            className="button button-secondary inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium"
+            className="button button-secondary inline-flex min-h-[44px] items-center gap-2 px-4 py-2.5 text-sm font-medium active:scale-[0.985] motion-reduce:active:scale-100"
           >
             <span>{secondaryLabel}</span>
           </Link>
@@ -82,7 +82,7 @@ function ErrorContent({
           <button
             type="button"
             onClick={onSecondaryAction}
-            className="button button-secondary inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium"
+            className="button button-secondary inline-flex min-h-[44px] items-center gap-2 px-4 py-2.5 text-sm font-medium active:scale-[0.985] motion-reduce:active:scale-100"
           >
             <span>{secondaryLabel}</span>
           </button>
@@ -122,7 +122,7 @@ export function SystemErrorPanel({
   return (
     <Container
       className={cn(
-        "error-6-screen relative flex min-h-[68vh] w-full items-center justify-center p-4 sm:p-6 lg:p-10",
+        "error-6-screen relative flex min-h-[68dvh] w-full items-center justify-center p-4 pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] pb-[max(1rem,env(safe-area-inset-bottom,0px))] sm:p-6 lg:p-10",
         className,
       )}
       aria-label={`${code} ${title}`}

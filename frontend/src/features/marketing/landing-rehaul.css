@@ -464,6 +464,7 @@ html[data-theme="dark"] .lr-gap-underline,
 .lr-hero {
   padding: 96px 0 40px;
   min-height: calc(100vh - 16px);
+  min-height: calc(100dvh - 16px);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -1909,8 +1910,13 @@ html[data-theme="dark"] .lr-gap-underline,
   .lr-m-word,
   .lr-btn,
   .lr-v2-arc,
-  .lr-v7-bar-fill {
+  .lr-v7-bar-fill,
+  .lr-mobile-bar,
+  .lr-mobile-bar-btn {
     transition: none !important;
+  }
+  .lr-mobile-bar-btn:active {
+    transform: none;
   }
 }
 
@@ -1985,7 +1991,7 @@ html[data-theme="dark"] .lr-gap-underline,
   }
 
   .lr-frame {
-    padding: 0 16px;
+    padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
   }
 
   .lr-v1-layout,
@@ -2012,8 +2018,8 @@ html[data-theme="dark"] .lr-gap-underline,
   .lr-mobile-bar {
     display: block;
     position: fixed;
-    left: 16px;
-    right: 16px;
+    left: max(16px, env(safe-area-inset-left, 0px));
+    right: max(16px, env(safe-area-inset-right, 0px));
     bottom: max(16px, env(safe-area-inset-bottom));
     z-index: 40;
     opacity: 0;
@@ -2041,6 +2047,11 @@ html[data-theme="dark"] .lr-gap-underline,
     font-size: 16px;
     font-weight: 600;
     text-decoration: none;
+    touch-action: manipulation;
+    transition: transform 140ms var(--ease-standard);
+  }
+  .lr-mobile-bar-btn:active {
+    transform: scale(0.985);
   }
 
   /* Teams mobile: 2 columns with 5th centred */

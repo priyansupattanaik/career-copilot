@@ -34,7 +34,18 @@ export const Button = forwardRef<
   ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }
 >(({ className, variant = "primary", ...props }, ref) => {
   const resolved = resolveButtonVariant(variant);
-  return <button ref={ref} className={cn("button", `button-${resolved}`, className)} {...props} />;
+  return (
+    <button
+      ref={ref}
+      className={cn(
+        "button",
+        `button-${resolved}`,
+        "max-md:min-h-11 touch-manipulation active:scale-[0.98] transition-transform duration-75",
+        className,
+      )}
+      {...props}
+    />
+  );
 });
 Button.displayName = "Button";
 
@@ -53,7 +64,16 @@ export function ButtonLink({
 }) {
   const resolved = resolveButtonVariant(variant);
   return (
-    <Link href={href} className={cn("button", `button-${resolved}`, className)} onClick={onClick}>
+    <Link
+      href={href}
+      className={cn(
+        "button",
+        `button-${resolved}`,
+        "max-md:min-h-11 touch-manipulation active:scale-[0.98] transition-transform duration-75",
+        className,
+      )}
+      onClick={onClick}
+    >
       {children}
       <CopilotIcon name="go" size={17} />
     </Link>
@@ -61,12 +81,14 @@ export function ButtonLink({
 }
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(({ className, ...props }, ref) => (
-  <input ref={ref} className={cn("field", className)} {...props} />
+  <input ref={ref} className={cn("field text-base md:text-sm max-md:min-h-11", className)} {...props} />
 ));
 Input.displayName = "Input";
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
-  ({ className, ...props }, ref) => <textarea ref={ref} className={cn("field min-h-32", className)} {...props} />,
+  ({ className, ...props }, ref) => (
+    <textarea ref={ref} className={cn("field min-h-32 text-base md:text-sm", className)} {...props} />
+  ),
 );
 Textarea.displayName = "Textarea";
 

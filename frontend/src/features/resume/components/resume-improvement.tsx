@@ -20,8 +20,10 @@ import {
   type ResumeVersionRecord,
 } from "../resume.api";
 import {
+  DEFAULT_EMPTY_IMPROVEMENT_MESSAGE,
   MAX_IMPROVEMENT_SECTIONS as MAX_SECTIONS,
   availableImprovementSections,
+  resolveImprovementOutcome,
 } from "../improvement-model";
 import "../resume-improvement.css";
 
@@ -236,11 +238,19 @@ export function ResumeImprovement() {
         ats_analysis_id: load.analysis.id,
         section_keys: selected,
       });
-      setRun(result.run);
-      setSuggestions(Array.isArray(result.suggestions) ? result.suggestions : []);
-      if (!result.suggestions?.length) {
-        setEmptyMessage(result.message || "No safe improvements were generated from the available evidence.");
+      const outcome = resolveImprovementOutcome(result);
+      if (outcome.kind === "error") {
+        setGenerateError(outcome.message);
+        return;
       }
+      if (outcome.kind === "empty") {
+        setRun(outcome.run);
+        setSuggestions([]);
+        setEmptyMessage(outcome.message);
+        return;
+      }
+      setRun(outcome.run);
+      setSuggestions(outcome.suggestions);
     } catch (reason) {
       setGenerateError(readableError(reason, "We couldn't generate suggestions for this resume. Try again."));
     } finally {
@@ -372,6 +382,7 @@ export function ResumeImprovement() {
   const sourceName = version?.original_filename || analysis.parsed_inputs?.resume?.filename || analysis.resume?.original_filename || "Confirmed resume";
   const versionNumber = version?.version_number ?? analysis.resume?.version_number;
   const changedRows = comparison?.changes.filter((row) => row.status !== "unchanged") ?? [];
+  const showEmptyState = suggestions.length === 0 && (Boolean(run) || Boolean(emptyMessage));
 
   return (
     <div className="ri-page">
@@ -398,7 +409,7 @@ export function ResumeImprovement() {
         <p className="ri-note"><CopilotIcon name="privacy" size={16} /> Only confirmed lines from this resume version are used. Live ATS scores are never changed by this workflow.</p>
       </section>
 
-      {!run && (
+      {!run && !showEmptyState && (
         <section className="ri-card" aria-labelledby="ri-sections-title">
           <h2 id="ri-sections-title">1. Choose sections to review</h2>
           <p className="ri-muted">Pick up to {MAX_SECTIONS} sections. Small selections give clearer, faster suggestions.</p>
@@ -435,10 +446,10 @@ export function ResumeImprovement() {
         </section>
       )}
 
-      {run && suggestions.length === 0 && (
+      {showEmptyState && (
         <section className="ri-card" aria-labelledby="ri-empty-title">
           <h2 id="ri-empty-title">No suggestions to review</h2>
-          <p className="ri-muted" role="status">{emptyMessage || "No safe improvements were generated from the available evidence."}</p>
+          <p className="ri-muted" role="status">{emptyMessage || DEFAULT_EMPTY_IMPROVEMENT_MESSAGE}</p>
           <div className="ri-actions">
             <Button variant="secondary" onClick={() => { setRun(null); setSuggestions([]); setEmptyMessage(""); }}>
               Try different sections

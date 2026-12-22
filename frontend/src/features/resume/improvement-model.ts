@@ -36,3 +36,37 @@ export function availableImprovementSections(
   const source = fromVersion && Object.keys(fromVersion).length ? fromVersion : fromParsed || {};
   return ALLOWED_IMPROVEMENT_SECTIONS.filter((key) => hasSectionContent(source[key]));
 }
+
+export const DEFAULT_EMPTY_IMPROVEMENT_MESSAGE =
+  "No safe improvements were generated from the available evidence.";
+
+export type ImprovementOutcome<TRun, TSuggestion> =
+  | { kind: "suggestions"; run: TRun; suggestions: TSuggestion[] }
+  | { kind: "empty"; run: TRun | null; message: string }
+  | { kind: "error"; message: string };
+
+/** Normalize a create-improvement API payload into a renderable UI state. */
+export function resolveImprovementOutcome<TRun, TSuggestion>(result: {
+  run?: TRun | null;
+  suggestions?: TSuggestion[] | null;
+  message?: string | null;
+}): ImprovementOutcome<TRun, TSuggestion> {
+  const nextRun = result.run ?? null;
+  const nextSuggestions = Array.isArray(result.suggestions) ? result.suggestions : [];
+  if (nextSuggestions.length === 0) {
+    return {
+      kind: "empty",
+      run: nextRun,
+      message: result.message || DEFAULT_EMPTY_IMPROVEMENT_MESSAGE,
+    };
+  }
+  if (!nextRun) {
+    return {
+      kind: "error",
+      message:
+        result.message ||
+        "Suggestions were returned without an improvement run. Please try again.",
+    };
+  }
+  return { kind: "suggestions", run: nextRun, suggestions: nextSuggestions };
+}

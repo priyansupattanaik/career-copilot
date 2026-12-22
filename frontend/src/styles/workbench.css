@@ -1165,10 +1165,12 @@
   background-color: var(--wb-panel, var(--surface-2));
   border-top: 1px solid var(--wb-divider, var(--hairline-strong));
   border-radius: 20px 20px 0 0;
-  padding: 16px 20px calc(24px + env(safe-area-inset-bottom)) 20px;
+  padding: 16px max(20px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
   z-index: 61;
   max-height: 85dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   animation: wb-sheet-spring-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   flex-direction: column;
@@ -1197,7 +1199,7 @@
 
 .workbench-sheet-close {
   position: absolute;
-  right: 12px;
+  right: max(12px, env(safe-area-inset-right, 0px));
   top: 24px;
   width: 44px;
   height: 44px;

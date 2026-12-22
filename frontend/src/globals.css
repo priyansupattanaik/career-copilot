@@ -61,6 +61,8 @@ html {
   scroll-padding-top: 88px;
   font-size: 16px;
   background: var(--background);
+  overscroll-behavior-x: none;
+  -webkit-text-size-adjust: 100%;
 }
 body {
   margin: 0;
@@ -70,6 +72,7 @@ body {
   font-size:15px;
   line-height:1.45;
   overflow-x: hidden;
+  overscroll-behavior-x: none;
   position: relative;
 }
 a {
@@ -83,12 +86,22 @@ select {
   font: inherit;
 }
 button,
-a {
+a,
+summary,
+[role="tab"],
+[role="button"] {
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 button {
   cursor: pointer;
-  touch-action: manipulation;
+}
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
 }
 .copilot-icon {
   display: inline-flex;

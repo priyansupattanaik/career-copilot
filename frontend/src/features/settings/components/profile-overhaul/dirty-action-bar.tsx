@@ -30,11 +30,12 @@ export function DirtyActionBar({
             backgroundColor: "color-mix(in srgb, var(--ps-panel, var(--surface)) 94%, var(--ps-paper, var(--background)))",
             border: "1px solid var(--ps-line, var(--border))",
             borderRadius: "var(--ps-radius, 16px)",
-            padding: "12px 18px",
+            padding: "12px 16px",
             display: "flex",
+            flexWrap: "wrap",
             alignItems: "center",
             justifyContent: "space-between",
-            gap: 16,
+            gap: 12,
             backdropFilter: "blur(16px)",
             WebkitBackdropFilter: "blur(16px)",
             boxShadow: "0 12px 32px rgb(0 0 0 / 22%), 0 4px 12px rgb(0 0 0 / 12%)",
@@ -66,8 +67,8 @@ export function DirtyActionBar({
               type="button"
               disabled={saving}
               onClick={() => setShowDiscardConfirm(true)}
-              className="button button-secondary"
-              style={{ minHeight: 36, height: 36, padding: "0 14px", fontSize: 13 }}
+              className="button button-secondary touch-manipulation"
+              style={{ minHeight: 44, padding: "0 14px", fontSize: 13 }}
             >
               Discard
             </button>
@@ -81,7 +82,7 @@ export function DirtyActionBar({
                   void onSave();
                 }
               }}
-              className="button button-primary"
+              className="button button-primary touch-manipulation"
               style={{ minHeight: 44, padding: "0 16px", fontSize: 13 }}
             >
               {saving ? "Saving…" : "Save changes"}
@@ -101,6 +102,7 @@ export function DirtyActionBar({
             alignItems: "center",
             justifyContent: "center",
             padding: 16,
+            paddingBottom: "calc(16px + env(safe-area-inset-bottom, 0px))",
             backgroundColor: "rgba(0, 0, 0, 0.75)",
             backdropFilter: "blur(4px)",
             WebkitBackdropFilter: "blur(4px)",
@@ -170,6 +172,7 @@ export function DirtyActionBar({
             <div
               style={{
                 display: "flex",
+                flexWrap: "wrap",
                 justifyContent: "flex-end",
                 gap: 8,
                 paddingTop: 12,
@@ -179,8 +182,8 @@ export function DirtyActionBar({
               <button
                 type="button"
                 onClick={() => setShowDiscardConfirm(false)}
-                className="button button-secondary"
-                style={{ minHeight: 36, height: 36, padding: "0 14px", fontSize: 13 }}
+                className="button button-secondary touch-manipulation"
+                style={{ minHeight: 44, padding: "0 14px", fontSize: 13 }}
               >
                 Keep editing
               </button>
@@ -190,10 +193,9 @@ export function DirtyActionBar({
                   setShowDiscardConfirm(false);
                   onDiscard();
                 }}
-                className="button button-destructive"
+                className="button button-destructive touch-manipulation"
                 style={{
-                  minHeight: 36,
-                  height: 36,
+                  minHeight: 44,
                   padding: "0 16px",
                   fontSize: 13,
                 }}

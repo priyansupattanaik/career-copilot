@@ -54,6 +54,7 @@
   font-size: 14px;
   font-weight: 600;
   border-radius: 999px;
+  touch-action: manipulation;
 }
 
 .ri-back:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -169,6 +170,7 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+  touch-action: manipulation;
   transition: border-color 160ms var(--ease-standard), background-color 160ms var(--ease-standard), color 160ms var(--ease-standard);
 }
 
@@ -347,4 +349,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ri-check { transition: none; }
+}
+
+@media (max-width: 767px) {
+  .ri-source-grid a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    touch-action: manipulation;
+  }
 }

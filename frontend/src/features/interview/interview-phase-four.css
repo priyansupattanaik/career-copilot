@@ -1773,3 +1773,24 @@
 .mi-page .mi-prep-grid > section:first-child .mi-check-list li {background:#222938;color:white;}
 .mi-page .mi-prep-grid > section:first-child .mi-check-list :is(.mi-check-copy,.mi-fine,.mi-link) {color:#e5ebff;}
 .mi-page .mi-room-status :is(.mi-step-counter,.mi-chip), .mi-room .mi-question-meta .mi-chip {font-family:var(--body-face);padding:4px 10px;border-radius:14px;}
+
+/* Mobile native-app touch & safe-area ergonomics */
+.mi-page :is(button, a, summary, .mi-check) {
+  touch-action: manipulation;
+}
+.mi-page :is(.mi-link, .mi-review > summary, .mi-check) {
+  min-height: 44px;
+}
+.mi-page .mi-link {
+  display: inline-flex;
+  align-items: center;
+}
+.mi-dialog {
+  max-height: 90dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+.workbench-shell:has(.mi-answer-form) .workbench-main {
+  padding-bottom: max(56px, calc(24px + env(safe-area-inset-bottom)));
+}

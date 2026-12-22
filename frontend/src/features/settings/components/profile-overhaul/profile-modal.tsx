@@ -18,6 +18,7 @@ export function ProfileModal({ open, label, className, children }: ProfileModalP
       {open && (
         <motion.div
           className="cc-modal-backdrop"
+          style={{ paddingBottom: "calc(16px + env(safe-area-inset-bottom, 0px))" }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -27,7 +28,7 @@ export function ProfileModal({ open, label, className, children }: ProfileModalP
             role="dialog"
             aria-modal="true"
             aria-label={label}
-            className={`cc-modal-card ${className}`}
+            className={`cc-modal-card overscroll-contain ${className}`}
             initial={reduced ? false : { opacity: 0, scale: 0.96, y: 14 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}

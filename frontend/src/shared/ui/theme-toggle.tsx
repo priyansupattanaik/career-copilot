@@ -8,7 +8,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   return (
     <button
       type="button"
-      className={`theme-toggle${compact ? " theme-toggle-compact" : ""}`}
+      className={`theme-toggle${compact ? " theme-toggle-compact" : ""} max-md:min-h-11 max-md:min-w-11 touch-manipulation active:scale-95 transition-transform duration-75`}
       onClick={cycleTheme}
       aria-label={label}
       title={label}

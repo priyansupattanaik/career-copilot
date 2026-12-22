@@ -852,12 +852,12 @@ export function ProfileOverhaulView() {
           We'll extract your work history, education, skills, and links so you can
           review and apply them to your profile.
         </p>
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="flex flex-wrap justify-end gap-2 pt-2">
           <button
             type="button"
             onClick={() => setShowPostUploadModal(false)}
-            className="button button-secondary"
-            style={{ minHeight: 36, padding: "6px 14px", fontSize: 13 }}
+            className="button button-secondary touch-manipulation"
+            style={{ minHeight: 44, padding: "6px 14px", fontSize: 13 }}
           >
             Not now
           </button>
@@ -867,8 +867,8 @@ export function ProfileOverhaulView() {
               setShowPostUploadModal(false);
               if (postUploadResumeId) handleTriggerAutofill(postUploadResumeId, onlyFillEmpty);
             }}
-            className="button button-primary"
-            style={{ minHeight: 36, padding: "6px 16px", fontSize: 13 }}
+            className="button button-primary touch-manipulation"
+            style={{ minHeight: 44, padding: "6px 16px", fontSize: 13 }}
           >
             Autofill
           </button>
@@ -894,6 +894,7 @@ export function ProfileOverhaulView() {
           <button
             type="button"
             onClick={() => setMutationError("")}
+            className="min-h-11 px-3 touch-manipulation"
             style={{ background: "transparent", border: "none", color: "inherit", cursor: "pointer", fontWeight: 600 }}
           >
             Dismiss

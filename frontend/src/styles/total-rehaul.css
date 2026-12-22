@@ -230,6 +230,7 @@ button.primary:active {
    ============================================================================ */
 .tr-onboard {
   min-height: 100vh;
+  min-height: 100dvh;
   background-color: var(--wb-canvas);
   color: var(--wb-text);
   display: flex;

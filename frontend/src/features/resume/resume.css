@@ -1609,3 +1609,26 @@ html[data-theme="dark"] .ra-page button.button-quiet { color:#b6bbc4; }
   .ra-page .ra-ledger .ra-run.ui-card { display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px; }
   .ra-page .ra-ledger .ra-run-side { grid-column:1/-1; border-top:1px solid var(--wb-divider); padding-top:10px; justify-content:space-between; }
 }
+
+/* Mobile native-app touch & safe-area ergonomics */
+.ra-page :is(.wb-tab-item, .button, .wb-button, .ra-mode-btn, .ra-overview button, .analysis-jumps a, .ra-guidance summary, .ra-selectall) {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+.ra-page .analysis-jumps a,
+.ra-page .ra-guidance summary {
+  display: inline-flex;
+  align-items: center;
+}
+.ra-confirm {
+  bottom: max(14px, env(safe-area-inset-bottom));
+}
+.ra-page .ra-segnav {
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 767px) {
+  .ra-page .ra-intake-body :is(select, textarea),
+  .ra-page .ra-entry textarea {
+    font-size: 16px;
+  }
+}

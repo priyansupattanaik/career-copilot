@@ -49,7 +49,7 @@
 }
 
 .ats2 details { margin-top:14px; border-top:1px solid var(--rule); padding-top:12px; }
-.ats2 summary { cursor:pointer; font-weight:600; }
+.ats2 summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; touch-action: manipulation; }
 .ats2 details li::first-letter { text-transform:uppercase; }
 .ats2 ul { list-style:disc; padding-inline-start:1.25rem; }
 .ats2 > h2 { font-size:clamp(20px,2vw,26px); letter-spacing:-.03em; }

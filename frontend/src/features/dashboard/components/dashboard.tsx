@@ -170,7 +170,7 @@ export function Dashboard() {
         <section className="dash-prep tr-block" aria-label="Your work">
           <div className="tr-block-head">
             <h2 className="tr-block-title">Your work</h2>
-            <div style={{ display: "flex", gap: "6px" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
               <button type="button" className="tr-block-toggle" aria-pressed={workView === "cards"} onClick={() => setWorkView("cards")}>Cards</button>
               <button type="button" className="tr-block-toggle" aria-pressed={workView === "table"} onClick={() => setWorkView("table")}>Table</button>
               <button type="button" className="tr-block-toggle" aria-expanded={!collapsed.work} onClick={() => toggleBlock("work")}>{collapsed.work ? "Expand" : "Hide"}</button>
@@ -186,7 +186,7 @@ export function Dashboard() {
                   <MetricLink metric={view.saved} icon="save" />
                 </div>
               ) : (
-                <div style={{ overflowX: "auto", marginTop: "12px" }}>
+                <div className="dash-table-wrap">
                   <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "14px" }}>
                     <thead>
                       <tr style={{ borderBottom: "1px solid var(--wb-divider)", textAlign: "left", color: "var(--wb-text-secondary)" }}>

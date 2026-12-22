@@ -22,7 +22,7 @@
 .marked-report .ra-gap-summary dt { color: var(--pencil); font: 500 15px/1.4 var(--body-face); }
 .marked-report .ra-gap-summary dd { display: grid; gap: 8px; margin: 6px 0 0; }
 .gap-term { font: 640 22px/1.45 var(--body-face); color: var(--red-pen); text-decoration: underline wavy; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
-.report-margin a { font-size: 15px; font-weight: 580; }
+.report-margin a { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 580; touch-action: manipulation; }
 .report-percent { color: var(--pen); font: 740 52px/1.1 var(--title-face); letter-spacing: -.06em; }
 .marked-report .ra-coverage { display: grid; gap: 6px; }
 .marked-report .ra-final-score { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; font: 500 16px/1.5 var(--body-face); }
@@ -45,7 +45,7 @@
 .marked-report .ra-match-status[data-status="strong_match"] { color: var(--confirmed); }
 .marked-report .ra-stamp { border: 0; background: none; color: var(--pencil); text-transform: none; letter-spacing: normal; }
 .marked-report .ra-coverage-bucket p { display: flex; gap: 18px; }
-.marked-report summary { cursor: pointer; }
+.marked-report summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; touch-action: manipulation; }
 @media (max-width: 767px) {
   .marked-report { gap: 20px; }
 
@@ -78,7 +78,7 @@
 .report-verdict {display:flex;flex-wrap:wrap;gap:10px;}
 .report-verdict :is(mark,span,a) {padding:8px 14px;background:#303848;color:white;border-radius:14px;font-weight:700;}
 .report-verdict mark {background:var(--mint);color:#0d1017;}
-.report-verdict a {background:#ffc2b5;color:#0d1017;}
+.report-verdict a { display: inline-flex; align-items: center; min-height: 44px; background: #ffc2b5; color: #0d1017; touch-action: manipulation; }
 .report-spread {display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:16px;}
 .resume-paper,.report-margin,.report-record > section,.marked-report > section,.marked-report > details {border:0;background:var(--sheet);box-shadow:var(--wb-shadow);border-radius:24px;padding:24px;}
 .resume-paper mark {background:var(--marker);color:var(--night);}

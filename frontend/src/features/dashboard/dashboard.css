@@ -39,3 +39,48 @@
  .dash-contribs {grid-template-columns:1fr;}
 }
 @media(max-width:360px){.today-path.ui-card{font-size:12px;gap:4px;}}
+
+/* Mobile native-app touch & layout ergonomics */
+.dash-board .tr-block-toggle,
+.dash-info a,
+.dash-info summary,
+.dash-profile-link,
+.today-path a,
+.dash-board table a {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+.dash-info a,
+.dash-info summary,
+.dash-profile-link,
+.dash-board table a {
+  display: inline-flex;
+  align-items: center;
+}
+.dash-board .tr-block-toggle {
+  min-width: 44px;
+  padding-inline: 12px;
+}
+.dash-metric {
+  touch-action: manipulation;
+}
+.dash-board .tr-block-head {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dash-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-top: 12px;
+}
+@media (max-width: 640px) {
+  .today-path {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .today-path a {
+    display: block;
+    padding: 6px;
+    border-radius: 10px;
+  }
+}
