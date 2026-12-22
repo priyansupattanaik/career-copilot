@@ -7,6 +7,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from app.core.telemetry import capture_backend_exception
+
 logger = logging.getLogger("career_copilot.api")
 
 
@@ -94,6 +96,15 @@ async def unexpected_error_handler(request: Request, exc: Exception) -> JSONResp
         request.method,
         request.url.path,
         type(exc).__name__,
+    )
+    capture_backend_exception(
+        exc,
+        {
+            "request_id": request_id or "",
+            "method": request.method,
+            "path": request.url.path,
+            "error_type": type(exc).__name__,
+        },
     )
     return JSONResponse(
         status_code=500,

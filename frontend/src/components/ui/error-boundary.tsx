@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { isDevBuild } from "@/shared/config/env";
 import { logger } from "@/shared/lib/logger";
+import { captureException } from "@/shared/lib/telemetry";
 import { SystemErrorPanel } from "./error-6";
 
 export interface ErrorBoundaryProps {
@@ -32,9 +33,11 @@ export class ErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-    logger.error(this.props.workspace ? "error-boundary.workspace" : "error-boundary", "Render error caught", error, {
+    const scope = this.props.workspace ? "error-boundary.workspace" : "error-boundary";
+    logger.error(scope, "Render error caught", error, {
       componentStack: isDevBuild ? errorInfo.componentStack : undefined,
     });
+    captureException(error, { scope });
     if (this.props.onError) {
       this.props.onError(error, errorInfo);
     }

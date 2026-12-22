@@ -1,0 +1,101 @@
+name: CI (main)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-main-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend-verify:
+    name: Frontend Verify
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Production build
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-key
+          VITE_SUPABASE_ANON_KEY: ci-placeholder-key
+        run: npm run build
+
+      - name: Token drift guard (legacy lime hexes)
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const banned = ["#c9f53b", "#dcff79", "#bded51", "#b5df31", "#bce52e", "#d7f8a6"];
+            const exts = new Set([".css", ".ts", ".tsx", ".js", ".jsx"]);
+            const hits = [];
+            function walk(dir) {
+              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                const full = path.join(dir, entry.name);
+                if (entry.isDirectory()) walk(full);
+                else if (exts.has(path.extname(entry.name))) {
+                  const text = fs.readFileSync(full, "utf8").toLowerCase();
+                  for (const hex of banned) {
+                    if (text.includes(hex)) hits.push(`${full}: ${hex}`);
+                  }
+                }
+              }
+            }
+            walk("src");
+            if (hits.length) {
+              console.error("Legacy lime hex detected:\n" + hits.join("\n"));
+              process.exit(1);
+            }
+            console.log("Token drift guard passed.");
+          '
+
+  backend-verify:
+    name: Backend Verify
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install backend dependencies
+        run: python -m pip install --upgrade pip && pip install .
+
+      - name: Compile check
+        run: python -m compileall -q app
+
+      - name: Startup import smoke check
+        env:
+          APP_ENV: development
+        run: python -c "from app.main import app; assert len(app.routes) > 50, f'Expected >50 routes, got {len(app.routes)}'; print('Backend OK:', len(app.routes), 'routes')"

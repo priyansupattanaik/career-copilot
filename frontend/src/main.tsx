@@ -9,7 +9,9 @@ import "./globals.css";
 import "./styles/total-rehaul.css";
 import { ThemeProvider } from "@/shared/theme";
 import { installGlobalErrorHandlers } from "@/shared/lib/global-error-handlers";
+import { initTelemetry } from "@/shared/lib/telemetry";
 
+initTelemetry();
 installGlobalErrorHandlers();
 
 const root = document.getElementById("root");

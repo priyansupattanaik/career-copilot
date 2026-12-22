@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     api_v1_prefix: str
     public_api_base_url: str
     log_level: str
+    sentry_dsn: str = ""
+    daily_ats_limit: int = Field(default=10, ge=0, le=500)
+    daily_interview_limit: int = Field(default=5, ge=0, le=500)
+    daily_learning_limit: int = Field(default=5, ge=0, le=500)
     frontend_origins: Annotated[list[str], NoDecode]
     # Supabase is the sole provider for database, authentication, and object storage.
     supabase_url: str = ""

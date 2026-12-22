@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException
 from app.api.router import router
 from app.core.config import get_settings
 from app.core.logging import install_log_redaction, redact_sensitive_text
+from app.core.telemetry import init_backend_telemetry
 from app.core.errors import (
     ApiError,
     api_error_handler,
@@ -46,6 +47,7 @@ def _is_health_path(path: str) -> bool:
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     configure_request_logging()
+    init_backend_telemetry(settings)
     # Fail closed before the process accepts traffic. Development values stay
     # valid because production_problems() returns nothing outside production.
     settings.assert_production_ready()

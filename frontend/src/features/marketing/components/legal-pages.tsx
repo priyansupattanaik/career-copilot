@@ -87,7 +87,14 @@ const TERMS_SECTIONS: LegalSection[] = [
     ],
   },
   {
-    heading: "6. Changes to these terms",
+    heading: "6. 100% Free & Fair Use",
+    body: [
+      "Career Copilot is completely free to use — there are no paid tiers, paywalls, or billing requirements. To keep AI-powered resume analysis, mock interviews, and learning paths fast and reliable for everyone, we apply transparent daily fair-use limits per account.",
+      "Daily quotas reset automatically every day at 00:00 UTC. Automated scraping or attempts to bypass fair-use limits are not permitted.",
+    ],
+  },
+  {
+    heading: "7. Changes to these terms",
     body: [
       "We may update these terms as Career Copilot evolves. Material changes will be reflected by updating the effective date on this page. Continued use of the service after changes are posted constitutes acceptance of the updated terms.",
     ],
