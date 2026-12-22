@@ -1425,7 +1425,7 @@
   gap: 8px;
 }
 
-@media (max-width: 1099px) {
+@media (max-width: 1439px) {
   .identity-strip-grid {
     grid-template-columns: auto minmax(0, 1fr);
     row-gap: 20px;
