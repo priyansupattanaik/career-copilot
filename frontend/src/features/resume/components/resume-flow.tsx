@@ -1140,6 +1140,8 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
         });
         setResumeVersion(confirmedVersion);
         resumeCheckpoint.current = { resume, version: confirmedVersion };
+        // Refresh job listings in the background with the newly confirmed resume.
+        void import("@/features/jobs/jobs.api").then(module => module.syncExternalJobs()).catch(() => { /* best-effort */ });
       }
       if (!resume.is_active) {
         const activeResume = await apiRequest<Resume>(`/resumes/${resume.id}/activate`, { method: "POST" });

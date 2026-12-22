@@ -1,0 +1,150 @@
+{
+ "jobs": [
+  {
+   "id": "a6f959cb-1076-40d5-bfd1-7293cc77826b",
+   "title": "Paid Growth Lead, International",
+   "department": "Marketing",
+   "team": "Growth Marketing",
+   "employmentType": "FullTime",
+   "location": "London, UK",
+   "shouldDisplayCompensationOnJobPostings": true,
+   "secondaryLocations": [],
+   "publishedAt": "2026-12-19T06:47:34.720+00:00",
+   "isListed": true,
+   "isRemote": false,
+   "workplaceType": "OnSite",
+   "address": {
+    "postalAddress": {
+     "addressRegion": "England",
+     "addressCountry": "United Kingdom",
+     "addressLocality": "London"
+    }
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/ramp/a6f959cb-1076-40d5-bfd1-7293cc77826b",
+   "applyUrl": "https://jobs.ashbyhq.com/ramp/a6f959cb-1076-40d5-bfd1-7293cc77826b/application",
+   "descriptionHtml": "<h1><strong>About Ramp</strong></h1><p style=\"min-height:1.5em\">Ramp is building the smart infrastructure for finance teams, embedded in the transaction flow of every dollar a business spends. We automate how over $275B in annualized spend flows in and out of 85,000+ companies: authorizing payments, flagging risk, categorizing spend, and closing books.</p><p style=\"min-height:1.5em\">The problems are high-stakes, data-dense, and unforgiving.</p><p style=\"min-height:1.5em\">We hire people with high",
+   "descriptionPlain": "ABOUT RAMP\n\nRamp is building the smart infrastructure for finance teams, embedded in the transaction flow of every dollar a business spends. We automate how over $275B in annualized spend flows in and out of 85,000+ companies: authorizing payments, flagging risk, categorizing spend, and closing books.\n\nThe problems are high-stakes, data-dense, and unforgiving.\n\nWe hire people with high agency and high urgency. We look for slope over intercept. We care less about where you trained and more about ",
+   "compensation": {
+    "compensationTierSummary": "£92K – £126K • Offers Equity",
+    "scrapeableCompensationSalarySummary": "£92K - £126K",
+    "compensationTiers": [
+     {
+      "id": "5e207f50-0cf0-48f1-868c-d942f9c2fe57",
+      "tierSummary": "Target Base Salary £92K – £126K • Offers Equity",
+      "title": "London",
+      "additionalInformation": null,
+      "components": [
+       {
+        "id": "e3b7af63-4337-448c-a3c8-a5da0ead311c",
+        "summary": "Target Base Salary £92K – £126K",
+        "compensationType": "Salary",
+        "interval": "1 YEAR",
+        "currencyCode": "GBP",
+        "minValue": 92000,
+        "maxValue": 126000
+       },
+       {
+        "id": "dab4048d-3584-421c-b00b-e19c81ea8c89",
+        "summary": "Offers Equity",
+        "compensationType": "EquityCashValue",
+        "interval": "1 YEAR",
+        "currencyCode": "GBP",
+        "minValue": null,
+        "maxValue": null
+       }
+      ]
+     }
+    ],
+    "summaryComponents": [
+     {
+      "compensationType": "Salary",
+      "interval": "1 YEAR",
+      "currencyCode": "GBP",
+      "minValue": 92000,
+      "maxValue": 126000
+     },
+     {
+      "compensationType": "EquityCashValue",
+      "interval": "1 YEAR",
+      "currencyCode": "GBP",
+      "minValue": null,
+      "maxValue": null
+     }
+    ]
+   }
+  },
+  {
+   "id": "085e48b9-793b-4d35-840f-bd3f36640648",
+   "title": "Organic Growth Lead, International",
+   "department": "Marketing",
+   "team": "Growth Marketing",
+   "employmentType": "FullTime",
+   "location": "London, UK",
+   "shouldDisplayCompensationOnJobPostings": true,
+   "secondaryLocations": [],
+   "publishedAt": "2026-12-19T06:52:51.685+00:00",
+   "isListed": true,
+   "isRemote": false,
+   "workplaceType": "OnSite",
+   "address": {
+    "postalAddress": {
+     "addressRegion": "England",
+     "addressCountry": "United Kingdom",
+     "addressLocality": "London"
+    }
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/ramp/085e48b9-793b-4d35-840f-bd3f36640648",
+   "applyUrl": "https://jobs.ashbyhq.com/ramp/085e48b9-793b-4d35-840f-bd3f36640648/application",
+   "descriptionHtml": "<h1><strong>About Ramp</strong></h1><p style=\"min-height:1.5em\">Ramp is building the smart infrastructure for finance teams, embedded in the transaction flow of every dollar a business spends. We automate how over $275B in annualized spend flows in and out of 85,000+ companies: authorizing payments, flagging risk, categorizing spend, and closing books.</p><p style=\"min-height:1.5em\">The problems are high-stakes, data-dense, and unforgiving.</p><p style=\"min-height:1.5em\">We hire people with high",
+   "descriptionPlain": "ABOUT RAMP\n\nRamp is building the smart infrastructure for finance teams, embedded in the transaction flow of every dollar a business spends. We automate how over $275B in annualized spend flows in and out of 85,000+ companies: authorizing payments, flagging risk, categorizing spend, and closing books.\n\nThe problems are high-stakes, data-dense, and unforgiving.\n\nWe hire people with high agency and high urgency. We look for slope over intercept. We care less about where you trained and more about ",
+   "compensation": {
+    "compensationTierSummary": "£92K – £126K • Offers Equity",
+    "scrapeableCompensationSalarySummary": "£92K - £126K",
+    "compensationTiers": [
+     {
+      "id": "607d223c-8241-451d-8c8d-2d8b407e6604",
+      "tierSummary": "Target Base Salary £92K – £126K • Offers Equity",
+      "title": "London",
+      "additionalInformation": null,
+      "components": [
+       {
+        "id": "b8121e22-edc3-48ae-a695-cfe29611e11e",
+        "summary": "Target Base Salary £92K – £126K",
+        "compensationType": "Salary",
+        "interval": "1 YEAR",
+        "currencyCode": "GBP",
+        "minValue": 92000,
+        "maxValue": 126000
+       },
+       {
+        "id": "34304f61-6c16-4a24-b516-914883ae0278",
+        "summary": "Offers Equity",
+        "compensationType": "EquityCashValue",
+        "interval": "1 YEAR",
+        "currencyCode": "GBP",
+        "minValue": null,
+        "maxValue": null
+       }
+      ]
+     }
+    ],
+    "summaryComponents": [
+     {
+      "compensationType": "Salary",
+      "interval": "1 YEAR",
+      "currencyCode": "GBP",
+      "minValue": 92000,
+      "maxValue": 126000
+     },
+     {
+      "compensationType": "EquityCashValue",
+      "interval": "1 YEAR",
+      "currencyCode": "GBP",
+      "minValue": null,
+      "maxValue": null
+     }
+    ]
+   }
+  }
+ ]
+}

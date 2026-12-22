@@ -1,5 +1,7 @@
 import type { Job, Recommendation, SavedJobStatus } from "../model/jobs.types";
-import { evidenceLabel, formatDisplayDate, recommendationStrengthInfo, salaryLabel } from "../model/jobs.types";
+import {
+  evidenceLabel, formatFullPosted, postedTimeLabel, recommendationStrengthInfo, salaryLabel, sourcePlatformLabel,
+} from "../model/jobs.types";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 
 export function JobCard({ job, recommendation, status, busy, onOpen, onToggleSave }: {
@@ -16,11 +18,14 @@ export function JobCard({ job, recommendation, status, busy, onOpen, onToggleSav
   const tracked = status && status !== "saved" && status !== "dismissed";
   const eligibility = recommendation?.eligibility;
   const rawEligibility = eligibility ?? job.eligibility_evidence;
-  const posted = formatDisplayDate(job.published_at);
+  const posted = postedTimeLabel(job.published_at, job.published_at_precision);
+  const postedFull = formatFullPosted(job.published_at, job.published_at_precision);
+  const sourceLabel = sourcePlatformLabel(job);
   const unavailable = job.availability === "catalog_unavailable" || job.availability === "source_reports_unavailable";
 
   const chips = (
     <div className="jobs-card-chips">
+      <span className="jobs-chip jobs-chip-neutral jobs-source-chip">{sourceLabel}</span>
       {strength ? (
         <span className={`jobs-chip ${strength.tone === "ok" ? "jobs-chip-ok" : strength.tone === "warn" ? "jobs-chip-warn" : "jobs-chip-neutral"}`}>
           {strength.label}
@@ -61,7 +66,13 @@ export function JobCard({ job, recommendation, status, busy, onOpen, onToggleSav
           </button>
         </h2>
         <p className="jobs-listing-meta">
-          {[job.location, job.work_mode, job.employment_type, posted ? `Posted ${posted}` : null].filter(Boolean).join(" · ")}
+          {[job.location, job.work_mode, job.employment_type].filter(Boolean).join(" · ")}
+          {posted ? (
+            <>
+              {[job.location, job.work_mode, job.employment_type].filter(Boolean).length ? " · " : ""}
+              <span title={postedFull ?? undefined}>{posted}</span>
+            </>
+          ) : null}
         </p>
         {evidence ? <p className="jobs-card-evidence">{evidence}</p> : null}
       </div>

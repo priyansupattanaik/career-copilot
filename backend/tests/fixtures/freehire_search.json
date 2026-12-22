@@ -1,0 +1,334 @@
+{
+ "data": [
+  {
+   "public_slug": "python-developer-nlb-services-s6s27sh5",
+   "source": "linkedin",
+   "source_type": "aggregator",
+   "manually_added": false,
+   "external_id": "4504433590",
+   "url": "",
+   "apply_url": "https://freehire.me/api/v1/go/python-developer-nlb-services-s6s27sh5?src=web",
+   "title": "Python Developer",
+   "company": "NLB Services",
+   "company_slug": "nlb-services",
+   "location": "Bengaluru, Karnataka, India",
+   "description": "\n          <p>Dear jobseeker</p><p><br/></p><p>An Excellent opportunity from one of our premium client</p><p><br/></p><p>If you are interested for the Below JD Kindly Share your profile to subhasree.mt@nlbtech.in</p><p><br/></p><p><strong>Job Title: </strong>Python Developer + SRE</p><p><strong>Work Location:</strong> Bangalore</p><p><strong>Work Arrangement:</strong> (Onsite / Hybrid / Remote) – Hybrid</p><p><strong>Employment Type: Contract / FTE - FTE</strong></p><p><strong>Experience – 6-12 ",
+   "countries": [
+    "in"
+   ],
+   "regions": [
+    "apac"
+   ],
+   "skills": [
+    "ai",
+    "aurora",
+    "automation",
+    "aws",
+    "ci-cd",
+    "cloud",
+    "cloudwatch",
+    "devops",
+    "github",
+    "grafana",
+    "jenkins",
+    "kubernetes",
+    "lambda",
+    "llm",
+    "mcp",
+    "networking",
+    "observability",
+    "opensearch",
+    "prometheus",
+    "python",
+    "sre"
+   ],
+   "cities": [
+    "Bengaluru"
+   ],
+   "metros": [
+    "Bengaluru (IN)"
+   ],
+   "collections": [],
+   "perks": [],
+   "engagement": [],
+   "is_tech": "tech",
+   "category": "software_engineering",
+   "posted_at": "2026-12-22T10:43:44Z",
+   "created_at": "2026-12-22T10:43:44Z",
+   "updated_at": "2026-12-22T10:43:44Z",
+   "last_seen_at": "2026-12-22T10:43:44Z",
+   "closed_at": null,
+   "enrichment": {
+    "employment_type": "contract",
+    "experience_years_min": 5,
+    "category": "software_engineering",
+    "posting_language": "en",
+    "requirements": [
+     {
+      "text": "· Strong programming experience in Python",
+      "priority": "required"
+     },
+     {
+      "text": "· Handson experience with Kubernetes and containerized environments",
+      "priority": "required"
+     },
+     {
+      "text": "· Experience with AWS services including Aurora DocumentDB CloudWatch Lambda Networking and related services",
+      "priority": "required"
+     },
+     {
+      "text": "· Familiarity with monitoring and observability tools such as OpenSearch Prometheus Grafana and KPOW",
+      "priority": "required"
+     },
+     {
+      "text": "· Experience with CICD pipelines using Jenkins GitHub and Kubernetes",
+      "priority": "required"
+     },
+     {
+      "text": "· Exposure to AIAgentic AI technologies including LLMs Claude Bedrock and MCP",
+      "priority": "required"
+     },
+     {
+      "text": "· Understanding operational support processes incident management and production troubleshooting",
+      "priority": "required"
+     },
+     {
+      "text": "· Experience in automation and infrastructure tooling development",
+      "priority": "preferred"
+     },
+     {
+      "text": "· Knowledge of DevOps and SRE best practices",
+      "priority": "preferred"
+     },
+     {
+      "text": "· Strong analytical and problemsolving skills",
+      "priority": "preferred"
+     },
+     {
+      "text": "· Ability to work effectively in production environments with oncall responsibilities",
+      "priority": "preferred"
+     },
+     {
+      "text": "Skills",
+      "priority": "preferred"
+     },
+     {
+      "text": "Mandatory Skills : Python + Site Reliability Engineer (SRE)",
+      "priority": "preferred"
+     }
+    ]
+   },
+   "enriched_at": null,
+   "enrichment_version": 0,
+   "view_count": 0,
+   "applied_count": 0,
+   "upvote_count": 0,
+   "downvote_count": 0,
+   "my_vote": 0,
+   "reality": {
+    "class": "fresh",
+    "age_days": 0,
+    "repost_count": 1,
+    "mass_posting_count": 1,
+    "fake_freshness": false
+   },
+   "employment_type": "contract"
+  },
+  {
+   "public_slug": "python-developer-vinculum-group-j2pnveye",
+   "source": "linkedin",
+   "source_type": "aggregator",
+   "manually_added": false,
+   "external_id": "4503662763",
+   "url": "",
+   "apply_url": "https://freehire.me/api/v1/go/python-developer-vinculum-group-j2pnveye?src=web",
+   "title": "Python Developer",
+   "company": "Vinculum Group",
+   "company_slug": "vinculum-group",
+   "location": "Ahmedabad, Gujarat, India",
+   "description": "\n          <p><strong>Role Summary</strong></p><p>Vinculum Solutions Pvt. Ltd. is seeking a Senior Python Developer with 4–6 years of backend and AI engineering experience to join the Innovations team building VinPIM — our multi-tenant Product Experience Management platform. The candidate will own the intelligence layer of the platform: Pricing services, Promotions workflows, Store Backend, and the Middleware that connects them. AI-native development — agentic pipelines, LLM integration, and aut",
+   "countries": [
+    "in"
+   ],
+   "regions": [
+    "apac"
+   ],
+   "skills": [
+    "agentic-ai",
+    "agile",
+    "ai",
+    "anthropic",
+    "api",
+    "automation",
+    "aws",
+    "bigquery",
+    "celery",
+    "ci-cd",
+    "cloud",
+    "cloud-run",
+    "cloudwatch",
+    "crewai",
+    "datadog",
+    "django",
+    "docker",
+    "ecommerce",
+    "elasticsearch",
+    "fastapi",
+    "gcp",
+    "git",
+    "google-cloud-pub-sub",
+    "grafana",
+    "iam",
+    "integration-testing",
+    "kubernetes",
+    "lambda",
+    "langchain",
+    "llamaindex",
+    "llm",
+    "microservices",
+    "mongodb",
+    "nodejs",
+    "observability",
+    "openai",
+    "pipeline-management",
+    "postgresql",
+    "prometheus",
+    "pydantic",
+    "python",
+    "rds",
+    "redis",
+    "rest",
+    "root-cause-analysis",
+    "s3",
+    "scrum",
+    "sqs"
+   ],
+   "cities": [
+    "Ahmedabad"
+   ],
+   "metros": [
+    "Ahmedabad (IN)"
+   ],
+   "collections": [],
+   "perks": [],
+   "engagement": [],
+   "is_tech": "tech",
+   "experience_level": "senior",
+   "category": "software_engineering",
+   "posted_at": "2026-12-22T06:16:37Z",
+   "created_at": "2026-12-22T06:16:37Z",
+   "updated_at": "2026-12-22T06:16:37Z",
+   "last_seen_at": "2026-12-22T06:16:37Z",
+   "closed_at": null,
+   "enrichment": {
+    "employment_type": "full_time",
+    "seniority": "senior",
+    "experience_years_min": 4,
+    "category": "software_engineering",
+    "posting_language": "en",
+    "requirements": [
+     {
+      "text": "• 4–6 years of hands-on backend development with Python in production environments, with demonstrated module or service ownership.",
+      "priority": "required"
+     },
+     {
+      "text": "• Strong Python 3.x fundamentals — async/await, type hints, data classes, decorators, and clean code practices.",
+      "priority": "required"
+     },
+     {
+      "text": "• Proven experience designing and building microservices and REST APIs with FastAPI or Django REST Framework.",
+      "priority": "required"
+     },
+     {
+      "text": "• Hands-on PostgreSQL and MongoDB experience at scale — schema design, migrations, indexing strategies, and complex query optimisation.",
+      "priority": "required"
+     },
+     {
+      "text": "• Working knowledge of AWS and/or GCP — queues, compute, storage, and IAM at production scale.",
+      "priority": "required"
+     },
+     {
+      "text": "• Practical, demonstrable experience building with LLMs or agentic AI frameworks — LangChain, LlamaIndex, CrewAI or equivalent — in production or near-production environments.",
+      "priority": "required"
+     },
+     {
+      "text": "• Strong understanding of unit and integration testing, code quality practices, and Git workflows.",
+      "priority": "required"
+     },
+     {
+      "text": "• Ability to debug complex distributed system issues and perform root-cause analysis.",
+      "priority": "required"
+     },
+     {
+      "text": "• Experience working in an Agile/Scrum process and collaborating across engineering, QA, and product teams.",
+      "priority": "required"
+     },
+     {
+      "text": "• Excellent written and spoken English — able to lead technical discussions, write design docs, and communicate clearly across teams.",
+      "priority": "required"
+     },
+     {
+      "text": "• Experience with Docker, Kubernetes, and CI/CD pipeline management.",
+      "priority": "preferred"
+     },
+     {
+      "text": "• Knowledge of Celery, Redis, or async task queuing for background job processing.",
+      "priority": "preferred"
+     },
+     {
+      "text": "• Familiarity with Pydantic for strict data contracts and validation.",
+      "priority": "preferred"
+     },
+     {
+      "text": "• Exposure to Elasticsearch for full-text search and catalogue indexing.",
+      "priority": "preferred"
+     },
+     {
+      "text": "• Experience with observability tooling — Prometheus, Grafana, CloudWatch, or Datadog.",
+      "priority": "preferred"
+     },
+     {
+      "text": "• Knowledge of Node.js or Go for cross-service understanding and collaboration.",
+      "priority": "preferred"
+     },
+     {
+      "text": "• Domain exposure to retail, e-commerce, PIM, OMS, or WMS platforms.",
+      "priority": "preferred"
+     },
+     {
+      "text": "• Bachelor's degree in Computer Science, Information Technology, Engineering, or a related discipline, or equivalent practical experience.",
+      "priority": "preferred"
+     },
+     {
+      "text": "• Experience mentoring junior developers or leading small feature teams.",
+      "priority": "preferred"
+     },
+     {
+      "text": "• Published work, open-source contributions, or demonstrable AI/agent projects.",
+      "priority": "preferred"
+     }
+    ]
+   },
+   "enriched_at": null,
+   "enrichment_version": 0,
+   "view_count": 0,
+   "applied_count": 0,
+   "upvote_count": 0,
+   "downvote_count": 0,
+   "my_vote": 0,
+   "reality": {
+    "class": "fresh",
+    "age_days": 0,
+    "repost_count": 1,
+    "mass_posting_count": 1,
+    "fake_freshness": false
+   },
+   "employment_type": "full_time"
+  }
+ ],
+ "meta": {
+  "total": 45646,
+  "limit": 2,
+  "offset": 0
+ }
+}

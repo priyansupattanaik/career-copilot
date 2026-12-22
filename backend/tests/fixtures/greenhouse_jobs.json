@@ -1,0 +1,144 @@
+{
+ "jobs": [
+  {
+   "absolute_url": "https://boards.greenhouse.io/cloudflare/jobs/8420352?gh_jid=8420352",
+   "data_compliance": [
+    {
+     "type": "gdpr",
+     "requires_consent": false,
+     "requires_processing_consent": false,
+     "requires_retention_consent": false,
+     "retention_period": null,
+     "demographic_data_consent_applies": false
+    }
+   ],
+   "internal_job_id": 3634926,
+   "location": {
+    "name": "Hybrid"
+   },
+   "metadata": [
+    {
+     "id": 825338,
+     "name": "Cost Center",
+     "value": "5100 - Mid Market",
+     "value_type": "single_select"
+    },
+    {
+     "id": 8654220,
+     "name": "Job Posting Location",
+     "value": [
+      "Amsterdam, Netherlands"
+     ],
+     "value_type": "multi_select"
+    },
+    {
+     "id": 46546702,
+     "name": "Career Site Department",
+     "value": [
+      "Sales"
+     ],
+     "value_type": "multi_select"
+    }
+   ],
+   "id": 8420352,
+   "updated_at": "2026-12-15T11:14:49-05:00",
+   "requisition_id": "TBH#24825",
+   "title": "Account Executive, Commercial",
+   "company_name": "Cloudflare",
+   "first_published": "2026-12-15T11:14:49-05:00",
+   "language": "en",
+   "application_deadline": null,
+   "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;h3&gt;About Us&lt;/h3&gt;\n&lt;p&gt;At Cloudflare, we are on a mission to help build a better Internet. Today the company runs one of the world’s largest networks that powers millions of websites and other Internet properties for customers ranging from individual bloggers to SMBs to Fortune 500 companies. Cloudflare protects and accelerates any Internet application online without adding hardware, installing software, or changing a line of code. Inter",
+   "departments": [
+    {
+     "id": 70660,
+     "name": "Field Sales",
+     "child_ids": [],
+     "parent_id": 29066
+    }
+   ],
+   "offices": [
+    {
+     "id": 77970,
+     "name": "Amsterdam, Netherlands",
+     "location": null,
+     "child_ids": [],
+     "parent_id": 74843
+    }
+   ],
+   "ai_disclaimer": null,
+   "include_ai_disclaimer": null,
+   "ai_opt_out_request_url": null
+  },
+  {
+   "absolute_url": "https://boards.greenhouse.io/cloudflare/jobs/8419243?gh_jid=8419243",
+   "data_compliance": [
+    {
+     "type": "gdpr",
+     "requires_consent": false,
+     "requires_processing_consent": false,
+     "requires_retention_consent": false,
+     "retention_period": null,
+     "demographic_data_consent_applies": false
+    }
+   ],
+   "internal_job_id": 3633979,
+   "location": {
+    "name": "Hybrid"
+   },
+   "metadata": [
+    {
+     "id": 825338,
+     "name": "Cost Center",
+     "value": "5100 - Mid Market",
+     "value_type": "single_select"
+    },
+    {
+     "id": 8654220,
+     "name": "Job Posting Location",
+     "value": [
+      "Amsterdam, Netherlands"
+     ],
+     "value_type": "multi_select"
+    },
+    {
+     "id": 46546702,
+     "name": "Career Site Department",
+     "value": [
+      "Sales"
+     ],
+     "value_type": "multi_select"
+    }
+   ],
+   "id": 8419243,
+   "updated_at": "2026-12-07T12:58:26-05:00",
+   "requisition_id": "24829",
+   "title": "Account Executive - Digital Natives and Startups, Belgium & Luxembourg",
+   "company_name": "Cloudflare",
+   "first_published": "2026-12-07T12:58:26-05:00",
+   "language": "en",
+   "application_deadline": null,
+   "content": "&lt;div class=&quot;content-intro&quot;&gt;&lt;h3&gt;About Us&lt;/h3&gt;\n&lt;p&gt;At Cloudflare, we are on a mission to help build a better Internet. Today the company runs one of the world’s largest networks that powers millions of websites and other Internet properties for customers ranging from individual bloggers to SMBs to Fortune 500 companies. Cloudflare protects and accelerates any Internet application online without adding hardware, installing software, or changing a line of code. Inter",
+   "departments": [
+    {
+     "id": 70660,
+     "name": "Field Sales",
+     "child_ids": [],
+     "parent_id": 29066
+    }
+   ],
+   "offices": [
+    {
+     "id": 77970,
+     "name": "Amsterdam, Netherlands",
+     "location": null,
+     "child_ids": [],
+     "parent_id": 74843
+    }
+   ],
+   "ai_disclaimer": null,
+   "include_ai_disclaimer": null,
+   "ai_opt_out_request_url": "http://app.greenhouse.io/ai_opt_out_request/job_post/8419243/ai_opt_out"
+  }
+ ]
+}

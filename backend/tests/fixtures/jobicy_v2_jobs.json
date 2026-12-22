@@ -1,0 +1,57 @@
+{
+ "jobs": [
+  {
+   "id": 170511,
+   "url": "https://jobicy.com/jobs/170511-engineering-director",
+   "jobSlug": "170511-engineering-director",
+   "jobTitle": "Engineering Director",
+   "companySlug": "synthesia",
+   "companyName": "Synthesia",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2026/06/c69aad11-221.webp",
+   "jobIndustry": [
+    "Software Engineering"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobTypeSlugs": [
+    "full-time"
+   ],
+   "jobLevelSlugs": [
+    "director"
+   ],
+   "jobGeo": "UK",
+   "jobLevel": "Director",
+   "jobExcerpt": "Synthesia is the world’s leading AI video platform for business, used by over 90% of the Fortune 100. Founded in 2017, the company is headquartered in London, with offices and teams across Europe and the US. As AI continues to shape the way we live and work, Synthesia develops products to enhance visual communication and&hellip;",
+   "jobDescription": "<p><a href=\"https://jobicy.com/company/synthesia\" target=\"_blank\" rel=\"noopener\">Synthesia</a> is the world’s leading AI video platform for business, used by over 90% of the Fortune 100. Founded in 2017, the company is headquartered in London, with offices and teams across Europe and the US. </p>\n<p>As AI continues to shape the way we live and work, Synthesia develops products to enhance visual communication and enterprise skill development, helping people work better and stay at the center of s",
+   "pubDate": "2026-12-22T11:35:09+00:00",
+   "expiryDate": "2027-01-21T23:59:59+00:00"
+  },
+  {
+   "id": 170509,
+   "url": "https://jobicy.com/jobs/170509-test-automation-engineer-f-m-d-2",
+   "jobSlug": "170509-test-automation-engineer-f-m-d-2",
+   "jobTitle": "Test Automation Engineer (f/m/d)",
+   "companySlug": "ecosio",
+   "companyName": "ecosio",
+   "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2025/06/eec17a98-221.png",
+   "jobIndustry": [
+    "QA & Testing"
+   ],
+   "jobType": [
+    "Full-Time"
+   ],
+   "jobTypeSlugs": [
+    "full-time"
+   ],
+   "jobLevelSlugs": [],
+   "jobGeo": "Austria,  Croatia,  Germany,  Hungary,  Italy,  Portugal,  Spain,  UK",
+   "jobLevel": "Any",
+   "jobExcerpt": "ecosio is a fast-growing, innovative service company and a leading provider of B2B integration, specialising in electronic data interchange (EDI), Web EDI and e-invoicing. ecosio is part of Vertex, Inc., a leading global provider of indirect tax solutions listed on Nasdaq (VERX). Our brand slogan is Connections That Work as we believe strong connections are&hellip;",
+   "jobDescription": "<p><a href=\"https://jobicy.com/company/ecosio\" target=\"_blank\" rel=\"noopener\">ecosio</a> is a fast-growing, innovative service company and a leading provider of B2B integration, specialising in electronic data interchange (EDI), Web EDI and e-invoicing. ecosio is part of Vertex, Inc., a leading global provider of indirect tax solutions listed on Nasdaq (VERX).</p>\n<p>Our brand slogan is <em>Connections That Work</em> as we believe strong connections are central to successful business relationshi",
+   "pubDate": "2026-12-22T11:33:34+00:00",
+   "expiryDate": "2027-01-21T23:59:59+00:00"
+  }
+ ],
+ "jobCount": 3
+}

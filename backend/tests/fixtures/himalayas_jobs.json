@@ -1,0 +1,85 @@
+{
+ "jobs": [
+  {
+   "title": "Manager Product Operations",
+   "excerpt": "The Product Operations Manager partners with Product Management, Engineering, Design, Analytics, Release Management and business stakeholders to establish, operate, and continuously improve the systems, processes, and standards that enable Hilton Grand Vacations to deliver measurable value from its technology investments.",
+   "companyName": "Hilton Grand Vacations",
+   "companySlug": "hilton-grand-vacations",
+   "companyLogo": "",
+   "employmentType": "Full Time",
+   "minSalary": null,
+   "maxSalary": null,
+   "salaryPeriod": "annual",
+   "seniority": [
+    "Mid-level"
+   ],
+   "currency": null,
+   "locationRestrictions": [
+    "United States"
+   ],
+   "timezoneRestrictions": [
+    -10,
+    -9,
+    -8,
+    -7,
+    -6,
+    -5,
+    14
+   ],
+   "categories": [
+    "Product-Operations-Manager",
+    "Product-Manager",
+    "Program-Manager",
+    "Product-Operations-Lead"
+   ],
+   "parentCategories": [
+    "Product"
+   ],
+   "description": "<p>The Product Operations Manager partners with Product Management, Engineering, Design, Analytics, Release Management and business stakeholders to establish, operate, and continuously improve the systems, processes, and standards that enable <a href=\"https://himalayas.app/companies/hilton-grand-vacations\">Hilton Grand Vacations</a> to deliver measurable value from its technology investments. This role advances the transition to a product‑oriented operating model, ensuring accountability for bot",
+   "pubDate": 1797967305,
+   "expiryDate": 1803151304,
+   "applicationLink": "https://himalayas.app/companies/hilton-grand-vacations/jobs/manager-product-operations?utm_source=api",
+   "guid": "https://himalayas.app/companies/hilton-grand-vacations/jobs/manager-product-operations"
+  },
+  {
+   "title": "Director, Legal Operations",
+   "excerpt": "As a global medtech company, we are driven by our Vision of changing the trajectory of lives for a new day and our Mission to create ingenious solutions that ignite patient turnarounds.",
+   "companyName": "LivaNova",
+   "companySlug": "livanova",
+   "companyLogo": "https://cdn-images.himalayas.app/zhpi1m61l2ihye3807m6r6z838hp",
+   "employmentType": "Full Time",
+   "minSalary": null,
+   "maxSalary": null,
+   "salaryPeriod": "annual",
+   "seniority": [
+    "Director"
+   ],
+   "currency": null,
+   "locationRestrictions": [
+    "United States"
+   ],
+   "timezoneRestrictions": [
+    -10,
+    -9,
+    -8,
+    -7,
+    -6,
+    -5,
+    14
+   ],
+   "categories": [
+    "Legal-Operations-Director",
+    "Legal-Operations-Manager",
+    "Legal-Technology-Director",
+    "Legal-and-Compliance-Operations-Director"
+   ],
+   "parentCategories": [],
+   "description": "<p>As a global medtech company, we are driven by our Vision of changing the trajectory of lives for a new day and our Mission to create ingenious solutions that ignite patient turnarounds. Our relentless commitment to patients and strong legacy of innovation in healthcare are the foundation of our future. If you're looking for a new chance, a new beginning, a new trajectory, <a href=\"https://himalayas.app/companies/livanova\">LivaNova</a> is where your talent can truly thrive. Join our talented t",
+   "pubDate": 1797967280,
+   "expiryDate": 1803151280,
+   "applicationLink": "https://himalayas.app/companies/livanova/jobs/director-legal-operations?utm_source=api",
+   "guid": "https://himalayas.app/companies/livanova/jobs/director-legal-operations"
+  }
+ ],
+ "totalCount": 124987
+}

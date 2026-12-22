@@ -6,13 +6,14 @@ import { Button, Collapsible, CollapsibleContent, CollapsibleTrigger, EmptyState
 import { Card } from "@/shared/ui/primitives";
 import { useWorkspaceBootstrapOptional } from "@/features/workspace/bootstrap-context";
 import { generateJobRecommendations, searchCatalog, getJob, listResumeRows, listSavedJobs, saveJob, syncExternalJobs, unsaveJob, updateSavedJobStatus } from "../jobs.api";
+import type { SourceStatus } from "../jobs.api";
 import type { Job, Recommendation, SavedJobRow, SavedJobStatus } from "../model/jobs.types";
 import { isPipelineStatus } from "../model/jobs.types";
 import { currentJobsSession, useJobsSession } from "../use-jobs-session";
 import { JobCard } from "./job-card";
 import { JobCardSkeleton } from "./job-card-skeleton";
 import { JobFacts, JobModal, type JobAction } from "./job-modal";
-import { DiscoveryControls, PreferencesForm } from "./discovery-controls";
+import { DiscoveryControls, PreferencesForm, SearchProfileForm } from "./discovery-controls";
 import { DISCOVERY_ALGORITHM, discoveryState, PAGE_SIZE } from "../model/discovery";
 import "./jobs.css";
 
@@ -20,6 +21,21 @@ export type { Job, Recommendation } from "../model/jobs.types";
 
 const pipeline = [["saved", "Saved"], ["applied", "Applied"], ["rejected", "Rejected"]] as const;
 const pendingWrites = new Set<string>();
+const SOURCE_NAMES: Record<string, string> = {
+  freehire: "FreeHire", greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby",
+  remotive: "Remotive", remoteok: "RemoteOK", jobicy: "Jobicy", himalayas: "Himalayas", jobspy: "JobSpy",
+};
+
+function relativeUpdated(value?: string | null) {
+  if (!value || !Number.isFinite(Date.parse(value))) return "";
+  const seconds = Math.max(0, Math.floor((Date.now() - Date.parse(value)) / 1000));
+  if (seconds < 60) return "just now";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
+}
 type Feed = { key: string; jobs: Job[]; recommendations: Recommendation[]; total: number; catalogTotal?: number; shortlistLimit?: number; error?: string };
 type Selection = { id: string; key: string; trigger: HTMLButtonElement };
 
@@ -98,6 +114,9 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
   const [selected, setSelected] = useState<Selection | null>(null);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
+  const [lastUpdated, setLastUpdated] = useState("");
+  const [sourceStatus, setSourceStatus] = useState<Record<string, SourceStatus>>({});
+  const autoSyncStarted = useRef(false);
   const [params, setParams] = useSearchParams();
   const refreshController = useRef<AbortController | null>(null);
   const request = useRef<AbortController | null>(null);
@@ -123,6 +142,7 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
     const savedAtStart = savedRevision.current;
     const filters = {
       ...query.values, q: query.q, location: query.location,
+      posted_days: query.values.posted_days || "7",
       limit: PAGE_SIZE, offset: (query.page - 1) * PAGE_SIZE,
     };
     const empty = { key: filterKey, jobs: [], recommendations: [], total: 0 };
@@ -177,6 +197,25 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
     };
   }, [load]);
 
+  // Every Jobs page open: stored results load first, then refresh sources in the background.
+  useEffect(() => {
+    if (savedOnly || session === "demo" || autoSyncStarted.current) return;
+    autoSyncStarted.current = true;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const result = await syncExternalJobs(controller.signal);
+        if (controller.signal.aborted || currentJobsSession() !== session) return;
+        setLastUpdated(result.synced_at || new Date().toISOString());
+        setSourceStatus(result.sources || {});
+        setSearchVersion(value => value + 1);
+      } catch {
+        // Keep stored results when the background refresh is rate-limited or a source fails.
+      }
+    })();
+    return () => controller.abort();
+  }, [session, savedOnly]);
+
   useEffect(() => {
     function revalidate() {
       if (document.visibilityState !== "visible") return;
@@ -199,8 +238,12 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
     setSearching(true);
     setSearchError("");
     try {
-      await syncExternalJobs(controller.signal);
-      if (!controller.signal.aborted && currentJobsSession() === session) setSearchVersion(version => version + 1);
+      const result = await syncExternalJobs(controller.signal);
+      if (!controller.signal.aborted && currentJobsSession() === session) {
+        setLastUpdated(result.synced_at || new Date().toISOString());
+        setSourceStatus(result.sources || {});
+        setSearchVersion(version => version + 1);
+      }
     } catch (error) {
       if (!controller.signal.aborted && currentJobsSession() === session) {
         setSearchError(`${(error as Error).message} Results already shown have not been refreshed.`);
@@ -226,6 +269,10 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
   const activeJob = selected?.key === filterKey ? list.find(job => job.id === selected.id) : undefined;
 
   const preview = compact ? undefined : activeJob ?? list[0];
+  const lastUpdatedValue = lastUpdated || (current?.jobs ?? []).reduce((latest, job) => {
+    const value = job.last_observed_at || "";
+    return value > latest ? value : latest;
+  }, "");
 
   function changeSearch(values: Record<string, string>) {
     const next = new URLSearchParams(Object.entries(values).filter(([, value]) => value.trim()));
@@ -287,6 +334,22 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
               <Button variant="ghost" aria-pressed={personalized} onClick={() => changeMode("recommended")}>Recommendations</Button>
             </nav>}
             <DiscoveryControls state={query} onChange={changeSearch} />
+            <div className="jobs-actions">
+              {lastUpdatedValue ? <span role="status" className="jobs-result-count jobs-tabular">Last updated {relativeUpdated(lastUpdatedValue)}</span> : null}
+              {Object.keys(sourceStatus).length ? (
+                <ul className="jobs-card-chips" aria-label="Job sources">
+                  {Object.entries(sourceStatus).map(([name, state]) => (
+                    <li key={name} className="jobs-chip jobs-chip-neutral jobs-source-chip" data-status={state.status}
+                      title={state.reason ? `${state.status}: ${state.reason}` : undefined}>
+                      {SOURCE_NAMES[name] ?? name}: {state.status}{state.status === "ok" && state.count ? ` (${state.count})` : ""}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+            {session !== "demo" ? (
+              <SearchProfileForm session={session} onSaved={() => { if (query.page !== 1) changePage(1); else setSearchVersion(value => value + 1); }} />
+            ) : null}
             {personalized && session !== "demo" ? (
               <div className="jobs-rec-controls">
                 <PreferencesForm session={session} onSaved={() => { if (query.page !== 1) changePage(1); else setSearchVersion(value => value + 1); }} />

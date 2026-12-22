@@ -1,9 +1,50 @@
 """Validation and presentation of source-reported job data."""
+import re
 from datetime import datetime
 from math import isfinite
-import re
 from typing import Any
 from urllib.parse import urlsplit
+
+PLATFORM_LABELS = {
+    "linkedin": "LinkedIn",
+    "indeed": "Indeed",
+    "naukri": "Naukri",
+    "greenhouse": "Greenhouse",
+    "lever": "Lever",
+    "ashby": "Ashby",
+    "remotive": "Remotive",
+    "remoteok": "RemoteOK",
+    "jobicy": "Jobicy",
+    "himalayas": "Himalayas",
+    "freehire": "FreeHire",
+    "freelancermap": "Freelancermap",
+    "glassdoor": "Glassdoor",
+    "ziprecruiter": "ZipRecruiter",
+    "wellfound": "Wellfound",
+    "foundit": "Foundit",
+    "bayt": "Bayt",
+}
+
+
+def platform_label(name: Any) -> str:
+    text = " ".join(str(name or "").split())
+    if not text:
+        return ""
+    key = text.casefold().replace(" ", "").replace("-", "").replace("_", "")
+    return PLATFORM_LABELS.get(key, text.title())
+
+
+def source_label_for(source: Any, original_source: Any = None) -> str | None:
+    """Human platform label. Aggregated FreeHire listings show '<Platform> via FreeHire'."""
+    source_text = str(source or "").strip()
+    if not source_text:
+        return platform_label(original_source) or None
+    if source_text.casefold() == "freehire":
+        original = platform_label(original_source) if original_source else ""
+        if original and original.casefold() != "freehire":
+            return f"{original} via FreeHire"
+        return "via FreeHire"
+    return platform_label(source_text)
 
 
 def application_url(value):
@@ -73,6 +114,9 @@ def stored_listing(row):
     job["application_url"] = application_url(row.get("application_url") or row.get("url"))
     job["url"] = job["application_url"]
     job["availability"] = row.get("availability") if row.get("availability") in {"source_reports_active", "source_reports_unavailable"} else "unknown"
+    job["source_label"] = row.get("source_label") or source_label_for(row.get("source"), row.get("original_source"))
+    if job.get("published_at_precision") not in {"datetime", "date"}:
+        job["published_at_precision"] = "datetime" if job.get("published_at") else None
     return job
 
 

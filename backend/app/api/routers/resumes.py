@@ -24,11 +24,16 @@ from app.database.repository import (
     sort_rows_by_recency,
     write_activity,
 )
+from app.features.ats.confirmed_sources import (
+    confirm_source,
+    require_review_hash,
+    resume_metadata,
+    review_view,
+)
 from app.features.auth.service import (
     CurrentUser,
     get_current_user,
 )
-from app.features.ats.confirmed_sources import confirm_source, require_review_hash, resume_metadata, review_view
 from app.features.document_parsing.service import (
     validate_document,
 )
@@ -320,5 +325,11 @@ def confirm_resume_extraction(
         "resume_version",
         str(version_id),
     )
+    try:
+        from app.api.routers.jobs import schedule_background_sync
+
+        schedule_background_sync(user, settings)
+    except Exception:  # pragma: no cover - best-effort background job refresh
+        pass
     return review_view(result, "resume", settings.ats_confirmed_sources_enabled)
 

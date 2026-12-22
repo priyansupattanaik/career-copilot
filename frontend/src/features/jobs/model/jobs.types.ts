@@ -32,6 +32,9 @@ export type Job = {
   salary_currency?: string | null;
   salary_period?: string | null;
   source?: string | null;
+  original_source?: string | null;
+  source_label?: string | null;
+  published_at_precision?: "datetime" | "date" | null;
   eligibility_evidence?: Omit<Eligibility, "status"> | null;
 };
 
@@ -143,6 +146,66 @@ export function salaryStatus(job: Job): { label: string; disclosed: boolean } {
 export function formatDisplayDate(value?: string | null) {
   if (!value || !Number.isFinite(Date.parse(value))) return null;
   return new Date(value).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+
+const PLATFORM_LABELS: Record<string, string> = {
+  linkedin: "LinkedIn",
+  indeed: "Indeed",
+  naukri: "Naukri",
+  greenhouse: "Greenhouse",
+  lever: "Lever",
+  ashby: "Ashby",
+  remotive: "Remotive",
+  remoteok: "RemoteOK",
+  jobicy: "Jobicy",
+  himalayas: "Himalayas",
+  freelancermap: "Freelancermap",
+  glassdoor: "Glassdoor",
+  ziprecruiter: "ZipRecruiter",
+  wellfound: "Wellfound",
+};
+
+export function sourcePlatformLabel(job: Job) {
+  if (job.source_label) return job.source_label;
+  const original = job.original_source?.trim();
+  if ((job.source ?? "").toLowerCase() === "freehire") {
+    const originalLabel = original && original.toLowerCase() !== "freehire"
+      ? PLATFORM_LABELS[original.toLowerCase()] ?? original
+      : "";
+    return originalLabel ? `${originalLabel} via FreeHire` : "via FreeHire";
+  }
+  const raw = (job.source ?? original ?? "").toLowerCase();
+  if (!raw) return "Source not stated";
+  return PLATFORM_LABELS[raw] ?? raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
+export function formatFullPosted(value?: string | null, precision?: "datetime" | "date" | null) {
+  if (!value || !Number.isFinite(Date.parse(value))) return null;
+  const date = new Date(value);
+  return precision === "date"
+    ? date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })
+    : date.toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+export function postedTimeLabel(value?: string | null, precision?: "datetime" | "date" | null) {
+  if (!value || !Number.isFinite(Date.parse(value))) return null;
+  const posted = new Date(value);
+  const now = new Date();
+  if (precision === "date") {
+    const utcDay = (d: Date) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    const days = Math.max(0, Math.round((utcDay(now) - utcDay(posted)) / 86400000));
+    if (days === 0) return "Posted today";
+    if (days === 1) return "Posted yesterday";
+    return `Posted ${days} days ago`;
+  }
+  const seconds = Math.max(0, Math.floor((now.getTime() - posted.getTime()) / 1000));
+  if (seconds < 60) return "Posted just now";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `Posted ${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Posted ${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.floor(hours / 24);
+  return `Posted ${days} day${days === 1 ? "" : "s"} ago`;
 }
 
 export function evidenceLabel(rec?: Recommendation) {

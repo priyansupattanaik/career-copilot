@@ -1,21 +1,16 @@
 """Job catalog, recommendations, and saved jobs."""
+import logging
 import threading
-import time
+import time as clock
+from typing import Annotated, Any
 from uuid import UUID, uuid4
-
-from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import ValidationError
 
 from app.api.routers.bootstrap import invalidate_job_bootstrap
-from app.api.schemas import (
-    JobRecommendationGenerate,
-    SavedJobPatch,
-)
-from app.api.support import (
-    utc_now,
-)
+from app.api.schemas import JobRecommendationGenerate, JobSearchProfileUpdate, SavedJobPatch
+from app.api.support import utc_now
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
 from app.database.repository import (
@@ -35,15 +30,38 @@ from app.features.career_matching import (
     candidate_skill_evidence,
     score_job,
 )
-from app.features.job_listing import eligibility, stored_listing
+from app.features.job_adapters import build_source_adapters
 from app.features.job_discovery import (
-    ALGORITHM, METHOD, SHORTLIST, CatalogFilters, DiscoveryPreferences, catalog_params,
-    listing, preference_values, rank, normalized,
+    ALGORITHM,
+    METHOD,
+    SHORTLIST,
+    CatalogFilters,
+    DiscoveryPreferences,
+    catalog_params,
+    listing,
+    normalized,
+    preference_values,
+    rank,
+)
+from app.features.job_listing import eligibility, stored_listing
+from app.features.job_search_profile import JobSearchProfile, build_search_profile
+from app.features.job_sources import (
+    filter_fresh_jobs,
+    get_user_sync_lock,
+    run_sources_concurrently,
 )
 
 JOB_RANK_METHOD = "confirmed-resume-keywords"
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter()
+
+
+def _fresh_window(settings: Settings) -> int:
+    return max(1, int(getattr(settings, "jobs_default_max_days_old", 7)))
+
+
 @router.get("/jobs")
 def list_jobs(user: CurrentUser = Depends(get_current_user), settings: Settings = Depends(get_settings)):
     client = client_for(settings, user)
@@ -56,7 +74,7 @@ def list_jobs(user: CurrentUser = Depends(get_current_user), settings: Settings 
         .data
         or []
     )
-    return [listing(job) for job in jobs]
+    return [listing(job) for job in filter_fresh_jobs(jobs, max_days_old=_fresh_window(settings))]
 
 
 @router.get("/jobs/catalog")
@@ -64,7 +82,10 @@ def search_catalog(
     filters: Annotated[CatalogFilters, Query()],
     user: CurrentUser = Depends(get_current_user), settings: Settings = Depends(get_settings),
 ):
-    result = client_for(settings, user).rpc("search_stored_jobs", catalog_params(filters))
+    effective = filters if filters.posted_days is not None else filters.model_copy(
+        update={"posted_days": _fresh_window(settings)}
+    )
+    result = client_for(settings, user).rpc("search_stored_jobs", catalog_params(effective))
     return {**result, "jobs": [listing(job) for job in result["jobs"]], "scope": "stored_catalog",
             "offset": filters.offset, "limit": filters.limit}
 
@@ -89,17 +110,137 @@ def set_discovery_preferences(
         field: " ".join(value.split()) if isinstance(value, str) else value
         for field, value in payload.model_dump().items()
     }
-    client_for(settings, user).table("job_discovery_preferences").upsert({
+    client = client_for(settings, user)
+    rows = (
+        client.table("job_discovery_preferences").select("preferences")
+        .eq("user_id", str(user.id)).limit(1).execute().data or []
+    )
+    stored = dict(rows[0].get("preferences") or {}) if rows and isinstance(rows[0].get("preferences"), dict) else {}
+    if isinstance(stored.get("search_profile"), dict):
+        saved["search_profile"] = stored["search_profile"]
+    client.table("job_discovery_preferences").upsert({
         "user_id": str(user.id), "preferences": saved,
     }).execute()
     return saved
 
 
-_external_sync_lock = __import__("threading").Lock()
-_external_sync_last: dict[str, float] = {}
-_EXTERNAL_SYNC_COOLDOWN_SECONDS = 60.0
+def _structured_skills(version: dict[str, Any]) -> list[str]:
+    structured = version.get("structured_content") or version.get("structured_sections") or {}
+    sections = structured.get("sections", {}) if isinstance(structured, dict) else {}
+    skills: list[str] = []
+    if isinstance(sections, dict):
+        for name, values in sections.items():
+            if normalized(str(name)) in {"skills", "technical skills", "technologies", "tools", "tech stack"}:
+                if isinstance(values, str):
+                    values = [values]
+                if isinstance(values, list):
+                    skills.extend(term for value in values if isinstance(value, str) for term in value.split(","))
+    return skills
 
-_saved_job_lock = threading.RLock()
+
+def _active_confirmed_resume(client, user) -> dict[str, Any] | None:
+    resumes = (
+        client.table("resumes").select("id").eq("user_id", str(user.id))
+        .eq("is_active", True).is_("deleted_at", "null").limit(1).execute().data or []
+    )
+    if not resumes:
+        return None
+    versions = (
+        client.table("resume_versions").select("*").eq("resume_id", str(resumes[0]["id"]))
+        .eq("user_id", str(user.id)).eq("extraction_status", "confirmed")
+        .execute().data or []
+    )
+    ordered = sort_rows_by_recency(versions, desc=True)
+    return ordered[0] if ordered else None
+
+
+def _preferences_bundle(client, user) -> dict[str, Any]:
+    discovery = preference_values(client, user.id)
+    pref_rows = (
+        client.table("candidate_preferences").select("target_roles,locations")
+        .eq("user_id", str(user.id)).limit(1).execute().data or []
+    )
+    row = pref_rows[0] if pref_rows else {}
+    raw_roles = row.get("target_roles") or []
+    roles = (
+        [" ".join(str(r).split())[:100] for r in raw_roles[:3] if str(r).strip()]
+        if isinstance(raw_roles, list)
+        else []
+    )
+    raw_locations = row.get("preferred_locations") or row.get("locations") or []
+    locations = (
+        [" ".join(str(loc).split())[:100] for loc in raw_locations[:3] if str(loc).strip()]
+        if isinstance(raw_locations, list)
+        else []
+    )
+    pref_rows = (
+        client.table("job_discovery_preferences").select("preferences")
+        .eq("user_id", str(user.id)).limit(1).execute().data or []
+    )
+    stored = pref_rows[0].get("preferences") if pref_rows and isinstance(pref_rows[0].get("preferences"), dict) else {}
+    overrides = stored.get("search_profile") if isinstance(stored.get("search_profile"), dict) else None
+    return {
+        "discovery": discovery,
+        "roles": roles,
+        "locations": locations,
+        "overrides": overrides,
+        "role": discovery.target_role or (roles[0] if roles else ""),
+        "location": discovery.mandatory_location or (locations[0] if locations else ""),
+    }
+
+
+def _resolve_search_profile(client, user) -> tuple[JobSearchProfile, dict[str, Any]]:
+    version = _active_confirmed_resume(client, user)
+    bundle = _preferences_bundle(client, user)
+    resume_text = ""
+    structured: list[str] = []
+    if version:
+        resume_text = version.get("plain_text") or version.get("raw_text") or ""
+        structured = _structured_skills(version)
+    profile = build_search_profile(
+        resume_text=resume_text,
+        structured_skills=structured,
+        preferred_role=bundle["role"],
+        preferred_roles=bundle["roles"],
+        preferred_location=bundle["location"] or (bundle["locations"][0] if bundle["locations"] else ""),
+        relevant_years=bundle["discovery"].relevant_years,
+    )
+    overrides = bundle["overrides"]
+    if overrides:
+        profile = profile.with_overrides(overrides)
+    meta = {
+        "resume_used": bool(version),
+        "resume_version_id": version.get("id") if version else None,
+        "override_saved": bool(overrides),
+    }
+    return profile, meta
+
+
+@router.get("/jobs/search-profile")
+def get_job_search_profile(
+    user: CurrentUser = Depends(get_current_user), settings: Settings = Depends(get_settings),
+):
+    profile, meta = _resolve_search_profile(client_for(settings, user), user)
+    return {**profile.as_dict(), **meta}
+
+
+@router.put("/jobs/search-profile")
+def set_job_search_profile(
+    payload: JobSearchProfileUpdate,
+    user: CurrentUser = Depends(get_current_user), settings: Settings = Depends(get_settings),
+):
+    client = client_for(settings, user)
+    rows = (
+        client.table("job_discovery_preferences").select("preferences")
+        .eq("user_id", str(user.id)).limit(1).execute().data or []
+    )
+    stored = dict(rows[0].get("preferences") or {}) if rows and isinstance(rows[0].get("preferences"), dict) else {}
+    stored["search_profile"] = payload.model_dump()
+    client.table("job_discovery_preferences").upsert({
+        "user_id": str(user.id), "preferences": stored,
+    }).execute()
+    profile, meta = _resolve_search_profile(client, user)
+    return {**profile.as_dict(), **meta}
 
 
 @router.post("/jobs/external/sync")
@@ -107,10 +248,7 @@ def sync_external_jobs(
     user: CurrentUser = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ):
-
-    from app.features.ai_job_search import AiJobSearchClient
-
-    now = time.monotonic()
+    now = clock.monotonic()
     last = _external_sync_last.get(str(user.id), 0.0)
     if now - last < _EXTERNAL_SYNC_COOLDOWN_SECONDS:
         raise ApiError(
@@ -118,86 +256,164 @@ def sync_external_jobs(
             "jobs_sync_cooldown",
             f"Wait {int(_EXTERNAL_SYNC_COOLDOWN_SECONDS - (now - last))}s before syncing external jobs again.",
         )
-    if not _external_sync_lock.acquire(blocking=False):
+    lock = get_user_sync_lock(str(user.id))
+    if not lock.acquire(blocking=False):
         raise ApiError(429, "jobs_sync_busy", "An external job sync is already running. Try again shortly.")
     try:
         client = client_for(settings, user)
-        prefs_rows = (
-            client.table("candidate_preferences")
-            .select("target_roles,locations")
-            .eq("user_id", str(user.id))
-            .limit(1)
-            .execute()
-            .data
-            or []
-        )
-        prefs = prefs_rows[0] if prefs_rows else {}
-        target_roles = [" ".join(str(r).split())[:100] for r in (prefs.get("target_roles") or [])[:5] if str(r).strip()]
-        locations = [" ".join(str(loc).split())[:100] for loc in (prefs.get("preferred_locations") or prefs.get("locations") or [])[:5] if str(loc).strip()]
-        fetched_by_source: list[tuple[str, list[dict[str, Any]]]] = []
-        if getattr(settings, "freehire_enabled", True):
-            job_search = AiJobSearchClient(
-                getattr(settings, "freehire_api_url", "https://freehire.me"),
-                timeout_seconds=getattr(settings, "freehire_timeout_seconds", 15.0),
-            )
-            fetched_by_source.append(("freehire", job_search.search_jobs(
-                target_roles=target_roles,
-                locations=locations,
-                results_per_page=getattr(settings, "freehire_results_per_page", 25),
-                max_days_old=getattr(settings, "freehire_max_days_old", 30),
-            )))
-        if not fetched_by_source:
-            raise ApiError(503, "job_sources_not_configured", "No external job source is configured.")
-        fetched = [job for _, rows in fetched_by_source for job in rows]
-        created = 0
-        updated = 0
-        stamp = utc_now()
-        for source, jobs_for_source in fetched_by_source:
-            # A repeated provider ID in one response keeps the last supplied row.
-            for external_id, job in {row["external_id"]: row for row in jobs_for_source}.items():
-                identity = {"source": source, "external_id": external_id}
-                existing = client.table("jobs").select("id,published_at").eq("source", source).eq("external_id", external_id).limit(1).execute().data or []
-                payload = {**job, **identity, "last_observed_at": stamp}
-                if payload.get("published_at") is None or (existing and existing[0].get("published_at")):
-                    payload.pop("published_at", None)
-                if existing:
-                    client.table("jobs").update(payload).eq("id", existing[0]["id"]).execute()
-                    updated += 1
-                    continue
-                try:
-                    client.table("jobs").insert({
-                        **payload, "id": str(uuid4()), "created_at": stamp, "retrieved_at": stamp,
-                    }).execute()
-                    created += 1
-                except ApiError as exc:
-                    if exc.status_code != 409:
-                        raise
-                    payload.pop("published_at", None)
-                    rows = client.table("jobs").update(payload).eq("source", source).eq("external_id", external_id).execute().data
-                    if not rows:
-                        raise
-                    updated += 1
-        _external_sync_last[str(user.id)] = time.monotonic()
+        result = _sync_user_jobs(client, user, settings)
+        _external_sync_last[str(user.id)] = clock.monotonic()
         write_activity(
             client,
             user,
             "jobs_external_synced",
-            f"Synced {created + updated} external jobs ({created} new, {updated} updated)",
+            f"Synced {result['created'] + result['updated']} external jobs "
+            f"({result['created']} new, {result['updated']} updated)",
             "jobs",
             None,
         )
-        return {
-            "workflow": AiJobSearchClient.workflow,
-            "providers": [source for source, _ in fetched_by_source],
-            "configured": bool(fetched_by_source),
-            "fetched": len(fetched),
-            "created": created,
-            "updated": updated,
-            "roles": target_roles,
-            "locations": locations,
-        }
+        return result
     finally:
-        _external_sync_lock.release()
+        lock.release()
+
+
+_external_sync_last: dict[str, float] = {}
+_EXTERNAL_SYNC_COOLDOWN_SECONDS = 60.0
+_NEW_JOB_COLUMNS = ("original_source", "source_label", "published_at_precision")
+
+_saved_job_lock = threading.RLock()
+
+
+def _freehire_adapter(settings: Settings, profile: JobSearchProfile, max_days: int):
+    def run() -> list[dict[str, Any]]:
+        from app.features.ai_job_search import AiJobSearchClient
+
+        client = AiJobSearchClient(
+            getattr(settings, "freehire_api_url", "https://freehire.me"),
+            timeout_seconds=float(getattr(settings, "freehire_timeout_seconds", 15.0)),
+        )
+        return client.search_jobs(
+            target_roles=profile.titles,
+            locations=[],
+            results_per_page=int(getattr(settings, "freehire_results_per_page", 25)),
+            max_days_old=max_days,
+            country=profile.country or None,
+            city=profile.city or None,
+        )
+
+    return run
+
+
+def _write_job(client, job_id: str | None, payload: dict[str, Any], *, update: bool) -> bool:
+    """Write a job row; retry without new columns when the migration was not run yet."""
+    attempts = [payload]
+    legacy = {key: value for key, value in payload.items() if key not in _NEW_JOB_COLUMNS}
+    if len(legacy) != len(payload):
+        attempts.append(legacy)
+    for attempt in attempts:
+        try:
+            if update:
+                client.table("jobs").update(attempt).eq("id", job_id).execute()
+            else:
+                client.table("jobs").insert(attempt).execute()
+            return True
+        except ApiError as exc:
+            if attempt is not attempts[-1]:
+                continue
+            if not update and exc.status_code == 409:
+                rows = (
+                    client.table("jobs").update(attempt)
+                    .eq("source", attempt.get("source"))
+                    .eq("external_id", attempt.get("external_id"))
+                    .execute().data
+                )
+                if rows:
+                    return True
+                raise
+            raise
+    return False
+
+
+def _sync_user_jobs(client, user, settings: Settings) -> dict[str, Any]:
+    profile, meta = _resolve_search_profile(client, user)
+    max_days = _fresh_window(settings)
+    adapters = [
+        ("freehire", bool(getattr(settings, "freehire_enabled", True)), _freehire_adapter(settings, profile, max_days))
+    ]
+    adapters.extend(build_source_adapters(settings, profile))
+    cache_namespace = (
+        "jobs-v2",
+        tuple(profile.titles[:3]),
+        tuple(sorted(skill.casefold() for skill in profile.skills[:12])),
+        profile.experience_level,
+        profile.country.casefold(),
+        profile.city.casefold(),
+        bool(profile.remote_only),
+        max_days,
+    )
+    fetched, statuses = run_sources_concurrently(
+        adapters,
+        cache_namespace=cache_namespace,
+        timeout_seconds=float(getattr(settings, "job_source_timeout_seconds", 12.0)),
+        max_days_old=max_days,
+        experience_level=profile.experience_level,
+    )
+    created = 0
+    updated = 0
+    stamp = utc_now()
+    for job in fetched:
+        source = str(job.get("source") or "")
+        external_id = str(job.get("external_id") or "")
+        if not source or not external_id:
+            continue
+        identity = {"source": source, "external_id": external_id}
+        existing = (
+            client.table("jobs").select("id,published_at")
+            .eq("source", source).eq("external_id", external_id)
+            .limit(1).execute().data or []
+        )
+        payload = {**job, **identity, "last_observed_at": stamp}
+        if payload.get("published_at") is None or (existing and existing[0].get("published_at")):
+            payload.pop("published_at", None)
+        if existing:
+            if _write_job(client, existing[0]["id"], payload, update=True):
+                updated += 1
+            continue
+        insert = {**payload, "id": str(uuid4()), "created_at": stamp, "retrieved_at": stamp}
+        if _write_job(client, None, insert, update=False):
+            created += 1
+    return {
+        "workflow": "multi-source-v2",
+        "providers": [name for name, state in statuses.items() if state.get("status") == "ok"],
+        "configured": any(state.get("status") != "skipped" for state in statuses.values()),
+        "fetched": len(fetched),
+        "created": created,
+        "updated": updated,
+        "sources": statuses,
+        "synced_at": stamp,
+        "roles": profile.titles,
+        "locations": [part for part in (profile.city, profile.country) if part],
+        "profile": profile.as_dict(),
+        **meta,
+    }
+
+
+def schedule_background_sync(user: CurrentUser, settings: Settings) -> None:
+    """Kick a best-effort job sync after a resume is confirmed. Never blocks the request."""
+    user_id = str(user.id)
+
+    def run() -> None:
+        lock = get_user_sync_lock(user_id)
+        if not lock.acquire(blocking=False):
+            return
+        try:
+            _sync_user_jobs(client_for(settings, user), user, settings)
+        except Exception as exc:
+            logger.warning("jobs_background_sync_failed error=%s", type(exc).__name__)
+        finally:
+            lock.release()
+
+    threading.Thread(target=run, name="jobs-background-sync", daemon=True).start()
 
 
 @router.get("/jobs/{job_id}")
@@ -247,12 +463,16 @@ def _active_confirmed_version(client, user, version_id):
     return version
 
 
-def _rank_discovery(client, user, version_id, payload):
+def _rank_discovery(client, user, version_id, payload, settings: Settings):
     version = _active_confirmed_version(client, user, version_id)
     preferences = preference_values(client, user.id)
+    max_days = _fresh_window(settings)
+    payload_dump = payload.model_dump()
+    if payload_dump.get("posted_days") is None:
+        payload_dump["posted_days"] = max_days
     try:
         filters = CatalogFilters.model_validate({
-            **payload.model_dump(), "location": payload.location or "", "work_mode": payload.work_mode or "",
+            **payload_dump, "location": payload.location or "", "work_mode": payload.work_mode or "",
         })
     except ValidationError as exc:
         raise ApiError(422, "invalid_discovery_filters", "Choose supported catalog filters.") from exc
@@ -333,8 +553,13 @@ def list_job_recommendations(
             == (algorithm_version == ALGORITHM)]
     ids = [row["job_id"] for row in rows if row.get("job_id")]
     jobs = client.table("jobs").select("*").in_("id", ids).execute().data if ids else []
+    fresh_ids = {str(job["id"]) for job in filter_fresh_jobs(jobs or [], max_days_old=_fresh_window(settings))}
     by_id = {str(job["id"]): listing(job) for job in jobs or []}
-    return [{**row, "job": by_id.get(str(row.get("job_id")))} for row in rows]
+    return [
+        {**row, "job": by_id.get(str(row.get("job_id")))}
+        for row in rows
+        if str(row.get("job_id")) in fresh_ids
+    ]
 
 
 @router.post("/job-recommendations/generate")
@@ -356,7 +581,7 @@ async def generate_job_recommendations(
             raise ApiError(409, "confirmed_resume_required", "Confirm the extracted resume before generating job recommendations.")
         version_id = latest[0]["id"]
     if payload.algorithm_version == ALGORITHM:
-        return _rank_discovery(client, user, version_id, payload)
+        return _rank_discovery(client, user, version_id, payload, settings)
     version, _ = _confirmed_version(client, user, version_id)
     skills, evidence_text = candidate_skill_evidence(client, str(user.id), {}, version)
     jobs = [
@@ -365,6 +590,7 @@ async def generate_job_recommendations(
             .limit(500).execute().data or []
         ) if job.get("availability") != "source_reports_unavailable"
     ]
+    jobs = filter_fresh_jobs(jobs, max_days_old=_fresh_window(settings))
     if payload.location and (needle := payload.location.strip().casefold()):
         jobs = [job for job in jobs if needle in str(job.get("location") or "").casefold()]
     if payload.work_mode and (mode := payload.work_mode.strip().casefold()):
@@ -508,6 +734,7 @@ def save_job(
     if not job:
         raise ApiError(404, "job_not_found", "The job was not found.")
     job_info = job[0]
+
     def owned_saved():
         return client.table("saved_jobs").eq("user_id", str(user.id)).eq("job_id", str(job_id))
 
@@ -618,4 +845,3 @@ def unsave_job(
     if result.data:
         invalidate_job_bootstrap(str(user.id))
         write_activity(client, user, "job_unsaved", "Job removed from saved jobs", "job", str(job_id))
-

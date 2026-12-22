@@ -1,6 +1,5 @@
 import json
 import re
-from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlparse
@@ -149,7 +148,23 @@ class Settings(BaseSettings):
     freehire_api_url: str = "https://freehire.me"
     freehire_timeout_seconds: float = Field(default=15.0, gt=0, le=60)
     freehire_results_per_page: int = Field(default=25, ge=1, le=50)
-    freehire_max_days_old: int | None = Field(default=30, ge=1, le=365)
+    freehire_max_days_old: int | None = Field(default=7, ge=1, le=365)
+    # Job fetching v2: free public sources with per-source enable flags.
+    jobs_default_max_days_old: int = Field(default=7, ge=1, le=30)
+    job_source_timeout_seconds: float = Field(default=12.0, gt=0, le=60)
+    # Company board tokens (JSON file). Empty path uses app/features/job_boards.json.
+    job_boards_path: str = ""
+    greenhouse_enabled: bool = True
+    lever_enabled: bool = True
+    ashby_enabled: bool = True
+    remotive_enabled: bool = True
+    remoteok_enabled: bool = True
+    jobicy_enabled: bool = True
+    himalayas_enabled: bool = True
+    # JobSpy is optional and heavy (~70 MB RSS on import). Disabled by default.
+    jobspy_enabled: bool = False
+    jobspy_sites: str = "linkedin,indeed,naukri"
+    jobspy_results_wanted: int = Field(default=10, ge=1, le=50)
     # Profile AI resume parser settings
     resume_parse_total_timeout_seconds: float = Field(default=65.0, gt=0, le=300)
     resume_parse_max_output_tokens: int = Field(default=8000, ge=512, le=16384)

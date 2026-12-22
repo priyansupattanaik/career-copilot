@@ -6,7 +6,10 @@ import { apiRequest } from "@/shared/lib/client";
 import { getJob } from "../jobs.api";
 import { currentJobsSession } from "../use-jobs-session";
 import type { Job, Recommendation, SavedJobStatus } from "../model/jobs.types";
-import { applicationDestination, evidenceLabel, formatDisplayDate, recommendationStrengthInfo, salaryStatus } from "../model/jobs.types";
+import {
+  applicationDestination, evidenceLabel, formatDisplayDate, formatFullPosted, postedTimeLabel,
+  recommendationStrengthInfo, salaryStatus, sourcePlatformLabel,
+} from "../model/jobs.types";
 
 export type JobAction = "toggle-save" | "applied" | "rejected" | "dismissed";
 
@@ -24,6 +27,9 @@ export function JobFacts({ preview = false, job, recommendation, status, busy, e
   const strength = recommendationStrengthInfo(recommendation);
   const salary = salaryStatus(job);
   const published = formatDisplayDate(job.published_at);
+  const sourceLabel = sourcePlatformLabel(job);
+  const postedRelative = postedTimeLabel(job.published_at, job.published_at_precision);
+  const postedFull = formatFullPosted(job.published_at, job.published_at_precision) ?? published;
   const retrieved = formatDisplayDate(job.retrieved_at);
   const observed = formatDisplayDate(job.last_observed_at);
   const expires = formatDisplayDate(job.expires_at);
@@ -36,9 +42,12 @@ export function JobFacts({ preview = false, job, recommendation, status, busy, e
       </section>
       <div className="jobs-detail-summary">
         <div className="jobs-detail-meta-row">
-          {[job.location, job.work_mode, job.employment_type].filter(Boolean).length ? (
-            <p className="jobs-detail-meta">{[job.location, job.work_mode, job.employment_type].filter(Boolean).join(" / ")}</p>
-          ) : null}
+          <p className="jobs-detail-meta">
+            <span className="jobs-chip jobs-chip-neutral jobs-source-chip">{sourceLabel}</span>
+            {[job.location, job.work_mode, job.employment_type].filter(Boolean).length ? (
+              <span>{" "}{[job.location, job.work_mode, job.employment_type].filter(Boolean).join(" / ")}</span>
+            ) : null}
+          </p>
           <p className="jobs-detail-salary jobs-tabular">{salary.label}</p>
         </div>
         {error ? <p role="alert" className="jobs-feedback-error">{error}</p> : null}
@@ -135,9 +144,17 @@ export function JobFacts({ preview = false, job, recommendation, status, busy, e
 
 
       <footer className="jobs-provenance">
+        <span>{sourceLabel}</span>
+        {" / "}
+        {postedRelative ? (
+          <>
+            <span title={postedFull ?? undefined}>{postedRelative}</span>
+            {" / "}
+          </>
+        ) : (
+          <>Posting date not stated{" / "}</>
+        )}
         {[
-          job.source ? `Source: ${job.source}` : "Source not stated",
-          published ? `Posted ${published}` : "Posting date not stated",
           retrieved ? `First retrieved ${retrieved}` : null,
           observed ? `Last observed ${observed}` : null,
           expires ? `Source expiration ${expires}` : null,
@@ -282,7 +299,7 @@ export function JobModal({ job, recommendation, status, busy, error, onAction, o
           <header className="jobs-dialog-header">
             <div>
               <Dialog.Title>{job.title}</Dialog.Title>
-              <p>{job.company}</p>
+              <p>{job.company} · {sourcePlatformLabel(job)}</p>
             </div>
             <Dialog.Close className="wb-button wb-button-ghost jobs-dialog-close" aria-label="Close details">
               <CopilotIcon name="close" size={18} />

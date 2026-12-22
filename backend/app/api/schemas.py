@@ -371,3 +371,20 @@ class ResumeExportCreate(BaseModel):
 class ApplyImprovementBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     apply_mode: Literal["in_place", "new_version"] = "in_place"
+class JobSearchProfileUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    titles: list[str] = Field(default_factory=list, max_length=3)
+    skills: list[str] = Field(default_factory=list, max_length=12)
+    experience_level: Literal["entry", "mid", "senior"] = "entry"
+    country: str = Field(default="", max_length=80)
+    city: str = Field(default="", max_length=80)
+    remote_only: bool = False
+    @field_validator("titles", "skills")
+    @classmethod
+    def clean_profile_list(cls, value: list[str]) -> list[str]:
+        cleaned: list[str] = []
+        for item in value:
+            text = " ".join(item.split())[:100]
+            if text and text not in cleaned:
+                cleaned.append(text)
+        return cleaned

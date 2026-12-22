@@ -27,6 +27,8 @@ class AiJobSearchClient:
         *,
         results_per_page: int,
         max_days_old: int | None,
+        country: str | None = None,
+        city: str | None = None,
     ) -> list[dict[str, Any]]:
         # FreeHire is the upstream repository's structured, public source. The
         # client already maps its {data, meta} response to our jobs schema.
@@ -35,4 +37,6 @@ class AiJobSearchClient:
             locations=locations,
             results_per_page=results_per_page,
             max_days_old=max_days_old,
+            country=country,
+            city=city,
         )

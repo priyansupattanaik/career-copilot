@@ -33,8 +33,7 @@ export async function searchCatalog(filters: Record<string, string | number>, si
         && (!filters.employment || job.employment_type === filters.employment)
         && (!filters.sponsorship || filters.sponsorship === "not_stated")
         && (!filters.experience || filters.experience === "unknown")
-        && (!filters.availability || filters.availability === "unknown")
-        && !filters.posted_days;
+        && (!filters.availability || filters.availability === "unknown");
     });
     const offset = Number(filters.offset ?? 0);
     return { jobs: filtered.slice(offset, offset + Number(filters.limit ?? 20)), total: filtered.length };
@@ -48,8 +47,40 @@ export function getDiscoveryPreferences(signal?: AbortSignal) {
 export function setDiscoveryPreferences(preferences: DiscoveryPreferences) {
   return apiRequest<DiscoveryPreferences>("/jobs/discovery-preferences", { method: "PUT", body: JSON.stringify(preferences) });
 }
+export type SourceStatus = {
+  status: "ok" | "empty" | "failed" | "skipped" | string;
+  count?: number;
+  reason?: string;
+};
+export type SyncResult = {
+  synced_at?: string;
+  sources?: Record<string, SourceStatus>;
+  fetched?: number;
+  created?: number;
+  updated?: number;
+  providers?: string[];
+};
+export type JobSearchProfile = {
+  titles: string[];
+  skills: string[];
+  experience_level: "entry" | "mid" | "senior";
+  country: string;
+  city: string;
+  remote_only: boolean;
+  resume_used?: boolean;
+  override_saved?: boolean;
+};
+export type JobSearchProfileUpdate = Pick<
+  JobSearchProfile, "titles" | "skills" | "experience_level" | "country" | "city" | "remote_only"
+>;
+export function getJobSearchProfile(signal?: AbortSignal) {
+  return apiRequest<JobSearchProfile>("/jobs/search-profile", { signal });
+}
+export function setJobSearchProfile(profile: JobSearchProfileUpdate) {
+  return apiRequest<JobSearchProfile>("/jobs/search-profile", { method: "PUT", body: JSON.stringify(profile) });
+}
 export function syncExternalJobs(signal?: AbortSignal) {
-  return apiRequest<unknown>("/jobs/external/sync", { method: "POST", signal });
+  return apiRequest<SyncResult>("/jobs/external/sync", { method: "POST", signal });
 }
 export function unsaveJob(jobId: string) {
   return apiRequest<void>(`/saved-jobs/${encodeURIComponent(jobId)}`, { method: "DELETE" });

@@ -4,7 +4,8 @@ import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { Button } from "@/shared/ui/workbench";
 import { controls, discoveryState } from "../model/discovery";
 import type { DiscoveryPreferences } from "../model/discovery";
-import { getDiscoveryPreferences, setDiscoveryPreferences } from "../jobs.api";
+import { getDiscoveryPreferences, getJobSearchProfile, setDiscoveryPreferences, setJobSearchProfile } from "../jobs.api";
+import type { JobSearchProfile } from "../jobs.api";
 import { currentJobsSession } from "../use-jobs-session";
 
 export function DiscoveryControls({ state, onChange }: {
@@ -84,7 +85,7 @@ export function DiscoveryControls({ state, onChange }: {
             {controls.filter(([name]) => name !== "sort").map(([name, label, options]) => (
               <div className="jobs-filter-field" key={name}>
                 <label htmlFor={`discovery-${name}`}>{label}</label>
-                <select id={`discovery-${name}`} name={name} defaultValue={state.values[name] || ""}>
+                <select id={`discovery-${name}`} name={name} defaultValue={state.values[name] || (name === "posted_days" ? "7" : "")}>
                   <option value="">Any</option>
                   {options
                     .filter(([value]) => !(state.mode === "recommended" && name === "availability" && value === "unavailable"))
@@ -209,6 +210,103 @@ export function PreferencesForm({ session, onSaved }: { session: string; onSaved
       ) : null}
       {error ? <p role="alert" className="jobs-feedback-error">{error}</p> : null}
       {saved ? <p role="status" className="jobs-feedback-ok">Discovery preferences saved.</p> : null}
+    </details>
+  );
+}
+
+export function SearchProfileForm({ session, onSaved }: { session: string; onSaved: () => void }) {
+  const [value, setValue] = useState<JobSearchProfile>();
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getJobSearchProfile(controller.signal).then(result => {
+      if (!controller.signal.aborted && currentJobsSession() === session) setValue(result);
+    }).catch(err => {
+      if (!controller.signal.aborted && currentJobsSession() === session) setError((err as Error).message);
+    });
+    return () => controller.abort();
+  }, [session]);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!value || saving || currentJobsSession() !== session) return;
+    const data = new FormData(event.currentTarget);
+    const split = (name: string) => String(data.get(name) ?? "").split(",").map(item => item.trim()).filter(Boolean);
+    setSaving(true);
+    setError("");
+    setSaved(false);
+    try {
+      const result = await setJobSearchProfile({
+        titles: split("titles").slice(0, 3),
+        skills: split("skills").slice(0, 12),
+        experience_level: String(data.get("experience_level") ?? "entry") as JobSearchProfile["experience_level"],
+        country: String(data.get("country") ?? ""),
+        city: String(data.get("city") ?? ""),
+        remote_only: data.has("remote_only"),
+      });
+      if (currentJobsSession() === session) {
+        setValue(result);
+        setSaved(true);
+        onSaved();
+      }
+    } catch (err) {
+      if (currentJobsSession() === session) setError((err as Error).message);
+    } finally {
+      if (currentJobsSession() === session) setSaving(false);
+    }
+  }
+
+  return (
+    <details className="jobs-preferences">
+      <summary>Job search profile</summary>
+      <p className="jobs-pref-note">
+        Built from your active confirmed resume and preferences. Sources receive only titles, skills, experience level and location — never resume text or contact details.
+        {value?.resume_used === false ? " No confirmed resume was found, so preferences were used." : ""}
+      </p>
+      {value ? (
+        <form className="jobs-filters jobs-pref-form" onSubmit={event => void save(event)}>
+          <div className="jobs-filter-grid">
+            <div className="jobs-filter-field">
+              <label htmlFor="jobs-sp-titles">Job titles (comma separated, max 3)</label>
+              <input id="jobs-sp-titles" name="titles" defaultValue={value.titles.join(", ")} maxLength={300} />
+            </div>
+            <div className="jobs-filter-field">
+              <label htmlFor="jobs-sp-skills">Key skills (comma separated, max 12)</label>
+              <input id="jobs-sp-skills" name="skills" defaultValue={value.skills.join(", ")} maxLength={720} />
+            </div>
+            <div className="jobs-filter-field">
+              <label htmlFor="jobs-sp-level">Experience level</label>
+              <select id="jobs-sp-level" name="experience_level" defaultValue={value.experience_level}>
+                <option value="entry">Entry / fresher</option>
+                <option value="mid">Mid level</option>
+                <option value="senior">Senior</option>
+              </select>
+            </div>
+            <div className="jobs-filter-field">
+              <label htmlFor="jobs-sp-country">Country</label>
+              <input id="jobs-sp-country" name="country" defaultValue={value.country} maxLength={80} />
+            </div>
+            <div className="jobs-filter-field">
+              <label htmlFor="jobs-sp-city">City</label>
+              <input id="jobs-sp-city" name="city" defaultValue={value.city} maxLength={80} />
+            </div>
+          </div>
+          <div className="jobs-pref-checks">
+            <label className="jobs-check">
+              <input type="checkbox" name="remote_only" defaultChecked={value.remote_only} />
+              <span>Remote roles only</span>
+            </label>
+          </div>
+          <div className="jobs-actions">
+            <Button type="submit" variant="secondary" disabled={saving}>{saving ? "Saving…" : "Save search profile"}</Button>
+          </div>
+        </form>
+      ) : null}
+      {error ? <p role="alert" className="jobs-feedback-error">{error}</p> : null}
+      {saved ? <p role="status" className="jobs-feedback-ok">Search profile saved. Refresh listings to use it.</p> : null}
     </details>
   );
 }

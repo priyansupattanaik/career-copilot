@@ -5,7 +5,7 @@ export const controls = [
   ["employment", "Employment type", [["full-time", "Full time"], ["part-time", "Part time"], ["contract", "Contract"], ["internship", "Internship"], ["temporary", "Temporary"]]],
   ["experience", "Mandatory experience", [["stated", "Minimum stated"], ["unknown", "Minimum unknown"]]],
   ["sponsorship", "Sponsorship statement", [["available", "Available"], ["unavailable", "Unavailable"], ["not_stated", "Not stated"], ["ambiguous", "Ambiguous"]]],
-  ["posted_days", "Published within", [["7", "7 days"], ["30", "30 days"], ["90", "90 days"]]],
+  ["posted_days", "Published within", [["1", "24 hours"], ["3", "3 days"], ["7", "7 days"]]],
   ["availability", "Listing availability", [["active", "Source reports active"], ["unavailable", "Unavailable"], ["unknown", "Unknown"]]],
   ["sort", "Sort by", [["relevance", "Relevance"], ["published", "Latest published"], ["retrieved", "First retrieved, newest first"]]],
 ] as const;

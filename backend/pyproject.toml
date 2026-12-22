@@ -32,6 +32,9 @@ crewai = ["crewai>=0.80,<2"]
 # Faster optional PDF backends tried before pypdf (extractors/pdf.py).
 # Install with: pip install -e "backend/.[pdf-extras]"
 pdf-extras = ["pymupdf>=1.24,<2", "pdfplumber>=0.11,<1"]
+# Optional JobSpy adapter (LinkedIn, Indeed, Naukri). Heavy (pandas, curl_cffi);
+# enable with JOBSPY_ENABLED=true. Install with: pip install -e "backend/.[jobspy]"
+jobspy = ["python-jobspy>=1.5,<2"]
 
 [tool.setuptools.packages.find]
 where = ["."]

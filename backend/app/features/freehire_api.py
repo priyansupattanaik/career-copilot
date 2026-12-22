@@ -7,9 +7,41 @@ from typing import Any
 import httpx
 
 from app.core.errors import ApiError
-from app.features.job_listing import application_url, requirements, salary, timestamp
+from app.features.job_listing import application_url, requirements, salary, source_label_for, timestamp
 
 logger = logging.getLogger(__name__)
+
+_COUNTRY_CODES = {
+    "india": "in",
+    "united states": "us",
+    "usa": "us",
+    "us": "us",
+    "united kingdom": "gb",
+    "uk": "gb",
+    "canada": "ca",
+    "germany": "de",
+    "australia": "au",
+    "singapore": "sg",
+    "netherlands": "nl",
+    "france": "fr",
+    "ireland": "ie",
+    "new zealand": "nz",
+    "united arab emirates": "ae",
+    "uae": "ae",
+    "pakistan": "pk",
+    "bangladesh": "bd",
+    "sri lanka": "lk",
+    "nepal": "np",
+}
+
+
+def _country_code(country: str | None) -> str | None:
+    text = " ".join(str(country or "").split()).casefold()
+    if not text:
+        return None
+    if re.fullmatch(r"[a-z]{2}", text):
+        return text
+    return _COUNTRY_CODES.get(text)
 
 
 class FreehireClient:
@@ -30,27 +62,38 @@ class FreehireClient:
         locations: list[str],
         *,
         results_per_page: int = 25,
-        max_days_old: int | None = None,
+        max_days_old: int | None = 7,
+        country: str | None = None,
+        city: str | None = None,
     ) -> list[dict[str, Any]]:
-        roles = [str(role).strip() for role in (target_roles or []) if str(role).strip()]
+        roles = [str(role).strip() for role in (target_roles or []) if str(role).strip()][:3]
         locs = [str(location).strip() for location in (locations or []) if str(location).strip()]
-        query_parts = roles or ["jobs"]
-        if locs:
-            query_parts.append(" ".join(locs))
+        query = " OR ".join(roles) if roles else "Software Engineer"
+        clean_country = country or ""
+        clean_city = city or ""
+        if not clean_country and not clean_city and locs:
+            from app.features.job_search_profile import split_location
+
+            parsed_city, parsed_country, _ = split_location(locs[0])
+            clean_city = clean_city or parsed_city
+            clean_country = clean_country or parsed_country
         params: dict[str, Any] = {
-            "q": " OR ".join(query_parts),
+            "q": query,
             "limit": max(1, min(int(results_per_page or 25), 50)),
             "offset": 0,
-            "semantic_ratio": 0,
-            "include_description": "true",
-            "description_format": "text",
         }
+        # FreeHire has separate geography filters; never append location to the text query.
+        code = _country_code(clean_country)
+        if code:
+            params["countries"] = code
+        if clean_city:
+            params["cities"] = clean_city
         if max_days_old is not None:
-            params["posted_within_days"] = int(max_days_old)
+            params["posted_within_days"] = max(1, int(max_days_old))
 
         try:
             response = httpx.get(
-                f"{self.base_url}/api/v1/agent/jobs/search",
+                f"{self.base_url}/api/v1/jobs/search",
                 params=params,
                 headers={"Accept": "application/json", "User-Agent": "career-copilot-job-search/1.0"},
                 timeout=httpx.Timeout(self.timeout_seconds),
@@ -96,10 +139,27 @@ class FreehireClient:
                 if isinstance(public_slug, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,199}", public_slug)
                 else None
             )
+            apply_url = application_url(item.get("apply_url"))
+            raw_posted = item.get("posted_at") or item.get("date")
+            published_at = timestamp(item.get("posted_at")) or timestamp(item.get("date"))
+            if not published_at:
+                # Drop undated listings so stale jobs never appear as fresh.
+                continue
+            precision = (
+                "datetime"
+                if isinstance(raw_posted, str) and ("T" in raw_posted or ":" in raw_posted)
+                else "date"
+            )
+            raw_source = str(item.get("source") or "").strip().casefold()
+            original_source = raw_source if raw_source and raw_source != "freehire" else None
             mode = str(item.get("work_mode") or "").strip().casefold()
-            employment = str(item.get("employment_type") or "").strip().casefold()
+            employment = str(
+                item.get("employment_type") or enrichment.get("employment_type") or ""
+            ).strip().casefold()
             job = {
                 "source": "freehire",
+                "original_source": original_source,
+                "source_label": source_label_for("freehire", original_source),
                 "external_id": slug,
                 "title": title[:300],
                 "company": company[:200],
@@ -108,11 +168,15 @@ class FreehireClient:
                 "application_url": external or permalink,
                 "destination_kind": "source_reported" if external else "provider_listing" if permalink else None,
                 **salary(enrichment),
-                "published_at": timestamp(item.get("posted_at")) or timestamp(item.get("date")),
+                "published_at": published_at,
+                "published_at_precision": precision,
                 "requirements": requirements(item.get("skills")),
                 "work_mode": {"on-site": "onsite", "onsite": "onsite", "hybrid": "hybrid", "remote": "remote"}.get(mode),
                 "employment_type": employment if employment in {"full-time", "part-time", "contract", "internship", "temporary"} else None,
             }
+            if not job["application_url"] and apply_url:
+                job["application_url"] = apply_url
+                job["destination_kind"] = "provider_listing"
             jobs.append(job)
         return jobs
 
