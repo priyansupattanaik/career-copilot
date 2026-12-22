@@ -1,0 +1,152 @@
+/* ==========================================================================
+   Career Copilot — Unified Workspace Redesign System
+   Covers: Dashboard, Resume Analysis, Mock Interview, Jobs & Saved,
+           Learning Paths, Community, and Settings.
+   Follows .interface-design/system.md (NEON/AMOLED, Onest Variable, 4px grid).
+   ========================================================================== */
+
+/* 1. Unified workspace container rhythm & overflow protection */
+.workbench-route-content,
+.settings-route-content {
+  width: 100%;
+  max-width: 1200px;
+  min-width: 0;
+  margin-inline: auto;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+.workbench-route-content > *,
+.settings-route-content > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* 2. Typography & tabular numbers for KPIs, scores, counts, and timers */
+.workbench-route-content h1,
+.settings-route-content h1 {
+  letter-spacing: -0.028em;
+  line-height: 1.12;
+  overflow-wrap: break-word;
+}
+
+.workbench-route-content h2,
+.settings-route-content h2 {
+  letter-spacing: -0.018em;
+  line-height: 1.2;
+}
+
+.workbench-route-content .score-value,
+.workbench-route-content .kpi-value,
+.workbench-route-content .metric-value,
+.workbench-route-content .readiness-score,
+.workbench-route-content [data-numeric="true"],
+.settings-route-content [data-numeric="true"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3. Cohesive card & panel geometry (16px radius, crisp hairline borders) */
+.workbench-route-content .card,
+.workbench-route-content .jobs-listing,
+.workbench-route-content .ra-run,
+.workbench-route-content .learning-card,
+.workbench-route-content .community-card,
+.settings-route-content .settings-card,
+.settings-route-content .settings-section {
+  border-radius: 16px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* 4. Smooth surface elevation on fine-pointer hover (GPU-only) */
+@media (hover: hover) and (pointer: fine) {
+  .workbench-route-content .jobs-listing,
+  .workbench-route-content .ra-run,
+  .workbench-route-content .learning-card,
+  .workbench-route-content .community-card {
+    transition:
+      border-color 180ms cubic-bezier(0.4, 0, 0.2, 1),
+      transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+/* 5. Focus-visible accessibility ring using canonical NEON accent */
+.workbench-route-content :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
+.settings-route-content :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #c6ff1a;
+  outline-offset: 2px;
+}
+
+/* 6. Touch compatibility: >= 44px tap targets on coarse pointers */
+@media (pointer: coarse) {
+  .workbench-route-content :is(button, .cc-select-trigger, [role="tab"]),
+  .settings-route-content :is(button, .cc-select-trigger, [role="tab"]),
+  .workbench-bottom-bar a,
+  .workbench-bottom-bar button {
+    min-height: 44px;
+  }
+}
+
+/* 7. Prevent flex/grid children from overflowing or merging at any viewport */
+.workbench-route-content :is(.grid, .flex, [class*="row"], [class*="grid"], [class*="header"], [class*="toolbar"]) > * {
+  min-width: 0;
+}
+
+.workbench-route-content :is(img, video, canvas, svg) {
+  max-width: 100%;
+}
+
+/* 8. Responsive inner padding & safe spacing across breakpoints */
+@media (max-width: 640px) {
+  .workbench-route-content,
+  .settings-route-content {
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+
+  .workbench-route-content :is(.jobs-toolbar, .ra-tabs, .settings-tabs, [role="tablist"]) {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+  }
+
+  .workbench-route-content :is(.jobs-toolbar, .ra-tabs, .settings-tabs, [role="tablist"])::-webkit-scrollbar {
+    display: none;
+  }
+
+  .workbench-route-content [role="tab"],
+  .settings-route-content [role="tab"] {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+/* 9. Landscape phone tightening (e.g., 844x390) */
+@media (max-height: 480px) and (orientation: landscape) {
+  .workbench-route-content,
+  .settings-route-content {
+    padding-top: 12px;
+    padding-bottom: 16px;
+  }
+}
+
+/* 10. Wide desktop balanced measure */
+@media (min-width: 1440px) {
+  .workbench-route-content,
+  .settings-route-content {
+    max-width: 1240px;
+  }
+}
+
+/* 11. Reduced motion safety */
+@media (prefers-reduced-motion: reduce) {
+  .workbench-route-content .jobs-listing,
+  .workbench-route-content .ra-run,
+  .workbench-route-content .learning-card,
+  .workbench-route-content .community-card {
+    transition: none !important;
+  }
+}

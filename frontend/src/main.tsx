@@ -7,6 +7,7 @@ import { App } from "./App";
 import "@fontsource-variable/onest";
 import "./globals.css";
 import "./styles/total-rehaul.css";
+import "./styles/workspace-redesign.css";
 import { ThemeProvider } from "@/shared/theme";
 import { installGlobalErrorHandlers } from "@/shared/lib/global-error-handlers";
 import { initTelemetry } from "@/shared/lib/telemetry";

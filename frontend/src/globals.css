@@ -110,8 +110,9 @@ button {
   justify-content: center;
   vertical-align: middle;
   line-height: 0;
-  overflow: hidden;
+  overflow: visible;
   color: currentColor;
+  transform-origin: center;
 }
 .copilot-icon svg {
   display: block;
@@ -124,35 +125,129 @@ button {
   to { transform: rotate(360deg); }
 }
 
+/* Semantic motion-graphics icon animations keyed by data-icon. */
+@keyframes ci-nudge-right {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  45% { transform: translate3d(3px, 0, 0); }
+}
+@keyframes ci-nudge-left {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  45% { transform: translate3d(-3px, 0, 0); }
+}
+@keyframes ci-nudge-up {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  45% { transform: translate3d(0, -3px, 0); }
+}
+@keyframes ci-nudge-down {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  45% { transform: translate3d(0, 2.5px, 0); }
+}
+@keyframes ci-wiggle-edit {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-10deg) translate3d(-1px, 1px, 0); }
+  65% { transform: rotate(6deg) translate3d(1px, -1px, 0); }
+}
+@keyframes ci-shake-trash {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-8deg); }
+  50% { transform: rotate(8deg); }
+  75% { transform: rotate(-4deg); }
+}
+@keyframes ci-sparkle-twist {
+  0%, 100% { transform: rotate(0deg); opacity: 1; }
+  40% { transform: rotate(18deg); opacity: 0.85; }
+  75% { transform: rotate(-8deg); opacity: 1; }
+}
+@keyframes ci-spin-once {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes ci-turn-90 {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(90deg); }
+}
+@keyframes ci-gear-turn {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(60deg); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="go"] svg,
+  a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="next"] svg,
+  button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="go"] svg,
+  button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="next"] svg {
+    animation: ci-nudge-right 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="back"] svg,
+  button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="back"] svg {
+    animation: ci-nudge-left 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="expand"] svg,
+  button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="expand"] svg,
+  a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="save"] svg,
+  button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="save"] svg {
+    animation: ci-nudge-down 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="upload"] svg,
+  button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="upload"] svg {
+    animation: ci-nudge-up 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="logout"] svg,
+  button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="logout"] svg {
+    animation: ci-nudge-right 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="refresh"] svg,
+  button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="refresh"] svg {
+    animation: ci-spin-once 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="add"] svg,
+  button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="add"] svg,
+  a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="close"] svg,
+  button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="close"] svg {
+    animation: ci-turn-90 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="settings"] svg,
+  button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="settings"] svg {
+    animation: ci-gear-turn 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="edit"] svg,
+  button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="edit"] svg {
+    animation: ci-wiggle-edit 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="trash"] svg,
+  button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="trash"] svg {
+    animation: ci-shake-trash 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="assist"] svg,
+  button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="assist"] svg {
+    animation: ci-sparkle-twist 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+[data-motion-paused="true"] .copilot-icon svg {
+  animation: none !important;
+}
+
+/* Direct SVG children of links/buttons stay crisp and motion-safe. */
+a > svg,
+button > svg,
+[role="button"] > svg,
+a .copilot-icon,
+button .copilot-icon,
+[role="button"] .copilot-icon {
+  transform-origin: center;
+  transition: opacity 180ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .copilot-icon,
   .copilot-icon svg {
     transition: none !important;
+    animation: none !important;
   }
   .copilot-icon[data-spin="true"] svg {
     animation: none;
   }
-}
-
-/* Direct SVG children of links/buttons get a light affordance when unwrapped. */
-a > svg,
-button > svg {
-  transition:
-    transform 240ms var(--ease-out),
-    opacity 240ms var(--ease-out);
-}
-a:hover > svg,
-button:hover > svg {
-  transform: translateY(-1px);
-}
-a:active > svg,
-button:active > svg {
-  transform: scale(0.985);
-}
-[data-motion-paused="true"] a:hover > svg,
-[data-motion-paused="true"] button:hover > svg {
-  transform: none;
-}
-@media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
@@ -160,12 +255,6 @@ button:active > svg {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-  a:hover > svg,
-  button:hover > svg,
-  a:active > svg,
-  button:active > svg {
-    transform: none;
   }
 }
 
