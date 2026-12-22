@@ -8,32 +8,36 @@
     display: block;
     position: fixed;
     inset: 0 0 auto;
-    height: 16px;
+    height: 14px;
     overflow: hidden;
     pointer-events: none;
     z-index: 999;
     opacity: 0;
-    animation: page-trail-fade 340ms ease-out;
+    will-change: opacity;
+    animation: page-trail-fade 420ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .page-light-trail::before {
     content: "";
     display: block;
-    width: 72%;
+    width: 68%;
     height: 100%;
+    will-change: transform;
+    backface-visibility: hidden;
     background:
-      linear-gradient(90deg, transparent, #869cff 38%, var(--wb-action) 65%, transparent) top / 100% 2px no-repeat,
-      radial-gradient(ellipse at 50% 0, #879cff24, transparent 70%);
-    animation: page-trail-slide 340ms cubic-bezier(.32,.52,.48,1);
+      linear-gradient(90deg, transparent, #869cff 36%, var(--wb-action) 64%, transparent) top / 100% 2px no-repeat,
+      radial-gradient(ellipse at 50% 0, #879cff1f, transparent 72%);
+    animation: page-trail-slide 420ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 }
 
 @keyframes page-trail-fade {
-  0%, 100% { opacity: 0; }
-  28% { opacity: .78; }
+  0% { opacity: 0; }
+  22% { opacity: .82; }
+  100% { opacity: 0; }
 }
 
 @keyframes page-trail-slide {
-  from { transform: translate3d(-100%,0,0); }
-  to { transform: translate3d(140%,0,0); }
+  from { transform: translate3d(-100%, 0, 0); }
+  to { transform: translate3d(150%, 0, 0); }
 }

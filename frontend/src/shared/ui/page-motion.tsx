@@ -33,18 +33,44 @@ export function PageMotion({ workspace = false }: { workspace?: boolean }) {
 
     // Public pages can contain fixed controls. Only translate the workspace body.
     const reverse = visit.direction === "POP" && from && from !== pathname;
-    const offset = reverse ? -4 : 5;
+    const compact = window.innerWidth <= 640;
+    const drift = compact ? 6 : 10;
+    const offset = reverse ? -drift : drift;
+    const el = target instanceof HTMLElement ? target : null;
+    const prevWillChange = el?.style.willChange ?? "";
+    if (el) el.style.willChange = workspace ? "transform, opacity" : "opacity";
+
     const animation = target.animate(
       [
-        { opacity: workspace ? 0.78 : 0.88, ...(workspace && { transform: `translate3d(0,${offset}px,0)` }) },
-        { opacity: 1, ...(workspace && { transform: "translate3d(0,0,0)" }) },
+        {
+          opacity: workspace ? 0.55 : 0.78,
+          ...(workspace && { transform: `translate3d(0, ${offset}px, 0)` }),
+        },
+        {
+          opacity: 1,
+          ...(workspace && { transform: "translate3d(0, 0, 0)" }),
+        },
       ],
-      { id: "page-arrival", duration: 260, easing: "cubic-bezier(.25,.65,.3,1)" },
+      {
+        id: "page-arrival",
+        duration: compact ? 280 : 320,
+        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+      },
     );
-    const cancel = () => animation.cancel();
+    const cleanup = () => {
+      if (el) el.style.willChange = prevWillChange;
+    };
+    const cancel = () => {
+      animation.cancel();
+      cleanup();
+    };
+    animation.addEventListener("finish", cleanup, { once: true });
+    animation.addEventListener("cancel", cleanup, { once: true });
     reduced.addEventListener("change", cancel);
     return () => {
       reduced.removeEventListener("change", cancel);
+      animation.removeEventListener("finish", cleanup);
+      animation.removeEventListener("cancel", cleanup);
       cancel();
     };
   }, [pathname, workspace]);
