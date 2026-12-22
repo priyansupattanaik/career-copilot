@@ -20,6 +20,7 @@ export function PageMotion({ workspace = false }: { workspace?: boolean }) {
     // Filters, section anchors and history restoration own their scroll positions.
     if (visit.direction !== "POP" && !visit.hash && from !== pathname) {
       window.scrollTo({ top: 0, behavior: "instant" });
+      if (workspace) document.querySelector(".workbench-main")?.scrollTo({ top: 0, behavior: "instant" });
     }
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (reduced.matches || (from && entryForm.test(from) && entryForm.test(pathname))) return;

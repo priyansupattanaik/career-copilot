@@ -134,7 +134,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
   useEffect(() => {
     const cancelPrefetch = prefetchWorkspace();
     function onScroll() {
-      setIsScrolled(window.scrollY > 8);
+      setIsScrolled(window.scrollY > 8 || (main.current?.parentElement?.scrollTop ?? 0) > 8);
     }
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
@@ -344,7 +344,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                     </div>
                   </div>
           </motion.aside>
-          <div className="workbench-main">
+          <div className="workbench-main" onScroll={(event) => setIsScrolled(event.currentTarget.scrollTop > 8)}>
             <header className={`workbench-topbar${isScrolled ? " is-scrolled" : ""}`}>
               <div className="workbench-topbar-inner">
                 <span className="workspace-context" data-subpage={pathname !== routes.dashboard ? "true" : undefined}>
@@ -363,6 +363,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                   )}
                 </span>
                 <div className="workbench-topbar-actions">
+                  <div id="profile-reminder-slot" />
                   <ThemeToggle />
                   {isDemoSession() ? <span className="workbench-demo-badge">Demo workspace</span> : null}
                   <DropdownMenu onOpenChange={(open) => { if (open) overlayOrigin.current = pathname; }}>

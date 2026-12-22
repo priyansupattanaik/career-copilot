@@ -90,14 +90,14 @@
 .auth-light svg { width: 100%; height: 100%; stroke: var(--beam); stroke-width: .8; opacity: .3; }
 [data-theme="light"] .auth-light svg { stroke: #688700; opacity: .3; }
 @keyframes auth-drift { to { transform: translate3d(4%, -3%, 0) scale(1.08); } }
-.auth-stack { width: min(100%, 470px); height: 390px; position: relative; }
+.auth-stack { width: min(100%, 470px); display: grid; gap: 14px; padding-block: 8px; }
 .auth-page .auth-tile {
-  position: absolute; display: block; color: var(--ink); text-align: left; padding: 0;
+  position: relative; display: block; color: var(--ink); text-align: left; padding: 0;
   border: 0; background: transparent; border-radius: 21px; min-width: 0; letter-spacing: normal;
 }
-.auth-tile[data-slot="0"] { width: 82%; top: 10px; left: 4%; z-index: 1; }
-.auth-tile[data-slot="1"] { width: 74%; right: 0; top: 204px; z-index: 2; }
-.auth-tile[data-slot="2"] { width: 69%; left: 0; top: 299px; }
+.auth-tile[data-slot="0"] { width: 82%; margin-left: 4%; order: 0; }
+.auth-tile[data-slot="1"] { width: 74%; justify-self: end; order: 1; }
+.auth-tile[data-slot="2"] { width: 69%; order: 2; }
 .auth-glass {
   display: block; padding: 20px; border-radius: var(--radius-panel, 20px); border: 1px solid var(--line);
   background: var(--glass);

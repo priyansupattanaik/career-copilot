@@ -476,6 +476,7 @@ export function LiveRecruiterStudio() {
     inCallRef.current = true;
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'auto' });
+      document.querySelector('.workbench-main')?.scrollTo({ top: 0, behavior: 'auto' });
       if (window.innerWidth <= 900) setDrawerOpen(false);
     }
 

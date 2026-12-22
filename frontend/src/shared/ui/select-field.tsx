@@ -203,6 +203,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           aria-labelledby={ariaLabelledBy}
           onClick={() => {
             if (disabled) return;
+            // WebKit does not focus a tapped button. Keep keyboard control on the combobox.
+            triggerRef.current?.focus({ preventScroll: true });
             setOpen((current) => !current);
           }}
           onKeyDown={onTriggerKey}

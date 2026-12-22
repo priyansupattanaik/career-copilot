@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { useWorkspaceBootstrap } from "@/features/workspace/bootstrap-context";
@@ -173,6 +174,17 @@ export function ProfileCompletionAssistant() {
   const navigate = useNavigate();
 
   const [toastOpen, setToastOpen] = useState(false);
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 861px) and (min-height: 480px)");
+    const placeReminder = () => setHeaderSlot(
+      desktop.matches ? document.getElementById("profile-reminder-slot") : null,
+    );
+    placeReminder();
+    desktop.addEventListener("change", placeReminder);
+    return () => desktop.removeEventListener("change", placeReminder);
+  }, []);
   const [chatOpen, setChatOpen] = useState(false);
   const [stepIdx, setStepIdx] = useState(0);
   const [draft, setDraft] = useState("");
@@ -480,19 +492,21 @@ export function ProfileCompletionAssistant() {
 
   if (!toastOpen && !chatOpen) return null;
 
+  const reminder = toastOpen && !chatOpen ? (
+    <aside className="cc-profile-toast" role="status" aria-live="polite" aria-label="Complete your profile reminder">
+      <button type="button" className="cc-profile-reminder-action" onClick={openChat}>
+        <strong>Profile {completionPct}% complete</strong>
+        <span>Quick fill</span>
+      </button>
+      <button type="button" className="cc-profile-toast-close" onClick={dismissToastLater} aria-label="Dismiss reminder">
+        <CopilotIcon name="close" size={15} />
+      </button>
+    </aside>
+  ) : null;
+
   return (
     <>
-      {toastOpen && !chatOpen ? (
-        <aside className="cc-profile-toast" role="status" aria-live="polite" aria-label="Complete your profile reminder">
-          <button type="button" className="cc-profile-reminder-action" onClick={openChat}>
-            <strong>Profile {completionPct}% complete</strong>
-            <span>Quick fill</span>
-          </button>
-          <button type="button" className="cc-profile-toast-close" onClick={dismissToastLater} aria-label="Dismiss reminder">
-            <CopilotIcon name="close" size={15} />
-          </button>
-        </aside>
-      ) : null}
+      {headerSlot ? createPortal(reminder, headerSlot) : reminder}
 
       {chatOpen ? (
         <section className="cc-profile-chat" role="dialog" aria-label="Profile completion assistant">
