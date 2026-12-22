@@ -6,14 +6,14 @@
   --rule:var(--wb-divider);
   --cobalt:var(--wb-action);
   --link-ink:var(--wb-accent);
-  --marker:#c9f53b;
+  --marker:var(--wb-action);
   --red-pen:var(--wb-error);
   --confirmed:var(--wb-success);
   --document:var(--body-face);
-  --hero:#0d1017;
+  --hero:var(--night);
   --track:#e6e9f0;
 }
-[data-theme=dark] { --hero:#070910; --track:#373e50; }
+[data-theme=dark] { --hero:#050505; --track:#1F1F1F; }
 
 .workspace.workbench-shell {
   display:grid; grid-template-columns:236px minmax(0,1fr);
@@ -75,7 +75,7 @@
    box-shadow:0 1px 2px rgb(13 16 23 / 6%), 0 14px 34px -14px rgb(13 16 23 / 28%);
    transition:background-color .2s var(--ease-standard), border-color .2s var(--ease-standard), opacity .16s var(--ease-standard), transform .16s var(--ease-standard);
  }
- [data-theme="dark"] .workbench-bottom-bar {background:#141925; border-color:#343b4d; box-shadow:0 1px 2px rgb(0 0 0 / 45%), 0 16px 36px -14px rgb(0 0 0 / 72%);}
+ [data-theme="dark"] .workbench-bottom-bar {background: var(--wb-panel); border-color: var(--wb-divider); box-shadow: none;}
    .workbench-bottom-bar .workbench-tab-slot {
      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
      min-width:0; height:100%; min-height:52px; padding:4px 2px; border:0; border-radius:999px;

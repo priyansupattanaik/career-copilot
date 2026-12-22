@@ -33,7 +33,7 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-xl: 20px;
   --radius-full: 999px;
   /* Premium identity: one curve, no overshoot. Entrances decelerate, exits accelerate. */
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);

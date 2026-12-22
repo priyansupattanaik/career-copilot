@@ -1165,7 +1165,7 @@ html[data-theme="dark"] .landing-page .lh-root {
 .cc-profile-reminder-action span {
   border-radius: 20px;
   padding: 4px 9px;
-  background: #c9f53b;
+  background: var(--wb-action);
   color: #0a0a0a;
   font-weight: 600;
 }

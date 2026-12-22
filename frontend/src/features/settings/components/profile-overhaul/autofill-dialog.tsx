@@ -434,7 +434,7 @@ export function AutofillDialog({
           {/* Stage: Error */}
           {stage === "error" && errorInfo && (
             <div className="py-8 text-center space-y-4">
-              <div className="w-12 h-12 mx-auto rounded-full bg-rose-500/10 border border-rose-500/30 flex items-center justify-center text-[var(--ink)]">
+              <div className="w-12 h-12 mx-auto rounded-full bg-[var(--wb-error-surface)] border border-[var(--wb-error-border,var(--wb-error))] flex items-center justify-center text-[var(--ink)]">
                 <CopilotIcon name="alert" className="w-6 h-6" />
               </div>
               <div className="space-y-1">
@@ -481,7 +481,7 @@ export function AutofillDialog({
             <div className="space-y-6">
               {/* Partial Save Notice */}
               {partialSaveError && (
-                <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-[var(--ink)] text-xs flex items-center gap-2">
+                <div className="p-3.5 rounded-xl bg-[var(--wb-error-surface)] border border-[var(--wb-error-border,var(--wb-error))] text-[var(--ink)] text-xs flex items-center gap-2">
                   <CopilotIcon name="alert" className="w-4 h-4 shrink-0" />
                   <span>{partialSaveError}</span>
                 </div>
@@ -489,7 +489,7 @@ export function AutofillDialog({
 
               {/* Quality Banner if partial */}
               {parseResult.quality === "partial" && (
-                <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[var(--ink)] text-xs flex items-center gap-2">
+                <div className="p-3.5 rounded-xl bg-[var(--wb-warning-surface)] border border-[var(--wb-warning-border,var(--wb-warning))] text-[var(--ink)] text-xs flex items-center gap-2">
                   <CopilotIcon name="alert" className="w-4 h-4 shrink-0" />
                   <span>
                     We found only part of your resume. Please check the details before applying.
@@ -979,21 +979,21 @@ function ProposalRow({
 function StatusBadge({ status }: { status: "new" | "differs" | "duplicate" | "unmapped" }) {
   if (status === "new") {
     return (
-      <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wider bg-emerald-500/10 text-[var(--ink)] border border-emerald-500/30 shrink-0">
+      <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wider bg-[var(--wb-success-surface)] text-[var(--ink)] border border-emerald-500/30 shrink-0">
         New
       </span>
     );
   }
   if (status === "differs") {
     return (
-      <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wider bg-amber-500/10 text-[var(--ink)] border border-amber-500/30 shrink-0">
+      <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wider bg-[var(--wb-warning-surface)] text-[var(--ink)] border border-amber-500/30 shrink-0">
         Differs from your profile
       </span>
     );
   }
   if (status === "unmapped") {
     return (
-      <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wider bg-purple-500/10 text-[var(--ink)] border border-purple-500/30 shrink-0">
+      <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase tracking-wider bg-[var(--wb-gap-surface,var(--wb-secondary))] text-[var(--ink)] border border-purple-500/30 shrink-0">
         Not in our list
       </span>
     );

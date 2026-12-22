@@ -540,8 +540,8 @@
 
 .lp-page .lp-continue-card {min-height:250px;}
 .lp-page .lp-continue-card > div:first-child {flex:none;}
-.lp-page .lp-continue-card h2 {color:white; font:800 clamp(32px,4.4vw,58px)/1.05 var(--body-face); letter-spacing:-.035em; margin-block:12px;}
-.lp-page .lp-continue-card p {margin:0;color:#b9c0ce;}
+.lp-page .lp-continue-card h2 {color:var(--wb-text); font:800 clamp(32px,4.4vw,58px)/1.05 var(--body-face); letter-spacing:-.035em; margin-block:12px;}
+.lp-page .lp-continue-card p {margin:0;color:var(--wb-text-secondary);}
 .lp-page .lp-section-header, .lp-page .lp-path-head {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;}
 .lp-page .lp-section-header {margin:22px 0 14px;}
 .lp-page .lp-path-list {display:grid;gap:16px;}
@@ -567,14 +567,15 @@
   gap: 18px;
   padding: clamp(22px, 3.5vw, 42px);
   border-radius: 24px;
-  background: radial-gradient(ellipse at right top, #324238, transparent 62%), #131614;
-  color: white;
+  background: var(--wb-panel);
+  border: 1px solid var(--wb-divider);
+  color: var(--wb-text);
   min-height: 0;
 }
 .lp-home .lp-dial { width: 100%; grid-area: 1 / 2 / 3; font: 650 24px var(--title-face); }
 .lp-home .lp-continue-card h2 { font: 680 clamp(25px, 3vw, 40px)/1.14 var(--title-face); margin-block: 10px; }
-.lp-home .lp-continue-card .lp-continue-eyebrow { color: #d7f8a6; font-size: 14px; font-weight: 600; }
-.lp-home .lp-continue-card .lp-continue-meta { color: #e1e6e2; line-height: 1.5; }
+.lp-home .lp-continue-card .lp-continue-eyebrow { color: var(--wb-text-secondary); font-size: 14px; font-weight: 600; }
+.lp-home .lp-continue-card .lp-continue-meta { color: var(--wb-text-secondary); line-height: 1.5; }
 .lp-home .lp-continue-actions { justify-self: start; }
 .lp-home .lp-section-title { font: 650 clamp(21px, 2vw, 26px)/1.25 var(--title-face); letter-spacing: -.03em; }
 .lp-home #lp-goal-heading { scroll-margin-top: 100px; }
@@ -636,7 +637,7 @@
 .lp-home .lp-gap-map {
   display: grid;
   gap: 14px;
-  background: linear-gradient(110deg, var(--wb-secondary), color-mix(in srgb,var(--sheet) 88%,#b4a2ff));
+  background: linear-gradient(110deg, var(--wb-secondary), color-mix(in srgb, var(--wb-panel) 88%, var(--wb-gap)));
   padding: clamp(16px,2vw,26px);
   border-radius: 18px;
 }
@@ -653,7 +654,7 @@
 .lp-gap-group { display: grid; grid-template-columns: minmax(140px, 23%) minmax(0,1fr); align-items: center; gap: 10px; }
 .lp-gap-group ul { display: flex; flex-wrap: wrap; list-style: none; padding: 0; margin: 0; gap: 8px; }
 .lp-gap-group li, .lp-reason { background: var(--sheet); border: 1px solid var(--rule); padding: 5px 11px; border-radius: 12px; font-weight: 550; font-size: 14px; }
-.lp-reason { display:inline-block; background:#e4dcff; color:#38245f; margin-bottom:6px; }
+.lp-reason { display:inline-block; background: color-mix(in srgb, var(--wb-gap) 18%, var(--wb-panel)); color: var(--wb-text); border: 1px solid var(--wb-divider); margin-bottom:6px; }
 .lp-home .lp-preview-panel, .lp-preview-list { display: grid; gap: 14px; }
 .lp-preview-list { padding: 0; margin: 0; list-style: none; }
 .lp-preview-item { display: flex; align-items: center; gap: 12px; padding-inline: 16px; background: var(--sheet); border-radius: 14px; border: 1px solid var(--rule); }
@@ -666,7 +667,7 @@
 .lp-reader .lp-masthead { border-bottom: 1px solid var(--rule); padding-bottom: 18px; }
 .lp-reader .lp-title { font: 680 clamp(26px,3vw,40px)/1.15 var(--title-face); letter-spacing: -.035em; }
 .lp-reader .lp-lesson { scroll-margin-top: 100px; }
-.lp-reader .lp-lesson-copy { padding: clamp(18px,3vw,34px); background: linear-gradient(110deg,var(--wb-secondary),color-mix(in srgb,var(--sheet) 88%,#b1db75)); }
+.lp-reader .lp-lesson-copy { padding: clamp(18px,3vw,34px); background: var(--wb-panel); border: 1px solid var(--wb-divider); }
 .lp-reader .lp-topic-title { margin: 10px 0; font: 650 clamp(23px,2.5vw,32px)/1.2 var(--title-face); }
 .lp-reader :is(.lp-card-box,.lp-resource,.lp-progress-card,.lp-source-card) { border: 1px solid var(--rule); border-radius: 18px; box-shadow: none; }
 .lp-topic-nav { font-variant-numeric: tabular-nums; font-weight: 600; }

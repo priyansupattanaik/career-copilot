@@ -1,34 +1,66 @@
 # Career Copilot design system
 
-**Editorial Intelligence · approved landing identity · Phase 3, 95/100.** The brand is calm, direct, evidence-led and professional. The landing uses editorial headings and product examples to help candidates understand their fit and prepare their next move. Reuse these decisions as a reference when evaluating future interfaces. The approved scope is the signed-out landing page.
+**NEON / AMOLED · unified brand and workspace identity.** The brand is calm, direct, evidence-led, and high-contrast. Both public marketing surfaces and the signed-in workspace share one typographic voice, one NEON action system, a pure `#FFFFFF` light canvas, and a true-black `#000000` AMOLED dark canvas.
 
-## Typography and color
+## Typography
 
-- **Instrument Serif**, weight 400, gives hero, section and closing headings their editorial voice. The hero uses `clamp(49px, 5.7vw, 82px)` at `0.98` line height and `-0.035em` tracking, with `42px` below 360px. Section headings use `clamp(38px, 3.8vw, 58px)` at `1.04` and `-0.025em`. The closing headline uses `42px`, rising to `66px` at 1024px, at `1.02` and `-0.025em`.
-- **Geist** carries body, controls and evidence. Body is `400 16px/1.65`. Hero body rises to `18px` at 768px. The action role is `600 14px/1.35`, with weight 500 on secondary actions. Eyebrows use `600 11px/1.4`, `0.1em` tracking and uppercase. Captions use `12px`.
-- **Geist Mono** at `500 12px/1.4` distinguishes the timer and workflow indexes. The font request loads Geist weights 400/500/600/700, Geist Mono 400/500/600, and Instrument Serif normal and italic.
-- **Light:** ivory `#f8f7f4` behind white `#ffffff` surfaces, dark ink `#18272d` and petrol blue `#183c50` for the primary action. **Dark:** obsidian `#101413`, base `#171c1b`, raised `#1c2323`, primary text `#f1f1ea` and pale blue `#d6e6e9` for the primary action.
-- Use semantic status pairs for evidence. Success text/surface is `#206247`/`#e4f0e9` in light, `#a5d6bb`/`#233c30` in dark. Warning is `#85501b`/`#f5ebdd` and `#e0bd88`/`#3d3323`. Error text is `#a33f3f` and `#e8a4a4`. The landing CSS defines no separate error surface. Use visible labels alongside color and icons.
+- **Primary typeface:** `Onest Variable`, `system-ui`, `-apple-system`, `sans-serif` for both display headings (`--title-face`, `--wb-display`) and body/UI controls (`--body-face`, `--wb-interface`).
+- **Monospace:** `ui-monospace`, `SFMono-Regular`, `Menlo`, `Monaco`, `Consolas`, `monospace` (`--wb-mono`) for timers, workflow indexes, and tabular readouts.
+- **Hierarchy:** Tight display tracking (`-0.025em` to `-0.035em`), high legibility (`14px`–`16px` body floor on marketing surfaces; `15px`–`16px` readable copy across auth, onboarding, legal, and profile pages).
 
-## Layout and surfaces
+## Color tokens
 
-| Property | Approved values |
+Defined in `frontend/src/styles/tokens.css` and mirrored across `.landing-page` (`--lr-*`).
+
+### Surfaces & neutral scale
+
+| Token | Light (`[data-theme="light"]`) | Dark AMOLED (`[data-theme="dark"]`) | Role |
+| --- | --- | --- | --- |
+| `--wb-canvas` / `--mkt-canvas` | `#FFFFFF` | `#000000` | Page background canvas |
+| `--wb-panel` / `--mkt-card` | `#FFFFFF` | `#050505` | Raised cards, panels, modals |
+| `--wb-secondary` / `--mkt-recess` | `#F5F5F5` | `#0A0A0A` (mkt `#000000`) | Secondary / recessed surfaces |
+| `--wb-divider` / `--mkt-line` | `#E4E4E4` | `#1F1F1F` | Hairline borders and dividers |
+| `--wb-text` / `--mkt-ink` | `#0A0A0A` | `#EDEDED` | Primary text |
+| `--wb-text-secondary` / `--wb-text-muted` | `#4B5563` (mkt `#5A5A5A`) | `#A3A3A3` (mkt `#9A9A9A`) | Secondary / muted text |
+| `--wb-control` | `#5A5A5A` | `#9A9A9A` | Form control borders |
+
+### Brand & semantic accents
+
+| Role | Token | Value | Notes |
+| --- | --- | --- | --- |
+| Primary action | `--wb-action` / `--neon` | `#C6FF1A` | Paired with `--wb-action-text: #0A0A0A` |
+| Action hover | `--wb-action-hover` | `#D4FF4D` | Hover state for primary CTAs |
+| Action active | `--wb-action-active` | `#B2E614` | Pressed state for primary CTAs |
+| Confirmed / success | `--wb-confirmed` | `#19FF8C` (dark) / `#19E67A` (light) | Success text: `#047857` light, `#19FF8C` dark |
+| Gap / learning cue | `--wb-gap` | `#B88CFF` (dark) / `#B07CFF` (light) | Skill gaps and next-step callouts |
+| Focus / active ring | `--wb-focus` | `#3DE0FF` (dark) / `#0A0A0A` (light) | Keyboard focus-visible indicator |
+| Warning | `--wb-warning` | `#92400E` (light) / `#FBBF24` (dark) | Light surface `#FFFBEB`, dark `#050505` |
+| Error | `--wb-error` | `#B91C1C` (light) / `#F87171` (dark) | Light surface `#FEF2F2`, dark `#050505` |
+
+Dark mode uses `--wb-shadow: none` with crisp `1px solid #1F1F1F` structural borders and optional neon active glow (`0 0 0 1px #C6FF1A, 0 0 14px rgba(198, 255, 26, 0.25)`).
+
+## Layout & radius scale
+
+| Property | Unified value |
 | --- | --- |
-| Frame | `min(1200px, 100% - 2 * var(--lp-gutter))`, centered |
-| Gutter | `16px` at ≤359px, `20px` default, `32px` at ≥768px, `48px` at ≥1024px |
-| General section / column gap | `56px` / `32px` default, `72px` / `32px` tablet, `96px` / `64px` desktop. Desktop practice and profile use `84px` section spacing. |
-| Radius | Controls `8px`, actions `10px`, internal panels `12px`, cards/disclosure `16px`, interview shell `18px`, sheet top/grid `20px`, closing card `24px`, badges `9999px` |
-| Borders | Standard `1px` with `--lp-border`; dark/light overrides are in the token reference. Controls can use `--lp-border-strong`; comparison top edge is `2px` accent graphic. |
-| Shadow | `--lp-shadow` for cards and dropdown, `--lp-shadow-demo` for the hero preview, `--lp-shadow-compact` for profile (dark compact shadow is `none`). |
+| Marketing & workspace max-width | `1200px` (`min(1200px, 100% - 2 * gutter)`) |
+| Controls & buttons (`--radius-control`) | `12px` |
+| Cards (`--radius-card`) | `16px` |
+| Panels & modals (`--radius-panel`) | `20px` |
+| Pills, tabs & badges | `999px` |
 
-Use the same mobile content order as the reading order. At 601px the interview interior changes from stack to split. At 1024px the hero splits 43/57, workflow 44/56, and navigation expands from a bottom sheet to the desktop layout. Keep the decorative grid static and confined to the hero preview surround. Its `32px` cells use `1px` lines mixed at `5%` primary color under a radial mask.
+## Motion & accessibility
 
-## Interaction and accessibility
+- Easing: `--ease-out: cubic-bezier(0.16, 1, 0.3, 1)` and `--ease-in-out: cubic-bezier(0.65, 0, 0.35, 1)`.
+- Durations: `--dur-fast: 150ms`, `--dur-base: 300ms`, `--dur-slow: 600ms`, `--dur-cinematic: 900ms`.
+- Respect `prefers-reduced-motion: reduce` on every surface (auth, onboarding, public profile, marketing, workspace).
+- Maintain WCAG 2.2 AA contrast (`≥ 4.5:1` for normal text, `≥ 3:1` for large text and UI graphics), visible focus outlines (`2px`–`3px`), `44px` minimum interactive target heights, and crisp dark-mode surfaces without legibility-reducing frosted blur.
 
-Use the existing theme-aware `BrandMark` and line icons from `CopilotIcon`. Common action/check icons are 16px, preview rows 18px, and workflow steps 20px. Use focus, shape or labels to carry meaning that would otherwise depend on color. Keep primary actions visually dominant, give secondary text actions an underline on hover, and retain visible focus with a `2px` outline and `3px` offset (sheet rows use `-3px`).
+## Surface alignment
 
-Use `cubic-bezier(0.22, 1, 0.36, 1)` for the existing landing motion. Hover feedback runs at `160ms`; entry motion is `320ms` for hero copy, `420ms` with `60ms` delay for the demo, and `280ms` for section entry. The desktop disclosure enters/exits in `160/120ms`; the mobile sheet in `220/160ms`, with a `200ms` backdrop. Respect reduced motion, preserve user pause, keep the skip link first, and retain the 44px control and 48px sheet-row targets. Evaluate changes against WCAG 2.2 AA, including keyboard operation, visible focus, reflow, and contrast of at least 4.5:1 for normal text and 3:1 for large text and essential UI graphics. Phase 3 reports measured coverage.
+- **Marketing & Legal** (`/`, `/teams`, `/privacy`, `/terms`): `MarketingLayout` with `.lr-frame` (`1200px`), `--mkt-*` / `--lr-*` tokens, and NEON highlights.
+- **Auth** (`/sign-in`, `/sign-up`, `/forgot-password`, `/reset-password`): True-black AMOLED `#000000` canvas, `#050505` panel, `#1F1F1F` borders, `--wb-action` CTA.
+- **Onboarding** (`/onboarding`): `--wb-action` primary button, `20px` panel radius, `12px` control radius.
+- **Public Profile** (`/:username`): Theme-aware editorial hero (`#0A0A0A` in light mode, `#050505` with `1px solid #1F1F1F` border in dark mode), `#FFFFFF`/`#EDEDED` ink, `#A3A3A3` muted, `#C6FF1A` accent, `16px` cards, `12px` buttons.
 
-Keep the title backdrop solid, product evidence visibly labeled, and any decorative treatment quiet. Avoid animated backgrounds, glow effects, glass panels, decorative layers that reduce legibility, fabricated proof, scoring that the product evidence cannot support, and motion that interrupts reading. The rejected offset document layer and grid trials are recorded in the visual refinement report.
-
-[Exact token export](DESIGN_TOKENS.json) · [Landing stylesheet](../../frontend/src/features/marketing/landing.css) · [Phase 3 design system](../../audit-output/landing-page-phase-3/03_FINAL_DESIGN_SYSTEM.md) · [Visual evidence](../../audit-output/landing-page-phase-3/01_VISUAL_REFINEMENT_REPORT.md) · [Accessibility evidence](../../audit-output/landing-page-phase-3/10_ACCESSIBILITY_VERIFICATION.md)
+[Source tokens](../../frontend/src/styles/tokens.css) · [Auth stylesheet](../../frontend/src/features/auth/auth.css) · [Onboarding stylesheet](../../frontend/src/features/onboarding/onboarding.css) · [Public profile stylesheet](../../frontend/src/features/profile/public-profile.css) · [Marketing stylesheet](../../frontend/src/features/marketing/landing-rehaul.css)

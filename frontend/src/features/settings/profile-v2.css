@@ -2115,7 +2115,7 @@
     width: 44px;
     height: 26px;
     padding: 3px;
-    background: #697385;
+    background: var(--wb-control);
     cursor: pointer;
     border-radius: 20px;
   }

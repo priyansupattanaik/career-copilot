@@ -7,8 +7,8 @@
   --origin-muted: var(--wb-text-muted);
   --origin-border: var(--wb-divider);
   --origin-control: var(--wb-control);
-  --origin-primary: var(--marker);
-  --origin-primary-fg: var(--night);
+  --origin-primary: var(--wb-action);
+  --origin-primary-fg: var(--wb-action-text, #0A0A0A);
   --origin-danger: var(--wb-error);
   --origin-accent: var(--wb-accent);
   box-sizing: border-box;
@@ -75,7 +75,7 @@
   width: min(560px, 100%);
   padding: 32px;
   border: 1px solid var(--origin-border);
-  border-radius: 24px;
+  border-radius: var(--radius-panel, 20px);
   box-shadow: var(--wb-shadow);
   background: var(--origin-surface);
 }
@@ -226,7 +226,7 @@
 .origin-secondary-action {
   min-height: 46px;
   padding: 11px 18px;
-  border-radius: 14px;
+  border-radius: var(--radius-control, 12px);
   font-family: var(--body-face);
   font-size: 14.5px;
   font-weight: 700;
@@ -243,7 +243,7 @@
 }
 
 .origin-primary:hover:not(:disabled) {
-  background: #dcff79;
+  background: var(--wb-action-hover);
 }
 
 .origin-primary:active:not(:disabled),

@@ -723,10 +723,10 @@ export function LearningHome() {
                   </p>
                 </div>
                 <svg viewBox="0 0 112 112" className="lp-dial" aria-label={`${continueSummary.percent}% progress`} role="img">
-                  <circle cx="56" cy="56" r="48" stroke="#454a42" fill="none" strokeWidth="8" />
-                  <circle cx="56" cy="56" r="48" stroke="#c9f53b" fill="none" strokeWidth="8"
+                  <circle cx="56" cy="56" r="48" stroke="var(--wb-divider)" fill="none" strokeWidth="8" />
+                  <circle cx="56" cy="56" r="48" stroke="var(--wb-action)" fill="none" strokeWidth="8"
                     pathLength="100" strokeDasharray={`${continueSummary.percent} 100`} transform="rotate(-90 56 56)" />
-                  <text x="56" y="64" textAnchor="middle" fill="white">{continueSummary.percent}%</text>
+                  <text x="56" y="64" textAnchor="middle" fill="var(--wb-text)">{continueSummary.percent}%</text>
                 </svg>
                 <div className="lp-continue-actions">
                   <Link className="ui-button" href={`/learning/${continuePath.id}`}>

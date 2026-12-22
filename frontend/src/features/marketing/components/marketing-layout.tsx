@@ -35,15 +35,21 @@ function LandingFooter() {
             <Link href="/community">Community</Link>
             <Link href="/teams">Team</Link>
           </nav>
-          <nav className="lp-footer-links" aria-label="Account">
-            <p className="lp-footer-group">Account</p>
+          <nav className="lp-footer-links" aria-label="Account and legal">
+            <p className="lp-footer-group">Account &amp; Legal</p>
             <Link href="/sign-in">Sign in</Link>
             <Link href="/sign-up">Get started</Link>
+            <Link href="/privacy">Privacy Policy</Link>
+            <Link href="/terms">Terms of Service</Link>
           </nav>
         </div>
         <div className="lp-footer-meta">
           <span>© 2026 Career Copilot</span>
-          <span>Sample previews only. Not your data.</span>
+          <span style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "center", gap: "16px" }}>
+            <Link href="/privacy" style={{ color: "inherit", textDecoration: "none" }}>Privacy</Link>
+            <Link href="/terms" style={{ color: "inherit", textDecoration: "none" }}>Terms</Link>
+            <span>Sample previews only. Not your data.</span>
+          </span>
         </div>
       </div>
     </footer>

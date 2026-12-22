@@ -228,8 +228,8 @@
 .jobs-preview { grid-column:span 5; position:sticky; top:24px; align-self:start; }
 .jobs-listing { display:grid; grid-template-columns:48px minmax(0,1fr) auto; gap:14px; align-items:center; padding:16px; background:var(--sheet); border:2px solid transparent; border-radius:20px; box-shadow:var(--wb-shadow); transition:transform .2s; }
 [data-selected=true] .jobs-listing {border-color:var(--cobalt);}
-.jobs-company-mark { display:grid; place-items:center; width:48px;height:48px;border-radius:14px;background:var(--marker);color:#0d1017;font-weight:800; }
-.jobs-grid > :nth-child(even) .jobs-company-mark {background:#ffc2b5;}
+.jobs-company-mark { display:grid; place-items:center; width:48px;height:48px;border-radius:14px;background:var(--marker);color:var(--night);font-weight:800; }
+.jobs-grid > :nth-child(even) .jobs-company-mark {background:var(--wb-secondary);color:var(--wb-text);border:1px solid var(--wb-divider);}
 .jobs-listing-aside { display:flex; flex-wrap:wrap; align-items:center; gap:4px; justify-content:end; }
 .workspace .jobs-listing-copy h2 {font-size:15px;line-height:1.45;}
 .jobs-title-trigger {
@@ -464,7 +464,7 @@
 .jobs-detail-summary {display:flex;flex-direction:column-reverse;background:none;border:0;padding:0;gap:12px;}
 .jobs-detail-cards {grid-template-columns:minmax(0,1fr);}
 .jobs-detail-panel {border:0;background:none;padding:0;}
-.jobs-actions .wb-button-primary {background:var(--cobalt);color:white;}
+.jobs-actions .wb-button-primary {background: var(--wb-action); color: var(--wb-action-text);}
 .jobs-facts .jobs-actions {gap:6px;}
 .jobs-dialog[data-workspace-overlay] {inset:0;width:100%;height:100dvh;max-height:none;border-radius:0;background:var(--sheet);}
 @media(max-width:860px){
@@ -528,7 +528,7 @@
 .jobs-search-form .jobs-search-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .jobs-search-form :is(input,select) { min-width: 0; max-width: 100%; min-height: 44px; background: var(--sheet); }
 .jobs-search-form #jobs-search { min-height: 50px; font-size: 16px; padding: 0 16px; border-radius: 14px; }
-.jobs-radar-page .jobs-search-submit { background: #c9f53b; color: #14190b; min-height: 50px; border: 0; border-radius: 14px; }
+.jobs-radar-page .jobs-search-submit { background: var(--wb-action); color: var(--wb-action-text); min-height: 50px; border: 0; border-radius: 14px; }
 .jobs-search-form .jobs-search-options { gap: 12px; margin-top: 12px; }
 .jobs-extra-filters summary { padding: 10px 14px; border: 1px solid var(--rule); background: var(--sheet); border-radius: 12px; }
 .jobs-radar-page .jobs-result-count { color: var(--pencil); font-size: 14px; margin-bottom: 12px; }

@@ -34,9 +34,9 @@
   background: color-mix(in srgb, var(--pen) 6%, var(--sheet));
   font: 600 .84rem/1.5 var(--body-face);
 }
-.ats2 [data-tone] { color: #145830; background: #d8f8e7; text-transform: capitalize; }
-.ats2 :is([data-tone=critical],[data-tone=high],[data-tone=high_rejection_risk]) { color: #91212a; background: #ffe2e5; }
-.ats2 :is([data-tone=warning],[data-tone=medium],[data-tone=tailor_before_applying]) { color: #754200; background: #fff0c8; }
+.ats2 [data-tone] { color: var(--wb-success); background: var(--wb-success-surface); border: 1px solid color-mix(in srgb, currentColor 28%, transparent); text-transform: capitalize; }
+.ats2 :is([data-tone=critical],[data-tone=high],[data-tone=high_rejection_risk]) { color: var(--wb-error); background: var(--wb-error-surface); border: 1px solid color-mix(in srgb, currentColor 28%, transparent); }
+.ats2 :is([data-tone=warning],[data-tone=medium],[data-tone=tailor_before_applying]) { color: var(--wb-warning); background: var(--wb-warning-surface); border: 1px solid color-mix(in srgb, currentColor 28%, transparent); }
 .ats2-track { margin: .9rem 0; background: var(--track); }
 .ats2-track, .ats2-track div { height: 6px; border-radius: 6px; }
 .ats2-track div { background: var(--link-ink); transform-origin: left; }

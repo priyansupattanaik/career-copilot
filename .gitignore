@@ -98,3 +98,13 @@ local-pg-data/
 
 # Codex smoke-test logs
 .codex-*
+
+# Cleanup hardening: build caches, temporary artifacts, backups
+frontend/.vite/
+.vitest-tmp/
+*.exit
+*.patch
+*.bundle
+*.orig
+*.tmp
+_backup_*/

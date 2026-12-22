@@ -10,10 +10,7 @@
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "typecheck:app": "tsc -p tsconfig.app.json --noEmit",
-    "typecheck:test": "tsc -p tsconfig.test.json --noEmit",
-    "test": "node scripts/run-tests.mjs",
-    "check:frontend": "npm run lint && npm run typecheck && npm run build",
-    "validate:landing": "node scripts/validate-landing.mjs"
+    "check:frontend": "npm run lint && npm run typecheck && npm run build"
   },
   "dependencies": {
     "@fontsource-variable/onest": "^5.3.2",

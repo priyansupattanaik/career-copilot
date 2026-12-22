@@ -346,9 +346,9 @@ export function CommunityProfiles() {
             </g>
             {[[55,47,23],[153,65,35],[244,84,26]].map(([x,y,r], i) =>
               <g key={x} transform={`translate(${x} ${y}) scale(${r / 30})`}>
-                <circle r="30" fill={["#e3daff","#c9f53b","#ffcf98"][i]} stroke="#181b13" strokeWidth="2" />
-                <circle cy="-8" r="8" fill="#181b13" />
-                <path d="M-16 15a16 13 0 0 1 32 0Z" fill="#181b13" />
+                <circle r="30" fill={["var(--wb-secondary)","var(--wb-action)","var(--wb-secondary)"][i]} stroke="var(--wb-divider)" strokeWidth="2" />
+                <circle cy="-8" r="8" fill={i === 1 ? "var(--wb-action-text)" : "var(--wb-text)"} />
+                <path d="M-16 15a16 13 0 0 1 32 0Z" fill={i === 1 ? "var(--wb-action-text)" : "var(--wb-text)"} />
               </g>
             )}
           </svg>

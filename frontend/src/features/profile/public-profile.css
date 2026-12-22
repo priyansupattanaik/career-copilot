@@ -100,7 +100,7 @@
   min-height: 44px;
   padding: 0;
   border: 1px solid var(--pp-primary);
-  border-radius: 14px;
+  border-radius: var(--radius-control, 12px);
   background: var(--pp-surface);
   color: var(--pp-text);
 }
@@ -122,6 +122,7 @@
   min-width: 44px;
   padding: 0 14px;
   border: 1px solid var(--pp-primary);
+  border-radius: var(--radius-control, 12px);
   background: var(--pp-primary);
   color: var(--pp-primary-fg);
   font: 600 14px/1.2 var(--pp-sans);
@@ -147,14 +148,24 @@
   grid-template-columns: auto minmax(0, 1fr);
   gap: 16px 20px;
   padding: 20px;
-  background: var(--hero);
-  --pp-text: white;
-  --pp-muted: #c1c7d3;
-  --pp-accent: var(--marker);
-  color: white;
-  border-radius: 24px;
-  box-shadow: var(--wb-shadow);
+  background: #0A0A0A;
+  border: 1px solid #1F1F1F;
+  --pp-text: #FFFFFF;
+  --pp-muted: #A3A3A3;
+  --pp-accent: #C6FF1A;
+  color: #FFFFFF;
+  border-radius: var(--radius-panel, 20px);
+  box-shadow: none;
   align-items: start;
+}
+
+[data-theme="dark"] .pp-identity {
+  background: #050505;
+  border: 1px solid #1F1F1F;
+  --pp-text: #EDEDED;
+  --pp-muted: #A3A3A3;
+  --pp-accent: #C6FF1A;
+  color: #EDEDED;
 }
 
 .pp-avatar {
@@ -165,6 +176,7 @@
   overflow: hidden;
   background: var(--pp-surface);
   border: 1px solid var(--pp-line);
+  border-radius: var(--radius-card, 16px);
   color: var(--wb-accent);
   font: 400 28px/1 var(--pp-serif);
 }
@@ -257,7 +269,7 @@
   min-height: 44px;
   padding: 8px 12px;
   border: 1px solid var(--pp-accent);
-  border-radius: 14px;
+  border-radius: var(--radius-control, 12px);
   background: transparent;
   color: var(--pp-text);
   font-size: 14px;
@@ -283,10 +295,11 @@
 
 .pp-section {
   padding: 24px;
-  border-radius: 24px;
+  border: 1px solid var(--pp-line);
+  border-radius: var(--radius-card, 16px);
   margin-block: 16px;
-  background: var(--sheet);
-  box-shadow: var(--wb-shadow);
+  background: var(--pp-surface);
+  box-shadow: none;
 }
 
 .pp-section h2 {

@@ -22,7 +22,7 @@
     width: 72%;
     height: 100%;
     background:
-      linear-gradient(90deg, transparent, #869cff 38%, #c9f53b 65%, transparent) top / 100% 2px no-repeat,
+      linear-gradient(90deg, transparent, #869cff 38%, var(--wb-action) 65%, transparent) top / 100% 2px no-repeat,
       radial-gradient(ellipse at 50% 0, #879cff24, transparent 70%);
     animation: page-trail-slide 340ms cubic-bezier(.32,.52,.48,1);
   }

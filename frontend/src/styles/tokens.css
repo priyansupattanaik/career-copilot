@@ -20,6 +20,13 @@
   --coral: #EF4444;
   --pink: #EC4899;
 
+  /* Canonical geometry & layout tokens */
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-panel: 20px;
+  --radius-pill: 999px;
+  --workspace-max-width: 1200px;
+
   /* Motion tokens */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
@@ -69,11 +76,19 @@
   --wb-accent: #0A0A0A;
   --wb-success: #047857;
   --wb-success-surface: #ECFDF5;
+  --wb-success-border: #A7F3D0;
   --wb-warning: #92400E;
   --wb-warning-surface: #FFFBEB;
+  --wb-warning-border: #FDE68A;
   --wb-error: #B91C1C;
   --wb-error-surface: #FEF2F2;
-  --wb-gap: #B07CFF;
+  --wb-error-border: #FECACA;
+  --wb-info: #0369A1;
+  --wb-info-surface: #F0F9FF;
+  --wb-info-border: #BAE6FD;
+  --wb-gap: #7C3AED;
+  --wb-gap-surface: #F5F3FF;
+  --wb-gap-border: #DDD6FE;
   --wb-confirmed: #19E67A;
   --wb-active-glow: none;
 }
@@ -98,12 +113,20 @@
   --wb-accent: #C6FF1A;
   --wb-focus: #3DE0FF;
   --wb-success: #19FF8C;
-  --wb-success-surface: #050505;
+  --wb-success-surface: #072015;
+  --wb-success-border: rgba(25, 255, 140, 0.35);
   --wb-warning: #FBBF24;
-  --wb-warning-surface: #050505;
+  --wb-warning-surface: #231A06;
+  --wb-warning-border: rgba(251, 191, 36, 0.35);
   --wb-error: #F87171;
-  --wb-error-surface: #050505;
+  --wb-error-surface: #260B0D;
+  --wb-error-border: rgba(248, 113, 113, 0.35);
+  --wb-info: #3DE0FF;
+  --wb-info-surface: #041D26;
+  --wb-info-border: rgba(61, 224, 255, 0.35);
   --wb-gap: #B88CFF;
+  --wb-gap-surface: #1A1030;
+  --wb-gap-border: rgba(184, 140, 255, 0.35);
   --wb-confirmed: #19FF8C;
   --wb-shadow: none;
   --wb-active-glow: 0 0 0 1px #C6FF1A, 0 0 14px rgba(198, 255, 26, 0.25);

@@ -88,6 +88,16 @@ const TeamsPage = lazy(() =>
     default: m.TeamsPage,
   })),
 );
+const PrivacyPolicyPage = lazy(() =>
+  import("@/features/marketing/components/legal-pages").then((m) => ({
+    default: m.PrivacyPolicyPage,
+  })),
+);
+const TermsOfServicePage = lazy(() =>
+  import("@/features/marketing/components/legal-pages").then((m) => ({
+    default: m.TermsOfServicePage,
+  })),
+);
 const JobDetail = lazy(() =>
   import("@/features/jobs/components/jobs").then((m) => ({
     default: m.JobDetail,
@@ -385,6 +395,22 @@ export function App() {
           element={
             <LazyBoundary fallback={<RouteFallback label="Loading team…" />}>
               <TeamsPage />
+            </LazyBoundary>
+          }
+        />
+        <Route
+          path="/privacy"
+          element={
+            <LazyBoundary fallback={<RouteFallback label="Loading privacy policy…" />}>
+              <PrivacyPolicyPage />
+            </LazyBoundary>
+          }
+        />
+        <Route
+          path="/terms"
+          element={
+            <LazyBoundary fallback={<RouteFallback label="Loading terms of service…" />}>
+              <TermsOfServicePage />
             </LazyBoundary>
           }
         />
