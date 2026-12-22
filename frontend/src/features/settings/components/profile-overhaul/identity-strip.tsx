@@ -295,7 +295,7 @@ export function IdentityStrip({
               alignItems: "baseline",
               gap: 8,
               minWidth: 0,
-              flexWrap: "nowrap",
+              flexWrap: "wrap",
             }}
           >
             <h2

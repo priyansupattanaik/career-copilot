@@ -12,7 +12,7 @@
 }
 .workspace .jobs-radar-page .wb-page-title {
   font-family: var(--title-face);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .jobs-radar-page .wb-page-header > *,
 .jobs-radar-page .wb-page-header-actions {
@@ -240,7 +240,7 @@
   color: inherit;
   font: inherit;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   cursor: pointer;
 }
 .jobs-title-trigger:hover { text-decoration: underline; text-underline-offset: 0.2rem; }
@@ -541,7 +541,7 @@
   border: 1px solid var(--rule);
   border-radius: 18px;
   box-shadow: none;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .jobs-radar-page [data-selected=true] .jobs-listing {
   border-color: var(--pen);
@@ -568,8 +568,8 @@
 }
 
 .jobs-radar-page .jobs-toolbar :is(.jobs-tabs, .jobs-search-form) { background: transparent !important; }
-.jobs-radar-page .jobs-listing:has(.jobs-card-chips:empty) { grid-template-columns: 42px minmax(0,1fr) auto; }
-.jobs-radar-page .jobs-listing-aside:has(.jobs-card-chips:empty) { grid-column: 3; }
+.jobs-radar-page .jobs-listing:has(.jobs-card-chips:empty) { grid-template-columns: 42px minmax(0,1fr); }
+.jobs-radar-page .jobs-listing-aside:has(.jobs-card-chips:empty) { grid-column: 1 / -1; }
 @media (max-width: 540px) {
   .jobs-radar-page .jobs-listing-aside:has(.jobs-card-chips:empty) .jobs-save span:not(.copilot-icon) { display: none; }
 }
