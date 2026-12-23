@@ -26,7 +26,11 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
           { id: "sun", label: <CopilotIcon name="sun" size={16} /> },
         ]}
       />
-      {!compact && <StateLabelCrossfade className="theme-toggle-label" value={isLight ? "Dark" : "Light"} options={["Dark", "Light"]} />}
+      {!compact && (
+        <span className="theme-toggle-label">
+          <StateLabelCrossfade value={isLight ? "Dark" : "Light"} options={["Dark", "Light"]} />
+        </span>
+      )}
     </button>
   );
 }

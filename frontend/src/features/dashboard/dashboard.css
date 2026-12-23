@@ -73,8 +73,10 @@
 .dash-info summary,
 .dash-profile-link,
 .today-path a,
-.dash-board table a {
+.dash-board table a,
+.dash-metric {
   min-height: 44px;
+  min-width: 44px;
   touch-action: manipulation;
 }
 .dash-info a,

@@ -114,82 +114,9 @@ def _numbered_source_lines(text: str) -> list[str]:
     lines = [re.sub(r"\s+", " ", line).strip() for line in (text or "").splitlines()]
     return [line for line in lines if line][:_MAX_LINES]
 def extract_sections_structural(text: str, schema_version: str = "resume-extraction-v1") -> dict[str, Any]:
-    raw: dict[str, list[str]] = {}
-    unclassified: list[str] = []
-    current: str | None = None
-    seen_headings: list[str] = []
-    pending_blank = False
-    first_content_line = True
-    for raw_line in (text or "").splitlines():
-        line = raw_line.strip()
-        if not line:
-            pending_blank = True
-            continue
-        if re.fullmatch(r"[-_=]{5,}", line):
-            continue
-        # PDF text extractors commonly emit a person's name as title-cased text.
-        # It is a contact/header value, not a section heading. Without this
-        # guard the entire document can be grouped under a slugified name.
-        if first_content_line and _looks_like_resume_name(line):
-            raw.setdefault("contact", []).append(line)
-            current = "contact"
-            first_content_line = False
-            pending_blank = False
-            continue
-        if _looks_like_heading(line) and (
-            pending_blank
-            or current is None
-            or current == "contact"
-            # Section labels in flattened PDFs may lose the blank line that
-            # separated them from the preceding bullet list.
-            or (line.isupper() and len(line.split()) <= 8)
-            or _is_known_section_label(line)
-        ):
-            label = line.rstrip(":").strip()
-            kind = _slug_kind(label)
-            current = kind
-            raw.setdefault(current, [])
-            if label not in seen_headings:
-                seen_headings.append(label)
-            pending_blank = False
-            first_content_line = False
-            continue
-        if current is None and _looks_like_contact(line):
-            raw.setdefault("contact", []).append(line)
-            pending_blank = False
-            first_content_line = False
-            continue
-        if current is None:
-            unclassified.append(line)
-            pending_blank = False
-            first_content_line = False
-            continue
-        if pending_blank and raw[current] and raw[current][-1] != "":
-            raw[current].append("")
-        pending_blank = False
-        first_content_line = False
-        raw[current].append(line)
-    sections: dict[str, list[str]] = {}
-    for key, lines in raw.items():
-        items = _group_items(key, [ln for ln in lines if ln is not None])
-        if items:
-            sections[key] = items
-    warnings: list[str] = []
-    if not sections:
-        warnings.append("No section structure detected; review the full extracted text.")
-    if unclassified and not sections:
-        sections["body"] = unclassified
-        unclassified = []
-        warnings.append("Content stored under body because headings were not detected.")
-    return {
-        "schema_version": schema_version,
-        "sections": sections,
-        "unclassified_blocks": unclassified,
-        "warnings": warnings,
-        "corrections": {},
-        "detected_headings": seen_headings,
-        "extraction_method": "structural_layout_v1",
-    }
+    from app.features.document_parsing.parsing.sections import extract_sections
+
+    return extract_sections(text, schema_version)
 def _group_items(kind: str, lines: list[str]) -> list[str]:
     kind_l = kind.casefold()
     multi_entry = any(

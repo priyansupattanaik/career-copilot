@@ -160,6 +160,39 @@ _SKILL_JUNK_SHAPE = re.compile(
     r")$",
     re.I,
 )
+_SKILL_LINE_META_RE = re.compile(r"[<>'\"=]|--")
+_SKILL_META_RE = re.compile(r"[<>;'\"=]|--")
+_ALLOWED_SKILL_CHARS_RE = re.compile(r"^[A-Za-z0-9+#.\- ]+$")
+_SINGLE_CHAR_SKILLS = frozenset({"r", "c"})
+_CANONICAL_MULTIWORD_SKILLS = frozenset(
+    {
+        "natural language processing and understanding",
+        "object oriented analysis and design",
+        "continuous integration and continuous delivery",
+    }
+)
+_SKILL_FILLER_PREFIX_RE = re.compile(
+    r"^(?:"
+    r"with\s+(?:working\s+|hands[- ]?on\s+|practical\s+|proven\s+)?experience\s+(?:in|with)"
+    r"|(?:working|hands[- ]?on|practical|proven|prior|extensive|solid|strong)\s+experience\s+(?:in|with)"
+    r"|experience\s+(?:in|with)"
+    r"|proficient\s+(?:in|with)"
+    r"|proficiency\s+(?:in|with)"
+    r"|expertise\s+(?:in|with)"
+    r"|experienced\s+(?:in|with)"
+    r"|working\s+knowledge\s+(?:of|in)"
+    r"|knowledge\s+(?:of|in)"
+    r"|familiarity\s+with"
+    r"|familiar\s+with"
+    r"|strong\s+(?:background\s+)?(?:in|with)"
+    r"|skilled\s+(?:in|with)"
+    r"|using"
+    r"|including"
+    r"|such\s+as"
+    r"|e\.g\.?"
+    r")\s+",
+    re.I,
+)
 
 
 def is_skillish_section_key(key: str) -> bool:
@@ -209,10 +242,37 @@ def skill_source_text(
     return "\n".join(ordered), from_section
 
 
+def _has_control_or_meta_chars(value: str, *, allow_semicolon: bool = False) -> bool:
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
+        return True
+    pattern = _SKILL_LINE_META_RE if allow_semicolon else _SKILL_META_RE
+    return bool(pattern.search(value))
+
+
+def _strip_skill_filler_prefixes(value: str) -> tuple[str, bool]:
+    cleaned = value.strip()
+    stripped_any = False
+    while cleaned:
+        match = _SKILL_FILLER_PREFIX_RE.match(cleaned)
+        if not match:
+            break
+        cleaned = cleaned[match.end() :].strip()
+        stripped_any = True
+    return cleaned, stripped_any
+
+
 def _looks_like_skill_token(cleaned: str) -> bool:
-    if len(cleaned) < 2 or len(cleaned) > 48:
+    if not cleaned:
         return False
-    if cleaned.count(" ") > 4:
+    if _has_control_or_meta_chars(cleaned):
+        return False
+    lowered = cleaned.casefold()
+    if len(cleaned) < 2 and lowered not in _SINGLE_CHAR_SKILLS:
+        return False
+    if lowered not in _CANONICAL_MULTIWORD_SKILLS:
+        if len(cleaned) > 40 or len(cleaned.split()) > 4:
+            return False
+    if not _ALLOWED_SKILL_CHARS_RE.fullmatch(cleaned):
         return False
     if _SKILL_JUNK_SHAPE.match(cleaned):
         return False
@@ -221,7 +281,8 @@ def _looks_like_skill_token(cleaned: str) -> bool:
     # Section headings and pure prose are not skills.
     if re.fullmatch(
         r"(?:skills?|experience|education|projects?|certifications?|languages?|"
-        r"summary|profile|contact|academic\s+projects?|technical\s+certifications?)",
+        r"summary|profile|contact|academic\s+projects?|technical\s+certifications?|"
+        r"and|or|the|with|in|of|to|for|from|etc)",
         cleaned,
         re.I,
     ):
@@ -257,16 +318,41 @@ def extract_skill_candidates(
             # Only peel generic short labels inside an already-scoped skills blob.
             if allow_bare_short_lines and len(left.strip()) <= 48 and not re.search(r"\d", left):
                 payload = right.strip()
-        parts = [p.strip() for p in re.split(r"[,;|/]|·|•", payload) if p.strip()]
-        if len(parts) < 2:
+        payload, had_filler = _strip_skill_filler_prefixes(payload)
+        if had_filler:
+            labeled = True
+        # Reject lines carrying SQL/HTML/script meta-chars or control chars
+        # BEFORE splitting on `;` so payloads like `SQL'; DROP TABLE users;--`
+        # cannot leak middle clauses as skills.
+        if _has_control_or_meta_chars(payload, allow_semicolon=True):
+            continue
+        delim_parts = [p.strip() for p in re.split(r"[,;|/·•]", payload) if p.strip()]
+        if len(delim_parts) < 2:
             if labeled and payload:
-                parts = [payload]
-            elif allow_bare_short_lines and len(line.split()) <= 4 and len(line) <= 48 and not line.endswith("."):
-                parts = [payload or line]
+                delim_parts = [payload]
+            elif (
+                allow_bare_short_lines
+                and len(line.split()) <= 4
+                and len(line) <= 40
+                and not line.endswith(".")
+            ):
+                delim_parts = [payload or line]
             else:
                 continue
+        parts: list[str] = []
+        for chunk in delim_parts:
+            if _has_control_or_meta_chars(chunk):
+                continue
+            chunk_clean, _ = _strip_skill_filler_prefixes(chunk)
+            chunk_clean = re.sub(r"^(?:and|or)\s+", "", chunk_clean, flags=re.I).strip()
+            if not chunk_clean:
+                continue
+            for sub in re.split(r"\s+(?:and|or)\s+", chunk_clean, flags=re.I):
+                sub_clean = sub.strip()
+                if sub_clean:
+                    parts.append(sub_clean)
         for part in parts:
-            cleaned = re.sub(r"\s+", " ", part).strip(" -–—•*")
+            cleaned = re.sub(r"\s+", " ", part).strip(" -–—•*.")
             if not _looks_like_skill_token(cleaned):
                 continue
             key = cleaned.casefold()

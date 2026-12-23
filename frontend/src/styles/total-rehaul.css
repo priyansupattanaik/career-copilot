@@ -1412,9 +1412,10 @@ html[data-theme="dark"] .landing-page .lh-root {
   justify-content: center;
   gap: 7px;
   width: auto !important;
-  height: 38px !important;
-  min-width: 38px;
-  padding: 0 13px !important;
+  height: auto !important;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px !important;
   border-radius: 999px !important;
   border: 1px solid var(--wb-divider) !important;
   background-color: var(--wb-panel) !important;
@@ -1424,8 +1425,14 @@ html[data-theme="dark"] .landing-page .lh-root {
   line-height: 1;
   white-space: nowrap;
   flex-shrink: 0;
+  overflow: hidden;
   cursor: pointer;
   transition: background-color 150ms var(--ease-track), border-color 150ms var(--ease-track), color 150ms var(--ease-track);
+}
+
+.workbench-topbar .theme-toggle .theme-toggle-label {
+  display: inline-flex;
+  align-items: center;
 }
 
 .workbench-topbar .theme-toggle:hover {
@@ -1438,7 +1445,24 @@ html[data-theme="dark"] .landing-page .lh-root {
   flex-shrink: 0;
 }
 
-/* Mobile topbar (<= 640px): ensure Title + Search + Theme Toggle + Avatar ALWAYS fit in 390px */
+/* Mobile & narrow tablet (<= 768px): icon-only 44x44 circle so label never overflows */
+@media (max-width: 768px) {
+  .workbench-topbar .theme-toggle {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 !important;
+    gap: 0;
+    border-radius: 999px !important;
+    overflow: hidden;
+  }
+  .workbench-topbar .theme-toggle .theme-toggle-label {
+    display: none;
+  }
+}
+
+/* Mobile topbar (<= 640px): ensure Title + Search + Theme Toggle + Avatar ALWAYS fit in 320px/390px */
 @media (max-width: 640px) {
   .workbench-topbar-inner {
     gap: 8px;
@@ -1457,14 +1481,6 @@ html[data-theme="dark"] .landing-page .lh-root {
     gap: 6px;
     margin-inline-start: 4px;
     flex-shrink: 0;
-  }
-  .workbench-topbar .theme-toggle {
-    width: 38px !important;
-    height: 38px !important;
-    padding: 0 !important;
-  }
-  .workbench-topbar .theme-toggle .theme-toggle-label {
-    display: none;
   }
   .workbench-topbar .workbench-avatar-btn {
     width: 38px;

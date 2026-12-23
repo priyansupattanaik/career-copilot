@@ -204,17 +204,32 @@
 .ra-selectall {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 0;
+  min-width: 44px;
+  min-height: 44px;
   margin: 0;
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 600;
   cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ra-check-hit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  flex: 0 0 auto;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
 .ra-selectall input {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
   accent-color: var(--primary-strong);
   cursor: pointer;
 }
@@ -952,15 +967,18 @@
 
 .ra-confirm-check {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  align-items: center;
+  gap: 0;
+  min-width: 44px;
+  min-height: 44px;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .ra-confirm-check input {
   width: 19px;
   height: 19px;
-  margin: 2px 0 0;
+  margin: 0;
   accent-color: var(--primary-strong);
   cursor: pointer;
 }

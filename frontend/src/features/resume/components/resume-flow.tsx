@@ -735,13 +735,15 @@ function AtsHistoryList() {
           {!visible.length && <p role="status">No checks match this filter. Choose All checks to see your history.</p>}
           <div className="ra-head-actions">
             <label className="ra-selectall">
-              <input
-                type="checkbox"
-                disabled={!visible.length}
-                checked={visible.length > 0 && visible.every((analysis) => selectedIds.has(analysis.id))}
-                onChange={(event) => setSelectedIds(event.target.checked ? new Set(visible.map((analysis) => analysis.id)) : new Set())}
-                aria-label="Select all resume checks"
-              />
+              <span className="ra-check-hit">
+                <input
+                  type="checkbox"
+                  disabled={!visible.length}
+                  checked={visible.length > 0 && visible.every((analysis) => selectedIds.has(analysis.id))}
+                  onChange={(event) => setSelectedIds(event.target.checked ? new Set(visible.map((analysis) => analysis.id)) : new Set())}
+                  aria-label="Select all resume checks"
+                />
+              </span>
               Select all
             </label>
             {selectedIds.size > 0 && <Button
@@ -807,17 +809,19 @@ function AtsHistoryList() {
                     </Link>
                   ) : null}
                   <label className="ra-selectall">
-                    <input
-                      type="checkbox"
-                      checked={selectedIds.has(analysis.id)}
-                      onChange={(event) => setSelectedIds((current) => {
-                        const next = new Set(current);
-                        if (event.target.checked) next.add(analysis.id);
-                        else next.delete(analysis.id);
-                        return next;
-                      })}
-                      aria-label={`Select resume check from ${formatDate(analysis.created_at)}`}
-                    />
+                    <span className="ra-check-hit">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.has(analysis.id)}
+                        onChange={(event) => setSelectedIds((current) => {
+                          const next = new Set(current);
+                          if (event.target.checked) next.add(analysis.id);
+                          else next.delete(analysis.id);
+                          return next;
+                        })}
+                        aria-label={`Select resume check from ${formatDate(analysis.created_at)}`}
+                      />
+                    </span>
                     Select
                   </label>
                   <Button
@@ -1615,11 +1619,13 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
 
           <div className="ra-confirm" id="review-confirm">
             <label className="ra-confirm-check">
-              <input
-                type="checkbox"
-                checked={reviewed}
-                onChange={event => setReviewed(event.target.checked)}
-              />
+              <span className="ra-check-hit">
+                <input
+                  type="checkbox"
+                  checked={reviewed}
+                  onChange={event => setReviewed(event.target.checked)}
+                />
+              </span>
               <span>
                 <strong>I reviewed both documents</strong>
                 <small>I’m ready to compare these sources.</small>

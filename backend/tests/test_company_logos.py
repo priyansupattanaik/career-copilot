@@ -47,6 +47,16 @@ AGGREGATOR_URLS = (
     "https://jobs.smartrecruiters.com/acme/1",
     "https://www.ziprecruiter.com/jobs/1",
     "https://www.glassdoor.com/job/1",
+    "https://www.glassdoor.co.in/Job/1",
+    "https://www.glassdoor.co.uk/Job/1",
+    "https://www.naukri.com/job-listings-1",
+    "https://www.foundit.in/job/1",
+    "https://wellfound.com/jobs/1",
+    "https://www.bayt.com/en/jobs/1",
+    "https://www.freelancermap.com/project/1",
+    "https://indeed.co.uk/viewjob?jk=1",
+    "https://de.linkedin.com/jobs/view/1",
+    "https://linkedin.co.in/jobs/view/1",
     "https://acme.breezy.hr/p/1",
     "https://careers.icims.com/jobs/1",
     "https://jobs.jobvite.com/acme/job/1",
@@ -97,6 +107,29 @@ def test_company_domain_rejects_aggregator_application_urls() -> None:
     assert company_domain("https://user:pass@aalto.fi/jobs") is None
     assert company_domain("8.8.8.8") is None
     assert company_domain("localhost") is None
+    # Unrelated domains that happen to contain board names must not be rejected.
+    assert company_domain("https://myindeed.com/careers") == "myindeed.com"
+    assert company_domain("https://notglassdoor.co.uk/jobs") == "notglassdoor.co.uk"
+    assert company_domain("https://indeed.company.com/jobs") == "indeed.company.com"
+
+
+def test_resolve_company_mark_handles_deeply_nested_logo_list() -> None:
+    nested: Any = "https://cdn.example.com/deep.png"
+    for _ in range(1500):
+        nested = [nested]
+    logo, domain = resolve_company_mark(
+        logo=nested,
+        application="https://www.aalto.fi/en/open-positions/1",
+    )
+    assert domain == "aalto.fi"
+    assert logo == S2
+
+    # Flat list larger than cap returns safely and picks the first valid URL.
+    many = [""] * 200
+    many[5] = "https://cdn.example.com/ok.png"
+    logo, domain = resolve_company_mark(logo=many, application="https://www.aalto.fi/en/open-positions/1")
+    assert logo == "https://cdn.example.com/ok.png"
+    assert domain == "aalto.fi"
 
 
 def test_direct_employer_url_uses_domain_and_favicon() -> None:

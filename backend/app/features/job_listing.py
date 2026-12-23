@@ -77,6 +77,12 @@ _AGGREGATOR_DOMAINS = frozenset({
     "jobvite.com",
     "ziprecruiter.com",
     "glassdoor.com",
+    "glassdoor.co.in",
+    "naukri.com",
+    "foundit.in",
+    "wellfound.com",
+    "bayt.com",
+    "freelancermap.com",
     "remotive.com",
     "remoteok.com",
     "remoteok.io",
@@ -124,24 +130,40 @@ def _hostname_rejected(hostname: str | None) -> bool:
     return folded == "localhost" or folded.endswith((".local", ".localhost", ".internal"))
 
 
+_REGIONAL_AGGREGATOR_RE = re.compile(
+    r"(?:^|\.)(?:glassdoor|indeed|linkedin)\.(?:[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})\Z"
+)
+
+
 def _is_aggregator_host(hostname: str) -> bool:
     host = hostname.casefold().rstrip(".")
-    return any(host == domain or host.endswith("." + domain) for domain in _AGGREGATOR_DOMAINS)
+    if any(host == domain or host.endswith("." + domain) for domain in _AGGREGATOR_DOMAINS):
+        return True
+    return bool(_REGIONAL_AGGREGATOR_RE.search(host))
 
 
-def _candidates(value: Any) -> list[Any]:
+def _candidates(value: Any, *, max_depth: int = 8, max_items: int = 64) -> list[Any]:
     if value is None:
         return []
-    items = value if isinstance(value, (list, tuple)) else (value,)
     found: list[Any] = []
-    for item in items:
-        if isinstance(item, (list, tuple)):
-            found.extend(_candidates(item))
-        elif isinstance(item, str):
-            if item:
-                found.append(item)
-        elif item is not None:
-            found.append(item)
+    stack: list[tuple[Any, int]] = [(value, 0)]
+    visited = 0
+    while stack and visited < max_items and len(found) < max_items:
+        current, depth = stack.pop()
+        visited += 1
+        if isinstance(current, (list, tuple)):
+            if depth >= max_depth:
+                continue
+            remaining = max_items - visited
+            if remaining <= 0:
+                break
+            for item in reversed(current[:remaining]):
+                stack.append((item, depth + 1))
+        elif isinstance(current, str):
+            if current:
+                found.append(current)
+        elif current is not None:
+            found.append(current)
     return found
 
 

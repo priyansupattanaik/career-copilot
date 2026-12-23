@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import logging
+import re
 from typing import Any
 
 from app.core.errors import ApiError
@@ -255,10 +256,168 @@ def _parse_pdf_fitz(content: bytes) -> list[SourceBlock]:
     return blocks
 
 
+_CAMEL_JOIN_RE = re.compile(r"[a-z][A-Z]")
+_TOKEN_STRIP_CHARS = ".,;:!?()[]{}<>\"'•·-–—"
+_PDFPLUMBER_RETRY_X_TOLERANCES = (1.5, 1.0)
+
+
+def _is_url_or_email(token: str) -> bool:
+    return "@" in token or "://" in token or token.lower().startswith("www.") or "/" in token
+
+
+def _alpha_content_tokens(blocks: list[SourceBlock]) -> list[str]:
+    """Return alphabetic word tokens excluding URLs, emails, and path-like tokens."""
+    tokens: list[str] = []
+    for block in blocks:
+        if not block.text:
+            continue
+        for raw in block.text.split():
+            if _is_url_or_email(raw):
+                continue
+            cleaned = raw.strip(_TOKEN_STRIP_CHARS)
+            if cleaned and cleaned.isalpha():
+                tokens.append(cleaned)
+    return tokens
+
+
+def _block_space_metrics(blocks: list[SourceBlock]) -> tuple[int, int]:
+    """Return (intra-line space count, non-whitespace char count) for prose tokens."""
+    space_count = 0
+    non_ws_chars = 0
+    for block in blocks:
+        if not block.text:
+            continue
+        parts = [part for part in block.text.split() if not _is_url_or_email(part)]
+        if not parts:
+            continue
+        space_count += max(len(parts) - 1, 0)
+        non_ws_chars += sum(len(part) for part in parts)
+    return space_count, non_ws_chars
+
+
+def _total_non_ws_chars(blocks: list[SourceBlock]) -> int:
+    return sum(len(part) for block in blocks if block.text for part in block.text.split())
+
+
+def _looks_space_collapsed(blocks: list[SourceBlock]) -> bool:
+    """Detect PDF text where inter-word spaces have collapsed (common in LaTeX PDFs)."""
+    space_count, non_ws_chars = _block_space_metrics(blocks)
+    if non_ws_chars == 0:
+        return False
+    alpha_tokens = _alpha_content_tokens(blocks)
+    if not alpha_tokens:
+        return False
+    if len(alpha_tokens) == 1 and len(alpha_tokens[0]) >= 22:
+        return True
+
+    space_ratio = space_count / non_ws_chars
+    if non_ws_chars >= 60 and space_ratio < 0.075:
+        return True
+
+    long_alpha = [tok for tok in alpha_tokens if len(tok) >= 22]
+    if len(long_alpha) >= 2 and (len(long_alpha) / len(alpha_tokens)) >= 0.08:
+        return True
+
+    camel_long = [tok for tok in long_alpha if _CAMEL_JOIN_RE.search(tok)]
+    if len(camel_long) >= 2:
+        return True
+
+    return False
+
+
+def _word_boundary_score(blocks: list[SourceBlock]) -> float:
+    """Score extraction word-boundary health (higher is better).
+
+    Rewards normal English inter-word spacing while penalizing both collapsed
+    long/camelCase tokens and over-split single-character fragments.
+    """
+    space_count, non_ws_chars = _block_space_metrics(blocks)
+    if non_ws_chars == 0:
+        return -10.0
+
+    space_ratio = space_count / non_ws_chars
+    space_score = 1.0 - min(abs(space_ratio - 0.16) / 0.16, 1.0)
+
+    alpha_tokens = _alpha_content_tokens(blocks)
+    if not alpha_tokens:
+        return space_score
+
+    total = len(alpha_tokens)
+    long_ratio = sum(1 for tok in alpha_tokens if len(tok) >= 22) / total
+    camel_long_ratio = (
+        sum(1 for tok in alpha_tokens if len(tok) >= 22 and _CAMEL_JOIN_RE.search(tok)) / total
+    )
+    single_ratio = (
+        sum(1 for tok in alpha_tokens if len(tok) == 1 and tok.lower() not in {"a", "i"}) / total
+    )
+    return space_score - (1.5 * long_ratio) - (1.0 * camel_long_ratio) - (1.2 * single_ratio)
+
+
+def _extract_pdfplumber_blocks(
+    pdf: Any,
+    *,
+    x_tolerance: float | None = None,
+    y_tolerance: float | None = None,
+) -> list[SourceBlock]:
+    blocks: list[SourceBlock] = []
+    extract_kwargs: dict[str, Any] = {
+        "keep_blank_chars": False,
+        "use_text_flow": True,
+    }
+    if x_tolerance is not None:
+        extract_kwargs["x_tolerance"] = x_tolerance
+    if y_tolerance is not None:
+        extract_kwargs["y_tolerance"] = y_tolerance
+
+    for page_idx, page in enumerate(pdf.pages, start=1):
+        current_heading: str | None = None
+        block_order = 1
+
+        extracted_words = page.extract_words(**extract_kwargs)
+        grouped_lines = _group_words_into_lines(extracted_words)
+
+        for line_text, bbox, is_heading in grouped_lines:
+            if is_heading:
+                current_heading = line_text
+                b_type = "heading"
+            else:
+                b_type = "paragraph"
+
+            sb = SourceBlock.create(
+                page=page_idx,
+                order=block_order,
+                text=line_text,
+                block_type=b_type,
+                heading_context=current_heading,
+                bounding_box=bbox,
+            )
+            blocks.append(sb)
+            block_order += 1
+
+    return blocks
+
+
+def _pick_healthier_blocks(
+    current_blocks: list[SourceBlock],
+    candidate_blocks: list[SourceBlock],
+    *,
+    min_chars: int,
+) -> list[SourceBlock]:
+    """Return candidate_blocks only when it keeps enough text and scores higher."""
+    if not candidate_blocks:
+        return current_blocks
+    if _total_non_ws_chars(candidate_blocks) < min_chars:
+        return current_blocks
+    if _word_boundary_score(candidate_blocks) > _word_boundary_score(current_blocks):
+        return candidate_blocks
+    return current_blocks
+
+
 def _parse_pdf_pdfplumber(content: bytes) -> list[SourceBlock]:
     import pdfplumber  # type: ignore[import-untyped]
 
     blocks: list[SourceBlock] = []
+    still_collapsed = False
 
     try:
         with pdfplumber.open(io.BytesIO(content)) as pdf:
@@ -266,34 +425,19 @@ def _parse_pdf_pdfplumber(content: bytes) -> list[SourceBlock]:
             if page_count == 0:
                 return []
 
-            for page_idx, page in enumerate(pdf.pages, start=1):
-                current_heading: str | None = None
-                block_order = 1
+            blocks = _extract_pdfplumber_blocks(pdf)
+            min_chars = int(_total_non_ws_chars(blocks) * 0.85)
 
-                extracted_words = page.extract_words(
-                    keep_blank_chars=False,
-                    use_text_flow=True,
-                )
-
-                grouped_lines = _group_words_into_lines(extracted_words)
-
-                for line_text, bbox, is_heading in grouped_lines:
-                    if is_heading:
-                        current_heading = line_text
-                        b_type = "heading"
-                    else:
-                        b_type = "paragraph"
-
-                    sb = SourceBlock.create(
-                        page=page_idx,
-                        order=block_order,
-                        text=line_text,
-                        block_type=b_type,
-                        heading_context=current_heading,
-                        bounding_box=bbox,
-                    )
-                    blocks.append(sb)
-                    block_order += 1
+            if _looks_space_collapsed(blocks):
+                logger.warning("pdfplumber_space_collapse_detected retrying tighter x_tolerance")
+                for x_tol in _PDFPLUMBER_RETRY_X_TOLERANCES:
+                    try:
+                        retry_blocks = _extract_pdfplumber_blocks(pdf, x_tolerance=x_tol)
+                    except Exception as exc:
+                        logger.warning("pdfplumber_retry_failed x_tolerance=%s error=%s", x_tol, exc)
+                        continue
+                    blocks = _pick_healthier_blocks(blocks, retry_blocks, min_chars=min_chars)
+                still_collapsed = _looks_space_collapsed(blocks)
 
     except ApiError:
         raise
@@ -303,6 +447,29 @@ def _parse_pdf_pdfplumber(content: bytes) -> list[SourceBlock]:
             raise ApiError(400, "encrypted_pdf", "Password-protected PDFs are not supported.") from exc
         logger.error("pdfplumber parsing failed: %s", exc)
         raise ApiError(400, "pdf_parse_failed", "Failed to parse PDF document with this extractor.") from exc
+
+    if still_collapsed:
+        min_chars = int(_total_non_ws_chars(blocks) * 0.85)
+        for fallback_name, fallback_fn in (
+            ("pymupdf", _try_fitz),
+            ("pypdf", _parse_pdf_pypdf),
+        ):
+            try:
+                fallback_blocks = fallback_fn(content)
+            except ApiError as exc:
+                if exc.code == "encrypted_pdf":
+                    raise
+                logger.warning("pdfplumber_collapse_fallback_failed backend=%s code=%s", fallback_name, exc.code)
+                continue
+            except ImportError:
+                continue
+            except Exception as exc:
+                logger.warning("pdfplumber_collapse_fallback_failed backend=%s error=%s", fallback_name, exc)
+                continue
+            picked = _pick_healthier_blocks(blocks, fallback_blocks, min_chars=min_chars)
+            if picked is not blocks:
+                logger.info("pdfplumber_collapse_fallback_selected backend=%s", fallback_name)
+                blocks = picked
 
     return blocks
 

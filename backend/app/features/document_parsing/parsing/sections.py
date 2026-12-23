@@ -5,23 +5,54 @@ import re
 from typing import Any
 
 from app.features.document_parsing.parsing.llm_sections import (
+    _BULLET_RE,
+    _group_items,
+    _looks_like_contact,
     _looks_like_heading,
+    _looks_like_resume_name,
     _slug_kind,
-    extract_sections_structural,
 )
 
 HEADING_ALIASES: dict[str, frozenset[str]] = {
-    "contact": frozenset({"contact", "personal_details", "personal_information", "basic_information"}),
-    "summary": frozenset({"summary", "profile", "professional_summary", "about_me"}),
+    "contact": frozenset(
+        {
+            "contact",
+            "contact_information",
+            "personal_details",
+            "personal_information",
+            "basic_information",
+        }
+    ),
+    "summary": frozenset(
+        {
+            "summary",
+            "profile",
+            "summary_profile",
+            "summary_and_profile",
+            "professional_summary",
+            "professional_profile",
+            "about_me",
+            "objective",
+            "career_objective",
+            "executive_summary",
+            "career_summary",
+        }
+    ),
     "skills": frozenset(
         {
             "skills",
+            "core_skills",
             "technical_skills",
             "core_competencies",
+            "technical_competencies",
             "technologies",
+            "skills_technologies",
+            "skills_and_technologies",
             "tech_stack",
             "tools",
             "technical_stack",
+            "tools_technologies",
+            "tools_and_technologies",
         }
     ),
     "experience": frozenset(
@@ -29,13 +60,26 @@ HEADING_ALIASES: dict[str, frozenset[str]] = {
             "experience",
             "work_experience",
             "professional_experience",
+            "relevant_experience",
             "employment",
+            "employment_history",
             "work_history",
+            "career_history",
+            "research_experience",
             "internships",
             "internship",
         }
     ),
-    "education": frozenset({"education", "academic_background", "academic_details", "qualifications"}),
+    "education": frozenset(
+        {
+            "education",
+            "academic_background",
+            "academic_details",
+            "academic_qualifications",
+            "educational_background",
+            "qualifications",
+        }
+    ),
     "projects": frozenset(
         {
             "projects",
@@ -43,6 +87,9 @@ HEADING_ALIASES: dict[str, frozenset[str]] = {
             "academic_projects",
             "project_experience",
             "key_projects",
+            "selected_projects",
+            "notable_projects",
+            "technical_projects",
         }
     ),
     "certifications": frozenset(
@@ -50,8 +97,13 @@ HEADING_ALIASES: dict[str, frozenset[str]] = {
             "certifications",
             "certificates",
             "licenses",
+            "licenses_certifications",
+            "licenses_and_certifications",
+            "certifications_licenses",
+            "certifications_and_licenses",
             "courses",
             "coursework",
+            "relevant_coursework",
             "training",
             "online_courses",
             "technical_certification",
@@ -59,9 +111,81 @@ HEADING_ALIASES: dict[str, frozenset[str]] = {
             "certificate",
         }
     ),
-    "languages": frozenset({"languages", "spoken_languages"}),
+    "awards": frozenset(
+        {
+            "awards",
+            "honors",
+            "honours",
+            "awards_honors",
+            "awards_and_honors",
+            "honors_awards",
+            "honors_and_awards",
+            "achievements",
+            "awards_achievements",
+            "awards_and_achievements",
+            "scholarships",
+            "distinctions",
+        }
+    ),
+    "publications": frozenset(
+        {
+            "publications",
+            "selected_publications",
+            "research_publications",
+            "papers",
+            "peer_reviewed_publications",
+            "books",
+            "books_and_publications",
+        }
+    ),
+    "languages": frozenset({"languages", "spoken_languages", "language_skills"}),
+    "volunteer": frozenset(
+        {
+            "volunteer",
+            "volunteering",
+            "volunteer_experience",
+            "volunteer_work",
+            "leadership",
+            "volunteer_leadership",
+            "volunteer_and_leadership",
+            "leadership_experience",
+            "leadership_and_activities",
+            "community_service",
+            "activities",
+            "extracurricular",
+            "extracurricular_activities",
+            "extra_curricular",
+        }
+    ),
+    "references": frozenset({"references", "referees", "professional_references"}),
     "links": frozenset({"links", "profiles", "online_profiles", "embedded_links"}),
 }
+
+_MAX_HEADING_CHARS = 40
+_MAX_HEADING_WORDS = 4
+_MAX_CUSTOM_SINGLE_WORD_LEN = 18
+_ISBN_RE = re.compile(r"\bisbn\b|isbn[-\s:]*\d", re.I)
+_YEAR_OR_DATE_RANGE_RE = re.compile(
+    r"(?:19|20)\d{2}"
+    r"|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|"
+    r"jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+    r"\.?\s*(?:'?\d{2,4}|$)"
+    r"|\b(?:present|current|ongoing)\b",
+    re.I,
+)
+_MONTH_YEAR_COMPACT_RE = re.compile(
+    r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|"
+    r"jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+    r"(?:19|20)\d{2}",
+    re.I,
+)
+_ROLE_COMPANY_SEP_RE = re.compile(r"[|–—]|\s-\s")
+_ROLE_HINT_RE = re.compile(
+    r"\b(?:engineer|developer|architect|manager|lead|senior|staff|principal|intern|"
+    r"scientist|analyst|consultant|director|vp|president|founder|co-founder|"
+    r"softwareengineer|appplatformteam|platformteam|databricks|google|amazon|meta|microsoft|apple)\b",
+    re.I,
+)
 
 
 def reviewable_resume_sections(text: str) -> dict[str, list[str]]:
@@ -177,22 +301,145 @@ def canonicalize_sections(sections: dict[str, Any] | None) -> dict[str, list[Any
     return {key: values for key, values in out.items() if values}
 
 
+def _looks_like_heading_strict(line: str) -> bool:
+    stripped = (line or "").strip()
+    if not stripped:
+        return False
+    if _BULLET_RE.match(stripped) or _looks_like_contact(stripped):
+        return False
+    if _ISBN_RE.search(stripped):
+        return False
+    if ":" in stripped:
+        left, _, right = stripped.partition(":")
+        if right.strip():
+            # Reject colons followed by content (e.g. "ISBN: 978-..." or prose).
+            return False
+        stripped_label = left.strip()
+    else:
+        stripped_label = stripped
+    if not stripped_label:
+        return False
+    if len(stripped_label) > _MAX_HEADING_CHARS or len(stripped_label.split()) > _MAX_HEADING_WORDS:
+        return False
+    if _YEAR_OR_DATE_RANGE_RE.search(stripped_label) or _MONTH_YEAR_COMPACT_RE.search(stripped_label):
+        return False
+    if _ROLE_COMPANY_SEP_RE.search(stripped_label):
+        return False
+    # Canonical aliases are always trusted (including slash forms like "Skills / Technologies").
+    if canonical_section_key(stripped_label) in HEADING_ALIASES:
+        return True
+    if not _looks_like_heading(stripped):
+        return False
+    if _ROLE_HINT_RE.search(stripped_label):
+        return False
+    if re.search(r"\d", stripped_label):
+        return False
+    if len(stripped_label.split()) == 1:
+        if len(stripped_label) >= _MAX_CUSTOM_SINGLE_WORD_LEN:
+            return False
+        if re.search(r"[a-z][A-Z]", stripped_label):
+            return False
+    return True
+
+
+def _is_canonical_heading(line: str) -> bool:
+    stripped = (line or "").strip()
+    if not stripped or _ISBN_RE.search(stripped):
+        return False
+    if ":" in stripped:
+        left, _, right = stripped.partition(":")
+        if right.strip():
+            return False
+        stripped = left.strip()
+    if len(stripped) > _MAX_HEADING_CHARS or len(stripped.split()) > _MAX_HEADING_WORDS:
+        return False
+    return canonical_section_key(stripped) in HEADING_ALIASES
+
+
 def match_section_heading(line: str) -> str | None:
-    if not _looks_like_heading(line):
+    if not _looks_like_heading_strict(line):
         return None
-    return _slug_kind(line.rstrip(":").strip())
+    label = line.rstrip(":").strip()
+    canonical = canonical_section_key(label)
+    if canonical in HEADING_ALIASES:
+        return canonical
+    return _slug_kind(label)
 
 
 def extract_sections(text: str, schema_version: str = "resume-extraction-v1") -> dict[str, Any]:
-    """Return structural extraction with section keys canonicalized."""
-    raw = extract_sections_structural(text, schema_version)
-    sections = canonicalize_sections(raw.get("sections") if isinstance(raw, dict) else None)
+    """Return structural extraction with strict heading checks and canonical keys."""
+    raw: dict[str, list[str]] = {}
+    unclassified: list[str] = []
+    current: str | None = None
+    seen_headings: list[str] = []
+    pending_blank = False
+    first_content_line = True
+    for raw_line in (text or "").splitlines():
+        line = raw_line.strip()
+        if not line:
+            pending_blank = True
+            continue
+        if re.fullmatch(r"[-_=]{5,}", line):
+            continue
+        if first_content_line and _looks_like_resume_name(line):
+            raw.setdefault("contact", []).append(line)
+            current = "contact"
+            first_content_line = False
+            pending_blank = False
+            continue
+        is_canonical = _is_canonical_heading(line)
+        is_strict_custom = (
+            not is_canonical
+            and _looks_like_heading_strict(line)
+            and (line.isupper() or line.endswith(":"))
+            and (pending_blank or current is None or current == "contact")
+        )
+        if is_canonical or is_strict_custom:
+            label = line.rstrip(":").strip()
+            canonical = canonical_section_key(label)
+            kind = canonical if canonical in HEADING_ALIASES else _slug_kind(label)
+            current = kind
+            raw.setdefault(current, [])
+            if label not in seen_headings:
+                seen_headings.append(label)
+            pending_blank = False
+            first_content_line = False
+            continue
+        if current is None and _looks_like_contact(line):
+            raw.setdefault("contact", []).append(line)
+            pending_blank = False
+            first_content_line = False
+            continue
+        if current is None:
+            unclassified.append(line)
+            pending_blank = False
+            first_content_line = False
+            continue
+        if pending_blank and raw[current] and raw[current][-1] != "":
+            raw[current].append("")
+        pending_blank = False
+        first_content_line = False
+        raw[current].append(line)
+
+    sections_raw: dict[str, list[str]] = {}
+    for key, lines in raw.items():
+        items = _group_items(key, [ln for ln in lines if ln is not None])
+        if items:
+            sections_raw[key] = items
+    warnings: list[str] = []
+    if not sections_raw:
+        warnings.append("No section structure detected; review the full extracted text.")
+    if unclassified and not sections_raw:
+        sections_raw["body"] = unclassified
+        unclassified = []
+        warnings.append("Content stored under body because headings were not detected.")
+    sections = canonicalize_sections(sections_raw)
     return {
-        "schema_version": (raw.get("schema_version") if isinstance(raw, dict) else None) or schema_version,
+        "schema_version": schema_version,
         "sections": sections,
-        "unclassified_blocks": list((raw or {}).get("unclassified_blocks") or []),
-        "warnings": list((raw or {}).get("warnings") or []),
-        "corrections": dict((raw or {}).get("corrections") or {}),
-        "detected_headings": list((raw or {}).get("detected_headings") or []),
-        "extraction_method": (raw or {}).get("extraction_method") or "structural_layout_v1",
+        "unclassified_blocks": unclassified,
+        "warnings": warnings,
+        "corrections": {},
+        "detected_headings": seen_headings,
+        "extraction_method": "structural_layout_v1",
     }
