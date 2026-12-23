@@ -11,9 +11,11 @@ import "./styles/workspace-redesign.css";
 import { ThemeProvider } from "@/shared/theme";
 import { installGlobalErrorHandlers } from "@/shared/lib/global-error-handlers";
 import { initTelemetry } from "@/shared/lib/telemetry";
+import { registerServiceWorker } from "@/shared/pwa/register-sw";
 
 initTelemetry();
 installGlobalErrorHandlers();
+registerServiceWorker();
 
 const root = document.getElementById("root");
 if (!root) {

@@ -10,6 +10,9 @@ import { normalizePublicProfileUsername } from "@/features/profile/model/public-
 import { useWorkspaceBootstrap } from "@/features/workspace/bootstrap-context";
 import { ProfileCompletionAssistant } from "@/features/workspace/components/profile-completion-assistant";
 import { DEMO_COOKIE_NAME } from "@/shared/config";
+import { PullToRefresh } from "@/shared/pwa/PullToRefresh";
+import { PwaInstallPrompt } from "@/shared/pwa/PwaInstallPrompt";
+import { usePwaInstall } from "@/shared/pwa/use-pwa-install";
 import { prefetchRoute, prefetchWorkspace } from "@/shared/route-prefetch";
 import { routes } from "@/shared/routes";
 import { Link } from "@/shared/ui/router-link";
@@ -98,6 +101,7 @@ function WorkspaceLogo({
 export function WorkspaceShell({ children, rail = "standard" }: { children: ReactNode; rail?: "standard" | "wide" }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const pwaInstall = usePwaInstall({ pathname });
   const { data: bootstrap } = useWorkspaceBootstrap();
   const main = useRef<HTMLElement>(null);
   const moreContent = useRef<HTMLDivElement>(null);
@@ -420,7 +424,9 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
             </header>
             <main id="main" ref={main} tabIndex={-1} aria-label={currentTitle} className="workbench-content">
               <div className="workbench-route-content">
-                {children}
+                <PullToRefresh disabled={pathname === "/mock-interview/live" || moreOpen}>
+                  {children}
+                </PullToRefresh>
               </div>
             </main>
           </div>
@@ -496,6 +502,19 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                     </Link>
                   );
                 })}
+                {!pwaInstall.isStandalone && pwaInstall.platform !== "desktop" ? (
+                  <button
+                    type="button"
+                    className="workbench-nav-item"
+                    onClick={() => {
+                      setMoreForPath(null);
+                      pwaInstall.openTutorial();
+                    }}
+                  >
+                    <span className="workbench-nav-icon"><CopilotIcon name="download" size={20} /></span>
+                    <span className="workbench-nav-label">Install App</span>
+                  </button>
+                ) : null}
               </nav>
               <div className="workbench-more-footer">
                 <button type="button" className="wb-button wb-button-destructive" onClick={() => void logout()} disabled={loggingOut}>
@@ -505,6 +524,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
             </SheetContent>
           </Sheet>
           <ProfileCompletionAssistant />
+          <PwaInstallPrompt pathname={pathname} />
         </ToastProvider>
       </div>
     </TooltipProvider>

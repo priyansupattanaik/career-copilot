@@ -1997,3 +1997,57 @@ html[data-theme="dark"] .landing-page .lh-root {
 body:has(.lrs-call-grid, [aria-modal="true"], .cc-profile-chat) .cc-profile-toast {
   display: none;
 }
+
+/* ============================================================================
+   Native Touch Polish, Overscroll Guards & Safe-Area Insets
+   ============================================================================ */
+:is(button, a, [role="button"], summary, [role="tab"], [role="switch"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:is(button, a, [role="button"], input, select) {
+  touch-action: manipulation;
+}
+
+:is(
+  button,
+  [role="button"],
+  [role="tab"],
+  .modern-rail-link,
+  .workbench-bottom-bar,
+  .workbench-tab-slot,
+  .workbench-topbar,
+  .workbench-header
+) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+:is(input, textarea, select, [contenteditable="true"]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+@media (display-mode: standalone) {
+  html,
+  body,
+  .workbench-main {
+    overscroll-behavior-y: none;
+  }
+}
+
+@media (any-pointer: coarse), (max-width: 860px) {
+  .workspace.workbench-shell,
+  .workbench-main {
+    overscroll-behavior-y: contain;
+  }
+
+  .workbench-topbar,
+  .workbench-header {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .workbench-bottom-bar {
+    padding-bottom: max(6px, env(safe-area-inset-bottom, 0px));
+  }
+}

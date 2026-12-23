@@ -1,0 +1,786 @@
+/* ==========================================================================
+   Career Copilot — PWA Install Banner & Motion-Graphics Tutorial Sheet
+   ========================================================================== */
+
+.pwa-install-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--mobile-nav-h, 76px) + env(safe-area-inset-bottom, 0px) + 12px);
+  z-index: 1050;
+  max-width: 480px;
+  margin-inline: auto;
+
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 12px;
+
+  background: var(--wb-panel, #FFFFFF);
+  color: var(--wb-text, #0D1017);
+  border: 1px solid var(--wb-divider, #E4E4E4);
+  border-radius: var(--radius-panel, 20px);
+  box-shadow: 0 12px 32px rgba(13, 16, 23, 0.14), 0 2px 8px rgba(13, 16, 23, 0.06);
+}
+
+[data-theme="dark"] .pwa-install-banner {
+  background: var(--wb-panel, #050505);
+  border-color: var(--wb-divider, #1F1F1F);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(114, 192, 255, 0.16);
+}
+
+.pwa-install-banner__icon {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: max(4px, calc(var(--radius-panel, 20px) - 10px));
+  overflow: hidden;
+  background: var(--brand-blue, #3157FF);
+  border: 1px solid var(--wb-divider, #E4E4E4);
+}
+
+[data-theme="dark"] .pwa-install-banner__icon {
+  border-color: var(--wb-divider, #1F1F1F);
+}
+
+.pwa-install-banner__icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pwa-install-banner__copy {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pwa-install-banner__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--wb-text, #0D1017);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pwa-install-banner__subtitle {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--wb-text-muted, var(--wb-muted, #4B5563));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pwa-install-banner__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.pwa-install-banner__cta {
+  min-height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--radius-control, 12px);
+  background: var(--brand-blue, #3157FF);
+  color: var(--brand-blue-ink, #FFFFFF);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast, 140ms) var(--ease-snap, cubic-bezier(0.22, 1.12, 0.32, 1)),
+    transform var(--dur-fast, 140ms) var(--ease-snap, cubic-bezier(0.22, 1.12, 0.32, 1));
+}
+
+.pwa-install-banner__cta:hover {
+  background: var(--brand-blue-hover, #2447E6);
+}
+
+.pwa-install-banner__cta:active {
+  background: var(--brand-blue-active, #1B38C4);
+  transform: scale(0.97);
+}
+
+.pwa-install-banner__cta:focus-visible,
+.pwa-install-banner__close:focus-visible,
+.pwa-tutorial-close:focus-visible,
+.pwa-step-pill:focus-visible,
+.pwa-btn-primary:focus-visible,
+.pwa-btn-ghost:focus-visible,
+.pwa-btn-muted:focus-visible {
+  outline: 2px solid var(--brand-blue, #3157FF);
+  outline-offset: 2px;
+}
+
+.pwa-install-banner__close {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-control, 12px);
+  background: transparent;
+  color: var(--wb-text-muted, var(--wb-muted, #4B5563));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast, 140ms) var(--ease-track, cubic-bezier(0.16, 1, 0.3, 1)),
+    color var(--dur-fast, 140ms) var(--ease-track, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.pwa-install-banner__close:hover {
+  background: var(--wb-secondary, #F5F5F5);
+  color: var(--wb-text, #0D1017);
+}
+
+/* --------------------------------------------------------------------------
+   Tutorial Bottom Sheet
+   -------------------------------------------------------------------------- */
+
+.pwa-tutorial-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: var(--wb-overlay, rgba(0, 0, 0, 0.78));
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overscroll-behavior: contain;
+}
+
+.pwa-tutorial-sheet {
+  position: relative;
+  z-index: 1101;
+  width: 100%;
+  max-width: 500px;
+  max-height: min(92dvh, 720px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  background: var(--wb-panel, #FFFFFF);
+  color: var(--wb-text, #0D1017);
+  border-top: 1px solid var(--wb-divider, #E4E4E4);
+  border-left: 1px solid var(--wb-divider, #E4E4E4);
+  border-right: 1px solid var(--wb-divider, #E4E4E4);
+  border-radius: var(--radius-sheet, 24px) var(--radius-sheet, 24px) 0 0;
+  padding: 10px 20px calc(18px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -12px 40px rgba(13, 16, 23, 0.18);
+  touch-action: pan-y;
+}
+
+[data-theme="dark"] .pwa-tutorial-sheet {
+  background: var(--wb-panel, #050505);
+  border-color: var(--wb-divider, #1F1F1F);
+  box-shadow: 0 -12px 44px rgba(0, 0, 0, 0.85);
+}
+
+.pwa-tutorial-handle-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 2px 0 10px;
+  cursor: grab;
+}
+
+.pwa-tutorial-handle-wrap:active {
+  cursor: grabbing;
+}
+
+.pwa-tutorial-handle {
+  width: 38px;
+  height: 4px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--wb-divider, #E4E4E4);
+}
+
+[data-theme="dark"] .pwa-tutorial-handle {
+  background: #2C2C2E;
+}
+
+.pwa-tutorial-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.pwa-tutorial-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pwa-tutorial-app-badge {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--radius-control, 12px);
+  overflow: hidden;
+  border: 1px solid var(--wb-divider, #E4E4E4);
+  background: var(--brand-blue, #3157FF);
+}
+
+[data-theme="dark"] .pwa-tutorial-app-badge {
+  border-color: var(--wb-divider, #1F1F1F);
+}
+
+.pwa-tutorial-app-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pwa-tutorial-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--wb-text, #0D1017);
+}
+
+.pwa-tutorial-subtitle {
+  margin: 3px 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--wb-text-muted, var(--wb-muted, #4B5563));
+}
+
+.pwa-tutorial-close {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+  border: 1px solid var(--wb-divider, #E4E4E4);
+  border-radius: var(--radius-control, 12px);
+  background: var(--wb-secondary, #F5F5F5);
+  color: var(--wb-text, #0D1017);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast, 140ms) var(--ease-track, cubic-bezier(0.16, 1, 0.3, 1)),
+    border-color var(--dur-fast, 140ms) var(--ease-track, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+[data-theme="dark"] .pwa-tutorial-close {
+  background: var(--wb-secondary, #0A0A0A);
+  border-color: var(--wb-divider, #1F1F1F);
+}
+
+/* --------------------------------------------------------------------------
+   Motion-Graphics Phone Stage
+   -------------------------------------------------------------------------- */
+
+.pwa-stage-card {
+  position: relative;
+  border-radius: var(--radius-card, 16px);
+  background: var(--wb-secondary, #F5F5F5);
+  border: 1px solid var(--wb-divider, #E4E4E4);
+  padding: 16px 14px 14px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+[data-theme="dark"] .pwa-stage-card {
+  background: var(--wb-secondary, #0A0A0A);
+  border-color: var(--wb-divider, #1F1F1F);
+}
+
+.pwa-stage-phone {
+  position: relative;
+  width: 212px;
+  height: 238px;
+  border-radius: 26px;
+  padding: 8px;
+  background: var(--wb-panel, #FFFFFF);
+  border: 2px solid var(--wb-divider, #E4E4E4);
+  box-shadow: 0 10px 24px rgba(13, 16, 23, 0.08);
+  overflow: hidden;
+}
+
+[data-theme="dark"] .pwa-stage-phone {
+  background: #000000;
+  border-color: #2A2A2E;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
+}
+
+.pwa-phone-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 18px;
+  background: var(--wb-canvas, #FFFFFF);
+  border: 1px solid var(--wb-divider, #E4E4E4);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+[data-theme="dark"] .pwa-phone-screen {
+  background: #08090C;
+  border-color: #1F1F1F;
+}
+
+.pwa-phone-statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px 4px;
+  font-size: 0.625rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--wb-text-muted, var(--wb-muted, #4B5563));
+}
+
+.pwa-phone-dynamic-island {
+  width: 44px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--wb-text, #0D1017);
+  opacity: 0.85;
+}
+
+.pwa-phone-urlbar {
+  margin: 0 8px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--wb-secondary, #F5F5F5);
+  border: 1px solid var(--wb-divider, #E4E4E4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.625rem;
+  color: var(--wb-text-muted, var(--wb-muted, #4B5563));
+}
+
+[data-theme="dark"] .pwa-phone-urlbar {
+  background: #121318;
+  border-color: #24262E;
+}
+
+.pwa-phone-page-skeleton {
+  flex: 1;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.pwa-skel-hero {
+  height: 36px;
+  border-radius: 8px;
+  background: var(--brand-blue-soft, #EEF2FF);
+  border: 1px solid var(--brand-blue-border, #C7D2FE);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px;
+}
+
+.pwa-skel-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: var(--brand-blue, #3157FF);
+  flex-shrink: 0;
+}
+
+.pwa-skel-line {
+  height: 7px;
+  border-radius: 4px;
+  background: var(--wb-divider, #E4E4E4);
+}
+
+[data-theme="dark"] .pwa-skel-line {
+  background: #23252C;
+}
+
+.pwa-phone-bottombar {
+  padding: 6px 12px 8px;
+  border-top: 1px solid var(--wb-divider, #E4E4E4);
+  background: var(--wb-panel, #FFFFFF);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+}
+
+[data-theme="dark"] .pwa-phone-bottombar {
+  background: #0D0E12;
+  border-top-color: #1F1F1F;
+}
+
+.pwa-target-icon {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--wb-text-muted, var(--wb-muted, #4B5563));
+  transition:
+    color var(--dur-fast, 140ms) var(--ease-snap, cubic-bezier(0.22, 1.12, 0.32, 1)),
+    background-color var(--dur-fast, 140ms) var(--ease-snap, cubic-bezier(0.22, 1.12, 0.32, 1));
+}
+
+.pwa-target-icon--active {
+  color: var(--brand-blue, #3157FF);
+  background: var(--brand-blue-soft, #EEF2FF);
+  box-shadow: 0 0 0 1.5px var(--brand-blue, #3157FF);
+}
+
+.pwa-tap-ripple {
+  position: absolute;
+  inset: -5px;
+  border-radius: 11px;
+  border: 2px solid var(--brand-blue, #3157FF);
+  pointer-events: none;
+  animation: pwa-ripple-pulse 1.5s var(--ease-track, cubic-bezier(0.16, 1, 0.3, 1)) infinite;
+}
+
+@keyframes pwa-ripple-pulse {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.95;
+  }
+  75%, 100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+.pwa-mini-sheet {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  border-radius: 14px;
+  background: var(--wb-panel, #FFFFFF);
+  border: 1px solid var(--wb-divider, #E4E4E4);
+  box-shadow: 0 -6px 20px rgba(13, 16, 23, 0.14);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+[data-theme="dark"] .pwa-mini-sheet {
+  background: #14161C;
+  border-color: #2B2E38;
+  box-shadow: 0 -6px 22px rgba(0, 0, 0, 0.75);
+}
+
+.pwa-mini-sheet__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--wb-text-muted, var(--wb-muted, #4B5563));
+}
+
+.pwa-mini-sheet__row--highlight {
+  background: var(--brand-blue-soft, #EEF2FF);
+  color: var(--brand-blue, #3157FF);
+  border: 1px solid var(--brand-blue-border, #C7D2FE);
+  font-weight: 700;
+}
+
+[data-theme="dark"] .pwa-mini-sheet__row--highlight {
+  color: var(--brand-blue, #72C0FF);
+}
+
+.pwa-mini-dropdown {
+  position: absolute;
+  top: 38px;
+  right: 8px;
+  width: 138px;
+  border-radius: 12px;
+  background: var(--wb-panel, #FFFFFF);
+  border: 1px solid var(--wb-divider, #E4E4E4);
+  box-shadow: 0 8px 22px rgba(13, 16, 23, 0.16);
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+[data-theme="dark"] .pwa-mini-dropdown {
+  background: #14161C;
+  border-color: #2B2E38;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.8);
+}
+
+.pwa-home-grid {
+  flex: 1;
+  padding: 14px 12px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  align-content: start;
+}
+
+.pwa-home-slot {
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: var(--wb-secondary, #F5F5F5);
+  border: 1px solid var(--wb-divider, #E4E4E4);
+}
+
+[data-theme="dark"] .pwa-home-slot {
+  background: #14161C;
+  border-color: #22242C;
+}
+
+.pwa-home-app {
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: var(--brand-blue, #3157FF);
+  box-shadow: 0 4px 12px rgba(49, 87, 255, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1.5px solid var(--brand-blue-border, #C7D2FE);
+}
+
+.pwa-home-app img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pwa-native-install-preview {
+  flex: 1;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.pwa-native-install-preview__icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid var(--brand-blue-border, #C7D2FE);
+  box-shadow: 0 8px 20px rgba(49, 87, 255, 0.28);
+}
+
+.pwa-native-install-preview__icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pwa-native-install-preview__label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--wb-text, #0D1017);
+}
+
+.pwa-native-install-preview__pill {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--brand-blue-soft, #EEF2FF);
+  color: var(--brand-blue, #3157FF);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   Step Indicator Pills & Caption
+   -------------------------------------------------------------------------- */
+
+.pwa-step-pills {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pwa-step-pill {
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: var(--radius-control, 12px);
+  border: 1px solid var(--wb-divider, #E4E4E4);
+  background: var(--wb-panel, #FFFFFF);
+  color: var(--wb-text-muted, var(--wb-muted, #4B5563));
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transition:
+    background-color var(--dur-fast, 140ms) var(--ease-snap, cubic-bezier(0.22, 1.12, 0.32, 1)),
+    border-color var(--dur-fast, 140ms) var(--ease-snap, cubic-bezier(0.22, 1.12, 0.32, 1)),
+    color var(--dur-fast, 140ms) var(--ease-snap, cubic-bezier(0.22, 1.12, 0.32, 1));
+}
+
+[data-theme="dark"] .pwa-step-pill {
+  background: var(--wb-panel, #050505);
+  border-color: var(--wb-divider, #1F1F1F);
+}
+
+.pwa-step-pill--active {
+  background: var(--brand-blue-soft, #EEF2FF);
+  border-color: var(--brand-blue, #3157FF);
+  color: var(--brand-blue, #3157FF);
+}
+
+[data-theme="dark"] .pwa-step-pill--active {
+  background: var(--brand-blue-soft, rgba(114, 192, 255, 0.14));
+  border-color: var(--brand-blue, #72C0FF);
+  color: var(--brand-blue, #72C0FF);
+}
+
+.pwa-step-caption {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--wb-text, #0D1017);
+  min-height: 2.5em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* --------------------------------------------------------------------------
+   Tutorial Footer Actions
+   -------------------------------------------------------------------------- */
+
+.pwa-tutorial-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pwa-tutorial-secondary-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pwa-btn-primary {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 18px;
+  border: none;
+  border-radius: var(--radius-control, 12px);
+  background: var(--brand-blue, #3157FF);
+  color: var(--brand-blue-ink, #FFFFFF);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast, 140ms) var(--ease-snap, cubic-bezier(0.22, 1.12, 0.32, 1)),
+    transform var(--dur-fast, 140ms) var(--ease-snap, cubic-bezier(0.22, 1.12, 0.32, 1));
+}
+
+.pwa-btn-primary:hover {
+  background: var(--brand-blue-hover, #2447E6);
+}
+
+.pwa-btn-primary:active {
+  background: var(--brand-blue-active, #1B38C4);
+  transform: scale(0.985);
+}
+
+.pwa-btn-ghost,
+.pwa-btn-muted {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-control, 12px);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast, 140ms) var(--ease-track, cubic-bezier(0.16, 1, 0.3, 1)),
+    color var(--dur-fast, 140ms) var(--ease-track, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.pwa-btn-ghost {
+  border: 1px solid var(--wb-divider, #E4E4E4);
+  background: var(--wb-secondary, #F5F5F5);
+  color: var(--wb-text, #0D1017);
+}
+
+[data-theme="dark"] .pwa-btn-ghost {
+  background: var(--wb-secondary, #0A0A0A);
+  border-color: var(--wb-divider, #1F1F1F);
+}
+
+.pwa-btn-muted {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--wb-text-muted, var(--wb-muted, #4B5563));
+}
+
+.pwa-btn-muted:hover {
+  background: var(--wb-secondary, #F5F5F5);
+  color: var(--wb-text, #0D1017);
+}
+
+/* --------------------------------------------------------------------------
+   Reduced Motion
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .pwa-tap-ripple {
+    animation: none;
+    opacity: 0.7;
+  }
+
+  .pwa-install-banner__cta,
+  .pwa-install-banner__close,
+  .pwa-tutorial-close,
+  .pwa-target-icon,
+  .pwa-step-pill,
+  .pwa-btn-primary,
+  .pwa-btn-ghost,
+  .pwa-btn-muted {
+    transition: none;
+  }
+}
