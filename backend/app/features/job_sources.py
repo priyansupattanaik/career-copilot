@@ -100,11 +100,24 @@ def _is_direct_employer_url(job: dict[str, Any]) -> bool:
     return job.get("destination_kind") == "source_reported"
 
 
+def _calendar_published_date(value: Any) -> str:
+    """Calendar day of a source timestamp. Empty when the listing has no parseable date."""
+    if not isinstance(value, str) or not value.strip():
+        return ""
+    try:
+        posted = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    return posted.date().isoformat()
+
+
 def deduplicate_jobs(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Drop near-duplicates of the same role, preferring a direct employer link.
 
-    A listing matches another when the title and location match and either the
-    canonical company (legal suffixes removed) or the non-aggregator root domain matches.
+    A listing matches another when the title matches and any of these do:
+    the location plus canonical company (legal suffixes removed), the location
+    plus non-aggregator root domain, or the canonical company plus the calendar
+    published date. Listings with no title are kept as their own rows.
     """
     chosen: dict[tuple[str, int], dict[str, Any]] = {}
     order: list[tuple[str, int]] = []
@@ -118,10 +131,13 @@ def deduplicate_jobs(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
         keys: list[tuple[str, str, str, str]] = []
         company = _canonical_company(job.get("company"))
         domain = _employer_domain(job)
+        published = _calendar_published_date(job.get("published_at"))
         if company:
             keys.append(("company", company, title, location))
         if domain:
             keys.append(("domain", domain, title, location))
+        if company and published:
+            keys.append(("published", company, title, published))
         return keys
 
     for job in jobs:

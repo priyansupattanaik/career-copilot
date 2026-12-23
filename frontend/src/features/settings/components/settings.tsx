@@ -685,7 +685,7 @@ function ContactCard({ contact, onSaved }: { contact: Contact; onSaved: (next: C
           <span>Phone number</span>
           <Input type="tel" autoComplete="tel" maxLength={20} disabled={saving}
             required={Boolean(contact.phone)} value={phone} onChange={(event) => { setPhone(event.target.value); setPassword(""); }} />
-          <span className="field-hint">Include your country code, such as +91.</span>
+          <span className="field-hint">Country code required, e.g. +91.</span>
         </label>
         {changed && (
           <label className="field-label settings-field">
@@ -951,7 +951,7 @@ const NOTIFICATION_TOGGLES = [
   {
     key: "learning_reminders",
     label: "Learning reminders",
-    hint: "Study reminders for plans built from missing résumé terms.",
+    hint: "Study reminders for learning plans.",
   },
   {
     key: "interview_reminders",

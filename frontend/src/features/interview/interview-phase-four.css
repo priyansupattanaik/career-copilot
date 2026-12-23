@@ -1860,6 +1860,36 @@
   margin-top: auto;
 }
 
+.mi-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.mi-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, #3157FF 40%, var(--hairline));
+  border-radius: 999px;
+  background: color-mix(in srgb, #72C0FF 18%, var(--surface));
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.mi-pill svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: #3157FF;
+}
+
 .mi-live-card-meta {
   display: flex;
   align-items: center;

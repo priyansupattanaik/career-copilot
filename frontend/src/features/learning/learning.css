@@ -650,17 +650,68 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.lp-home .lp-modes { padding: 5px; background: var(--wb-secondary); border-radius: 17px; }
-.lp-home .lp-modes[role=group] > button {
-  flex: 1 1 140px;
-  min-height: 48px;
-  font: 600 15px/1.25 var(--body-face);
-  border: none;
-  border-radius: 12px;
+.lp-home .lp-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 8px;
+  padding: 0;
   background: transparent;
-  color: var(--pen);
 }
-.lp-home .lp-modes[role=group] > button[aria-pressed=true] { background: var(--brand-blue); color: var(--brand-blue-ink); }
+.lp-home .lp-modes > button.wb-button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  height: auto;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--sheet);
+  color: var(--pen);
+  white-space: normal;
+  text-align: left;
+}
+.lp-mode-face {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.lp-mode-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 650 14px/1.25 var(--body-face);
+}
+.lp-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 18px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--wb-secondary);
+  color: var(--pencil);
+  font: 650 11px/1.2 var(--body-face);
+}
+.lp-page.lp-home .lp-modes > button.wb-button[aria-pressed="true"] {
+  background: transparent;
+  color: var(--brand-blue-ink);
+  border-color: transparent;
+}
+.lp-page.lp-home .lp-modes > button.wb-button[aria-pressed="true"] .lp-mode-badge {
+  background: color-mix(in srgb, var(--brand-blue-ink) 14%, transparent);
+  color: var(--brand-blue-ink);
+}
+.lp-gap-actions, .lp-review-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.lp-review-note { font-size: 14px; color: var(--ink-2); }
 .lp-home .lp-section-header { margin: 8px 0 16px; }
 .lp-home .lp-gap-map {
   display: grid;
@@ -714,9 +765,8 @@
   .lp-page :is(.lp-card-box, .lp-resource, .lp-lesson-copy) { max-width: 100%; }
 }
 @media(max-width:600px) {
-  .lp-home .lp-modes { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
-  .lp-home .lp-modes:has(> :nth-child(4)) { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .lp-home .lp-modes[role=group] > button { font-size: 13px; padding: 8px 4px; min-height: 58px; white-space: normal; }
+  .lp-home .lp-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .lp-home .lp-modes > button.wb-button { min-height: 64px; padding: 8px 10px; }
   .lp-home .lp-builder { gap: 16px; padding: 12px; }
   .lp-gap-group { grid-template-columns: minmax(0,1fr); }
   .lp-home .lp-preview-panel { padding: 10px; }

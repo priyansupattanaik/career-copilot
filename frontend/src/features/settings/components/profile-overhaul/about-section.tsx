@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
+import { InfoTip } from "@/shared/ui/info-tip";
 import { checkUsernameAvailability } from "@/features/settings/settings.api";
 import { Surface } from "@/shared/ui/workbench";
 import {
@@ -299,7 +300,7 @@ export function AboutSection({
                 )
               ) : (
                 <span style={{ color: "var(--ink-3)" }}>
-                  Choose a unique username. 3–30 letters, numbers, and underscores.
+                  3–30 letters, numbers, underscores.
                 </span>
               )}
             </p>
@@ -379,9 +380,15 @@ export function AboutSection({
         {/* Row 4: Years of experience* | Career level */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: "16px 24px" }}>
           <div>
-            <label htmlFor="profile-years-exp" style={labelStyle}>
-              Years of experience <span style={{ color: "var(--wb-error, #b91c1c)" }}>*</span>
-            </label>
+            <div style={{ display: "flex", alignItems: "center", gap: 2, marginBottom: 8 }}>
+              <label htmlFor="profile-years-exp" style={{ ...labelStyle, marginBottom: 0 }}>
+                Years of experience <span style={{ color: "var(--wb-error, #b91c1c)" }}>*</span>
+              </label>
+              <InfoTip
+                label="About years of experience"
+                content="Choose 0 years if you are a fresher with no work history yet."
+              />
+            </div>
             <input
               id="profile-years-exp"
               type="number"
@@ -397,9 +404,6 @@ export function AboutSection({
               placeholder="e.g. 5"
               style={inputStyle}
             />
-            <p style={{ fontFamily: "var(--font-sans)", fontSize: 11, color: "var(--ink-3)", margin: "4px 0 0 0" }}>
-              Choose 0 years if you are a fresher with no work history yet.
-            </p>
           </div>
 
           <div>

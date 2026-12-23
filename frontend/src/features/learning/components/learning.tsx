@@ -2,7 +2,8 @@ import { Link } from "@/shared/ui/router-link";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { CopilotIcon } from "@/components/ui/copilot-icons";
+import { CopilotIcon, type CopilotIconName } from "@/components/ui/copilot-icons";
+import { InfoTip } from "@/shared/ui/info-tip";
 import { CrossfadeLabel, SPRING_SNAP } from "@/components/ui/motion-system";
 import { apiRequest, isAbortError } from "@/shared/lib/client";
 import {
@@ -141,6 +142,18 @@ function pathProgressSummary(path: Path): { isV3: boolean; percent: number; labe
   };
 }
 
+const GOAL_MODES: ReadonlyArray<{
+  key: "ats_report" | "learn_skill" | "prepare_role" | "job_handoff";
+  title: string;
+  badge: string;
+  icon: CopilotIconName;
+}> = [
+  { key: "ats_report", title: "Resume check", badge: "From gaps", icon: "scan" },
+  { key: "learn_skill", title: "Learn a skill", badge: "Single skill", icon: "skills" },
+  { key: "prepare_role", title: "Prepare a role", badge: "Target role", icon: "work" },
+  { key: "job_handoff", title: "Job handoff", badge: "This job", icon: "jobs" },
+];
+
 function familiarPlaceholder(target: string): string {
   const tokens = new Set(
     target
@@ -183,16 +196,22 @@ function ResumeGaps({ analysis }: { analysis: AtsAnalysis }) {
   return <section className="lp-gap-map" aria-label="Resume evidence">
     <div className="lp-gap-heading">
       <h3>{analysisLabel(analysis)}</h3>
-      <Link href={`/resume-analysis/report/${encodeURIComponent(analysis.id)}`}>View report</Link>
+      <span className="lp-gap-actions">
+        <InfoTip
+          label="About resume gaps"
+          content={missing.length || partial.size
+            ? "These are gaps in resume evidence. Preview the topics and keep only what you want to practice."
+            : "No gap terms are listed in this summary. Preview the saved evidence to check for topics."}
+        />
+        <Link href={`/resume-analysis/report/${encodeURIComponent(analysis.id)}`}>View report</Link>
+      </span>
     </div>
     <p>{analysis.resume?.title || "Resume"} · {formatDate(analysis.completed_at || analysis.created_at)}</p>
     {groups.map(group => group.terms.length > 0 && <div className="lp-gap-group" key={group.title}>
       <strong>{group.title} ({group.terms.length})</strong>
       <ul>{group.terms.map(term => <li key={term}>{term}</li>)}</ul>
     </div>)}
-    <p>{missing.length || partial.size
-      ? "These are gaps in resume evidence. Preview the topics and keep only what you want to practice."
-      : "No gap terms are listed in this summary. Preview the saved evidence to check for topics."}</p>
+    {missing.length || partial.size ? null : <p role="status">No gap terms listed.</p>}
   </section>;
 }
 
@@ -525,25 +544,25 @@ export function LearningHome() {
 
             <Surface className="lp-builder">
               <div className="lp-chip-row lp-modes" role="group" aria-label="Learning goal mode">
-                {(
-                  [
-                    ["ats_report", "From resume check"],
-                    ["learn_skill", "Learn a skill"],
-                    ["prepare_role", "Prepare for a role"],
-                    ...(handoffJobId ? ([["job_handoff", "Job-context learning"]] as const) : []),
-                  ] as const
-                ).map(([modeKey, label]) => (
+                {GOAL_MODES.filter((mode) => mode.key !== "job_handoff" || handoffJobId).map((mode) => (
                   <Button
-                    key={modeKey}
-                    aria-pressed={creationMode === modeKey}
-                    variant={creationMode === modeKey ? "primary" : "secondary"}
+                    key={mode.key}
+                    className="lp-mode-card"
+                    aria-pressed={creationMode === mode.key}
+                    variant={creationMode === mode.key ? "primary" : "secondary"}
                     onClick={() => {
-                      setCreationMode(modeKey);
+                      setCreationMode(mode.key);
                       setProposal(null);
                     }}
                   >
-                    <ActiveTabMark id="lp-goal-mode" active={creationMode === modeKey} />
-                    <span className="lp-tab-label">{label}</span>
+                    <ActiveTabMark id="lp-goal-mode" active={creationMode === mode.key} />
+                    <span className="lp-mode-face">
+                      <span className="lp-mode-title">
+                        <CopilotIcon name={mode.icon} size={18} />
+                        {mode.title}
+                      </span>
+                      <span className="lp-mode-badge">{mode.badge}</span>
+                    </span>
                   </Button>
                 ))}
               </div>
@@ -676,7 +695,15 @@ export function LearningHome() {
                     <>
                       <p className="lp-plan-total" role="status">{selectedTopics.length} selected · {proposal.topics.reduce((total, topic) =>
                         total + (selectedTopics.includes(topic.topic_key) ? topic.estimated_minutes : 0), 0)} min estimated</p>
-                      {customized && <p>Review your changes before saving. Required foundations may be added back.</p>}
+                      {customized && (
+                        <div className="lp-review-note">
+                          <span>Review before saving.</span>
+                          <InfoTip
+                            label="About required foundations"
+                            content="Review your changes before saving. Required foundations may be added back."
+                          />
+                        </div>
+                      )}
                       <ol className="lp-preview-list">
                         {proposal.topics.map((topic) => (
                           <li key={topic.topic_key} className="lp-preview-item">

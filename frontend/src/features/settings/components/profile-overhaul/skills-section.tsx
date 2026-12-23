@@ -151,7 +151,7 @@ export function SkillsSection({
           </div>
           {duplicateWarning && (
             <p style={{ fontFamily: "var(--font-sans)", fontSize: 12, color: "var(--warn)", margin: "4px 0 0 0" }}>
-              This skill is already in your list.
+              Already in your list.
             </p>
           )}
         </div>

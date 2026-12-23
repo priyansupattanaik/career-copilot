@@ -7,6 +7,7 @@ import { Link } from "@/shared/ui/router-link";
 import { apiRequest } from "@/shared/lib/client";
 import { getJob } from "../jobs.api";
 import { CompanyLogo } from "./company-logo";
+import { JobSignalPills } from "./job-card";
 import { currentJobsSession } from "../use-jobs-session";
 import type { Job, Recommendation, SavedJobStatus } from "../model/jobs.types";
 import {
@@ -394,6 +395,12 @@ export function JobModal({ open, job, recommendation, status, busy, error, onAct
                 <div>
                   <Dialog.Title dir="auto">{view.job.title}</Dialog.Title>
                   <p dir="auto">{view.job.company} · {sourcePlatformLabel(view.job)}</p>
+                  <div className="jobs-card-chips">
+                    <JobSignalPills
+                      eligibility={view.recommendation?.eligibility}
+                      evidence={view.recommendation?.eligibility ?? view.job.eligibility_evidence}
+                    />
+                  </div>
                 </div>
               </div>
               <Dialog.Close className="wb-button wb-button-ghost jobs-dialog-close" aria-label="Close details">

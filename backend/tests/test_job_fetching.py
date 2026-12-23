@@ -109,6 +109,37 @@ def test_deduplicate_jobs_merges_canonical_company_names() -> None:
     assert result[1]["title"] == "Research Engineer"
 
 
+def test_deduplicate_jobs_merges_same_title_company_and_published_date() -> None:
+    title = "Summer Jobs at the Department of Information and Communications Engineering 2027"
+    published = "2026-12-20T09:00:00+00:00"
+    first = {
+        "company": "Aalto University",
+        "title": title,
+        "location": "Espoo, Finland",
+        "published_at": published,
+        "source": "adzuna",
+        "destination_kind": "provider_listing",
+    }
+    second = {
+        "company": "aalto",
+        "title": title,
+        "location": "Otaniemi",
+        "published_at": published,
+        "source": "greenhouse",
+        "destination_kind": "source_reported",
+    }
+    untitled = {
+        "company": "Aalto University",
+        "title": "",
+        "location": "Helsinki",
+        "published_at": published,
+    }
+    result = deduplicate_jobs([first, second, untitled])
+    assert len(result) == 2
+    assert result[0]["source"] == "greenhouse"
+    assert result[1]["title"] == ""
+
+
 def test_run_sources_concurrently_isolates_failures_and_skips() -> None:
     def ok_source():
         return [

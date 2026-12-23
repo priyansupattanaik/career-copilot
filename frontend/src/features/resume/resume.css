@@ -1342,6 +1342,21 @@
   color: var(--ink-3);
 }
 
+.ra-empty-wire {
+  color: var(--ink-3);
+  opacity: 0.42;
+}
+
+.ra-empty-wire svg {
+  display: block;
+  width: 148px;
+  height: 72px;
+}
+
+.ra-empty-wire rect {
+  fill: currentColor;
+}
+
 .ra-empty h2 {
   margin: 0;
   font-size: 1.25rem;

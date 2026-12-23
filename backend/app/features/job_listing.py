@@ -93,6 +93,11 @@ _AGGREGATOR_DOMAINS = frozenset({
     "adzuna.com",
     "adzuna.in",
 })
+# Page hosts, not employers. Checked only when choosing a domain so a real https logo on these CDNs still passes.
+_NON_EMPLOYER_HOSTS = frozenset({
+    "notion.site",
+    "notion.so",
+})
 _LOGO_KEYS = (
     "company_logo_url",
     "company_logo",
@@ -143,11 +148,15 @@ _HTML_TAG_RE = re.compile(r"<[^>]+>")
 _HTTP_URL_RE = re.compile(r"https?://[^\s<>\"']+", re.I)
 
 
-def _is_aggregator_host(hostname: str) -> bool:
+def _host_in(hostname: str, domains: frozenset[str]) -> bool:
     host = hostname.casefold().rstrip(".")
-    if any(host == domain or host.endswith("." + domain) for domain in _AGGREGATOR_DOMAINS):
+    return any(host == domain or host.endswith("." + domain) for domain in domains)
+
+
+def _is_aggregator_host(hostname: str) -> bool:
+    if _host_in(hostname, _AGGREGATOR_DOMAINS):
         return True
-    return bool(_REGIONAL_AGGREGATOR_RE.search(host))
+    return bool(_REGIONAL_AGGREGATOR_RE.search(hostname.casefold().rstrip(".")))
 
 
 def _candidates(value: Any, *, max_depth: int = 8, max_items: int = 64) -> list[Any]:
@@ -260,7 +269,7 @@ def description_urls(value: Any) -> list[str]:
 
 
 def company_domain(value: Any) -> str | None:
-    """Employer registrable host from a bare domain or an http(s) URL. Never an aggregator."""
+    """Employer registrable host from a bare domain or an http(s) URL. Never an aggregator or page host."""
     if _unsafe_url_text(value):
         return None
     if "://" in value:
@@ -279,7 +288,13 @@ def company_domain(value: Any) -> str | None:
     host = host.casefold().rstrip(".")
     while host.startswith("www."):
         host = host[4:]
-    if _hostname_rejected(host) or "." not in host or _is_aggregator_host(host) or not _HOST_RE.fullmatch(host):
+    if (
+        _hostname_rejected(host)
+        or "." not in host
+        or _is_aggregator_host(host)
+        or _host_in(host, _NON_EMPLOYER_HOSTS)
+        or not _HOST_RE.fullmatch(host)
+    ):
         return None
     return host
 

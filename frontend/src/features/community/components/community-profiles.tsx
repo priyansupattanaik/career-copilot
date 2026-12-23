@@ -349,7 +349,7 @@ export function CommunityProfiles() {
 
   const summary = (() => {
     if (status !== "ready") return "";
-    if (!results.length) return "No published profiles matched that search.";
+    if (!results.length) return "No profiles found";
     const count = `${results.length} published ${results.length === 1 ? "profile" : "profiles"} shown`;
     return hasMore ? `${count} · more matching profiles available` : count;
   })();
@@ -362,7 +362,7 @@ export function CommunityProfiles() {
         <header className="cc-header">
           <div>
             <h1 id="cc-search-heading">Find a profile</h1>
-            <p>Search by name, username, target role or location.</p>
+            <p>Name, username, role, or location.</p>
           </div>
           <svg className="cc-network" aria-hidden="true" viewBox="0 0 300 132" fill="none">
             <g stroke="currentColor" strokeOpacity=".35" strokeDasharray="4 5">
@@ -457,11 +457,7 @@ export function CommunityProfiles() {
           <div className="cc-notice-mark" aria-hidden="true">
             <CompassMark />
           </div>
-          <h2 className="cc-notice-title">No published profiles matched that search.</h2>
-          <p className="cc-notice-text">
-            Try a different spelling, a broader role, or a location. Only profiles their owner has
-            explicitly published can appear here.
-          </p>
+          <h2 className="cc-notice-title">No profiles found</h2>
           <div className="cc-notice-actions">
             <TapButton type="button" className="cc-button cc-button-secondary" onClick={clearSearch}>
               Clear search

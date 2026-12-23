@@ -587,12 +587,12 @@ export function buildDashboardView(source: DashboardSource | null | undefined, n
             : "Not started",
     context:
       ats.status === "invalid"
-        ? "The source value is outside 0–100."
+        ? "Out of range"
         : ats.status === "value"
-          ? "Latest match score."
+          ? "Latest match"
           : confirmed
-            ? "Resume confirmed."
-            : "No resume on file.",
+            ? "No score yet"
+            : "No file yet",
   };
 
   const interviewMetric: DashboardMetric = {
@@ -608,12 +608,12 @@ export function buildDashboardView(source: DashboardSource | null | undefined, n
             : "Not started",
     context:
       interview.status === "invalid"
-        ? "The source value is outside 0–100."
+        ? "Out of range"
         : interview.status === "value"
-          ? "Latest practice session."
+          ? "Latest session"
           : sessionsCompleted > 0
-            ? "A session finished without a score."
-            : "No completed session.",
+            ? "No score yet"
+            : "Not started",
   };
 
   const savedReading = normalizeSavedCount(data.counts ? data.counts.saved_jobs : undefined);
@@ -623,8 +623,8 @@ export function buildDashboardView(source: DashboardSource | null | undefined, n
     value: savedReading.status === "value" ? String(savedReading.value) : "Not available",
     context:
       savedReading.status === "value"
-        ? "Saved roles. Applied jobs are counted separately."
-        : "Saved-job count was not included.",
+        ? "Saved only"
+        : "Count missing",
   };
 
   const activity = groupConsecutiveActivity(

@@ -25,10 +25,15 @@ export function InterviewHome() {
           <div className="mi-card-head">
             <p className="mi-overline">Live interview</p>
             <h2 id="mi-live-title">Start Live Interview</h2>
-            <p>
-              Join a realistic two-way call with Elena Vance, Principal Technical Recruiter. Share
-              your resume live, answer follow-up questions aloud or by text, and end the call to get
-              a transcript-grounded performance report.
+            <p>Two-way call, then a report.</p>
+            <p className="mi-pill-row">
+              <span className="mi-pill">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+                  <rect x="6" y="1.5" width="4" height="8" rx="2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                  <path d="M4 7.5a4 4 0 0 0 8 0M8 11.5V14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                </svg>
+                Voice · ~5 min · Live AI
+              </span>
             </p>
           </div>
           <div className="mi-live-card-meta">
@@ -57,9 +62,9 @@ export function InterviewHome() {
           <div className="mi-card-head">
             <p className="mi-overline">History</p>
             <h2 id="mi-reports-title">View Interview Reports</h2>
-            <p>
-              Revisit every completed interview: exact date and time, duration, performance score,
-              and the full timestamped conversation transcript.
+            <p>Scores, times, and transcripts.</p>
+            <p className="mi-pill-row">
+              <span className="mi-pill">Scores · Transcripts · No video</span>
             </p>
           </div>
           <dl className="mi-facts">
@@ -88,7 +93,7 @@ export function InterviewHome() {
         <div className="mi-card-head">
           <p className="mi-overline">Reports</p>
           <h2 id="mi-recent-reports-title">Recent interview reports</h2>
-          <p>Newest first. Only completed interviews appear here.</p>
+          <p>Completed interviews, newest first.</p>
         </div>
         <InterviewReportList limit={3} showViewAll />
       </section>
@@ -101,7 +106,7 @@ export function InterviewReports() {
     <div className="mi-page mi-reports">
       <PageHeader
         title="Interview *reports*"
-        description="Review completed live interviews, scores, and full text transcripts."
+        description="Review scores and transcripts."
         actions={
           <Link className="wb-button wb-button-primary" href="/mock-interview/live">
             Start Live Interview
@@ -117,10 +122,7 @@ export function InterviewReports() {
         <div className="mi-card-head">
           <p className="mi-overline">Saved interviews</p>
           <h2 id="mi-reports-list-title">Transcript-only reports</h2>
-          <p>
-            Each card shows the exact local date and time, duration, score, and transcript size.
-            Delete removes the transcript and report permanently.
-          </p>
+          <p>Date, duration, score, transcript.</p>
         </div>
         <InterviewReportList />
       </section>

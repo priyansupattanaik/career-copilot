@@ -4,7 +4,8 @@ import { motion, useReducedMotion } from "motion/react";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { CrossfadeLabel, SPRING_SNAP } from "@/components/ui/motion-system";
 import { Link } from "@/shared/ui/router-link";
-import { Button, Collapsible, CollapsibleContent, CollapsibleTrigger, EmptyState, PageHeader } from "@/shared/ui/workbench";
+import { Button, PageHeader } from "@/shared/ui/workbench";
+import { InfoTip } from "@/shared/ui/info-tip";
 import { Card } from "@/shared/ui/primitives";
 import { useWorkspaceBootstrapOptional } from "@/features/workspace/bootstrap-context";
 import { generateJobRecommendations, searchCatalog, getJob, listResumeRows, listSavedJobs, saveJob, syncExternalJobs, unsaveJob, updateSavedJobStatus } from "../jobs.api";
@@ -341,7 +342,7 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
         <div className="jobs-tools">
           <PageHeader
             title={personalized ? "Recommended jobs" : "Explore jobs"}
-            description={personalized ? "Ranked by matches with your confirmed resume." : "Find openings and track your applications."}
+            description={personalized ? "Ranked for your resume." : "Search and track roles."}
             actions={
               <div className="jobs-actions">
                 <Button variant="secondary" disabled={searching} onClick={() => void refresh()} data-testid="freehire-sync">
@@ -382,12 +383,10 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
             {personalized && session !== "demo" ? (
               <div className="jobs-rec-controls">
                 <PreferencesForm session={session} onSaved={() => { if (query.page !== 1) changePage(1); else setSearchVersion(value => value + 1); }} />
-                <Collapsible className="jobs-disclosure">
-                  <CollapsibleTrigger type="button">How recommendations work</CollapsibleTrigger>
-                  <CollapsibleContent>
-                    Role terms and supported mentions in your confirmed resume influence relevance. Explicit conflicts and unknown eligibility are shown separately. Recommendations assess at most 400 filtered listings.
-                  </CollapsibleContent>
-                </Collapsible>
+                <InfoTip
+                  label="How recommendations work"
+                  content="Role terms and supported mentions in your confirmed resume influence relevance. Explicit conflicts and unknown eligibility are shown separately. Recommendations assess at most 400 filtered listings."
+                />
               </div>
             ) : null}
           </section>
@@ -412,14 +411,14 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
           </div>
         </div>
       ) : list.length === 0 ? (
-        <EmptyState
-          cta={savedOnly ? <Link className="wb-button wb-button-primary" href="/jobs">Browse jobs</Link>
+        <div className="jobs-empty">
+          <div className="jobs-empty-card" aria-hidden="true" />
+          <h3 className="jobs-empty-title">{savedOnly ? "No saved jobs" : "No matching listings"}</h3>
+          {savedOnly ? <Link className="wb-button wb-button-primary" href="/jobs">Browse jobs</Link>
             : query.q || query.location || Object.keys(query.values).length
               ? <Button onClick={() => changeSearch({})}>Reset search</Button>
               : <Button disabled={searching} onClick={() => void refresh()}>Refresh listings</Button>}
-          headline={savedOnly ? "No jobs in this view" : "No matching listings"}
-          description={savedOnly ? "Save or track a job to see it here." : "Change the filters or refresh the listing source."}
-        />
+        </div>
       ) : (
         <div className="jobs-results">
           <p role="status" className="jobs-result-count jobs-tabular">

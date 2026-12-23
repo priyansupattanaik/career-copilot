@@ -330,9 +330,9 @@ export function AnalysisHistory() {
       <header className="analysis-title">
         <div>
           <h1>Resume analysis</h1>
-          <p>{tab === "ats" ? "Revisit a comparison or start one for a new role."
-            : tab === "resumes" ? "Preview and manage your saved resumes."
-            : "Compare one resume with a job posting."}</p>
+          <p>{tab === "ats" ? "Past checks and new runs."
+            : tab === "resumes" ? "Saved resumes."
+            : "Resume plus a job."}</p>
         </div>
       </header>
       <div role="tablist" className="wb-tabs ra-hub-tabs" aria-label="Resume analysis sections"
@@ -759,8 +759,16 @@ function AtsHistoryList() {
       ) : null}
       {!analyses.length && !error ? (
         <div className="ra-result-panel ra-empty">
-          <h2>No resume checks yet</h2>
-          <p className="ra-sub">Choose a resume and a job description to start your first analysis.</p>
+          <div className="ra-empty-wire" aria-hidden="true">
+            <svg viewBox="0 0 148 72" width="148" height="72" focusable="false">
+              <circle cx="28" cy="36" r="18" fill="none" stroke="currentColor" strokeWidth="5" opacity="0.35" />
+              <circle cx="28" cy="36" r="18" fill="none" stroke="currentColor" strokeWidth="5" strokeDasharray="36 78" strokeLinecap="round" transform="rotate(-90 28 36)" />
+              <rect x="62" y="18" width="74" height="7" rx="3.5" />
+              <rect x="62" y="33" width="50" height="7" rx="3.5" />
+              <rect x="62" y="48" width="62" height="7" rx="3.5" />
+            </svg>
+          </div>
+          <h2>No checks yet</h2>
           <div className="ra-empty-actions">
             <Link className="wb-button wb-button-primary" href="/resume-analysis?tab=upload">Upload resume</Link>
             <Link className="wb-button wb-button-secondary" href="/resume-analysis?tab=resumes">Library</Link>

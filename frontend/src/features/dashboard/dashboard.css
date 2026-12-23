@@ -43,6 +43,11 @@
 .dash-profile,.dash-contrib-top,.dash-activity li {display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;}
 .dash-contrib-top,.dash-board table,.dash-num,.dash-contrib-value,.dash-profile-value,.dash-metric b,.ip-stat-value,.score-ring-value,.progress-delta-value,.dimension-score,.session-score-chip,.dash-pie-value,.dash-pie-legend-meta,.ring-compare strong {font-variant-numeric:tabular-nums;}
 .dash-contrib-value {min-width:4.5ch;text-align:right;}
+.dash-contrib {min-width:0;}
+.dash-contrib-name,.dash-contrib-side {display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0;max-width:100%;}
+.dash-contrib-side {margin-left:auto;flex-wrap:wrap;justify-content:flex-end;}
+.dash-contrib-chip {display:inline-flex;align-items:center;max-width:100%;padding:2px 8px;border-radius:var(--radius-full);border:1px solid color-mix(in srgb,var(--brand-blue) 28%,transparent);background:color-mix(in srgb,var(--brand-blue) 10%,transparent);font-size:12px;font-weight:600;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.dash-readiness-caption {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px;max-width:100%;min-width:0;}
 .dash-profile-value {min-width:4ch;text-align:right;}
 .dash-metric b {min-width:3ch;}
 .ip-stat-value,.score-ring-value,.progress-delta-value {min-width:3ch;}

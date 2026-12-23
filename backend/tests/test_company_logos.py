@@ -123,6 +123,14 @@ def test_company_domain_rejects_aggregator_application_urls() -> None:
     assert https_logo_url("https://www.google.com/s2/favicons?domain=aalto.fi&sz=128") == S2
 
 
+def test_company_domain_rejects_notion_hosts() -> None:
+    assert company_domain("airalo.notion.site") is None
+    assert company_domain("https://www.notion.so/airalo/Careers") is None
+    assert company_domain("aalto.fi") == "aalto.fi"
+    notion_logo = "https://www.notion.so/image/https%3A%2F%2Fcdn.example.com%2Faalto.png"
+    assert https_logo_url(notion_logo) == notion_logo
+
+
 def test_plain_description_strips_inline_html() -> None:
     raw = "<u>האחריות שלך תכלול:</u><br><script>alert(1)</script><p>Build APIs</p>"
     text = plain_description(raw)

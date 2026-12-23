@@ -4,12 +4,16 @@ import { motion, useReducedMotion } from "motion/react";
 import { Link } from "@/shared/ui/router-link";
 import { useWorkspaceBootstrap } from "@/features/workspace/bootstrap-context";
 import { buildDashboardView, type DashboardMetric } from "@/features/dashboard/model/dashboard-logic";
-import { CopilotIcon, type CopilotIconName } from "@/components/ui/copilot-icons";
+import { type CopilotIconName } from "@/components/ui/copilot-icons";
 import { CopilotElephant, type MascotEmotion } from "@/components/mascot/CopilotElephant";
 import { Button, InlineNotice, Skeleton } from "@/shared/ui/workbench";
 import { StateLabelCrossfade } from "@/shared/ui/state-label-crossfade";
+import { InfoTip } from "@/shared/ui/info-tip";
 import { SPRING_SNAP } from "@/components/ui/motion-system";
 import "@/features/dashboard/dashboard.css";
+
+const READINESS_CALCULATION =
+  "A preparation summary, not a chance of being hired. Career readiness adds three parts: profile up to 20, resume up to 40, and interview up to 40. A raw assessment score is not the same as its contribution points. A confirmed resume with no match score adds 15 activity-credit points. A completed practice session with no score adds 15. A measured score replaces that credit, so a low score can lower the total. A real zero stays zero. Missing or out-of-range values stay unavailable. They are not shown as zero or as a perfect score. This total is not a hiring probability, an interview-success probability, or an ATS pass rate. Points use a 20 / 40 / 40 weighting.";
 
 const VIEW_CROSSFADE = {
   opacity: { duration: 0.18, ease: [0.16, 1, 0.3, 1] as const },
@@ -54,10 +58,10 @@ function PreparationPath({
   const reduced = useReducedMotion() === true;
   const current = step >= 4 ? "Interview" : step > 0 ? "Resume" : null;
   const stages: Array<[string, string, MascotEmotion, string]> = [
-    ["Resume", "/resume-analysis", "thinking", "Step 1 · Check which resume lines back each requirement."],
-    ["Interview", "/mock-interview", "listening", "Step 2 · Practice explaining your projects out loud."],
-    ["Learn", "/learning", "focused", "Step 3 · Close skill gaps with focused study modules."],
-    ["Apply", "/jobs", "celebrating", "Step 4 · Track matched roles and celebrate milestones!"],
+    ["Resume", "/resume-analysis", "thinking", "Check resume lines"],
+    ["Interview", "/mock-interview", "listening", "Ready to practice?"],
+    ["Learn", "/learning", "focused", "Close skill gaps"],
+    ["Apply", "/jobs", "celebrating", "Track matched roles"],
   ];
   return (
     <nav className="today-path ui-card" aria-label="Preparation path">
@@ -113,13 +117,21 @@ function Contribution({
 }) {
   const reduced = useReducedMotion() === true;
   const width = Math.max(0, Math.min(100, (points / max) * 100));
-  const milestone = isMilestoneNote(note);
-  const showNote = !isMeasuredScoreNote(note);
+  const chip = points === max ? "Done" : `+${max - points} left`;
+  const content = isMilestoneNote(note)
+    ? `${note} These 15 points are activity credit, not a measured score.`
+    : note;
   return (
     <div className="dash-contrib">
       <div className="dash-contrib-top">
-        <span>{label}</span>
-        <span className="dash-contrib-value">{points}/{max}</span>
+        <span className="dash-contrib-name">
+          <span>{label}</span>
+          <InfoTip label={`${label} points`} content={content} />
+        </span>
+        <span className="dash-contrib-side">
+          <span className="dash-contrib-chip">{chip}</span>
+          <span className="dash-contrib-value">{points}/{max}</span>
+        </span>
       </div>
       <div className="dash-bar" aria-hidden="true">
         <motion.span
@@ -129,13 +141,18 @@ function Contribution({
           style={{ transformOrigin: "left center" }}
         />
       </div>
-      {showNote ? (
-        <p className="dash-contrib-note">
-          {milestone ? `${note} These 15 points are activity credit, not a measured score.` : note}
-        </p>
-      ) : null}
     </div>
   );
+}
+
+function heroSubtitle(step: number): string {
+  if (step <= 0) return "Out of range";
+  if (step === 1) return "Add a resume";
+  if (step === 2) return "No score yet";
+  if (step === 3) return "Check your gaps";
+  if (step === 4) return "Ready to practice?";
+  if (step === 5) return "Practice once more";
+  return "Optional practice";
 }
 
 function MetricLink({
@@ -160,10 +177,14 @@ function MetricLink({
 
   const hoverMessage =
     icon === "interview"
-      ? `Mock interview: ${metric.value.replace(" · ", ", ")}. Ready for another round?`
+      ? "Ready to practice?"
       : icon === "save"
-        ? `Saved jobs: ${metric.value}. Want to tailor your resume for one?`
-        : `Latest resume: ${metric.value}. Tap to review line-by-line proof.`;
+        ? "Open saved jobs"
+        : metric.value.endsWith("%") && Number.parseInt(metric.value, 10) >= 80
+          ? "Strong momentum"
+          : metric.value === "Not started" || metric.value === "Not analysed"
+            ? "Add a resume"
+            : "Check your gaps";
 
   return (
     <Link
@@ -177,7 +198,7 @@ function MetricLink({
     >
       <span>{metric.label}</span>
       <b data-word={!/^\d/.test(metric.value)}>{metric.value.replace(" · ", ", ").replace("/100", "")}</b>
-      <small>{metric.value.endsWith("/100") ? "Latest session, out of 100" : metric.context}</small>
+      <small>{metric.context}</small>
     </Link>
   );
 }
@@ -244,7 +265,6 @@ function Failure({ message, onRetry }: { message: string; onRetry: () => void })
 
 export function Dashboard() {
   const { data, error, loading, refresh } = useWorkspaceBootstrap();
-  const [disclosureOpen, setDisclosureOpen] = useState(false);
   const [workView, setWorkView] = useState<"cards" | "table">("cards");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [mascotOverride, setMascotOverride] = useState<MascotOverride | null>(null);
@@ -309,21 +329,21 @@ export function Dashboard() {
 
   // Derive default mascot emotion & micro-copy from live dashboard state
   const baseMascot: MascotOverride = error
-    ? { emotion: "sad", message: "Hit a snag syncing — tap Try again anytime." }
+    ? { emotion: "sad", message: "Sync hit a snag" }
     : ready && ready.total >= 80
-      ? { emotion: "celebrating", message: `${ready.total}/100 readiness! You're in great shape to apply.` }
+      ? { emotion: "celebrating", message: "Strong momentum" }
       : view.next.step === 3 && view.resume.value.endsWith("%")
-        ? { emotion: "confused", message: `Latest match is ${view.resume.value} — let's check the gaps.` }
+        ? { emotion: "confused", message: "Check your gaps" }
         : view.next.step >= 4
-          ? { emotion: "listening", message: "Ready to practice explaining your projects?" }
+          ? { emotion: "listening", message: "Ready to practice?" }
           : ready && ready.total < 45
-            ? { emotion: "encouraging", message: "Start with one step and we'll build from here!" }
-            : { emotion: "happy", message: "Good momentum — pick up where you left off." };
+            ? { emotion: "encouraging", message: "Start with one step" }
+            : { emotion: "happy", message: "Good momentum" };
 
   const activeMascot: MascotOverride = mascotOverride
     ? mascotOverride
     : isSleeping
-      ? { emotion: "sleeping", message: "Zzz… tap me whenever you're ready to continue." }
+      ? { emotion: "sleeping", message: "Tap when ready" }
       : baseMascot;
 
   return (
@@ -343,16 +363,14 @@ export function Dashboard() {
             <div className="dash-action-copy">
               <div>
                 <h1>{view.next.title}</h1>
-                <p>{view.next.step === 3 && view.resume.value.endsWith("%")
-                  ? `Your latest match is ${view.resume.value}. See the gaps before you apply.`
-                  : view.next.description}</p>
+                <p>{heroSubtitle(view.next.step)}</p>
               </div>
               <Link
                 className="ui-button"
                 href={view.next.actionHref}
-                onMouseEnter={() => triggerMascot("excited", "Let's do it! This step moves your readiness forward.")}
+                onMouseEnter={() => triggerMascot("excited", "Let's go")}
                 onMouseLeave={clearMascotOverride}
-                onFocus={() => triggerMascot("excited", "Let's do it! This step moves your readiness forward.")}
+                onFocus={() => triggerMascot("excited", "Let's go")}
                 onBlur={clearMascotOverride}
               >
                 {view.next.actionLabel}
@@ -364,8 +382,8 @@ export function Dashboard() {
                 emotion={activeMascot.emotion}
                 message={activeMascot.message}
                 size={mascotSize}
-                onPet={() => triggerMascot("love", "Thanks for the pat! Let's crush your goals today.", 2600)}
-                onTrunkClick={() => triggerMascot("excited", "Toot-toot! Ready for your next step!", 2400)}
+                onPet={() => triggerMascot("love", "Thanks for the pat", 2600)}
+                onTrunkClick={() => triggerMascot("excited", "Let's go", 2400)}
               />
             </div>
           </div>
@@ -376,9 +394,7 @@ export function Dashboard() {
           onMouseEnter={() =>
             triggerMascot(
               ready && ready.total >= 80 ? "celebrating" : "encouraging",
-              ready
-                ? `Readiness is ${ready.total}/100 (${ready.tier}) across Profile, Resume, and Interview.`
-                : "Complete one step to unlock your Career readiness score.",
+              ready ? "Prep index, not odds" : "Complete one step",
             )
           }
           onMouseLeave={clearMascotOverride}
@@ -391,7 +407,10 @@ export function Dashboard() {
               label="Career readiness"
               description={`${ready.total} out of 100. ${ready.tier}. Preparation summary.`}
             />
-            <small>A preparation summary, not a chance of being hired</small>
+            <div className="dash-readiness-caption">
+              <small>Prep index · not hire odds</small>
+              <InfoTip label="How readiness is calculated" content={READINESS_CALCULATION} />
+            </div>
           </> : <p>{view.readiness.status === "unavailable" ? view.readiness.reason : "Unavailable"}</p>}
         </aside>
         <section className="dash-prep tr-block" aria-label="Your work">
@@ -476,9 +495,7 @@ export function Dashboard() {
           onMouseEnter={() =>
             triggerMascot(
               "focused",
-              view.profile.status === "value"
-                ? `Profile is ${view.profile.percent}% complete (worth up to 20 readiness points).`
-                : "Profile, Resume, and Interview use a 20 / 40 / 40 weighting.",
+              view.profile.status === "value" ? "Profile points" : "Points are weighted",
             )
           }
           onMouseLeave={clearMascotOverride}
@@ -510,31 +527,9 @@ export function Dashboard() {
               </div>
               <p className="dash-shared-note">
                 Points use a 20 / 40 / 40 weighting.
-                {hasMeasuredScore ? " A measured score replaces activity credit and can lower the total." : " Activity credit is labeled on the row it applies to."}
+                {hasMeasuredScore ? " A measured score replaces activity credit and can lower the total." : " Activity credit is explained on the row it applies to."}
               </p>
           </>}
-          <details className="dash-disclosure" onToggle={(event) => setDisclosureOpen(event.currentTarget.open)}>
-            <summary aria-expanded={disclosureOpen}>
-              <span>How readiness is calculated</span>
-              <span className="dash-chevron" aria-hidden="true">
-                <CopilotIcon name="expand" size={16} />
-              </span>
-            </summary>
-            <div className="dash-disclosure-body">
-              <p>
-                Career readiness adds three parts: profile up to 20, resume up to 40, and interview up to 40.
-                A raw assessment score is not the same as its contribution points.
-              </p>
-              <p>
-                A confirmed resume with no match score adds 15 activity-credit points. A completed practice session with no score adds 15.
-                A measured score replaces that credit, so a low score can lower the total. A real zero stays zero.
-              </p>
-              <p>
-                Missing or out-of-range values stay unavailable. They are not shown as zero or as a perfect score.
-                This total is not a hiring probability, an interview-success probability, or an ATS pass rate.
-              </p>
-            </div>
-          </details>
         </section>
         {view.activity.length > 0 ? (
           <section className="dash-activity-block ui-card" aria-labelledby="dash-activity">
