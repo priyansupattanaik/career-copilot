@@ -97,5 +97,19 @@ jobs:
 
       - name: Startup import smoke check
         env:
+          APP_NAME: Career Copilot CI
           APP_ENV: development
+          API_V1_PREFIX: /api/v1
+          PUBLIC_API_BASE_URL: https://example.com
+          FRONTEND_ORIGINS: https://example.com
+          LOG_LEVEL: info
+          AUTH_SECRET: ci-placeholder-secret-at-least-32-chars-long
+          DOCUMENT_BUCKET: resumes
+          AVATAR_BUCKET: avatars
+          LLM_PROVIDER: nvidia
+          NVIDIA_BASE_URL: https://integrate.api.nvidia.com/v1
+          NVIDIA_MODEL: nvidia/nemotron-3.5-lightning-30b-a3b
+          NVIDIA_PROMPT_VERSION: resume-improvement-v1
+          GROQ_BASE_URL: https://api.groq.com/openai/v1
+          GROQ_MODEL: openai/gpt-oss-120b
         run: python -c "from app.main import app; assert len(app.routes) > 50, f'Expected >50 routes, got {len(app.routes)}'; print('Backend OK:', len(app.routes), 'routes')"
