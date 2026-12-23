@@ -102,3 +102,91 @@
     border-radius: 10px;
   }
 }
+
+/* Dashboard Hero Companion Mascot (Desktop, Tablet & Mobile) */
+.dash-action-layout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+  height: 100%;
+}
+.dash-action-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.dash-mascot-slot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cc-mascot-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  user-select: none;
+}
+.dash-mascot-svg {
+  overflow: visible;
+  display: block;
+  filter: drop-shadow(0 10px 14px rgba(10, 10, 10, 0.12));
+}
+.dash-mascot-bubble {
+  max-width: 212px;
+  padding: 6px 11px;
+  border-radius: 14px;
+  border: 1.5px solid var(--night, #0A0A0A);
+  background: var(--wb-panel, #FFFFFF);
+  color: var(--wb-text, #0A0A0A);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 3px 0 var(--night, #0A0A0A);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+[data-theme="dark"] .dash-mascot-bubble {
+  border-color: var(--neon, #C6FF1A);
+  box-shadow: 0 3px 0 rgba(198, 255, 26, 0.35);
+}
+
+@media (max-width: 1023px) {
+  .dash-mascot-bubble {
+    max-width: 188px;
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 640px) {
+  .dash-action-layout {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .dash-mascot-slot {
+    justify-content: flex-start;
+  }
+  .cc-mascot-wrap {
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 10px;
+  }
+  .dash-mascot-bubble {
+    max-width: 220px;
+    text-align: left;
+  }
+}
+
+@media (max-height: 479px) and (min-width: 640px) {
+  .dash-mascot-bubble {
+    display: none;
+  }
+}

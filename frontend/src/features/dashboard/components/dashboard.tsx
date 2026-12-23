@@ -1,24 +1,68 @@
 import { ScoreMeter } from "@/shared/ui/score-meter";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "@/shared/ui/router-link";
 import { useWorkspaceBootstrap } from "@/features/workspace/bootstrap-context";
 import { buildDashboardView, type DashboardMetric } from "@/features/dashboard/model/dashboard-logic";
 import { CopilotIcon, type CopilotIconName } from "@/components/ui/copilot-icons";
+import { CopilotElephant, type MascotEmotion } from "@/components/mascot/CopilotElephant";
 import { Button, InlineNotice, Skeleton } from "@/shared/ui/workbench";
 import "@/features/dashboard/dashboard.css";
 
-function PreparationPath({ step }: { step: number }) {
+interface MascotOverride {
+  emotion: MascotEmotion;
+  message: string;
+}
+
+function useMascotSize(): number {
+  const [size, setSize] = useState<number>(() => {
+    if (typeof window === "undefined") return 118;
+    if (window.innerWidth <= 640) return 82;
+    if (window.innerWidth <= 1023) return 98;
+    return 118;
+  });
+
+  useEffect(() => {
+    const update = () => {
+      if (window.innerWidth <= 640) setSize(82);
+      else if (window.innerWidth <= 1023) setSize(98);
+      else setSize(118);
+    };
+    window.addEventListener("resize", update, { passive: true });
+    return () => window.removeEventListener("resize", update);
+  }, []);
+
+  return size;
+}
+
+function PreparationPath({
+  step,
+  onReact,
+  onReset,
+}: {
+  step: number;
+  onReact: (emotion: MascotEmotion, message: string) => void;
+  onReset: () => void;
+}) {
   const current = step >= 4 ? "Interview" : step > 0 ? "Resume" : null;
-  const stages = [
-    ["Resume", "/resume-analysis"],
-    ["Interview", "/mock-interview"],
-    ["Learn", "/learning"],
-    ["Apply", "/jobs"],
+  const stages: Array<[string, string, MascotEmotion, string]> = [
+    ["Resume", "/resume-analysis", "thinking", "Step 1 · Check which resume lines back each requirement."],
+    ["Interview", "/mock-interview", "listening", "Step 2 · Practice explaining your projects out loud."],
+    ["Learn", "/learning", "focused", "Step 3 · Close skill gaps with focused study modules."],
+    ["Apply", "/jobs", "celebrating", "Step 4 · Track matched roles and celebrate milestones!"],
   ];
   return (
     <nav className="today-path ui-card" aria-label="Preparation path">
-      {stages.map(([name, href], index) => (
-        <Link key={name} href={href} data-done={index === 0 && step >= 4} aria-current={current === name ? "step" : undefined}>
+      {stages.map(([name, href, emotion, tip], index) => (
+        <Link
+          key={name}
+          href={href}
+          data-done={index === 0 && step >= 4}
+          aria-current={current === name ? "step" : undefined}
+          onMouseEnter={() => onReact(emotion, tip)}
+          onMouseLeave={onReset}
+          onFocus={() => onReact(emotion, tip)}
+          onBlur={onReset}
+        >
           <i aria-hidden="true"><span className="ui-fill" /></i>
           <b>{name}</b>
           <small>{current === name ? "Current" : index === 0 && step >= 4 ? "Done" : "Upcoming"}</small>
@@ -68,9 +112,43 @@ function Contribution({
   );
 }
 
-function MetricLink({ metric, icon }: { metric: DashboardMetric; icon: CopilotIconName }) {
+function MetricLink({
+  metric,
+  icon,
+  onReact,
+  onReset,
+}: {
+  metric: DashboardMetric;
+  icon: CopilotIconName;
+  onReact: (emotion: MascotEmotion, message: string) => void;
+  onReset: () => void;
+}) {
+  const hoverEmotion: MascotEmotion =
+    icon === "interview"
+      ? "listening"
+      : icon === "save"
+        ? "excited"
+        : metric.value.endsWith("%") && Number.parseInt(metric.value, 10) >= 80
+          ? "happy"
+          : "confused";
+
+  const hoverMessage =
+    icon === "interview"
+      ? `Mock interview: ${metric.value.replace(" · ", ", ")}. Ready for another round?`
+      : icon === "save"
+        ? `Saved jobs: ${metric.value}. Want to tailor your resume for one?`
+        : `Latest resume: ${metric.value}. Tap to review line-by-line proof.`;
+
   return (
-    <Link className="dash-metric ui-card ui-enter" data-icon={icon} href={metric.href}>
+    <Link
+      className="dash-metric ui-card ui-enter"
+      data-icon={icon}
+      href={metric.href}
+      onMouseEnter={() => onReact(hoverEmotion, hoverMessage)}
+      onMouseLeave={onReset}
+      onFocus={() => onReact(hoverEmotion, hoverMessage)}
+      onBlur={onReset}
+    >
       <span>{metric.label}</span>
       <b data-word={!/^\d/.test(metric.value)}>{metric.value.replace(" · ", ", ").replace("/100", "")}</b>
       <small>{metric.value.endsWith("/100") ? "Latest session, out of 100" : metric.context}</small>
@@ -117,7 +195,50 @@ export function Dashboard() {
   const [disclosureOpen, setDisclosureOpen] = useState(false);
   const [workView, setWorkView] = useState<"cards" | "table">("cards");
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [mascotOverride, setMascotOverride] = useState<MascotOverride | null>(null);
+  const [isSleeping, setIsSleeping] = useState(false);
+  const petTimerRef = useRef<number | null>(null);
+  const mascotSize = useMascotSize();
+
   const toggleBlock = (key: string) => setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const triggerMascot = useCallback((emotion: MascotEmotion, message: string, durationMs = 0) => {
+    setIsSleeping(false);
+    if (petTimerRef.current !== null) {
+      window.clearTimeout(petTimerRef.current);
+      petTimerRef.current = null;
+    }
+    setMascotOverride({ emotion, message });
+    if (durationMs > 0) {
+      petTimerRef.current = window.setTimeout(() => {
+        setMascotOverride(null);
+        petTimerRef.current = null;
+      }, durationMs);
+    }
+  }, []);
+
+  const clearMascotOverride = useCallback(() => {
+    if (petTimerRef.current !== null) return;
+    setMascotOverride(null);
+  }, []);
+
+  // Gently transition mascot to sleeping after 60s of inactivity, waking on interaction
+  useEffect(() => {
+    let idleTimer = window.setTimeout(() => setIsSleeping(true), 60_000);
+    const wake = () => {
+      setIsSleeping(false);
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => setIsSleeping(true), 60_000);
+    };
+    window.addEventListener("pointerdown", wake, { passive: true });
+    window.addEventListener("keydown", wake, { passive: true });
+    return () => {
+      window.clearTimeout(idleTimer);
+      window.removeEventListener("pointerdown", wake);
+      window.removeEventListener("keydown", wake);
+      if (petTimerRef.current !== null) window.clearTimeout(petTimerRef.current);
+    };
+  }, []);
 
   if (!data) {
     if (loading && !error) return <DashboardSkeleton />;
@@ -132,6 +253,25 @@ export function Dashboard() {
     ),
   );
 
+  // Derive default mascot emotion & micro-copy from live dashboard state
+  const baseMascot: MascotOverride = error
+    ? { emotion: "sad", message: "Hit a snag syncing — tap Try again anytime." }
+    : ready && ready.total >= 80
+      ? { emotion: "celebrating", message: `${ready.total}/100 readiness! You're in great shape to apply.` }
+      : view.next.step === 3 && view.resume.value.endsWith("%")
+        ? { emotion: "confused", message: `Latest match is ${view.resume.value} — let's check the gaps.` }
+        : view.next.step >= 4
+          ? { emotion: "listening", message: "Ready to practice explaining your projects?" }
+          : ready && ready.total < 45
+            ? { emotion: "encouraging", message: "Start with one step and we'll build from here!" }
+            : { emotion: "happy", message: "Good momentum — pick up where you left off." };
+
+  const activeMascot: MascotOverride = mascotOverride
+    ? mascotOverride
+    : isSleeping
+      ? { emotion: "sleeping", message: "Zzz… tap me whenever you're ready to continue." }
+      : baseMascot;
+
   return (
     <div className="dash-root" data-readiness={ready ? ready.total : "unavailable"} data-next-step={view.next.step}>
       {error ? (
@@ -145,17 +285,52 @@ export function Dashboard() {
 
       <div className="dash-board ui-grid">
         <section className="dash-action ui-hero ui-card">
-          <div>
-            <h1>{view.next.title.split(" ").map((word, i) =>
-              <span key={i}><span className="ui-word" style={{ animationDelay: Math.min(i, 5) * 60 + "ms" }}>{word}</span>{" "}</span>
-            )}</h1>
-            <p>{view.next.step === 3 && view.resume.value.endsWith("%")
-              ? `Your latest match is ${view.resume.value}. See the gaps before you apply.`
-              : view.next.description}</p>
+          <div className="dash-action-layout">
+            <div className="dash-action-copy">
+              <div>
+                <h1>{view.next.title.split(" ").map((word, i) =>
+                  <span key={i}><span className="ui-word" style={{ animationDelay: Math.min(i, 5) * 60 + "ms" }}>{word}</span>{" "}</span>
+                )}</h1>
+                <p>{view.next.step === 3 && view.resume.value.endsWith("%")
+                  ? `Your latest match is ${view.resume.value}. See the gaps before you apply.`
+                  : view.next.description}</p>
+              </div>
+              <Link
+                className="ui-button"
+                href={view.next.actionHref}
+                onMouseEnter={() => triggerMascot("excited", "Let's do it! This step moves your readiness forward.")}
+                onMouseLeave={clearMascotOverride}
+                onFocus={() => triggerMascot("excited", "Let's do it! This step moves your readiness forward.")}
+                onBlur={clearMascotOverride}
+              >
+                {view.next.actionLabel}
+              </Link>
+            </div>
+
+            <div className="dash-mascot-slot">
+              <CopilotElephant
+                emotion={activeMascot.emotion}
+                message={activeMascot.message}
+                size={mascotSize}
+                onPet={() => triggerMascot("love", "Thanks for the pat! Let's crush your goals today.", 2600)}
+                onTrunkClick={() => triggerMascot("excited", "Toot-toot! Ready for your next step!", 2400)}
+              />
+            </div>
           </div>
-          <Link className="ui-button" href={view.next.actionHref}>{view.next.actionLabel}</Link>
         </section>
-        <aside className="dash-readiness ui-card" aria-label="Career readiness">
+        <aside
+          className="dash-readiness ui-card"
+          aria-label="Career readiness"
+          onMouseEnter={() =>
+            triggerMascot(
+              ready && ready.total >= 80 ? "celebrating" : "encouraging",
+              ready
+                ? `Readiness is ${ready.total}/100 (${ready.tier}) across Profile, Resume, and Interview.`
+                : "Complete one step to unlock your Career readiness score.",
+            )
+          }
+          onMouseLeave={clearMascotOverride}
+        >
           <h2>Career readiness</h2>
           {ready ? <>
             <ScoreMeter
@@ -178,12 +353,12 @@ export function Dashboard() {
           </div>
           {!collapsed.work ? (
             <>
-              <PreparationPath step={view.next.step} />
+              <PreparationPath step={view.next.step} onReact={triggerMascot} onReset={clearMascotOverride} />
               {workView === "cards" ? (
                 <div className="dash-metrics">
-                  <MetricLink metric={view.resume} icon="resume" />
-                  <MetricLink metric={view.interview} icon="interview" />
-                  <MetricLink metric={view.saved} icon="save" />
+                  <MetricLink metric={view.resume} icon="resume" onReact={triggerMascot} onReset={clearMascotOverride} />
+                  <MetricLink metric={view.interview} icon="interview" onReact={triggerMascot} onReset={clearMascotOverride} />
+                  <MetricLink metric={view.saved} icon="save" onReact={triggerMascot} onReset={clearMascotOverride} />
                 </div>
               ) : (
                 <div className="dash-table-wrap">
@@ -210,7 +385,18 @@ export function Dashboard() {
             </>
           ) : null}
         </section>
-        <section className="dash-info ui-card">
+        <section
+          className="dash-info ui-card"
+          onMouseEnter={() =>
+            triggerMascot(
+              "focused",
+              view.profile.status === "value"
+                ? `Profile is ${view.profile.percent}% complete (worth up to 20 readiness points).`
+                : "Profile, Resume, and Interview use a 20 / 40 / 40 weighting.",
+            )
+          }
+          onMouseLeave={clearMascotOverride}
+        >
         <section className="dash-profile" aria-label="Profile completion">
           <span className="dash-profile-label">Profile completion</span>
           {view.profile.status === "value" ? (
