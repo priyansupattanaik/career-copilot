@@ -112,4 +112,4 @@ jobs:
           NVIDIA_PROMPT_VERSION: resume-improvement-v1
           GROQ_BASE_URL: https://api.groq.com/openai/v1
           GROQ_MODEL: openai/gpt-oss-120b
-        run: python -c "from app.main import app; assert len(app.routes) > 50, f'Expected >50 routes, got {len(app.routes)}'; print('Backend OK:', len(app.routes), 'routes')"
+        run: python -c "from app.main import app; paths = app.openapi()['paths']; assert len(paths) > 50, f'Expected >50 API paths, got {len(paths)}'; print('Backend OK:', len(paths), 'API paths')"
