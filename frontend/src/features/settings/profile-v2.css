@@ -48,16 +48,16 @@
 
 /* Settings Phase 2 — Essential accessibility & contrast corrections (feature-scoped) */
 .feature-page.settings-page :is(.btn-primary, .button-primary, .wb-button-primary, button[class*="primary"], button[type="submit"]:not(.btn-ghost):not(.wb-button-ghost)) {
-  background: var(--wb-action);
-  background-color: var(--wb-action);
-  border-color: var(--wb-action);
-  color: var(--wb-action-text, #0a0a0a);
+  background: var(--brand-blue);
+  background-color: var(--brand-blue);
+  border-color: var(--brand-blue);
+  color: var(--brand-blue-ink);
 }
 [data-theme="dark"] .feature-page.settings-page :is(.btn-primary, .button-primary, .wb-button-primary, button[class*="primary"], button[type="submit"]:not(.btn-ghost):not(.wb-button-ghost)) {
-  background: var(--wb-action);
-  background-color: var(--wb-action);
-  border-color: var(--wb-action);
-  color: var(--wb-action-text, #0a0a0a);
+  background: var(--brand-blue);
+  background-color: var(--brand-blue);
+  border-color: var(--brand-blue);
+  color: var(--brand-blue-ink);
 }
 .feature-page.settings-page :is(.btn-primary, .button-primary, .wb-button-primary, button[class*="primary"]):disabled {
   opacity: 0.72;
@@ -247,10 +247,10 @@
   letter-spacing: -0.01em;
   cursor: pointer;
   transition:
-    border-color 160ms ease,
-    background 160ms ease,
-    transform 100ms ease,
-    box-shadow 160ms ease;
+    border-color 160ms var(--ease-track),
+    background 160ms var(--ease-track),
+    transform 100ms var(--ease-track),
+    box-shadow 160ms var(--ease-track);
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-photo-upload:hover {
   border-color: color-mix(in srgb, var(--ps-accent) 30%, var(--ps-line));
@@ -315,6 +315,7 @@
   font-weight: 800;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
+  min-width: 4.5ch;
   line-height: 1;
   color: var(--ps-text);
 }
@@ -345,7 +346,7 @@
   span {
   background: var(--ps-accent);
   border-radius: 999px;
-  transition: width 520ms var(--ease-enter);
+  transition: width 280ms var(--ease-track);
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-masthead-handle {
   margin: 4px 0 0;
@@ -370,29 +371,19 @@
   .feature-page.settings-page.profile-v2
   .profile-masthead-meter.is-complete,
 .profile-v2 .profile-masthead-meter.is-complete {
-  animation: profileMeterFade 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: profileMeterFade 280ms var(--ease-track) forwards;
   animation-delay: 1.2s;
   pointer-events: none;
 }
 @keyframes profileMeterFade {
-  0% {
-    opacity: 1;
-    transform: scale(1);
-    max-height: 140px;
-  }
-  45% {
+  from { opacity: 1; }
+  to {
     opacity: 0;
-    transform: scale(0.96);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(0.92);
     max-height: 0;
     margin: 0;
     padding: 0;
     border-width: 0;
     overflow: hidden;
-    display: none;
   }
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-masthead-missing {
@@ -478,11 +469,11 @@
   white-space: nowrap;
   text-decoration: none;
   transition:
-    background 200ms ease,
-    color 200ms ease,
-    border-color 200ms ease,
-    box-shadow 200ms ease,
-    transform 100ms ease;
+    background 200ms var(--ease-track),
+    color 200ms var(--ease-track),
+    border-color 200ms var(--ease-track),
+    box-shadow 200ms var(--ease-track),
+    transform 100ms var(--ease-track);
   position: relative;
   touch-action: manipulation;
   cursor: pointer;
@@ -634,13 +625,12 @@
     var(--ps-panel)
   );
   color: var(--ps-text);
-  font-size: 0.92rem;
+  font-size: 16px;
   font-weight: 450;
   transition:
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    background 180ms ease,
-    transform 100ms ease;
+    border-color 180ms var(--ease-track),
+    box-shadow 180ms var(--ease-track),
+    background 180ms var(--ease-track);
 }
 .workspace .feature-page.settings-page.profile-v2 textarea {
   min-height: 104px;
@@ -648,19 +638,21 @@
   line-height: 1.5;
   padding: 12px 14px;
 }
-.workspace
-  .feature-page.settings-page.profile-v2
-  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):hover,
-.workspace .feature-page.settings-page.profile-v2 select:hover,
-.workspace
-  .feature-page.settings-page.profile-v2
-  textarea:hover {
-  border-color: color-mix(
-    in srgb,
-    var(--ps-accent) 18%,
-    var(--ps-line)
-  );
-  background: var(--ps-panel);
+@media (hover: hover) and (pointer: fine) {
+  .workspace
+    .feature-page.settings-page.profile-v2
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):hover,
+  .workspace .feature-page.settings-page.profile-v2 select:hover,
+  .workspace
+    .feature-page.settings-page.profile-v2
+    textarea:hover {
+    border-color: color-mix(
+      in srgb,
+      var(--ps-accent) 18%,
+      var(--ps-line)
+    );
+    background: var(--ps-panel);
+  }
 }
 .workspace
   .feature-page.settings-page.profile-v2
@@ -695,8 +687,8 @@
   font-size: 0.88rem;
   cursor: pointer;
   transition:
-    border-color 160ms ease,
-    background 160ms ease;
+    border-color 160ms var(--ease-track),
+    background 160ms var(--ease-track);
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-check-row:hover {
   border-color: color-mix(in srgb, var(--ps-accent) 22%, var(--ps-line));
@@ -761,9 +753,9 @@
   border-radius: 50%;
   background: color-mix(in srgb, var(--ps-text) 07%, transparent);
   transition:
-    background 160ms ease,
-    color 160ms ease,
-    transform 100ms ease;
+    background 160ms var(--ease-track),
+    color 160ms var(--ease-track),
+    transform 100ms var(--ease-track);
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-chip-action:hover {
   background: var(--danger-soft);
@@ -799,21 +791,24 @@
 .workspace
   .feature-page.settings-page.profile-v2
   .profile-editor
-  .button-primary,
-.workspace
-  .feature-page.settings-page.profile-v2
-  .profile-editor
-  .button-primary:hover {
-  background: var(--ps-text);
-  color: var(--ps-panel);
+  .button-primary {
+  background: var(--brand-blue);
+  color: var(--brand-blue-ink);
   border-color: transparent;
   border-radius: 999px;
   min-height: 42px;
   font-weight: 650;
   transition:
-    transform 100ms ease,
-    background 160ms ease,
-    box-shadow 160ms ease;
+    transform 100ms var(--ease-track),
+    background 160ms var(--ease-track),
+    box-shadow 160ms var(--ease-track);
+}
+.workspace
+  .feature-page.settings-page.profile-v2
+  .profile-editor
+  .button-primary:hover {
+  background: var(--brand-blue-hover);
+  color: var(--brand-blue-ink);
 }
 .workspace
   .feature-page.settings-page.profile-v2
@@ -846,6 +841,8 @@
   font-size: 1.3rem;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
+  min-width: 3ch;
+  display: inline-block;
 }
 .workspace
   .feature-page.settings-page.profile-v2
@@ -893,14 +890,15 @@
   border: 1px solid var(--ps-line);
   background: var(--ps-panel);
   transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease,
-    transform 160ms ease;
+    border-color 160ms var(--ease-track),
+    box-shadow 160ms var(--ease-track),
+    transform 160ms var(--ease-track);
 }
-.workspace .feature-page.settings-page.profile-v2 .profile-resume-row:hover {
-  border-color: color-mix(in srgb, var(--ps-accent) 18%, var(--ps-line));
-  transform: translateY(-1px);
-  box-shadow: var(--ps-shadow);
+@media (hover: hover) and (pointer: fine) {
+  .workspace .feature-page.settings-page.profile-v2 .profile-resume-row:hover {
+    border-color: color-mix(in srgb, var(--ps-accent) 18%, var(--ps-line));
+    box-shadow: var(--ps-shadow);
+  }
 }
 .workspace
   .feature-page.settings-page.profile-v2
@@ -918,7 +916,7 @@
   background: var(--ps-panel);
   color: var(--ps-muted);
   cursor: pointer;
-  transition: color 160ms var(--ease-standard), background-color 160ms var(--ease-standard), border-color 160ms var(--ease-standard);
+  transition: color 160ms var(--ease-track), background-color 160ms var(--ease-track), border-color 160ms var(--ease-track);
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-resume-rename:hover {
   color: var(--ps-text);
@@ -974,8 +972,8 @@
   background: color-mix(in srgb, var(--ps-accent) 04%, var(--ps-panel));
   cursor: pointer;
   transition:
-    border-color 160ms ease,
-    background 160ms ease;
+    border-color 160ms var(--ease-track),
+    background 160ms var(--ease-track);
 }
 .workspace
   .feature-page.settings-page.profile-v2
@@ -1018,14 +1016,15 @@
   border-radius: var(--ps-radius);
   background: color-mix(in srgb, var(--ps-soft) 42%, var(--ps-panel));
   transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease,
-    transform 160ms ease;
+    border-color 160ms var(--ease-track),
+    box-shadow 160ms var(--ease-track),
+    transform 160ms var(--ease-track);
 }
-.workspace .feature-page.settings-page.profile-v2 .profile-record-row:hover {
-  border-color: color-mix(in srgb, var(--ps-line) 10%, var(--ps-accent) 18%);
-  box-shadow: var(--ps-shadow);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .workspace .feature-page.settings-page.profile-v2 .profile-record-row:hover {
+    border-color: color-mix(in srgb, var(--ps-line) 10%, var(--ps-accent) 18%);
+    box-shadow: var(--ps-shadow);
+  }
 }
 .workspace .feature-page.settings-page.profile-v2 .profile-record-actions {
   display: flex;
@@ -1094,16 +1093,16 @@
   .feature-page.settings-page.profile-v2
   .profile-editor
   .button-primary {
-  background: var(--ps-accent);
-  color: var(--text-on-primary, var(--night));
+  background: var(--brand-blue);
+  color: var(--brand-blue-ink);
 }
 [data-theme="dark"]
   .workspace
   .feature-page.settings-page.profile-v2
   .profile-editor
   .button-primary:hover {
-  background: var(--primary-hover, var(--ps-accent));
-  color: var(--text-on-primary, var(--night));
+  background: var(--brand-blue-hover);
+  color: var(--brand-blue-ink);
 }
 
 /* —— Reduced motion —— */
@@ -1118,7 +1117,11 @@
   .workspace .feature-page.settings-page.profile-v2 .profile-tab:active,
   .workspace
     .feature-page.settings-page.profile-v2
-    .profile-photo-upload:active {
+    .profile-photo-upload:active,
+  .workspace .feature-page.settings-page.profile-v2 .profile-chip-action:active,
+  .workspace .feature-page.settings-page.profile-v2 .profile-section-tab-item:active,
+  .profile-section-tab-item:active,
+  .workspace .feature-page.settings-page.profile-v2 .profile-editor .button-primary:active {
     transform: none;
   }
   .workspace
@@ -1252,7 +1255,7 @@
   white-space: nowrap;
   text-decoration: none;
   position: relative;
-  transition: color 160ms ease, background 160ms ease;
+  transition: color 160ms var(--ease-track), background 160ms var(--ease-track);
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab:hover {
   color: var(--ps-text);
@@ -1289,7 +1292,7 @@
   border: 1px solid var(--ps-line, var(--border));
   background: var(--ps-panel, var(--surface));
   box-shadow: var(--ps-shadow, var(--shadow-sm));
-  transition: border-color 200ms ease, box-shadow 200ms ease;
+  transition: border-color 200ms var(--ease-track), box-shadow 200ms var(--ease-track);
   box-sizing: border-box;
 }
 .workspace .feature-page.settings-page.profile-v2 .settings-card:hover,
@@ -1653,7 +1656,7 @@
   white-space: nowrap;
   cursor: pointer;
   text-decoration: none;
-  transition: all 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 160ms var(--ease-track), background-color 160ms var(--ease-track), border-color 160ms var(--ease-track), box-shadow 160ms var(--ease-track);
   touch-action: manipulation;
   margin-bottom: 0;
   box-sizing: border-box;
@@ -2000,7 +2003,7 @@
   border-radius: 10px;
   background: var(--ps-panel);
   cursor: pointer;
-  transition: border-color 140ms ease, background 140ms ease;
+  transition: border-color 140ms var(--ease-track), background 140ms var(--ease-track);
 }
 .feature-page.settings-page.profile-v2 .settings-option:hover {
   border-color: color-mix(in srgb, var(--ps-accent) 34%, var(--ps-line));
@@ -2119,7 +2122,7 @@
     cursor: pointer;
     border-radius: 20px;
   }
-  .feature-page.settings-page.profile-v2 .settings-toggle input:checked[type="checkbox"] { background: var(--ps-accent); }
+  .feature-page.settings-page.profile-v2 .settings-toggle input:checked[type="checkbox"] { background: var(--brand-blue); }
   .settings-toggle input::before {
     display: block;
     content: "";
@@ -2128,7 +2131,7 @@
     height: 20px;
     background: white;
   }
-  .settings-toggle input:checked::before { transform: translateX(18px); }
+  .settings-toggle input:checked::before { transform: translateX(18px); background: var(--brand-blue-ink); }
 }
 @media (max-width: 540px) {
   .workspace .feature-page.settings-page.profile-v2 .settings-nav {

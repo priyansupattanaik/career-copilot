@@ -348,7 +348,7 @@ export function ProofBoardVisual({
 }
 
 /* ============================================================================
-   V3 — Report Sheet (Resume lines + lime marks + Found/Not found margin + Docker gap)
+   V3 — Report Sheet (Resume lines + brand marks + Found/Not found margin + Docker gap)
    ============================================================================ */
 export function ReportSheetVisual({ progress = 1 }: VisualProps) {
   const reduced = useReducedMotion();

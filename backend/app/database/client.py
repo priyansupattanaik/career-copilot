@@ -53,7 +53,7 @@ TABLE_COLUMNS: dict[str, set[str]] = {
     "resume_improvement_runs": {"id", "user_id", "resume_version_id", "status", "created_at"},
     "resumes": {"id", "user_id", "title", "is_active", "deleted_at", "created_at", "updated_at"},
     "interview_responses": {"id", "question_id", "session_id", "user_id", "audio_path", "transcript", "evaluation", "created_at"},
-    "jobs": {"id", "external_id", "title", "company", "location", "work_mode", "description", "url", "source", "created_at", "requirements", "published_at", "retrieved_at", "last_observed_at", "expires_at", "availability", "destination_kind", "employment_type", "salary_min", "salary_max", "salary_currency", "salary_period", "eligibility_evidence"},
+    "jobs": {"id", "external_id", "title", "company", "location", "work_mode", "description", "url", "source", "created_at", "requirements", "published_at", "retrieved_at", "last_observed_at", "expires_at", "availability", "destination_kind", "employment_type", "salary_min", "salary_max", "salary_currency", "salary_period", "eligibility_evidence", "company_logo_url", "company_domain"},
     "candidate_certifications": {"id", "user_id", "name", "issuer", "issue_date", "expiry_date", "credential_id", "credential_url", "created_at"},
     "profiles": {
         "id", "username", "full_name", "phone", "avatar_url", "avatar_path",
@@ -89,13 +89,17 @@ TABLE_COLUMNS: dict[str, set[str]] = {
     "resume_exports": {"id", "user_id", "resume_version_id", "format", "storage_path", "created_at"},
     "interview_sessions": {
         "id", "user_id", "mode", "target_role", "target_company", "status", "started_at", "completed_at", "created_at",
-        "operation_id", "operation_fingerprint", "question_count",
+        "operation_id", "operation_fingerprint", "question_count", "assessment_status",
+        "topic", "interviewer_name", "ended_at", "duration_seconds", "transcript",
     },
     "account_operations": {
         "id", "user_id", "operation_kind", "operation_key", "state", "fingerprint", "resource_id", "created_at", "deleted_at",
     },
     "interview_plans": {"id", "user_id", "session_id", "plan"},
-    "interview_reports": {"id", "session_id", "user_id", "overall_score", "communication_score", "structure_score", "content_score", "report", "status", "created_at"},
+    "interview_reports": {
+        "id", "session_id", "user_id", "overall_score", "communication_score", "structure_score",
+        "content_score", "report", "status", "created_at", "report_version", "summary", "provider", "model",
+    },
     "privacy_preferences": {
         "id", "user_id", "public_profile", "profile_visibility", "analytics_sharing",
         "camera_permission", "microphone_permission", "recording_retention_days",
@@ -338,6 +342,7 @@ TABLE_INT_COLUMNS: dict[str, set[str]] = {
     "profiles": {"profile_completion"},
     "learning_items": {"progress_percent", "item_order", "estimated_minutes"},
     "interview_questions": {"question_index"},
+    "interview_sessions": {"question_count", "duration_seconds"},
     "learning_resources": {"duration_minutes", "watch_percent"},
     "ats_analyses": {"overall_score"},
     "interview_reports": {"overall_score", "communication_score", "structure_score", "content_score"},
@@ -1631,6 +1636,7 @@ def _memory_commit_learning_path(client: MemoryDatabaseClient, params: dict[str,
 
 def _memory_record_resource_progress(client: MemoryDatabaseClient, params: dict[str, Any]) -> dict[str, Any]:
     from datetime import UTC, datetime
+
     from app.features.learning.watch_progress import apply_watch_patch, watch_fields_for_write
 
     payload = params.get("p_payload") if isinstance(params.get("p_payload"), dict) else params

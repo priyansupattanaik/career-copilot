@@ -1,5 +1,6 @@
 import { Link } from "@/shared/ui/router-link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import "@/features/dashboard/dashboard.css";
 
 export type InterviewHistoryPoint = {
   session_id: string;
@@ -99,7 +100,7 @@ function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function useDrawn(delay = 40) {
+function useDrawn() {
   const [drawn, setDrawn] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
 
@@ -111,26 +112,22 @@ function useDrawn(delay = 40) {
 
     const node = ref.current;
     if (!node || typeof IntersectionObserver === "undefined") {
-      const timer = window.setTimeout(() => setDrawn(true), delay);
-      return () => window.clearTimeout(timer);
+      setDrawn(true);
+      return;
     }
 
-    let timer = 0;
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
-        timer = window.setTimeout(() => setDrawn(true), delay);
+        setDrawn(true);
         observer.disconnect();
       },
       { threshold: 0.12, rootMargin: "40px 0px 20% 0px" },
     );
     observer.observe(node);
 
-    return () => {
-      observer.disconnect();
-      if (timer) window.clearTimeout(timer);
-    };
-  }, [delay]);
+    return () => observer.disconnect();
+  }, []);
 
   return { drawn, ref };
 }
@@ -144,33 +141,15 @@ export function AnimatedNumber({
 }) {
   const numeric = typeof value === "number" ? value : Number(value);
   const valid = Number.isFinite(numeric);
-  const [shown, setShown] = useState<number | string>(valid ? 0 : fallback);
+  const shown = !valid
+    ? value == null || value === ""
+      ? fallback
+      : String(value)
+    : Number.isInteger(numeric)
+      ? String(numeric)
+      : numeric.toFixed(1);
 
-  useEffect(() => {
-    if (!valid) {
-      setShown(value == null || value === "" ? fallback : String(value));
-      return;
-    }
-    if (prefersReducedMotion()) {
-      setShown(numeric);
-      return;
-    }
-    let raf = 0;
-    const start = performance.now();
-    const duration = 780;
-    const decimals = Number.isInteger(numeric) ? 0 : 1;
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration);
-      const eased = 1 - (1 - progress) ** 3;
-      const next = numeric * eased;
-      setShown(decimals === 0 ? Math.round(next) : Number(next.toFixed(1)));
-      if (progress < 1) raf = window.requestAnimationFrame(tick);
-    };
-    raf = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(raf);
-  }, [fallback, numeric, valid, value]);
-
-  return <>{shown}</>;
+  return <span className="dash-num">{shown}</span>;
 }
 
 /** Donut pie with staggered stroke draw. Values are parts of a whole. */
@@ -189,7 +168,7 @@ export function AnimatedPie({
   centerValue?: string | number | null;
   ariaLabel: string;
 }) {
-  const { drawn, ref } = useDrawn(80);
+  const { drawn, ref } = useDrawn();
   const total = slices.reduce((sum, slice) => sum + Math.max(0, slice.value), 0);
   const cx = size / 2;
   const radius = (size - thickness) / 2;
@@ -218,7 +197,7 @@ export function AnimatedPie({
         />
         {total <= 0
           ? null
-          : visible.map((slice, index) => {
+          : visible.map((slice) => {
               const length = (slice.value / total) * circumference;
               const gap = visible.length > 1 ? 3 : 0;
               const startAngle = (offset / circumference) * 360 - 90;
@@ -240,7 +219,6 @@ export function AnimatedPie({
                   }
                   strokeDashoffset={0}
                   transform={`rotate(${startAngle} ${cx} ${cx})`}
-                  style={{ transitionDelay: `${index * 90}ms` }}
                 >
                   <title>
                     {slice.label}: {slice.value}
@@ -334,7 +312,7 @@ export function MiniMetricRing({
   stroke?: number;
   tone?: "default" | "accent" | "success" | "warning";
 }) {
-  const { drawn, ref } = useDrawn(50);
+  const { drawn, ref } = useDrawn();
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const safe = value == null ? 0 : Math.max(0, Math.min(max, value));
@@ -391,14 +369,13 @@ export function ScoreRing({
   tone?: "accent" | "success" | "warning";
   unit?: string;
 }) {
-  const { drawn, ref } = useDrawn(60);
+  const { drawn, ref } = useDrawn();
   const safe = score == null ? null : clampScore(score);
   const stroke = 8;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const progress = safe == null ? 0 : safe / 100;
   const offset = circumference * (1 - (drawn ? progress : 0));
-  const sheenLength = Math.max(12, circumference * 0.08);
 
   return (
     <div
@@ -429,21 +406,6 @@ export function ScoreRing({
           strokeLinecap="round"
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
-        {safe != null ? (
-          <g className="score-ring-sheen-spin">
-            <circle
-              className="score-ring-sheen"
-              cx={size / 2}
-              cy={size / 2}
-              r={radius}
-              fill="none"
-              strokeWidth={stroke}
-              strokeDasharray={`${sheenLength} ${circumference}`}
-              strokeLinecap="round"
-              transform={`rotate(-90 ${size / 2} ${size / 2})`}
-            />
-          </g>
-        ) : null}
       </svg>
       <div className="score-ring-center">
         <span className="score-ring-value metric-value">
@@ -459,7 +421,7 @@ export function ScoreRing({
 /** Area + line chart of overall scores across sessions (oldest → newest). */
 export function ScoreTrendChart({ history }: { history: InterviewHistoryPoint[] }) {
   const gradientId = useId();
-  const { drawn, ref } = useDrawn(120);
+  const { drawn, ref } = useDrawn();
   const points = history.filter((h) => {
     const n = Number(h.overall_score);
     return Number.isFinite(n) && h.session_id;
@@ -537,7 +499,6 @@ export function ScoreTrendChart({ history }: { history: InterviewHistoryPoint[] 
               cx={c.x}
               cy={c.y}
               r={5}
-              style={{ transitionDelay: `${180 + index * 70}ms` }}
             />
             <title>
               {c.point.label || "Session"} · {c.score}/100 · {formatShortDate(c.point.at)}
@@ -562,7 +523,7 @@ export function DimensionBars({
 }: {
   dimensions?: InterviewProgress["dimensions"];
 }) {
-  const { drawn, ref } = useDrawn(160);
+  const { drawn, ref } = useDrawn();
   const rows: Array<{ key: string; label: string; stats?: DimensionStats }> = [
     { key: "communication", label: "Communication", stats: dimensions?.communication },
     { key: "structure", label: "Structure", stats: dimensions?.structure },
@@ -575,7 +536,7 @@ export function DimensionBars({
 
   return (
     <div ref={ref} className={`dimension-bars ${drawn ? "is-drawn" : ""}`} aria-label="Skill dimension scores">
-      {rows.map((row, index) => {
+      {rows.map((row) => {
         const latest = row.stats?.latest;
         const previous = row.stats?.previous;
         const average = row.stats?.average;
@@ -584,7 +545,7 @@ export function DimensionBars({
         const delta = latest != null && previous != null ? latest - previous : null;
 
         return (
-          <div className="dimension-row" key={row.key} style={{ transitionDelay: `${index * 80}ms` }}>
+          <div className="dimension-row" key={row.key}>
             <div className="dimension-row-head">
               <span className="dimension-label">{row.label}</span>
               <span className="dimension-score mono">
@@ -716,7 +677,7 @@ export function InterviewProgressPanel({ progress }: { progress?: InterviewProgr
               Finish practice sessions to see score trends and how each session compares with the last.
             </p>
           </div>
-          <Link className="button button-primary" href="/mock-interview/setup">
+          <Link className="button button-primary" href="/mock-interview/live">
             Start a session
           </Link>
         </div>

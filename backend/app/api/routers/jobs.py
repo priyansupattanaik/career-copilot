@@ -279,7 +279,13 @@ def sync_external_jobs(
 
 _external_sync_last: dict[str, float] = {}
 _EXTERNAL_SYNC_COOLDOWN_SECONDS = 60.0
-_NEW_JOB_COLUMNS = ("original_source", "source_label", "published_at_precision")
+_NEW_JOB_COLUMNS = (
+    "original_source",
+    "source_label",
+    "published_at_precision",
+    "company_logo_url",
+    "company_domain",
+)
 
 _saved_job_lock = threading.RLock()
 

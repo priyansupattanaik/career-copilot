@@ -15,6 +15,8 @@ export type Job = {
   id: string;
   title: string;
   company: string;
+  company_logo_url?: string | null;
+  company_domain?: string | null;
   location?: string | null;
   work_mode?: string | null;
   employment_type?: string | null;

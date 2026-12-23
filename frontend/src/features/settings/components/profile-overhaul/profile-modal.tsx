@@ -1,4 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { SPRING_EXIT, SPRING_PANEL } from "@/components/ui/motion-system";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
@@ -22,17 +23,17 @@ export function ProfileModal({ open, label, className, children }: ProfileModalP
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: reduced ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+          transition={reduced ? { duration: 0 } : { duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
         >
           <motion.div
             role="dialog"
             aria-modal="true"
             aria-label={label}
             className={`cc-modal-card overscroll-contain ${className}`}
-            initial={reduced ? false : { opacity: 0, scale: 0.96, y: 14 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 10 }}
-            transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 360, damping: 30, mass: 0.85 }}
+            initial={reduced ? false : { opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.98, transition: SPRING_EXIT }}
+            transition={reduced ? { duration: 0 } : SPRING_PANEL}
           >
             {children}
           </motion.div>

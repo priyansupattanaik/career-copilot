@@ -1,9 +1,12 @@
 import { Dialog } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
+import { CrossfadeLabel, SPRING_EXIT, SPRING_PANEL } from "@/components/ui/motion-system";
 import { Link } from "@/shared/ui/router-link";
 import { apiRequest } from "@/shared/lib/client";
 import { getJob } from "../jobs.api";
+import { CompanyLogo } from "./company-logo";
 import { currentJobsSession } from "../use-jobs-session";
 import type { Job, Recommendation, SavedJobStatus } from "../model/jobs.types";
 import {
@@ -174,8 +177,11 @@ export function JobFacts({ preview = false, job, recommendation, status, busy, e
 export function JobPreparation({ job }: { job: Job }) {
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [copied, setCopied] = useState(false);
   const [capabilities, setCapabilities] = useState<{ personalization: boolean }>();
   const pending = useRef<AbortController | null>(null);
+  const copyTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (copyTimer.current) window.clearTimeout(copyTimer.current); }, []);
   useEffect(() => {
     if (!open) return;
     const session = currentJobsSession();
@@ -207,7 +213,12 @@ export function JobPreparation({ job }: { job: Job }) {
         return;
       }
       await navigator.clipboard.writeText(fresh.description || "");
-      if (!controller.signal.aborted && session === currentJobsSession()) setNotice("Description copied. Paste and review it in Resume Analysis.");
+      if (!controller.signal.aborted && session === currentJobsSession()) {
+        setCopied(true);
+        if (copyTimer.current) window.clearTimeout(copyTimer.current);
+        copyTimer.current = window.setTimeout(() => setCopied(false), 1800);
+        setNotice("Description copied. Paste and review it in Resume Analysis.");
+      }
     } catch {
       if (!controller.signal.aborted && session === currentJobsSession()) setNotice("Copy unavailable. Select and copy the description from this page.");
     } finally {
@@ -221,9 +232,13 @@ export function JobPreparation({ job }: { job: Job }) {
       <summary>Prepare for this listing</summary>
       {canCopy ? <p>Copy the source description and enter it for review in Resume Analysis.</p> : <p>There is no current description to copy.</p>}
       <div className="jobs-actions">
-        {canCopy ? <button type="button" className="wb-button wb-button-secondary" onClick={() => void copy()}>Copy job description</button> : null}
+        {canCopy ? (
+          <button type="button" className="wb-button wb-button-secondary" onClick={() => void copy()}>
+            <CrossfadeLabel value={copied ? "Copied" : "Copy job description"} labels={["Copy job description", "Copied"]} />
+          </button>
+        ) : null}
         <Link className="wb-button wb-button-ghost" href="/resume-analysis/new">Open Resume Analysis</Link>
-        <Link className="wb-button wb-button-ghost" href="/mock-interview/setup">Open generic interview practice</Link>
+        <Link className="wb-button wb-button-ghost" href="/mock-interview/live">Start live interview</Link>
       </div>
       <p className="jobs-pref-note">
         {capabilities?.personalization === false
@@ -249,7 +264,7 @@ export function JobActions({ job, status, busy, onAction }: {
     <div className="jobs-actions">
       {!tracked && (editable || status === "saved") ? (
         <button type="button" className="wb-button wb-button-primary" disabled={busy} onClick={() => onAction("toggle-save")}>
-          {status === "saved" ? "Unsave" : "Save job"}
+          <CrossfadeLabel value={status === "saved" ? "Unsave" : "Save job"} labels={["Save job", "Unsave"]} />
         </button>
       ) : null}
       {destination ? (
@@ -266,55 +281,136 @@ export function JobActions({ job, status, busy, onAction }: {
       {editable ? (
         <button type="button" className="wb-button wb-button-ghost" disabled={busy} onClick={() => onAction("dismissed")}>Dismiss listing</button>
       ) : null}
-      {tracked ? <p className="jobs-status" data-status={status}>Recorded status: {status}</p> : null}
+      {tracked ? (
+        <p className="jobs-status" data-status={status}>
+          Recorded status:{" "}
+          <CrossfadeLabel
+            value={status ?? "applied"}
+            labels={["applied", "interviewing", "offer", "rejected", "withdrawn"]}
+          />
+        </p>
+      ) : null}
       {busy ? <p role="status">Updating saved jobs…</p> : null}
     </div>
   );
 }
 
-export function JobModal({ job, recommendation, status, busy, error, onAction, onClose, trigger }: {
-  job: Job; recommendation?: Recommendation; status?: SavedJobStatus; busy: boolean; error: string;
-  onAction: (action: JobAction) => void; onClose: () => void; trigger: HTMLButtonElement | null;
+export function JobModal({ open, job, recommendation, status, busy, error, onAction, onClose, trigger }: {
+  open: boolean;
+  job: Job | null;
+  recommendation?: Recommendation;
+  status?: SavedJobStatus;
+  busy: boolean;
+  error: string;
+  onAction: (action: JobAction) => void;
+  onClose: () => void;
+  trigger: HTMLButtonElement | null;
 }) {
+  const reduced = useReducedMotion();
+  const returnFocus = useRef<HTMLButtonElement | null>(null);
+  const wasShown = useRef(false);
+  useEffect(() => {
+    if (trigger) returnFocus.current = trigger;
+  }, [trigger]);
+  const [lastView, setLastView] = useState<{
+    job: Job;
+    recommendation?: Recommendation;
+    status?: SavedJobStatus;
+    busy: boolean;
+    error: string;
+    trigger: HTMLButtonElement | null;
+  } | null>(null);
+  const [shown, setShown] = useState(false);
+  const currentView = job ? { job, recommendation, status, busy, error, trigger } : null;
+  const view = currentView ?? lastView;
+  const leaving = !open;
+
+  useEffect(() => {
+    if (!open || !job) return;
+    setLastView({ job, recommendation, status, busy, error, trigger });
+    setShown(true);
+  }, [open, job, recommendation, status, busy, error, trigger]);
+
+  useEffect(() => {
+    if (shown) {
+      wasShown.current = true;
+      return;
+    }
+    if (!wasShown.current) return;
+    wasShown.current = false;
+    const target = returnFocus.current;
+    if (target?.isConnected) target.focus();
+    else {
+      const heading = document.querySelector<HTMLElement>(".jobs-radar-page h1");
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus();
+      }
+    }
+  }, [shown]);
+
+  if (!shown || !view) return null;
+  const focusTrigger = view.trigger;
+
   return (
-    <Dialog.Root open onOpenChange={open => { if (!open) onClose(); }}>
+    <Dialog.Root open={shown} onOpenChange={next => { if (!next) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="jobs-dialog-overlay" />
-        <Dialog.Content
-          data-workspace-overlay=""
-          className="jobs-dialog"
-          aria-describedby={undefined}
-          onCloseAutoFocus={event => {
-            event.preventDefault();
-            if (trigger?.isConnected) trigger.focus();
-            else {
-              const heading = document.querySelector<HTMLElement>(".jobs-radar-page h1");
-              if (heading) {
-                heading.tabIndex = -1;
-                heading.focus();
-              }
+        <Dialog.Overlay asChild>
+          <motion.div
+            className="jobs-dialog-overlay"
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: leaving ? 0 : 1 }}
+            transition={reduced ? { duration: 0 } : leaving
+              ? { duration: 0.18, ease: [0.4, 0, 1, 1] }
+              : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+          />
+        </Dialog.Overlay>
+        <Dialog.Content asChild aria-describedby={undefined} onCloseAutoFocus={event => {
+          event.preventDefault();
+          if (focusTrigger?.isConnected) focusTrigger.focus();
+          else {
+            const heading = document.querySelector<HTMLElement>(".jobs-radar-page h1");
+            if (heading) {
+              heading.tabIndex = -1;
+              heading.focus();
             }
-          }}
-        >
-          <header className="jobs-dialog-header">
-            <div>
-              <Dialog.Title>{job.title}</Dialog.Title>
-              <p>{job.company} · {sourcePlatformLabel(job)}</p>
+          }
+        }}>
+          <motion.div
+            data-workspace-overlay=""
+            className="jobs-dialog"
+            initial={reduced ? false : { opacity: 0, y: 8 }}
+            animate={reduced
+              ? { opacity: leaving ? 0 : 1, y: 0 }
+              : leaving
+                ? { opacity: 0, y: 6 }
+                : { opacity: 1, y: 0 }}
+            transition={reduced ? { duration: 0 } : leaving ? SPRING_EXIT : SPRING_PANEL}
+            onAnimationComplete={() => { if (!open) setShown(false); }}
+          >
+            <header className="jobs-dialog-header">
+              <div className="jobs-dialog-identity">
+                <CompanyLogo company={view.job.company} logoUrl={view.job.company_logo_url} domain={view.job.company_domain} />
+                <div>
+                  <Dialog.Title>{view.job.title}</Dialog.Title>
+                  <p>{view.job.company} · {sourcePlatformLabel(view.job)}</p>
+                </div>
+              </div>
+              <Dialog.Close className="wb-button wb-button-ghost jobs-dialog-close" aria-label="Close details">
+                <CopilotIcon name="close" size={18} />
+              </Dialog.Close>
+            </header>
+            <div className="jobs-dialog-body">
+              <JobFacts
+                job={view.job}
+                recommendation={view.recommendation}
+                status={view.status}
+                busy={view.busy}
+                error={view.error}
+                onAction={onAction}
+              />
             </div>
-            <Dialog.Close className="wb-button wb-button-ghost jobs-dialog-close" aria-label="Close details">
-              <CopilotIcon name="close" size={18} />
-            </Dialog.Close>
-          </header>
-          <div className="jobs-dialog-body">
-            <JobFacts
-              job={job}
-              recommendation={recommendation}
-              status={status}
-              busy={busy}
-              error={error}
-              onAction={onAction}
-            />
-          </div>
+          </motion.div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

@@ -327,11 +327,9 @@ export function MediaFrame({
 
 export function Reveal({
   className = "",
-  delay = 0,
   children,
 }: {
   className?: string;
-  delay?: number;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -361,7 +359,6 @@ export function Reveal({
   return (
     <div
       ref={ref}
-      style={delay ? { transitionDelay: `${delay}ms` } : undefined}
       className={["lr-reveal", shown ? "is-shown" : "", className].filter(Boolean).join(" ")}
     >
       {children}
@@ -410,13 +407,14 @@ export function KineticText({
             key={`${tok}-${i}`}
             aria-hidden="true"
             className="lr-kinetic-mask"
-            onMouseEnter={weightHover ? () => setHoverIdx(i) : undefined}
+            onMouseEnter={weightHover ? () => {
+              if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) setHoverIdx(i);
+            } : undefined}
             onMouseLeave={weightHover ? () => setHoverIdx(null) : undefined}
           >
             <span
               className="lr-kinetic-tok"
               style={{
-                transitionDelay: reduced ? undefined : `${Math.min(i * 35, 320)}ms`,
                 fontVariationSettings: wght ? `"wght" ${wght}` : undefined,
               }}
             >
@@ -504,7 +502,7 @@ export function Counter({
 }
 
 /**
- * DOM-measured SVG connector with neon casing in light mode and neon lime stroke in dark mode.
+ * DOM-measured SVG connector with neon casing in light mode and brand stroke in dark mode.
  */
 export function Connector({
   from,

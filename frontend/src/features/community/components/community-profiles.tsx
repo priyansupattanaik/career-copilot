@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type FormEvent } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { CrossfadeLabel, SPRING_SNAP } from "@/components/ui/motion-system";
 import { Link } from "@/shared/ui/router-link";
 
 import { isAbortError } from "@/shared/lib/client";
@@ -19,6 +21,23 @@ import {
 import "../community.css";
 
 const LAST_QUERY_KEY = "career_copilot_community_query";
+const MotionLink = motion.create(Link);
+
+type TapButtonProps = Pick<ComponentProps<"button">, "type" | "className" | "onClick" | "disabled" | "aria-label" | "aria-busy" | "children">;
+
+function TapButton({ children, disabled, ...props }: TapButtonProps) {
+  const reduced = useReducedMotion();
+  return (
+    <motion.button
+      disabled={disabled}
+      whileTap={reduced || disabled ? undefined : { scale: 0.98 }}
+      transition={SPRING_SNAP}
+      {...props}
+    >
+      {children}
+    </motion.button>
+  );
+}
 
 /** Truthful suggestions: every one of these is a target_role or location token. */
 const SUGGESTIONS = [
@@ -60,6 +79,7 @@ function CompassMark() {
 }
 
 function ProfileCard({ person }: { person: PublicProfileResult }) {
+  const reduced = useReducedMotion();
   const avatar = safeAvatarUrl(person.avatar_url);
   const currentRole = String(person.current_role || "").trim();
   const targetRole = String(person.target_role || "").trim();
@@ -70,7 +90,12 @@ function ProfileCard({ person }: { person: PublicProfileResult }) {
 
   return (
     <li className="cc-results-item">
-      <Link className="cc-card" href={profileHref(person.username)}>
+      <MotionLink
+        className="cc-card"
+        href={profileHref(person.username)}
+        whileTap={reduced ? undefined : { scale: 0.98 }}
+        transition={SPRING_SNAP}
+      >
         <span className={avatar ? "cc-avatar has-image" : "cc-avatar"} aria-hidden="true">
           {avatar ? (
             <img
@@ -125,7 +150,7 @@ function ProfileCard({ person }: { person: PublicProfileResult }) {
             <path d="M5 12h13M13 6l6 6-6 6" />
           </svg>
         </span>
-      </Link>
+      </MotionLink>
     </li>
   );
 }
@@ -375,15 +400,15 @@ export function CommunityProfiles() {
                 setQuery(event.target.value);
               }}
             />
-            <button type="submit" className="cc-button cc-button-primary cc-search-submit">
+            <TapButton type="submit" className="cc-button cc-button-primary cc-search-submit">
               Search
-            </button>
+            </TapButton>
           </div>
           <p className="cc-search-hint" id="cc-search-hint">
             {query && !searching ? "Enter at least two characters." : "Only published profiles appear in search."}
           </p>
-          {query && <button type="button" className="cc-link-button" onClick={clearSearch}
-            aria-label="Clear search and results">Clear search</button>}
+          {query && <TapButton type="button" className="cc-link-button" onClick={clearSearch}
+            aria-label="Clear search and results">Clear search</TapButton>}
         </form>
 
       </section>
@@ -394,9 +419,9 @@ export function CommunityProfiles() {
           <ul className="cc-suggestion-list">
             {SUGGESTIONS.map(suggestion => (
               <li key={suggestion}>
-                <button type="button" className="cc-chip" onClick={() => applySuggestion(suggestion)}>
+                <TapButton type="button" className="cc-chip" onClick={() => applySuggestion(suggestion)}>
                   <SearchIcon />{suggestion}<span aria-hidden="true">↗</span>
-                </button>
+                </TapButton>
               </li>
             ))}
           </ul>
@@ -412,14 +437,14 @@ export function CommunityProfiles() {
                 Sign in again
               </Link>
             ) : (
-              <button type="button" className="cc-button cc-button-secondary" onClick={retrySearch}>
+              <TapButton type="button" className="cc-button cc-button-secondary" onClick={retrySearch}>
                 Try again
-              </button>
+              </TapButton>
             )}
             {failure.kind === "invalid_query" || failure.kind === "rate_limited" ? (
-              <button type="button" className="cc-link-button" onClick={clearSearch}>
+              <TapButton type="button" className="cc-link-button" onClick={clearSearch}>
                 Clear search
-              </button>
+              </TapButton>
             ) : null}
           </div>
         </div>
@@ -438,9 +463,9 @@ export function CommunityProfiles() {
             explicitly published can appear here.
           </p>
           <div className="cc-notice-actions">
-            <button type="button" className="cc-button cc-button-secondary" onClick={clearSearch}>
+            <TapButton type="button" className="cc-button cc-button-secondary" onClick={clearSearch}>
               Clear search
-            </button>
+            </TapButton>
 
           </div>
         </div>
@@ -466,23 +491,26 @@ export function CommunityProfiles() {
           {pageFailure ? (
             <div className="cc-inline-error" role="alert">
               <p>{pageFailure}</p>
-              <button type="button" className="cc-button cc-button-secondary" onClick={() => void loadMore()}>
+              <TapButton type="button" className="cc-button cc-button-secondary" onClick={() => void loadMore()}>
                 Retry
-              </button>
+              </TapButton>
             </div>
           ) : null}
 
           {hasMore && nextCursor && !pageFailure ? (
             <div className="cc-pagination">
-              <button
+              <TapButton
                 type="button"
                 className="cc-button cc-button-secondary"
                 onClick={() => void loadMore()}
                 disabled={loadingMore}
                 aria-busy={loadingMore}
               >
-                {loadingMore ? "Loading more…" : "Load more results"}
-              </button>
+                <CrossfadeLabel
+                  value={loadingMore ? "Loading more…" : "Load more results"}
+                  labels={["Load more results", "Loading more…"]}
+                />
+              </TapButton>
             </div>
           ) : null}
         </section>

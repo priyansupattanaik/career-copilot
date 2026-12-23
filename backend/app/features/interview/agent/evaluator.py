@@ -790,6 +790,7 @@ async def generate_interview_session_report(
     turns: list[dict[str, Any]],
     target_role: str | None = None,
     mode: str | None = None,
+    fallback_on_error: bool = False,
 ) -> dict[str, Any]:
     if not turns:
         raise ApiError(422, "empty_interview_session", "Complete at least one answered question before requesting a report.")
@@ -884,10 +885,15 @@ async def generate_interview_session_report(
             },
             assessment_enabled,
         )
-    except ApiError:
+    except ApiError as exc:
+        if fallback_on_error:
+            logger.warning("interview_session_report_fallback reason=%s code=%s", type(exc).__name__, exc.code)
+            return base
         raise
     except Exception as exc:
         logger.warning("interview_session_report_failed reason=%s", type(exc).__name__)
+        if fallback_on_error:
+            return base
         raise ApiError(
             503,
             "llm_generation_failed",

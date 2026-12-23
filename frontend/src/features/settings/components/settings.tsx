@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
+import { CrossfadeLabel, SPRING_SNAP } from "@/components/ui/motion-system";
 import {
   checkUsernameAvailability,
   deleteAccount as deleteAccountRequest,
@@ -125,7 +126,7 @@ function SettingsFrame({
                 <motion.span
                   layoutId="settings-active-tab-pill"
                   className="motion-settings-tab-pill"
-                  transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                  transition={SPRING_SNAP}
                   aria-hidden="true"
                 />
               )}
@@ -320,7 +321,7 @@ function SettingsSaveBar({
     <div className="settings-save-bar">
       <div className="settings-save-actions">
         <Button type="button" disabled={saving || !dirty} onClick={onSave}>
-          {saving ? savingLabel : saveLabel}
+          <CrossfadeLabel value={saving ? savingLabel : saveLabel} labels={[saveLabel, savingLabel]} />
         </Button>
         <Button
           type="button"
@@ -543,7 +544,7 @@ function UsernameChangeCard() {
               }
               onClick={() => void saveUsername()}
             >
-              {saving ? "Saving username…" : "Save username"}
+              <CrossfadeLabel value={saving ? "Saving username…" : "Save username"} labels={["Save username", "Saving username…"]} />
             </Button>
           </div>
           {message ? (
@@ -696,7 +697,7 @@ function ContactCard({ contact, onSaved }: { contact: Contact; onSaved: (next: C
         )}
         <div className="settings-inline-actions">
           <Button type="submit" disabled={!changed || !password || saving}>
-            {saving ? "Saving…" : "Save sign-in details"}
+            <CrossfadeLabel value={saving ? "Saving…" : "Save sign-in details"} labels={["Save sign-in details", "Saving…"]} />
           </Button>
           {changed && (
             <Button type="button" variant="secondary" disabled={saving} onClick={() => {
@@ -761,7 +762,7 @@ function SessionCard({
       </p>
       <div className="settings-inline-actions">
         <Button variant="secondary" disabled={signingOut} onClick={onSignOut}>
-          {signingOut ? "Signing out…" : "Log out"}
+          <CrossfadeLabel value={signingOut ? "Signing out…" : "Log out"} labels={["Log out", "Signing out…"]} />
         </Button>
       </div>
       {error ? (
@@ -904,7 +905,7 @@ function DeleteAccountCard({ identity }: { identity: AccountIdentity }) {
           </label>
           <div className="settings-inline-actions">
             <Button variant="destructive" disabled={!canDelete} onClick={() => void handleDelete()}>
-              {deleting ? "Deleting account…" : "Permanently delete account"}
+              <CrossfadeLabel value={deleting ? "Deleting account…" : "Permanently delete account"} labels={["Permanently delete account", "Deleting account…"]} />
             </Button>
             <Button variant="secondary" disabled={deleting} onClick={cancel}>
               Cancel

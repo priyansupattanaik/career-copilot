@@ -293,7 +293,7 @@ export function resolveNextAction(params: {
         : "A past match score is at least 75, but your current resume is not confirmed. You can start practice, and the report is still available if you need to check that resume.",
       actionLabel: "Start Mock Interview",
       cta: "Start Mock Interview",
-      actionHref: "/mock-interview/setup",
+      actionHref: "/mock-interview/live",
       secondaryLabel: "Explore questions",
       secondaryHref: "/mock-interview",
     };
@@ -308,7 +308,7 @@ export function resolveNextAction(params: {
         "The latest match is at least 75 and the latest practice score is under 75. Read the last session, then try another one if you want.",
       actionLabel: "Practice Interview",
       cta: "Practice Interview",
-      actionHref: "/mock-interview/setup",
+      actionHref: "/mock-interview/live",
       secondaryLabel: "Review last session",
       secondaryHref: interviewHref,
     };
@@ -322,7 +322,7 @@ export function resolveNextAction(params: {
       "Your latest match and practice scores are both at least 75. Another session is optional.",
     actionLabel: "Start practice",
     cta: "Start practice",
-    actionHref: "/mock-interview/setup",
+    actionHref: "/mock-interview/live",
     secondaryLabel: "View reports",
     secondaryHref: "/mock-interview",
   };
@@ -501,7 +501,7 @@ export function buildDashboardView(source: DashboardSource | null | undefined, n
     : interview.status === "value"
       ? `/mock-interview/report/${lastInterviewId}`
       : interview.status === "missing"
-        ? `/mock-interview/session/${lastInterviewId}`
+        ? `/mock-interview/reports`
         : "/mock-interview";
 
   const next = resolveNextAction({

@@ -1,8 +1,11 @@
+import { motion, useReducedMotion } from "motion/react";
 import type { Job, Recommendation, SavedJobStatus } from "../model/jobs.types";
 import {
   evidenceLabel, formatFullPosted, postedTimeLabel, recommendationStrengthInfo, salaryLabel, sourcePlatformLabel,
 } from "../model/jobs.types";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
+import { CrossfadeLabel, SPRING_SNAP } from "@/components/ui/motion-system";
+import { CompanyLogo } from "./company-logo";
 
 export function JobCard({ job, recommendation, status, busy, onOpen, onToggleSave }: {
   job: Job;
@@ -22,6 +25,7 @@ export function JobCard({ job, recommendation, status, busy, onOpen, onToggleSav
   const postedFull = formatFullPosted(job.published_at, job.published_at_precision);
   const sourceLabel = sourcePlatformLabel(job);
   const unavailable = job.availability === "catalog_unavailable" || job.availability === "source_reports_unavailable";
+  const reduced = useReducedMotion();
 
   const chips = (
     <div className="jobs-card-chips">
@@ -56,8 +60,12 @@ export function JobCard({ job, recommendation, status, busy, onOpen, onToggleSav
   );
 
   return (
-    <article className="jobs-listing">
-      <span className="jobs-company-mark" aria-hidden="true">{job.company.trim().slice(0, 1).toUpperCase() || "–"}</span>
+    <motion.article
+      className="jobs-listing"
+      whileTap={reduced ? undefined : { scale: 0.98 }}
+      transition={SPRING_SNAP}
+    >
+      <CompanyLogo company={job.company} logoUrl={job.company_logo_url} domain={job.company_domain} />
       <div className="jobs-listing-copy">
         <p className="jobs-employer">{job.company}</p>
         <h2>
@@ -74,12 +82,16 @@ export function JobCard({ job, recommendation, status, busy, onOpen, onToggleSav
             </>
           ) : null}
         </p>
-        {evidence ? <p className="jobs-card-evidence">{evidence}</p> : null}
+        {evidence ? <p className="jobs-card-evidence jobs-tabular">{evidence}</p> : null}
       </div>
       <div className="jobs-listing-aside">
         {chips}
         {tracked ? (
-          <span className="jobs-status" data-status={status}>{status}</span>
+          <CrossfadeLabel
+            className="jobs-status"
+            value={status ?? "applied"}
+            labels={["applied", "interviewing", "offer", "rejected", "withdrawn"]}
+          />
         ) : (
           <button
             type="button"
@@ -90,10 +102,13 @@ export function JobCard({ job, recommendation, status, busy, onOpen, onToggleSav
             aria-label={status === "saved" ? "Unsave job" : "Save job"}
           >
             <CopilotIcon name="bookmark" size={16} />
-            <span>{busy ? "Saving…" : status === "saved" ? "Saved" : "Save"}</span>
+            <CrossfadeLabel
+              value={busy ? "Saving…" : status === "saved" ? "Saved" : "Save"}
+              labels={["Save", "Saved", "Saving…"]}
+            />
           </button>
         )}
       </div>
-    </article>
+    </motion.article>
   );
 }

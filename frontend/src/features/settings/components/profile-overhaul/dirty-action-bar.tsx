@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CrossfadeLabel } from "@/components/ui/motion-system";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 
 interface DirtyActionBarProps {
@@ -85,7 +86,7 @@ export function DirtyActionBar({
               className="button button-primary touch-manipulation"
               style={{ minHeight: 44, padding: "0 16px", fontSize: 13 }}
             >
-              {saving ? "Saving…" : "Save changes"}
+              <CrossfadeLabel value={saving ? "Saving…" : "Save changes"} labels={["Save changes", "Saving…"]} />
             </button>
           </div>
         </div>

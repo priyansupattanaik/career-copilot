@@ -114,11 +114,11 @@ export function InterviewPreparationHome() {
   }
 
   const setupHref = data
-    ? "/mock-interview/setup?" + new URLSearchParams({
+    ? "/mock-interview/live?" + new URLSearchParams({
       target_role: data.target_role,
       ...(personalization ? { resume_version_id: data.resume_version_id, job_description_id: data.job_description_id } : {}),
     }).toString()
-    : "/mock-interview/setup";
+    : "/mock-interview/live";
 
   const documentsReady = confirmedResumes.length > 0 && confirmedJobs.length > 0;
 
@@ -127,7 +127,7 @@ export function InterviewPreparationHome() {
       <PageHeader
         title="Prepare from your *resume*"
         actions={confirmedResumes.length > 0 && confirmedJobs.length > 0 ?
-          <Link className="wb-button wb-button-secondary" href="/mock-interview/setup">Set up generic practice</Link> : undefined}
+          <Link className="wb-button wb-button-secondary" href="/mock-interview/live">Start live interview</Link> : undefined}
       />
 
       {sourceLoading ? (
@@ -143,7 +143,7 @@ export function InterviewPreparationHome() {
             <p className="mi-muted">{sourceError}</p>
             <div className="mi-card-actions">
               <Button onClick={() => void loadSources()}>Try again</Button>
-              <Link className="wb-button wb-button-secondary" href="/mock-interview/setup">Set up generic practice</Link>
+              <Link className="wb-button wb-button-secondary" href="/mock-interview/live">Start live interview</Link>
             </div>
           </div>
         </section>
@@ -178,11 +178,10 @@ export function InterviewPreparationHome() {
             <p className="mi-overline">Available now</p>
             <h2 id="mi-generic-prep-title" style={{ fontFamily: "var(--font-display)", fontSize: 24 }}>Start without documents</h2>
             <p className="mi-muted">
-              Generic practice uses the local question bank. No resume or job description is required,
-              and no source is sent to an AI provider.
+              Start a live interview with Elena Vance. No resume or job description is required to begin.
             </p>
             <div className="mi-card-actions">
-              <Link className="wb-button wb-button-primary" href="/mock-interview/setup">Set up generic practice</Link>
+              <Link className="wb-button wb-button-primary" href="/mock-interview/live">Start live interview</Link>
             </div>
           </aside>
         </div>
@@ -222,7 +221,7 @@ export function InterviewPreparationHome() {
                 <section className="mi-card" aria-labelledby="mi-readiness-title">
                   <div className="mi-card-head">
                     <p className="mi-overline">Document overlap</p>
-                    <h2 id="mi-readiness-title">{data.interview_readiness.score}% of the job words are in the resume</h2>
+                    <h2 id="mi-readiness-title"><span className="mi-readiness-score">{data.interview_readiness.score}%</span> of the job words are in the resume</h2>
                     <p>{data.interview_readiness.summary}</p>
                   </div>
                   <div className="mi-readiness">

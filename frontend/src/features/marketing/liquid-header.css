@@ -8,8 +8,8 @@
   --lh-blob-ink: var(--lh-ink);
   --lh-blob-ink-2: var(--lh-ink-2);
   --lh-indicator: color-mix(in srgb, var(--lh-ink) 12%, var(--lh-surface));
-  --lh-cta: var(--lp-primary);
-  --lh-cta-ink: var(--lp-primary-text);
+  --lh-cta: var(--brand-blue);
+  --lh-cta-ink: var(--brand-blue-ink);
   --lh-pad: 6px;
   position: sticky;
   top: 12px;
@@ -20,7 +20,7 @@
   padding-top: env(safe-area-inset-top, 0px);
   padding-inline: 0;
   background: transparent;
-  transition: transform 320ms var(--lp-ease);
+  transition: transform 320ms var(--ease-panel);
 }
 [data-theme="dark"] .landing-page .lp-header.lh {
   --lh-blob: var(--lh-surface);
@@ -69,7 +69,7 @@
   .landing-page .lh .goo { filter: none; }
 }
 .lh-blob { position: absolute; display: block; background: var(--lh-blob); border-radius: 999px; }
-/* One connected solid bar: the goo filter is kept only for the hover blob and lime droplet. */
+/* One connected solid bar: the goo filter is kept only for the hover blob and brand droplet. */
 .lh-b-logo, .lh-b-nav, .lh-b-act, .lh-b-menu, .lh-neck, .lh-drop, .lh-fill { display: none !important; }
 .lh-b-logo { left: var(--logo-x, 0); top: var(--logo-y, 8px); width: var(--logo-w, 0); height: var(--logo-h, 48px); }
 .lh-b-nav { left: var(--nav-x, 0); top: var(--nav-y, 8px); width: var(--nav-w, 0); height: var(--nav-h, 48px); }
@@ -106,7 +106,7 @@
 .landing-page .lh[data-flat="true"] .lh-b-hover { background: var(--lh-indicator); }
 
 /* Platform drop: a neck from the nav body plus the panel body. */
-.lh-drop, .lh-b-panel { opacity: 0; transform: scaleY(0.2); transform-origin: 50% 0; transition: transform 360ms var(--lp-ease), opacity 160ms linear; }
+.lh-drop, .lh-b-panel { opacity: 0; transform: scaleY(0.2); transform-origin: 50% 0; transition: transform 280ms var(--ease-panel), opacity 160ms var(--ease-track); }
 .lh-drop { left: var(--drop-x, 0); top: calc(var(--nav-y, 8px) + var(--nav-h, 48px) - 10px); width: 28px; height: 34px; border-radius: 14px; }
 .lh-b-panel {
   left: var(--pan-x, 0); top: var(--pan-y, 80px); width: var(--pan-w, 0); height: var(--pan-h, 0);
@@ -154,14 +154,15 @@
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
-  transition: color 160ms var(--lp-ease);
+  transition: color 160ms var(--ease-track);
 }
-.landing-page .lh .lp-nav-link:hover,
 .landing-page .lh .lp-nav-link:focus-visible,
 .landing-page .lh .lp-nav-link[aria-expanded="true"],
 .landing-page .lh .lp-nav-link[aria-current="page"] { color: var(--lh-blob-ink); background: transparent; }
-.landing-page .lh .lp-nav-link:hover { text-decoration: none; }
-.lh-chev { transition: transform 220ms var(--lp-ease); }
+@media (hover: hover) and (pointer: fine) {
+  .landing-page .lh .lp-nav-link:hover { color: var(--lh-blob-ink); background: transparent; text-decoration: none; }
+}
+.lh-chev { transition: transform 220ms var(--ease-snap); }
 .lh-chev.is-open { transform: rotate(180deg); }
 .lh-platform { position: relative; display: inline-flex; }
 
@@ -190,7 +191,7 @@
   box-shadow:
     0 -8px 0 -4px, 0 8px 0 -4px, -8px 0 0 -4px, 8px 0 0 -4px,
     -6px -6px 0 -4px, 6px -6px 0 -4px, -6px 6px 0 -4px, 6px 6px 0 -4px;
-  transition: transform 420ms var(--lp-ease), box-shadow 420ms var(--lp-ease), background 300ms var(--lp-ease);
+  transition: transform 240ms var(--ease-snap), box-shadow 240ms var(--ease-track), background 240ms var(--ease-track);
 }
 .lh-theme[data-mode="dark"] .lh-theme-ico {
   background: transparent;
@@ -215,21 +216,29 @@
   transform: translate(var(--cta-x, 0), var(--cta-y, 0));
 }
 .lh-cta-wrap { display: inline-flex; }
-/* The actions droplet paints its CTA end lime, so the blob itself is the primary button. */
+/* The actions droplet paints its CTA end in the brand color, so the blob itself is the primary button. */
 .lh-b-act::after { content: none; }
 .landing-page .lh .lh-cta { transform: none; }
 .lh-arrow { position: relative; display: inline-block; width: 16px; height: 16px; overflow: hidden; }
-.lh-arrow > * { position: absolute; inset: 0; transition: transform 320ms var(--lp-ease); }
+.lh-arrow > * { position: absolute; inset: 0; transition: transform 320ms var(--ease-track); }
 .lh-arrow-b { transform: translateX(-140%); }
-.lh-cta:hover .lh-arrow-a, .lh-cta:focus-visible .lh-arrow-a { transform: translateX(140%); }
-.lh-cta:hover .lh-arrow-b, .lh-cta:focus-visible .lh-arrow-b { transform: none; }
+.lh-cta:focus-visible .lh-arrow-a { transform: translateX(140%); }
+.lh-cta:focus-visible .lh-arrow-b { transform: none; }
+@media (hover: hover) and (pointer: fine) {
+  .lh-cta:hover .lh-arrow-a { transform: translateX(140%); }
+  .lh-cta:hover .lh-arrow-b { transform: none; }
+}
 
 .lh-menu-button { color: var(--lh-blob-ink); background: transparent; border: 1px solid var(--lp-border); border-radius: 50%; }
-.landing-page .lh .lh-menu-button:hover { background: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  .landing-page .lh .lh-menu-button:hover { background: transparent; }
+}
 .lh-burger { display: grid; gap: 6px; width: 20px; color: var(--lh-blob-ink); }
-.lh-burger i { display: block; height: 2px; border-radius: 2px; background: currentColor; transition: transform 240ms var(--lp-ease), width 240ms var(--lp-ease); }
+.lh-burger i { display: block; height: 2px; border-radius: 2px; background: currentColor; transition: transform 240ms var(--ease-track), width 240ms var(--ease-track); }
 .lh-burger i:last-child { width: 14px; justify-self: end; }
-.lh-menu-button:hover .lh-burger i:last-child { width: 20px; }
+@media (hover: hover) and (pointer: fine) {
+  .lh-menu-button:hover .lh-burger i:last-child { width: 20px; }
+}
 
 /* Focus ring on the real element. */
 .landing-page .lh :focus-visible, .lh-sheet :focus-visible { outline: 2px solid var(--lp-focus); outline-offset: 2px; }
@@ -244,22 +253,27 @@
   max-width: calc(100vw - 32px);
   padding: 12px;
   color: var(--lh-blob-ink);
-  animation: lh-panel-in 360ms var(--lp-ease) both;
+  animation: lh-panel-in 240ms var(--ease-panel) both;
   transform-origin: 50% 0;
 }
 @keyframes lh-panel-in {
-  from { opacity: 0; transform: translateY(-14px) scaleY(0.85); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 .landing-page .lh[data-flat="true"] .lh-panel { animation: none; }
 .lh-panel-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .lh-panel-link { display: grid; gap: 2px; padding: 10px 12px; min-height: 44px; border-radius: 16px; color: inherit; text-decoration: none; }
-.lh-panel-link:hover, .lh-panel-link:focus-visible { background: color-mix(in srgb, var(--lh-blob-ink) 8%, transparent); text-decoration: none; }
+.lh-panel-link:focus-visible { background: color-mix(in srgb, var(--lh-blob-ink) 8%, transparent); text-decoration: none; }
+@media (hover: hover) and (pointer: fine) {
+  .lh-panel-link:hover { background: color-mix(in srgb, var(--lh-blob-ink) 8%, transparent); text-decoration: none; }
+}
 .lh-panel-title { font-weight: 600; font-size: 15px; }
 .lh-panel-copy { font-size: 13px; line-height: 1.45; color: var(--lh-blob-ink-2); }
 .lh-panel-more { display: flex; justify-content: flex-end; padding: 6px 12px 2px; }
 .lh-panel-minor { font-size: 13px; color: var(--lh-blob-ink-2); min-height: 32px; display: inline-flex; align-items: center; }
-.lh-panel-minor:hover { color: var(--lh-blob-ink); }
+@media (hover: hover) and (pointer: fine) {
+  .lh-panel-minor:hover { color: var(--lh-blob-ink); }
+}
 
 /* Tablet: logo, shortened nav, CTA */
 @media (min-width: 768px) {
@@ -302,17 +316,19 @@
   background: var(--lh-blob);
   color: var(--lh-blob-ink);
   clip-path: circle(150% at var(--ox, 90%) var(--oy, 32px));
-  transition: clip-path 240ms var(--lp-ease);
+  transition: clip-path 240ms var(--ease-panel);
 }
 .lh-sheet[data-open="false"] { clip-path: circle(0% at var(--ox, 90%) var(--oy, 32px)); pointer-events: none; }
 .lh-sheet-top { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
 .lh-sheet-top .lh-brand { margin-left: 0; }
 .lh-sheet-close { color: var(--lh-blob-ink); background: transparent; border: 0; width: 48px; height: 48px; }
-.landing-page .lh-sheet .lh-sheet-close:hover { background: transparent; }
+@media (hover: hover) and (pointer: fine) {
+  .landing-page .lh-sheet .lh-sheet-close:hover { background: transparent; }
+}
 .landing-page .lh .lp-sheet-links.lh-sheet-links { display: flex; flex-direction: column; gap: 4px; padding-block: 24px 12px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .lh-line { overflow: hidden; flex-shrink: 0; }
-.lh-line-inner { animation: lh-line-in 240ms var(--lp-ease) both; animation-delay: calc(30ms + var(--i, 0) * 24ms); }
-@keyframes lh-line-in { from { transform: translateY(110%); } to { transform: none; } }
+.lh-line-inner { animation: lh-line-in 220ms var(--ease-track) both; }
+@keyframes lh-line-in { from { opacity: 0; } to { opacity: 1; } }
 .lh-sheet[data-open="false"] .lh-line-inner { animation: none; opacity: 0; }
 .landing-page .lh .lh-sheet-links a,
 .landing-page .lh .lh-sheet-links button {
@@ -375,11 +391,13 @@
 .landing-page .lp-header.lh { overflow-x: clip; }
 .landing-page .lp-header.lh .lh-content { min-width: 0; }
 
-/* Header CTA keeps the shared primary colours and radius; the lime end of the actions droplet sits behind it. */
-/* The lime is the droplet behind the label, so the link itself stays clear. */
+/* Header CTA keeps the shared primary colours and radius; the brand end of the actions droplet sits behind it. */
+/* The brand fill is the droplet behind the label, so the link itself stays clear. */
 .landing-page .lp-header.lh .lh-actions .lh-cta,
-.landing-page .lp-header.lh .lh-actions .lh-cta:hover,
 .landing-page .lp-header.lh .lh-actions .lh-cta:active { background: transparent; border-radius: 999px; }
+@media (hover: hover) and (pointer: fine) {
+  .landing-page .lp-header.lh .lh-actions .lh-cta:hover { background: transparent; border-radius: 999px; }
+}
 
 /* Tablet: the open Platform panel reaches under the nav/actions gap; fill the pocket the goo filter would otherwise leave as a light hole. */
 .lh-fill { display: none; }

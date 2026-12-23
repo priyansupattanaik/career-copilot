@@ -1,12 +1,20 @@
 import { ScoreMeter } from "@/shared/ui/score-meter";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { Link } from "@/shared/ui/router-link";
 import { useWorkspaceBootstrap } from "@/features/workspace/bootstrap-context";
 import { buildDashboardView, type DashboardMetric } from "@/features/dashboard/model/dashboard-logic";
 import { CopilotIcon, type CopilotIconName } from "@/components/ui/copilot-icons";
 import { CopilotElephant, type MascotEmotion } from "@/components/mascot/CopilotElephant";
 import { Button, InlineNotice, Skeleton } from "@/shared/ui/workbench";
+import { StateLabelCrossfade } from "@/shared/ui/state-label-crossfade";
+import { SPRING_SNAP } from "@/components/ui/motion-system";
 import "@/features/dashboard/dashboard.css";
+
+const VIEW_CROSSFADE = {
+  opacity: { duration: 0.18, ease: [0.16, 1, 0.3, 1] as const },
+  scale: SPRING_SNAP,
+};
 
 interface MascotOverride {
   emotion: MascotEmotion;
@@ -43,6 +51,7 @@ function PreparationPath({
   onReact: (emotion: MascotEmotion, message: string) => void;
   onReset: () => void;
 }) {
+  const reduced = useReducedMotion() === true;
   const current = step >= 4 ? "Interview" : step > 0 ? "Resume" : null;
   const stages: Array<[string, string, MascotEmotion, string]> = [
     ["Resume", "/resume-analysis", "thinking", "Step 1 · Check which resume lines back each requirement."],
@@ -52,22 +61,33 @@ function PreparationPath({
   ];
   return (
     <nav className="today-path ui-card" aria-label="Preparation path">
-      {stages.map(([name, href, emotion, tip], index) => (
-        <Link
-          key={name}
-          href={href}
-          data-done={index === 0 && step >= 4}
-          aria-current={current === name ? "step" : undefined}
-          onMouseEnter={() => onReact(emotion, tip)}
-          onMouseLeave={onReset}
-          onFocus={() => onReact(emotion, tip)}
-          onBlur={onReset}
-        >
-          <i aria-hidden="true"><span className="ui-fill" /></i>
-          <b>{name}</b>
-          <small>{current === name ? "Current" : index === 0 && step >= 4 ? "Done" : "Upcoming"}</small>
-        </Link>
-      ))}
+      {stages.map(([name, href, emotion, tip], index) => {
+        const done = index === 0 && step >= 4;
+        const fill = done ? 1 : current === name ? 0.55 : 0;
+        return (
+          <Link
+            key={name}
+            href={href}
+            data-done={done}
+            aria-current={current === name ? "step" : undefined}
+            onMouseEnter={() => onReact(emotion, tip)}
+            onMouseLeave={onReset}
+            onFocus={() => onReact(emotion, tip)}
+            onBlur={onReset}
+          >
+            <i aria-hidden="true">
+              <motion.span
+                initial={false}
+                animate={{ scaleX: fill }}
+                transition={reduced ? { duration: 0 } : SPRING_SNAP}
+                style={{ transformOrigin: "left center" }}
+              />
+            </i>
+            <b>{name}</b>
+            <small>{current === name ? "Current" : done ? "Done" : "Upcoming"}</small>
+          </Link>
+        );
+      })}
     </nav>
   );
 }
@@ -91,6 +111,7 @@ function Contribution({
   max: number;
   note: string;
 }) {
+  const reduced = useReducedMotion() === true;
   const width = Math.max(0, Math.min(100, (points / max) * 100));
   const milestone = isMilestoneNote(note);
   const showNote = !isMeasuredScoreNote(note);
@@ -101,7 +122,12 @@ function Contribution({
         <span className="dash-contrib-value">{points}/{max}</span>
       </div>
       <div className="dash-bar" aria-hidden="true">
-        <span style={{ width: `${width}%` }} />
+        <motion.span
+          initial={false}
+          animate={{ scaleX: width / 100 }}
+          transition={reduced ? { duration: 0 } : SPRING_SNAP}
+          style={{ transformOrigin: "left center" }}
+        />
       </div>
       {showNote ? (
         <p className="dash-contrib-note">
@@ -141,7 +167,7 @@ function MetricLink({
 
   return (
     <Link
-      className="dash-metric ui-card ui-enter"
+      className="dash-metric ui-card"
       data-icon={icon}
       href={metric.href}
       onMouseEnter={() => onReact(hoverEmotion, hoverMessage)}
@@ -176,6 +202,32 @@ function DashboardSkeleton() {
   );
 }
 
+function WorkPane({
+  active,
+  children,
+}: {
+  active: boolean;
+  children: ReactNode;
+}) {
+  const reduced = useReducedMotion() === true;
+  return (
+    <motion.div
+      className="dash-work-pane"
+      inert={active ? undefined : true}
+      aria-hidden={active ? undefined : true}
+      initial={false}
+      animate={{
+        opacity: active ? 1 : 0,
+        scale: active || reduced ? 1 : 0.96,
+      }}
+      transition={reduced ? { duration: 0 } : VIEW_CROSSFADE}
+      style={{ gridArea: "1 / 1", pointerEvents: active ? "auto" : "none" }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
 function Failure({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="dash-root">
@@ -199,6 +251,8 @@ export function Dashboard() {
   const [isSleeping, setIsSleeping] = useState(false);
   const petTimerRef = useRef<number | null>(null);
   const mascotSize = useMascotSize();
+  const reduced = useReducedMotion() === true;
+  const tap = reduced ? undefined : { scale: 0.98 };
 
   const toggleBlock = (key: string) => setCollapsed((prev) => ({ ...prev, [key]: !prev[key] }));
 
@@ -288,9 +342,7 @@ export function Dashboard() {
           <div className="dash-action-layout">
             <div className="dash-action-copy">
               <div>
-                <h1>{view.next.title.split(" ").map((word, i) =>
-                  <span key={i}><span className="ui-word" style={{ animationDelay: Math.min(i, 5) * 60 + "ms" }}>{word}</span>{" "}</span>
-                )}</h1>
+                <h1>{view.next.title}</h1>
                 <p>{view.next.step === 3 && view.resume.value.endsWith("%")
                   ? `Your latest match is ${view.resume.value}. See the gaps before you apply.`
                   : view.next.description}</p>
@@ -345,43 +397,77 @@ export function Dashboard() {
         <section className="dash-prep tr-block" aria-label="Your work">
           <div className="tr-block-head">
             <h2 className="tr-block-title">Your work</h2>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-              <button type="button" className="tr-block-toggle" aria-pressed={workView === "cards"} onClick={() => setWorkView("cards")}>Cards</button>
-              <button type="button" className="tr-block-toggle" aria-pressed={workView === "table"} onClick={() => setWorkView("table")}>Table</button>
-              <button type="button" className="tr-block-toggle" aria-expanded={!collapsed.work} onClick={() => toggleBlock("work")}>{collapsed.work ? "Expand" : "Hide"}</button>
+            <div className="dash-view-switch" role="group" aria-label="Work layout">
+              {(["cards", "table"] as const).map((id) => {
+                const active = workView === id;
+                return (
+                  <motion.button
+                    key={id}
+                    type="button"
+                    className="tr-block-toggle dash-view-toggle"
+                    aria-pressed={active}
+                    onClick={() => setWorkView(id)}
+                    whileTap={tap}
+                    transition={SPRING_SNAP}
+                  >
+                    {active ? (
+                      <motion.span
+                        layoutId="dash-work-view-pill"
+                        className="dash-view-pill"
+                        transition={reduced ? { duration: 0 } : SPRING_SNAP}
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                    <span className="dash-view-toggle-label">{id === "cards" ? "Cards" : "Table"}</span>
+                  </motion.button>
+                );
+              })}
+              <motion.button
+                type="button"
+                className="tr-block-toggle"
+                aria-expanded={!collapsed.work}
+                onClick={() => toggleBlock("work")}
+                whileTap={tap}
+                transition={SPRING_SNAP}
+              >
+                <StateLabelCrossfade value={collapsed.work ? "Expand" : "Hide"} options={["Expand", "Hide"]} />
+              </motion.button>
             </div>
           </div>
           {!collapsed.work ? (
             <>
               <PreparationPath step={view.next.step} onReact={triggerMascot} onReset={clearMascotOverride} />
-              {workView === "cards" ? (
-                <div className="dash-metrics">
-                  <MetricLink metric={view.resume} icon="resume" onReact={triggerMascot} onReset={clearMascotOverride} />
-                  <MetricLink metric={view.interview} icon="interview" onReact={triggerMascot} onReset={clearMascotOverride} />
-                  <MetricLink metric={view.saved} icon="save" onReact={triggerMascot} onReset={clearMascotOverride} />
-                </div>
-              ) : (
-                <div className="dash-table-wrap">
-                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "14px" }}>
-                    <thead>
-                      <tr style={{ borderBottom: "1px solid var(--wb-divider)", textAlign: "left", color: "var(--wb-text-secondary)" }}>
-                        <th style={{ padding: "8px 10px" }}>Area</th>
-                        <th style={{ padding: "8px 10px" }}>Status</th>
-                        <th style={{ padding: "8px 10px" }}>Note</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {[view.resume, view.interview, view.saved].map((m) => (
-                        <tr key={m.label} style={{ borderBottom: "1px solid var(--wb-divider)" }}>
-                          <td style={{ padding: "10px" }}><Link href={m.href}>{m.label}</Link></td>
-                          <td style={{ padding: "10px", fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>{m.value}</td>
-                          <td style={{ padding: "10px", color: "var(--wb-text-secondary)" }}>{m.context}</td>
+              <div className="dash-work-stage">
+                <WorkPane active={workView === "cards"}>
+                  <div className="dash-metrics">
+                    <MetricLink metric={view.resume} icon="resume" onReact={triggerMascot} onReset={clearMascotOverride} />
+                    <MetricLink metric={view.interview} icon="interview" onReact={triggerMascot} onReset={clearMascotOverride} />
+                    <MetricLink metric={view.saved} icon="save" onReact={triggerMascot} onReset={clearMascotOverride} />
+                  </div>
+                </WorkPane>
+                <WorkPane active={workView === "table"}>
+                  <div className="dash-table-wrap">
+                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "14px" }}>
+                      <thead>
+                        <tr style={{ borderBottom: "1px solid var(--wb-divider)", textAlign: "left", color: "var(--wb-text-secondary)" }}>
+                          <th style={{ padding: "8px 10px" }}>Area</th>
+                          <th style={{ padding: "8px 10px" }}>Status</th>
+                          <th style={{ padding: "8px 10px" }}>Note</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+                      </thead>
+                      <tbody>
+                        {[view.resume, view.interview, view.saved].map((m) => (
+                          <tr key={m.label} style={{ borderBottom: "1px solid var(--wb-divider)" }}>
+                            <td style={{ padding: "10px" }}><Link href={m.href}>{m.label}</Link></td>
+                            <td className="dash-num" style={{ padding: "10px", fontWeight: 600 }}>{m.value}</td>
+                            <td style={{ padding: "10px", color: "var(--wb-text-secondary)" }}>{m.context}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </WorkPane>
+              </div>
             </>
           ) : null}
         </section>
@@ -400,7 +486,7 @@ export function Dashboard() {
         <section className="dash-profile" aria-label="Profile completion">
           <span className="dash-profile-label">Profile completion</span>
           {view.profile.status === "value" ? (
-            <span className="dash-profile-value">{view.profile.percent}%</span>
+            <span className="dash-profile-value" style={{ fontVariantNumeric: "tabular-nums" }}>{view.profile.percent}%</span>
           ) : (
             <span className="dash-profile-value">Not available</span>
           )}

@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -193,6 +194,35 @@ class InterviewCommit(BaseModel):
     session: InterviewCreate
     questions: list[InterviewCommitQuestion] = Field(min_length=1, max_length=40)
     responses: list[InterviewCommitAnswer] = Field(min_length=1, max_length=40)
+
+
+class InterviewTranscriptTurn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(min_length=1, max_length=100)
+    speaker: Literal["recruiter", "candidate"]
+    speaker_name: str = Field(min_length=1, max_length=120)
+    text: str = Field(min_length=1, max_length=8000)
+    timestamp: datetime
+
+
+class LiveInterviewSessionMeta(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: Literal["mixed", "behavioral", "behavioural", "technical", "hr"] = "mixed"
+    target_role: str | None = Field(default=None, max_length=200)
+    topic: str | None = Field(default=None, max_length=200)
+    interviewer_name: str = Field(default="Elena Vance", min_length=1, max_length=80)
+
+
+class LiveInterviewCommit(BaseModel):
+    """Transcript-only completed live interview (no video or audio fields)."""
+
+    model_config = ConfigDict(extra="forbid")
+    session: LiveInterviewSessionMeta
+    started_at: datetime
+    ended_at: datetime
+    duration_seconds: int = Field(default=0, ge=0, le=86400)
+    transcript: list[InterviewTranscriptTurn] = Field(min_length=1, max_length=400)
+    resume_summary: dict[str, Any] | None = None
 
 
 class InterviewTtsRequest(BaseModel):

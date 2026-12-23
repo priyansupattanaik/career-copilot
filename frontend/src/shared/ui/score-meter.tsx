@@ -20,7 +20,8 @@ export function ScoreMeter({ score, label, description, unit = "" }: ScoreMeterP
         return;
       }
       const progress = Math.max(0, Math.min(1, (now - start) / 600));
-      setDisplay(progress === 1 ? score : Math.round(score * (1 - (1 - progress) ** 3)));
+      const eased = 1 - (1 - progress) ** 3;
+      setDisplay(progress === 1 ? score : Math.round(score * eased));
       if (progress < 1) frame = requestAnimationFrame(tick);
     }
     return () => cancelAnimationFrame(frame);
@@ -36,7 +37,7 @@ export function ScoreMeter({ score, label, description, unit = "" }: ScoreMeterP
       aria-valuenow={score}
       aria-valuetext={description ?? score + unit}
     >
-      <strong aria-hidden="true">{score}{unit}</strong>
+      <strong aria-hidden="true" style={{ fontVariantNumeric: "tabular-nums", minWidth: "4ch", textAlign: "center" }}>{display}{unit}</strong>
     </div>
   );
 }

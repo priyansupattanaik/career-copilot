@@ -1,13 +1,59 @@
+export type TranscriptSpeaker = "recruiter" | "candidate";
+
+export type TranscriptTurn = {
+  id: string;
+  speaker: TranscriptSpeaker;
+  speaker_name: string;
+  text: string;
+  timestamp: string;
+};
+
+export type InterviewReportBreakdown = {
+  clarity?: number | null;
+  technical_depth?: number | null;
+  structure?: number | null;
+  ownership?: number | null;
+};
+
+export type SavedInterviewSummary = {
+  id: string;
+  title?: string;
+  mode?: string | null;
+  status?: string | null;
+  topic?: string | null;
+  target_role?: string | null;
+  target_company?: string | null;
+  interviewer_name?: string | null;
+  started_at?: string | null;
+  ended_at?: string | null;
+  completed_at?: string | null;
+  created_at?: string | null;
+  duration_seconds?: number | null;
+  overall_score?: number | null;
+  scoring_available?: boolean | null;
+  turn_count?: number | null;
+  candidate_turn_count?: number | null;
+  summary?: string | null;
+  report_version?: string | null;
+  report_status?: string | null;
+};
+
 export type Session = {
   id: string;
   title?: string;
   mode: string;
   status: string;
   created_at?: string;
+  started_at?: string | null;
+  ended_at?: string | null;
+  completed_at?: string | null;
+  duration_seconds?: number | null;
   question_count?: number;
   assessment_status?: string | null;
   target_role?: string | null;
   target_company?: string | null;
+  interviewer_name?: string | null;
+  topic?: string | null;
   camera_enabled?: boolean;
   microphone_enabled?: boolean;
 };
@@ -119,10 +165,15 @@ export type InterviewReportPayload = {
     planned_count?: number;
     answered_count?: number;
     overall_summary?: string;
-    overall_score?: number;
-    communication_score?: number;
-    structure_score?: number;
-    content_score?: number;
+    overall_score?: number | null;
+    communication_score?: number | null;
+    structure_score?: number | null;
+    content_score?: number | null;
+    breakdown?: InterviewReportBreakdown | null;
+    scoring_available?: boolean;
+    too_short?: boolean;
+    next_steps?: string[];
+    fallback_note?: string | null;
     strengths?: string[];
     improvements?: string[];
     practice_plan?: string[];

@@ -13,8 +13,10 @@
 }
 .community-page :is(ul, h1, h2, p) { margin: 0; padding: 0; list-style: none; }
 .community-page :is(button, a) { cursor: pointer; color: inherit; touch-action: manipulation; }
-.community-page :is(.cc-button, .cc-chip, .cc-card):active { transform: scale(0.98); }
-.community-page :is(button, a):focus-visible { outline: 3px solid var(--pen); outline-offset: 3px; }
+.community-page :is(.cc-button, .cc-chip, .cc-card) {
+  transition: border-color 140ms var(--ease-track), background-color 140ms var(--ease-track);
+}
+.community-page :is(button, a):focus-visible { outline: 3px solid var(--brand-blue); outline-offset: 3px; }
 .community-page .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .cc-search-region {
   background: var(--wb-panel);
@@ -56,7 +58,7 @@
   border-radius: 18px;
   box-shadow: 0 5px 16px #00000008;
 }
-.cc-search-field:focus-within { outline: 2px solid var(--pen); outline-offset: 2px; }
+.cc-search-field:focus-within { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
 .cc-search-icon { flex: none; }
 .community-page .cc-search-field input.cc-search-input {
   flex: 1;
@@ -71,11 +73,14 @@
   font-size: 16px;
   height: 44px;
 }
+.cc-search-field .cc-button { border-radius: 11px; }
 .cc-search-input::placeholder { color: var(--pencil); }
 .cc-search-hint, .cc-privacy p, .cc-results-summary, .cc-card-handle, .cc-card-location, .cc-role-label {
   font-size: 14px;
   color: var(--pencil);
 }
+.cc-results-summary, .cc-pagination, .cc-chip span { font-variant-numeric: tabular-nums; }
+.cc-results-summary { display: inline-block; min-width: 28ch; }
 .community-page .cc-button, .community-page .cc-chip {
   display: inline-flex;
   align-items: center;
@@ -89,7 +94,9 @@
   font-weight: 600;
 }
 .community-page .cc-button-primary { color: var(--wb-action-text); background: var(--wb-action); border-color: var(--wb-action); }
-.community-page .cc-button-primary:hover { background: var(--wb-action-hover); }
+@media (hover: hover) and (pointer: fine) {
+  .community-page .cc-button-primary:hover { background: var(--wb-action-hover); }
+}
 .community-page .cc-button:disabled { cursor: wait; opacity: .7; }
 .community-page .cc-link-button {
   display: inline-flex;
@@ -110,7 +117,9 @@
 .community-page .cc-suggestion-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .community-page .cc-chip { width: 100%; justify-content: start; padding: 18px; text-align: left; }
 .cc-chip span { margin-left: auto; color: var(--pencil); }
-.community-page :is(.cc-chip, .cc-card, .cc-button-secondary):hover { border-color: var(--pen); background: var(--wb-secondary); }
+@media (hover: hover) and (pointer: fine) {
+  .community-page :is(.cc-chip, .cc-card, .cc-button-secondary):hover { border-color: var(--pen); background: var(--wb-secondary); }
+}
 .cc-card, .cc-skeleton-row {
   display: flex;
   align-items: start;
@@ -164,4 +173,7 @@
   .community-page .cc-chip { padding: 12px 16px; }
   .cc-results-head, .cc-inline-error { align-items: start; flex-direction: column; gap: 6px; }
   .cc-card { gap: 10px; padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .community-page :is(.cc-button, .cc-chip, .cc-card) { transition: none; transform: none; }
 }

@@ -11,7 +11,13 @@ import re
 from datetime import UTC, datetime
 from typing import Any
 
-from app.features.job_listing import application_url, requirements, source_label_for
+from app.features.job_listing import (
+    application_url,
+    company_mark_inputs,
+    requirements,
+    resolve_company_mark,
+    source_label_for,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -122,6 +128,13 @@ def row_to_job(row: dict[str, Any]) -> dict[str, Any] | None:
     location = _text(row.get("location")) or None
     is_remote = row.get("is_remote")
     work_mode = "remote" if is_remote is True or "remote" in (location or "").casefold() else None
+    logos, domains, websites = company_mark_inputs(row)
+    logo_url, domain_name = resolve_company_mark(
+        logo=logos,
+        domain=domains,
+        website=websites,
+        application=link,
+    )
     return {
         "source": site,
         "original_source": site,
@@ -142,6 +155,8 @@ def row_to_job(row: dict[str, Any]) -> dict[str, Any] | None:
         "salary_max": upper,
         "salary_currency": currency if re.fullmatch(r"[A-Z]{3}", currency) else None,
         "salary_period": _INTERVAL.get(_text(row.get("interval")).casefold()),
+        "company_logo_url": logo_url,
+        "company_domain": domain_name,
     }
 
 

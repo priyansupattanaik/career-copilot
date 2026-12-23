@@ -6,40 +6,59 @@
   --wb-display: var(--title-face);
   --wb-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Core brand & semantic accents */
-  --night: #0A0A0A;
+  /* Logo blue is the brand accent. --mint stays a semantic success green. */
+  --night: #0D1017;
   --paper: #FFFFFF;
-  --neon: #C6FF1A;
-  --neon-ink: #0A0A0A;
-  --area: #C6FF1A;
-  --area-text: #0A0A0A;
+  --brand-blue: #3157FF;
+  --brand-blue-hover: #2447E6;
+  --brand-blue-active: #1B38C4;
+  --brand-blue-ink: #FFFFFF;
+  --brand-blue-soft: #EEF2FF;
+  --brand-blue-border: #C7D2FE;
+  --brand-tick: #0274AC;
+  --neon: var(--brand-blue);
+  --neon-ink: var(--brand-blue-ink);
+  --area: var(--brand-blue);
+  --area-text: var(--brand-blue-ink);
   --violet: #B07CFF;
   --mint: #19E67A;
-  --sky: #3DE0FF;
+  --sky: #72C0FF;
   --mango: #F59E0B;
   --coral: #EF4444;
   --pink: #EC4899;
 
-  /* Canonical geometry & layout tokens */
+  /* Concentric geometry. inner = max(4px, outer - padding). */
   --radius-control: 12px;
+  --radius-control-inner: max(4px, calc(var(--radius-control) - 4px));
   --radius-card: 16px;
+  --radius-card-inner: max(4px, calc(var(--radius-card) - 8px));
   --radius-panel: 20px;
+  --radius-panel-inner: max(4px, calc(var(--radius-panel) - 8px));
+  --radius-sheet: 24px;
+  --radius-sheet-inner: max(4px, calc(var(--radius-sheet) - 12px));
   --radius-pill: 999px;
   --workspace-max-width: 1200px;
 
-  /* Motion tokens */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --dur-fast: 150ms;
-  --dur-base: 300ms;
-  --dur-slow: 600ms;
-  --dur-cinematic: 900ms;
+  /* CSS stand-ins for the Motion springs in motion-system.tsx.
+     Track and panel decelerate. Snap allows one small overshoot. Exit accelerates.
+     Do not add a symmetric ease-in-out token. */
+  --ease-track: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: var(--ease-track);
+  --ease-snap: cubic-bezier(0.22, 1.12, 0.32, 1);
+  --ease-settle: var(--ease-snap);
+  --ease-spring: var(--ease-snap);
+  --ease-panel: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --dur-fast: 140ms;
+  --dur-base: 240ms;
+  --dur-slow: 420ms;
+  --dur-cinematic: 600ms;
 
   /* Shared layout & component aliases */
-  --wb-action: #C6FF1A;
-  --wb-action-text: #0A0A0A;
-  --wb-action-hover: #D4FF4D;
-  --wb-action-active: #B2E614;
+  --wb-action: var(--brand-blue);
+  --wb-action-text: var(--brand-blue-ink);
+  --wb-action-hover: var(--brand-blue-hover);
+  --wb-action-active: var(--brand-blue-active);
   --wb-header: var(--wb-canvas);
   --wb-sidebar: var(--wb-canvas);
   --wb-input: var(--wb-panel);
@@ -60,7 +79,7 @@
   --mkt-canvas: #FFFFFF;
   --mkt-card: #FFFFFF;
   --mkt-recess: #F5F5F5;
-  --mkt-ink: #0A0A0A;
+  --mkt-ink: #0D1017;
   --mkt-ink-2: #5A5A5A;
   --mkt-line: #E4E4E4;
   --mkt-stage: #000000;
@@ -68,12 +87,13 @@
   --wb-canvas: #FFFFFF;
   --wb-panel: #FFFFFF;
   --wb-secondary: #F5F5F5;
-  --wb-text: #0A0A0A;
+  --wb-text: #0D1017;
   --wb-text-secondary: #4B5563;
   --wb-text-muted: #4B5563;
   --wb-divider: #E4E4E4;
   --wb-control: #5A5A5A;
-  --wb-accent: #0A0A0A;
+  --wb-accent: var(--brand-blue);
+  --wb-focus: var(--brand-blue);
   --wb-success: #047857;
   --wb-success-surface: #ECFDF5;
   --wb-success-border: #A7F3D0;
@@ -110,8 +130,15 @@
   --wb-text-muted: #A3A3A3;
   --wb-divider: #1F1F1F;
   --wb-control: #9A9A9A;
-  --wb-accent: #C6FF1A;
-  --wb-focus: #3DE0FF;
+  --brand-blue: #72C0FF;
+  --brand-blue-hover: #94D0FF;
+  --brand-blue-active: #4CAEFF;
+  --brand-blue-ink: #0D1017;
+  --brand-blue-soft: rgba(114, 192, 255, 0.14);
+  --brand-blue-border: rgba(114, 192, 255, 0.34);
+  --brand-tick: #BDF2FF;
+  --wb-accent: var(--brand-blue);
+  --wb-focus: var(--brand-blue);
   --wb-success: #19FF8C;
   --wb-success-surface: #072015;
   --wb-success-border: rgba(25, 255, 140, 0.35);
@@ -129,5 +156,5 @@
   --wb-gap-border: rgba(184, 140, 255, 0.35);
   --wb-confirmed: #19FF8C;
   --wb-shadow: none;
-  --wb-active-glow: 0 0 0 1px #C6FF1A, 0 0 14px rgba(198, 255, 26, 0.25);
+  --wb-active-glow: 0 0 0 1px var(--brand-blue);
 }

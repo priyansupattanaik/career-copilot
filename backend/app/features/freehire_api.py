@@ -7,7 +7,15 @@ from typing import Any
 import httpx
 
 from app.core.errors import ApiError
-from app.features.job_listing import application_url, requirements, salary, source_label_for, timestamp
+from app.features.job_listing import (
+    application_url,
+    company_mark_inputs,
+    requirements,
+    resolve_company_mark,
+    salary,
+    source_label_for,
+    timestamp,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -156,6 +164,18 @@ class FreehireClient:
             employment = str(
                 item.get("employment_type") or enrichment.get("employment_type") or ""
             ).strip().casefold()
+            link = external or permalink
+            destination = "source_reported" if external else "provider_listing" if permalink else None
+            if not link and apply_url:
+                link = apply_url
+                destination = "provider_listing"
+            logos, domains, websites = company_mark_inputs(item)
+            logo_url, domain_name = resolve_company_mark(
+                logo=logos,
+                domain=domains,
+                website=websites,
+                application=link,
+            )
             job = {
                 "source": "freehire",
                 "original_source": original_source,
@@ -165,18 +185,17 @@ class FreehireClient:
                 "company": company[:200],
                 "location": str(item.get("location") or "").strip()[:200] or None,
                 "description": description,
-                "application_url": external or permalink,
-                "destination_kind": "source_reported" if external else "provider_listing" if permalink else None,
+                "application_url": link,
+                "destination_kind": destination,
                 **salary(enrichment),
                 "published_at": published_at,
                 "published_at_precision": precision,
                 "requirements": requirements(item.get("skills")),
                 "work_mode": {"on-site": "onsite", "onsite": "onsite", "hybrid": "hybrid", "remote": "remote"}.get(mode),
                 "employment_type": employment if employment in {"full-time", "part-time", "contract", "internship", "temporary"} else None,
+                "company_logo_url": logo_url,
+                "company_domain": domain_name,
             }
-            if not job["application_url"] and apply_url:
-                job["application_url"] = apply_url
-                job["destination_kind"] = "provider_listing"
             jobs.append(job)
         return jobs
 

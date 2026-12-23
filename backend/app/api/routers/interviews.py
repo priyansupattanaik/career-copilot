@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import Response as PlainResponse
+from pydantic import ValidationError
 
 from app.api.schemas import (
     InterviewCommit,
@@ -12,6 +13,7 @@ from app.api.schemas import (
     InterviewPreparationCreate,
     InterviewResponseCreate,
     InterviewTtsRequest,
+    LiveInterviewCommit,
 )
 from app.api.support import (
     utc_now,
@@ -40,10 +42,23 @@ from app.features.interview.follow_up import (
     is_follow_up_question,
     max_question_budget,
 )
-from app.features.interview.preparation import generate_interview_preparation
 from app.features.interview.intelligence import (
-    AssessmentRequest, FollowUpRequest, PlanRequest, assess_session, capabilities, choose_follow_up,
-    create_plan, report_intelligence,
+    AssessmentRequest,
+    FollowUpRequest,
+    PlanRequest,
+    assess_session,
+    capabilities,
+    choose_follow_up,
+    create_plan,
+    report_intelligence,
+)
+from app.features.interview.preparation import generate_interview_preparation
+from app.features.interview.reports import (
+    TRANSCRIPT_REPORT_VERSION,
+    build_legacy_transcript,
+    commit_transcript_report,
+    normalize_transcript,
+    summarize_interview_session,
 )
 
 router = APIRouter()
@@ -123,22 +138,36 @@ def discard_interview_plan(
 def list_interviews(
     user: CurrentUser = Depends(get_current_user), settings: Settings = Depends(get_settings)
 ):
-    """Return all interview sessions for the signed-in user, newest first.
+    """Return saved interview transcript reports for the signed-in user, newest first.
 
-    Uses the same collection and user filter as dashboard bootstrap
-    (`_latest_actions` / interview counts) so the mock-interview list stays
-    aligned with "Last mock interview" on the dashboard.
+    Each item contains metadata, score, and turn counts only. Video and audio are
+    never stored or returned. Draft/in-progress practice rows are hidden.
     """
-    sessions = owned_rows(
-        client_for(settings, user),
-        "interview_sessions",
-        user,
-        "created_at",
-        desc=True,
+    client = client_for(settings, user)
+    sessions = owned_rows(client, "interview_sessions", user, "ended_at", desc=True)
+    reports = (
+        client.table("interview_reports")
+        .select("*")
+        .eq("user_id", str(user.id))
+        .execute()
+        .data
+        or []
     )
+    latest_report_by_session: dict[str, dict[str, Any]] = {}
+    for report in sort_rows_by_recency(reports, desc=True, preferred="created_at"):
+        sid = str(report.get("session_id") or "")
+        if sid and sid not in latest_report_by_session:
+            latest_report_by_session[sid] = report
+
+    items: list[dict[str, Any]] = []
     for session in sessions:
-        session.pop("operation_fingerprint", None)
-    return sessions
+        sid = str(session.get("id") or "")
+        report_row = latest_report_by_session.get(sid)
+        transcript = session.get("transcript") if isinstance(session.get("transcript"), list) else []
+        if session.get("status") != "completed" and not transcript and not report_row:
+            continue
+        items.append(summarize_interview_session(session, report_row))
+    return items
 
 
 @router.post("/interview-preparation")
@@ -220,8 +249,11 @@ def interview_tts(
             "tts_unavailable",
             "Interviewer audio is unavailable. The question is available to read.",
         )
+    import time
+
     from app.features.interview.tts import synthesize_speech
 
+    tts_started = time.perf_counter()
     try:
         audio, media_type, provider = synthesize_speech(settings, payload.text)
     except ValueError as exc:
@@ -242,6 +274,7 @@ def interview_tts(
         logger.warning("interview_tts_failed code=%s reason=%s", code, type(exc).__name__)
         raise ApiError(503, code, user_msg) from exc
 
+    tts_ms = int((time.perf_counter() - tts_started) * 1000)
     return PlainResponse(
         content=audio,
         media_type=media_type,
@@ -249,6 +282,7 @@ def interview_tts(
             "Cache-Control": "no-store",
             "X-TTS-Provider": provider,
             "X-TTS-Kind": payload.kind,
+            "X-TTS-Latency-Ms": str(tts_ms),
         },
     )
 
@@ -390,27 +424,67 @@ async def live_recruiter_attach_resume(
 
 
 @router.post("/interviews/commit", status_code=201)
-def commit_interview(
-    payload: InterviewCommit,
+async def commit_interview(
+    payload: dict[str, Any],
     user: CurrentUser = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ):
-    """Save the completed local round and its evidence-only report."""
+    """Save a completed interview.
+
+    Accepts either a transcript-only live interview (text turns + report) or the
+    legacy planned question/answer round. No video or audio payload is accepted.
+    """
     client = client_for(settings, user)
-    body = payload.session.model_dump(mode="json")
+    if "transcript" in payload:
+        if any(key in payload for key in ("video", "audio", "recording", "media")):
+            raise ApiError(422, "media_not_supported", "Only text transcripts can be saved.")
+        try:
+            live = LiveInterviewCommit.model_validate(payload)
+        except ValidationError as exc:
+            raise ApiError(
+                422,
+                "invalid_interview_transcript",
+                "Check the transcript, timestamps, and target role before saving.",
+            ) from exc
+        result = await commit_transcript_report(
+            client,
+            user,
+            live,
+            settings,
+            now=utc_now(),
+        )
+        write_activity(
+            client,
+            user,
+            "interview_completed",
+            "Live interview transcript and report saved",
+            "interview_session",
+            str((result.get("session") or {}).get("id") or ""),
+        )
+        return {**result, "message": "Interview saved. Review your transcript and report."}
+
+    try:
+        legacy = InterviewCommit.model_validate(payload)
+    except ValidationError as exc:
+        raise ApiError(
+            422,
+            "invalid_interview_commit",
+            "Check the interview payload before saving.",
+        ) from exc
+    body = legacy.session.model_dump(mode="json")
     body["target_role"] = (body.get("target_role") or "").strip() or None
-    if payload.plan_id is not None and payload.plan_id != payload.operation_id:
+    if legacy.plan_id is not None and legacy.plan_id != legacy.operation_id:
         raise ApiError(422, "interview_plan_identity", "The round identity must match the prepared plan.")
-    if payload.plan_id is not None and len(payload.responses) != len(payload.questions):
+    if legacy.plan_id is not None and len(legacy.responses) != len(legacy.questions):
         raise ApiError(409, "interview_questions_unanswered", "Answer every planned question before completing the round.")
     result = commit_live_interview(
         client,
         user,
-        operation_id=payload.operation_id,
-        plan_id=payload.plan_id,
+        operation_id=legacy.operation_id,
+        plan_id=legacy.plan_id,
         session_fields=body,
-        questions_in=[item.model_dump(mode="json") for item in payload.questions],
-        responses_in=[item.model_dump(mode="json") for item in payload.responses],
+        questions_in=[item.model_dump(mode="json") for item in legacy.questions],
+        responses_in=[item.model_dump(mode="json") for item in legacy.responses],
         now=utc_now(),
     )
     return result
@@ -477,21 +551,21 @@ def delete_interview(
     settings: Settings = Depends(get_settings),
 ):
     """
-    Permanently delete a mock interview session for the signed-in candidate.
-    Cascades to interview_questions, interview_responses, and interview_reports in DB.
-    Also removes any interview media files referenced by responses.
+    Permanently delete a mock interview session, its transcript, and its report.
+    Video and audio are never stored, so there are no media files to remove.
     """
     client = client_for(settings, user)
     owned_row(client, "interview_sessions", session_id, user)
 
     sid = str(session_id)
     uid = str(user.id)
+    client.table("interview_reports").delete().eq("session_id", sid).eq("user_id", uid).execute()
     client.table("interview_sessions").delete().eq("id", sid).eq("user_id", uid).execute()
     write_activity(
         client,
         user,
         "interview_deleted",
-        "Practice session deleted",
+        "Interview transcript and report deleted",
         "interview_session",
         sid,
     )
@@ -907,6 +981,7 @@ async def _create_interview_report(
         turns=turns,
         target_role=session.get("target_role"),
         mode=session.get("mode"),
+        fallback_on_error=True,
     )
     report_row = {
         "user_id": str(user.id),
@@ -1024,17 +1099,37 @@ async def get_interview_report(
     responses = owned_rows_for_session(client, "interview_responses", session_id, user)
     question_ids = {str(question["id"]) for question in questions}
     body = report.get("report") or {}
+    report_version = report.get("report_version") or (
+        body.get("report_version") if isinstance(body, dict) else None
+    )
+    is_transcript_report = report_version == TRANSCRIPT_REPORT_VERSION
     assessment_enabled = bool(getattr(settings, "interview_assessment_enabled", False))
-    if isinstance(body, dict):
+    # Transcript reports keep their coaching scores regardless of legacy assessment gating.
+    if isinstance(body, dict) and not is_transcript_report:
         from app.features.interview.agent.safeguards import gate_numerical_scores
 
         body = gate_numerical_scores(dict(body), assessment_enabled)
         report = {**report, "report": body}
-    if not assessment_enabled:
+    if not assessment_enabled and not is_transcript_report:
         for k in ("overall_score", "communication_score", "structure_score", "content_score"):
             if k in report:
                 report[k] = None
-    reviewed_ids = {str(review.get("question_id")) for review in body.get("question_reviews") or []}
+
+    raw_transcript = session.get("transcript")
+    if isinstance(raw_transcript, list) and raw_transcript:
+        transcript = normalize_transcript(raw_transcript)
+    else:
+        transcript = build_legacy_transcript(
+            questions,
+            responses,
+            interviewer_name=session.get("interviewer_name"),
+        )
+    session.pop("transcript", None)
+
+    reviewed_ids = {
+        str(review.get("question_id"))
+        for review in (body.get("question_reviews") if isinstance(body, dict) else []) or []
+    }
     unlinked = []
     for response in responses:
         text = response.get("typed_response") or response.get("transcript")
@@ -1043,6 +1138,7 @@ async def get_interview_report(
     return {
         "session": session,
         "report": report,
+        "transcript": transcript,
         "intelligence": report_intelligence(client, user, session),
         "missing_question_count": len(question_ids - reviewed_ids),
         "unlinked_answers": unlinked,

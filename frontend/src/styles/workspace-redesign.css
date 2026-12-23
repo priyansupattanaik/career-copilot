@@ -74,7 +74,7 @@
 /* 5. Focus-visible accessibility ring using canonical NEON accent */
 .workbench-route-content :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
 .settings-route-content :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid #c6ff1a;
+  outline: 2px solid var(--brand-blue);
   outline-offset: 2px;
 }
 

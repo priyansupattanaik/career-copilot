@@ -13,6 +13,9 @@ import type { Session } from "@/features/interview/interview.types";
 
 export type StatusTone = "neutral" | "accent" | "success" | "warning" | "danger";
 
+export const PRIVACY_NOTE =
+  "Video is never recorded or saved. Only your text transcript, date/time, and feedback report are stored.";
+
 const MODE_LABELS: Record<string, string> = {
   mixed: "Mixed",
   behavioural: "Behavioural",
@@ -236,4 +239,71 @@ export function answerCaption(review: {
 export function progressPercent(done: number, total: number): number {
   if (!Number.isFinite(total) || total <= 0) return 0;
   return Math.max(0, Math.min(100, Math.round((done / total) * 100)));
+}
+
+/** Exact local date and time, e.g. "23 Dec 2026 · 12:05 PM". */
+export function formatSessionDateTime(value?: string | null): string | null {
+  if (!value) return null;
+  const stamp = Date.parse(value);
+  if (!Number.isFinite(stamp)) return null;
+  const date = new Date(stamp);
+  const datePart = new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+  const timePart = new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(date);
+  return `${datePart} · ${timePart}`;
+}
+
+/** Local clock time for a transcript turn, e.g. "12:05:03". */
+export function formatTurnClock(value?: string | null): string {
+  if (!value) return "--:--:--";
+  const stamp = Date.parse(value);
+  if (!Number.isFinite(stamp)) return "--:--:--";
+  return new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).format(new Date(stamp));
+}
+
+/** Human duration, e.g. "8m 42s". */
+export function formatDuration(seconds?: number | null): string | null {
+  if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return null;
+  const total = Math.round(seconds);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const remainder = total % 60;
+  if (hours > 0) return `${hours}h ${minutes}m ${remainder}s`;
+  if (minutes > 0) return `${minutes}m ${remainder}s`;
+  return `${remainder}s`;
+}
+
+/** Build a plain-text transcript export (text only, no audio/video references). */
+export function buildTranscriptText(options: {
+  role?: string | null;
+  interviewerName?: string | null;
+  dateTime?: string | null;
+  duration?: string | null;
+  turns: Array<{ speaker: string; speaker_name: string; text: string; timestamp: string }>;
+}): string {
+  const header = [
+    `Interview transcript — ${options.role || "Mock interview"}`,
+    options.interviewerName ? `Interviewer: ${options.interviewerName}` : null,
+    options.dateTime ? `Date: ${options.dateTime}` : null,
+    options.duration ? `Duration: ${options.duration}` : null,
+    "Stored as text only. No video or audio was saved.",
+    "",
+  ].filter((line): line is string => line !== null);
+  const lines = options.turns.map((turn) => {
+    const speaker = turn.speaker === "recruiter" ? "Interviewer" : "Candidate";
+    return `[${formatTurnClock(turn.timestamp)}] ${turn.speaker_name || speaker} (${speaker}): ${turn.text}`;
+  });
+  return [...header, ...lines].join("\n");
 }

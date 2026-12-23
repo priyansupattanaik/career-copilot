@@ -13,6 +13,7 @@ import { authMessage, usernameTaken, type AuthOperation } from "@/features/auth/
 import { APP_AUTH_TIMEOUT_MS, withTimeout } from "@/features/auth/api/timeout";
 import { passwordRevealName } from "@/features/auth/password-reveal";
 import { entryHref, returnDestination, safeRedirectPath } from "@/features/auth/safe-path";
+import { CrossfadeLabel, SPRING_EXIT, SPRING_PANEL, SPRING_SNAP } from "@/components/ui/motion-system";
 import { useUsernameAvailability } from "@/features/auth/hooks/use-username-availability";
 import { ACCESS_TOKEN_STORAGE_KEY, supabaseUrl, supabasePublishableKey } from "@/shared/config";
 import { prefetchRoute, warmUpBackend } from "@/shared/route-prefetch";
@@ -44,15 +45,15 @@ function Shell({ children, mode, status }: { children: ReactNode; mode?: Mode; s
         <main id="main-content" className="auth-stage">
           <EntryPreview background={<SignInLightBend ambient />} />
           <section className="auth-panel" aria-label="Authentication">
-            <motion.div layout="position" transition={{ layout: { duration: reduced ? 0 : 0.24, ease: [0.22, 0.75, 0.3, 1] } }} className={"auth-surface" + (status ? " auth-status" : "")} data-mode={mode}>
-              <motion.div layout transition={{ duration: reduced ? 0 : 0.24, ease: [0.22, 0.75, 0.3, 1] }} className="auth-paper" aria-hidden="true" style={{ borderRadius: 20 }} />
+            <motion.div layout="position" transition={reduced ? { duration: 0 } : SPRING_PANEL} className={"auth-surface" + (status ? " auth-status" : "")} data-mode={mode}>
+              <motion.div layout transition={reduced ? { duration: 0 } : SPRING_PANEL} className="auth-paper" aria-hidden="true" style={{ borderRadius: 20 }} />
               {mode && <AuthModeTabs mode={mode} next={next} />}
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div key={mode ?? "status"}
-                  initial={{ opacity: 0, y: reduced ? 0 : 5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: reduced ? 0 : -3, transition: { duration: reduced ? 0 : 0.075 } }}
-                  transition={{ duration: reduced ? 0 : 0.18, ease: [0.22, 0.75, 0.3, 1] }}>
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0, transition: reduced ? { duration: 0 } : SPRING_EXIT }}
+                  transition={reduced ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
                   {children}
                 </motion.div>
               </AnimatePresence>
@@ -100,7 +101,7 @@ function useEntry() {
 
 function AuthModeTabs({ mode, next }: { mode: Mode; next: string | null }) {
   const pill = <motion.span className="auth-mode-pill" layoutId="auth-mode-pill"
-    transition={{ type: "spring", stiffness: 380, damping: 30 }} />;
+    transition={SPRING_SNAP} />;
   return (
     <nav className="auth-mode-tabs" aria-label="Authentication mode">
       <Link
@@ -151,17 +152,27 @@ function Spinner() {
   return <span className="auth-spinner" aria-hidden="true" />;
 }
 
-function Action({ children, busy, disabled, secondary, type = "button", onClick }: {
-  children: ReactNode;
-  busy?: string | false;
+function Action({ label, busyLabel, busy = false, icon, disabled, secondary, type = "button", onClick }: {
+  label: string;
+  busyLabel: string;
+  busy?: boolean;
+  icon?: ReactNode;
   disabled?: boolean;
   secondary?: boolean;
   type?: "button" | "submit";
   onClick?: () => void;
 }) {
   return (
-    <motion.button whileTap={{ scale: 0.99 }} className={"auth-action" + (secondary ? " auth-action-secondary" : "")} type={type} disabled={disabled} onClick={onClick}>
-      {busy ? <><Spinner />{busy}</> : children}
+    <motion.button
+      whileTap={disabled || busy ? undefined : { scale: 0.98 }}
+      transition={SPRING_SNAP}
+      className={"auth-action" + (secondary ? " auth-action-secondary" : "")}
+      type={type}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {busy ? <Spinner /> : icon}
+      <CrossfadeLabel value={busy ? busyLabel : label} labels={[label, busyLabel]} />
     </motion.button>
   );
 }
@@ -171,7 +182,7 @@ function Feedback({ children, tone = "error" }: { children: ReactNode; tone?: "e
     <AnimatePresence>
       {children && (
         <motion.p role={tone === "error" ? "alert" : "status"} className={"auth-feedback auth-feedback-" + tone}
-          initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.12, ease: [0.4, 0, 1, 1] } }} transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}>
           {tone === "success" ? <Check size={16} /> : <CircleAlert size={16} />}
           <span>{children}</span>
         </motion.p>
@@ -218,15 +229,22 @@ function GoogleEntry({ next, disabled }: { next: string | null; disabled: boolea
 
   return (
     <>
-      <Action secondary disabled={disabled || loading} busy={loading && "Connecting…"} onClick={() => void connect()}>
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.4a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.6-5.1 3.6-8.8Z" />
-          <path fill="#34A853" d="M12 24c3.3 0 6-1.1 7.9-2.9l-3.9-3a7.3 7.3 0 0 1-10.8-3.9h-4v3.1A12 12 0 0 0 12 24Z" />
-          <path fill="#FBBC05" d="M5.2 14.2a7.2 7.2 0 0 1 0-4.4V6.7h-4a12 12 0 0 0 0 10.6Z" />
-          <path fill="#EA4335" d="M12 4.7c1.8 0 3.4.6 4.6 1.8L20 3.1A11.5 11.5 0 0 0 12 0 12 12 0 0 0 1.2 6.7l4 3.1A7.2 7.2 0 0 1 12 4.7Z" />
-        </svg>
-        Continue with Google
-      </Action>
+      <Action
+        secondary
+        disabled={disabled || loading}
+        busy={loading}
+        label="Continue with Google"
+        busyLabel="Connecting…"
+        onClick={() => void connect()}
+        icon={
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.4a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.6-5.1 3.6-8.8Z" />
+            <path fill="#34A853" d="M12 24c3.3 0 6-1.1 7.9-2.9l-3.9-3a7.3 7.3 0 0 1-10.8-3.9h-4v3.1A12 12 0 0 0 12 24Z" />
+            <path fill="#FBBC05" d="M5.2 14.2a7.2 7.2 0 0 1 0-4.4V6.7h-4a12 12 0 0 0 0 10.6Z" />
+            <path fill="#EA4335" d="M12 4.7c1.8 0 3.4.6 4.6 1.8L20 3.1A11.5 11.5 0 0 0 12 0 12 12 0 0 0 1.2 6.7l4 3.1A7.2 7.2 0 0 1 12 4.7Z" />
+          </svg>
+        }
+      />
       <Feedback>{error}</Feedback>
       <div className="auth-divider">or continue with email</div>
     </>
@@ -410,10 +428,14 @@ function SignInScreen() {
           />
           <Feedback>{error}</Feedback>
         </div>
-        <Action type="submit" disabled={busy} busy={pending === "signin" && "Signing in…"}>
-          <span>Sign in</span>
-          <span className="auth-action-arrow" aria-hidden="true">→</span>
-        </Action>
+        <Action
+          type="submit"
+          disabled={busy}
+          busy={pending === "signin"}
+          label="Sign in"
+          busyLabel="Signing in…"
+          icon={<span className="auth-action-arrow" aria-hidden="true">→</span>}
+        />
       </form>
       <span className="auth-sr" role="status">{busy ? "Signing in…" : ""}</span>
       <p className="auth-switch">
@@ -626,12 +648,16 @@ function SignUpScreen() {
           </div>
           <Feedback>{error}</Feedback>
         </div>
-        <Action type="submit" disabled={!!pending} busy={pending === "signup" && "Creating account…"}>
-          <span>Create account</span>
-          <span className="auth-action-arrow" aria-hidden="true">→</span>
-        </Action>
+        <Action
+          type="submit"
+          disabled={!!pending}
+          busy={pending === "signup"}
+          label="Create account"
+          busyLabel="Creating…"
+          icon={<span className="auth-action-arrow" aria-hidden="true">→</span>}
+        />
       </form>
-      <span className="auth-sr" role="status">{pending === "signup" ? "Creating account…" : ""}</span>
+      <span className="auth-sr" role="status">{pending === "signup" ? "Creating…" : ""}</span>
       <p className="auth-switch">
         Already have an account? <Link href={entryHref("/sign-in", next)}>Sign in instead</Link>
       </p>
@@ -717,7 +743,7 @@ function PasswordUpdate({ next }: { next: string | null }) {
             value={confirmation} error={mismatch} onChange={event => setConfirmation(event.target.value)} />
           <Feedback>{error}</Feedback>
         </div>
-        <Action type="submit" disabled={!!pending} busy={pending === "password" && "Updating password…"}>Update password</Action>
+        <Action type="submit" disabled={!!pending} busy={pending === "password"} label="Update password" busyLabel="Updating password…" />
       </form>
       <span className="auth-sr" role="status">{pending ? "Updating password…" : ""}</span>
     </Shell>

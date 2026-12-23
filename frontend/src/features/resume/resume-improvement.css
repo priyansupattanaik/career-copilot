@@ -171,7 +171,7 @@
   font-weight: 600;
   cursor: pointer;
   touch-action: manipulation;
-  transition: border-color 160ms var(--ease-standard), background-color 160ms var(--ease-standard), color 160ms var(--ease-standard);
+  transition: border-color 160ms var(--ease-track), background-color 160ms var(--ease-track), color 160ms var(--ease-track);
 }
 
 .ri-check input {

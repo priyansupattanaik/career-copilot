@@ -40,7 +40,13 @@ export function useInterviewDevice(kind: "video" | "audio") {
     request.current = controller;
     setState("requesting");
     try {
-      const opened = await navigator.mediaDevices.getUserMedia({ video: kind === "video", audio: kind === "audio" });
+      const opened = await navigator.mediaDevices.getUserMedia({
+        video: kind === "video",
+        audio:
+          kind === "audio"
+            ? { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+            : false,
+      });
       const tracks = kind === "video" ? opened.getVideoTracks() : opened.getAudioTracks();
       if (controller.signal.aborted || !tracks.some((track) => track.readyState === "live")) {
         opened.getTracks().forEach((track) => track.stop());

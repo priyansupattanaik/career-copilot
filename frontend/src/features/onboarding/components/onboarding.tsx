@@ -2,6 +2,7 @@ import { BrandMark } from "@/components/ui/brand-mark";
 import { Link } from "@/shared/ui/router-link";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { useEffect, useRef, useState } from "react";
+import { CrossfadeLabel } from "@/components/ui/motion-system";
 import { useNavigate } from "react-router-dom";
 
 import { getProfile, patchProfile } from "@/features/profile/profile.api";
@@ -410,8 +411,11 @@ export function Onboarding() {
                     Skip step
                   </button>
                 ) : null}
-                <button type="submit" className="wb-btn-primary" style={{ padding: "12px 24px" }} disabled={saving}>
-                  {step < totalSteps - 1 ? "Continue →" : saving ? "Saving…" : saveError ? "Retry save" : "Save profile"}
+                <button type="submit" className="wb-btn-primary" style={{ padding: "12px 24px", minHeight: 44 }} disabled={saving}>
+                  <CrossfadeLabel
+                    value={step < totalSteps - 1 ? "Continue →" : saving ? "Saving…" : saveError ? "Retry save" : "Save profile"}
+                    labels={["Continue →", "Saving…", "Retry save", "Save profile"]}
+                  />
                 </button>
               </div>
             </div>

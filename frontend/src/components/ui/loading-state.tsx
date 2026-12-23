@@ -73,7 +73,7 @@ export default function LoadingState({
               animation:
                 d === null
                   ? "none"
-                  : `pixel-on ${dur}ms ease-in-out ${d}ms infinite`,
+                  : `pixel-on ${dur}ms cubic-bezier(0.22, 1, 0.36, 1) ${d}ms infinite`,
             }}
           />
         ))}
@@ -89,7 +89,7 @@ export default function LoadingState({
       >
         {label}
       </span>
-      <span className="font-mono text-[12px] text-muted-foreground tabular-nums">
+      <span className="font-mono text-[12px] text-muted-foreground tabular-nums" style={{ minWidth: "5.5ch", textAlign: "end" }}>
         {elapsed}
       </span>
     </div>

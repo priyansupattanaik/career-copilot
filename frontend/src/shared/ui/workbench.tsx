@@ -513,19 +513,19 @@ export function ScoreRing({
 
     const duration = 600;
     const startTime = performance.now();
+    const target = numericScore;
+    let frame = 0;
 
     function step(currentTime: number) {
       const elapsed = currentTime - startTime;
       const progress = Math.min(1, elapsed / duration);
-      // easeOutCubic
       const ease = 1 - Math.pow(1 - progress, 3);
-      setDisplayNumber(Math.round(ease * (numericScore ?? 0)));
-      if (progress < 1) {
-        requestAnimationFrame(step);
-      }
+      setDisplayNumber(Math.round(ease * target));
+      if (progress < 1) frame = requestAnimationFrame(step);
     }
 
-    requestAnimationFrame(step);
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
   }, [numericScore, reduceMotion]);
 
   const targetOffset =

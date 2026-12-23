@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { motion } from "motion/react";
+import { SPRING_SNAP } from "@/components/ui/motion-system";
 import {
   PROFILE_SECTIONS,
   type ProfileSectionId,
@@ -68,7 +69,7 @@ export function StickySectionTabs({
               <motion.span
                 layoutId="profile-section-active-pill"
                 className="motion-tab-indicator"
-                transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                transition={SPRING_SNAP}
                 aria-hidden="true"
               />
             )}

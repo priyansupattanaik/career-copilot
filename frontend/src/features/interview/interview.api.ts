@@ -1,19 +1,34 @@
 import { apiRequest } from "@/shared/lib/client";
+import type {
+  InterviewReportPayload,
+  SavedInterviewSummary,
+  Session,
+  TranscriptTurn,
+} from "./interview.types";
 
-export interface InterviewHistoryItem {
-  id: string;
-  target_role?: string | null;
-  topic?: string | null;
-  created_at?: string | null;
-  status?: string | null;
-  overall_score?: number | null;
-}
+export type InterviewHistoryItem = SavedInterviewSummary;
+
+export type SavedInterviewReportResponse = {
+  session: Session;
+  report: InterviewReportPayload;
+  transcript: TranscriptTurn[];
+  missing_question_count?: number;
+  unlinked_answers?: Array<{ id: string; text: string }>;
+  intelligence?: {
+    source: string;
+    difficulty: string;
+    sources: Array<{ kind: string; availability: string }>;
+    assessment: unknown;
+  } | null;
+};
 
 export type LiveInterviewStage = "greeting" | "request_resume" | "interviewing" | "wrap_up";
 
 export type LiveRecruiterMessage = {
+  id?: string;
   role: "recruiter" | "candidate";
   text: string;
+  created_at?: string;
   interrupted?: boolean;
 };
 
@@ -50,8 +65,10 @@ export type LiveRecruiterTurnResponse = {
   request_resume_ui: boolean;
   detected_role?: string | null;
   question_topic?: string | null;
+  follow_up_intent?: string | null;
   should_wrap_up: boolean;
   provider: string;
+  llm_turn_ms?: number | null;
 };
 
 export type LiveRecruiterResumeResponse = {
@@ -64,8 +81,14 @@ export function deleteInterview(sessionId: string) {
   return apiRequest<void>(`/interviews/${sessionId}`, { method: "DELETE" });
 }
 
-export function listInterviewSessions() {
-  return apiRequest<InterviewHistoryItem[]>("/interviews");
+export function listInterviewReports(signal?: AbortSignal) {
+  return apiRequest<SavedInterviewSummary[] | { sessions?: SavedInterviewSummary[] }>("/interviews", {
+    signal,
+  });
+}
+
+export function getInterviewReport(sessionId: string, signal?: AbortSignal) {
+  return apiRequest<SavedInterviewReportResponse>(`/interviews/${sessionId}/report`, { signal });
 }
 
 export function requestLiveRecruiterTurn(payload: LiveRecruiterTurnRequest, signal?: AbortSignal) {
@@ -73,7 +96,7 @@ export function requestLiveRecruiterTurn(payload: LiveRecruiterTurnRequest, sign
     method: "POST",
     body: JSON.stringify(payload),
     signal,
-    timeoutMs: 30000,
+    timeoutMs: 10000,
   });
 }
 
@@ -92,23 +115,29 @@ export function attachLiveRecruiterResume(params: { file?: File; resumeId?: stri
   });
 }
 
-export function commitLiveRecruiterSession(payload: {
+export type LiveTranscriptCommitPayload = {
   session: {
-    mode: "behavioral" | "technical" | "mixed";
+    mode: "mixed" | "behavioral" | "behavioural" | "technical" | "hr";
     target_role?: string | null;
     topic?: string | null;
+    interviewer_name?: string;
   };
-  questions: Array<{ position: number; question: string; question_type?: string | null }>;
-  responses: Array<{
-    position: number;
-    transcript?: string | null;
-    typed_response?: string | null;
-    duration_seconds?: number | null;
-  }>;
-}) {
-  return apiRequest<{ session?: { id?: string }; id?: string }>("/interviews/commit", {
+  started_at: string;
+  ended_at: string;
+  duration_seconds: number;
+  transcript: TranscriptTurn[];
+  resume_summary?: LiveRecruiterResumeSummary | null;
+};
+
+export function commitLiveInterviewTranscript(payload: LiveTranscriptCommitPayload) {
+  return apiRequest<{
+    session?: { id?: string };
+    report?: { id?: string };
+    id?: string;
+    message?: string;
+  }>("/interviews/commit", {
     method: "POST",
     body: JSON.stringify(payload),
-    timeoutMs: 45000,
+    timeoutMs: 60000,
   });
 }

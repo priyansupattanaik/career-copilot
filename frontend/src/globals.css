@@ -35,13 +35,12 @@
   --radius-lg: 16px;
   --radius-xl: 20px;
   --radius-full: 999px;
-  /* Premium identity: one curve, no overshoot. Entrances decelerate, exits accelerate. */
-  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
-  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  --ease-out: var(--ease-enter);
-  --ease-spring: var(--ease-standard);
-  --ease-press: var(--ease-standard);
+  /* Spring stand-ins. Track decelerates, snap overshoots once, exit accelerates. */
+  --ease-standard: var(--ease-track);
+  --ease-enter: var(--ease-track);
+  --ease-out: var(--ease-track);
+  --ease-spring: var(--ease-snap);
+  --ease-press: var(--ease-snap);
   --duration-micro: 120ms;
   --duration-press: 140ms;
   --duration-quick: 180ms;
@@ -176,51 +175,51 @@ button {
   a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="next"] svg,
   button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="go"] svg,
   button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="next"] svg {
-    animation: ci-nudge-right 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: ci-nudge-right 340ms var(--ease-track);
   }
   a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="back"] svg,
   button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="back"] svg {
-    animation: ci-nudge-left 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: ci-nudge-left 340ms var(--ease-track);
   }
   a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="expand"] svg,
   button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="expand"] svg,
   a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="save"] svg,
   button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="save"] svg {
-    animation: ci-nudge-down 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: ci-nudge-down 340ms var(--ease-track);
   }
   a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="upload"] svg,
   button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="upload"] svg {
-    animation: ci-nudge-up 360ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: ci-nudge-up 360ms var(--ease-track);
   }
   a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="logout"] svg,
   button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="logout"] svg {
-    animation: ci-nudge-right 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: ci-nudge-right 340ms var(--ease-track);
   }
   a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="refresh"] svg,
   button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="refresh"] svg {
-    animation: ci-spin-once 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: ci-spin-once 520ms var(--ease-track);
   }
   a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="add"] svg,
   button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="add"] svg,
   a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="close"] svg,
   button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="close"] svg {
-    animation: ci-turn-90 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: ci-turn-90 320ms var(--ease-track) forwards;
   }
   a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="settings"] svg,
   button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="settings"] svg {
-    animation: ci-gear-turn 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: ci-gear-turn 420ms var(--ease-track) forwards;
   }
   a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="edit"] svg,
   button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="edit"] svg {
-    animation: ci-wiggle-edit 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: ci-wiggle-edit 420ms var(--ease-track);
   }
   a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="trash"] svg,
   button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="trash"] svg {
-    animation: ci-shake-trash 380ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: ci-shake-trash 380ms var(--ease-track);
   }
   a:not([aria-disabled="true"]):hover .copilot-icon[data-icon="assist"] svg,
   button:not(:disabled):not([aria-disabled="true"]):hover .copilot-icon[data-icon="assist"] svg {
-    animation: ci-sparkle-twist 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: ci-sparkle-twist 520ms var(--ease-track);
   }
 }
 
@@ -236,7 +235,7 @@ a .copilot-icon,
 button .copilot-icon,
 [role="button"] .copilot-icon {
   transform-origin: center;
-  transition: opacity 180ms ease-out;
+  transition: opacity 180ms var(--ease-track);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -393,18 +392,18 @@ p {
     background 220ms var(--ease-out),
     border-color 220ms var(--ease-out),
     box-shadow 220ms var(--ease-out),
-    transform var(--duration-press) var(--ease-press),
+    transform 140ms var(--ease-snap),
     color 220ms var(--ease-out);
 }
-.button:hover {
-  box-shadow: var(--shadow-md);
-  border-color: color-mix(in srgb, var(--primary-strong) 40%, var(--border));
+@media (hover: hover) and (pointer: fine) {
+  .button:hover {
+    box-shadow: var(--shadow-md);
+    border-color: color-mix(in srgb, var(--primary-strong) 40%, var(--border));
+  }
 }
-/* Instant press feedback (Apple §1) — interruptible; no input lock */
 .button:active {
   box-shadow: var(--shadow-sm);
-  transform: scale(0.985);
-  transition-duration: var(--duration-press);
+  transform: scale(0.98);
 }
 .button-primary {
   background: var(--primary-strong);
@@ -587,7 +586,7 @@ p {
   height: 100%;
   background: var(--primary-strong);
   border-right: none;
-  transition: width 300ms ease;
+  transition: width 300ms var(--ease-track);
 }
 .page-heading {
   display: flex;
@@ -662,26 +661,6 @@ p {
 @keyframes shimmer {
   to {
     background-position: -200% 0;
-  }
-}
-@keyframes activity-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-@keyframes page-enter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
 .brand {
@@ -811,12 +790,6 @@ p {
   line-height: 1.4;
 }
 
-/* Public Profile Nav & Enhancements */
-@keyframes publicProfilePulse {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 0.9; }
-}
-
 /* Workspace shell — left sidebar + header */
 /* In-flow account menu (above profile button) — never clipped by absolute/overflow bugs */
 /* Collapsed rail: keep account menu readable over content */
@@ -850,7 +823,7 @@ p {
   transform: none;
 }
 .icon-button:active {
-  transform: scale(0.985);
+  transform: scale(0.98);
 }
 
 /* Header account chip (replaces odd square avatar button) */
@@ -1020,7 +993,7 @@ td {
     color-mix(in srgb, var(--border) 70%, transparent) 100%
   );
   background-size: 200% 100%;
-  animation: shimmer 1.4s ease-in-out infinite;
+  animation: shimmer 1.4s linear infinite;
 }
 .skeleton-line {
   height: 12px;
@@ -1336,7 +1309,8 @@ html {
 }
 
 .theme-toggle {
-  min-height: 38px;
+  min-height: 44px;
+  min-width: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1349,34 +1323,35 @@ html {
   font-size: var(--text-sm);
   font-weight: 600;
   transition:
-    background 180ms var(--ease-out),
-    border-color 180ms var(--ease-out),
-    transform 100ms ease-out;
-}
-.theme-toggle:hover {
-  background: var(--surface-muted);
-  border-color: var(--border-strong);
+    background 180ms var(--ease-track),
+    border-color 180ms var(--ease-track),
+    transform 140ms var(--ease-snap);
 }
 .theme-toggle:active {
-  transform: scale(0.985);
+  transform: scale(0.98);
 }
 .theme-toggle-compact {
-  width: 40px;
+  width: 44px;
   padding: 8px;
   border-color: transparent;
   background: color-mix(in srgb, var(--text) 6%, transparent);
 }
-.theme-toggle-compact:hover {
-  background: color-mix(in srgb, var(--text) 12%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .theme-toggle:hover {
+    background: var(--surface-muted);
+    border-color: var(--border-strong);
+  }
+  .theme-toggle-compact:hover {
+    background: color-mix(in srgb, var(--text) 12%, transparent);
+  }
 }
 
-/* Theme wash: the outgoing page fades on the exit curve, the incoming page
-   settles 2px and a touch of brightness. One shot, no overshoot. */
+/* Theme wash: opacity and brightness only. No spatial rise. */
 ::view-transition-old(root) {
   animation: theme-wash-out 400ms var(--ease-exit) both;
 }
 ::view-transition-new(root) {
-  animation: theme-wash-in 480ms var(--ease-standard) both;
+  animation: theme-wash-in 480ms var(--ease-track) both;
 }
 @keyframes theme-wash-out {
   to {
@@ -1388,12 +1363,10 @@ html {
   from {
     opacity: 0;
     filter: brightness(1.05);
-    transform: translateY(2px);
   }
   to {
     opacity: 1;
     filter: brightness(1);
-    transform: translateY(0);
   }
 }
 
@@ -1868,7 +1841,7 @@ select option {
 .workspace .button:active,
 .workspace .icon-button:active,
 .workspace .avatar:active {
-  transform: scale(0.985);
+  transform: scale(0.98);
 }
 
 .workspace .icon-button {
@@ -1901,7 +1874,7 @@ select option {
 @keyframes apple-sheet-in {
   from {
     opacity: 0;
-    transform: scale(0.985) translateY(6px);
+    transform: scale(0.98);
   }
   to {
     opacity: 1;
@@ -1978,6 +1951,19 @@ select option {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+@keyframes cc-modal-in {
+  from { opacity: 0; transform: scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .modal-panel,
+  .cc-modal-card {
+    animation: cc-modal-in 420ms var(--ease-panel) both;
+  }
+  .cc-modal-backdrop {
+    animation: cc-fade-in 280ms var(--ease-track) both;
+  }
+}
 .workspace .progress {
   height: 6px;
   border: 0;
@@ -2022,27 +2008,15 @@ select option {
 
 /* Auth: frosted form, soft system material aside */
 
-/* Page enter — cross-fade (interruptible; reduced motion stays opacity-only) */
-@keyframes page-enter-fade {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 /* Accessibility defaults */
 @media (prefers-reduced-motion: reduce) {
   .workspace .button,
   .workspace .icon-button,
   .workspace .avatar {
     transition:
-      opacity 200ms ease,
-      background 200ms ease,
-      border-color 200ms ease !important;
+      opacity 200ms var(--ease-track),
+      background 200ms var(--ease-track),
+      border-color 200ms var(--ease-track) !important;
   }
   .workspace .button:active {
     transform: none !important;
@@ -2074,16 +2048,6 @@ select option {
    CAREER NAVIGATION SYSTEM — LANDING PAGE DESIGN SYSTEM & TOKENS
    ========================================================================== */
 
-/* 03 Signal Strip (Section 3) */
-@keyframes signal-marquee {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
 /* 04 Sequence Section */
 
 /* 05 Evidence Engine Section */
@@ -2099,12 +2063,6 @@ select option {
   font-weight: 600;
   margin-bottom: 16px;
 }
-@keyframes path-dash {
-  to {
-    stroke-dashoffset: -100;
-  }
-}
-
 /* 06 Resume-to-Role Mapping Section */
 
 /* 08 Skill Gap Learning Route Section */
@@ -2499,7 +2457,7 @@ select option {
 .nav5-wrapper {
   font-family: var(--font-ui);
   /* Opacity-only enter: transform on this layer would flatten backdrop-filter. */
-  animation: nav5-enter 0.55s cubic-bezier(0.32, 0.72, 0, 1) backwards;
+  animation: nav5-enter 0.42s var(--ease-track) backwards;
 }
 .nav5-brand {
   min-width: 0;
@@ -2532,14 +2490,14 @@ select option {
 }
 .nav5-morph-bar {
   transition:
-    transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
-    max-width 420ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-radius 420ms cubic-bezier(0.16, 1, 0.3, 1),
-    height 420ms cubic-bezier(0.16, 1, 0.3, 1),
-    padding 420ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 320ms ease,
-    border-color 320ms ease,
-    box-shadow 420ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform 420ms var(--ease-panel),
+    max-width 420ms var(--ease-panel),
+    border-radius 420ms var(--ease-panel),
+    height 420ms var(--ease-panel),
+    padding 420ms var(--ease-panel),
+    background-color 320ms var(--ease-track),
+    border-color 320ms var(--ease-track),
+    box-shadow 420ms var(--ease-panel);
   will-change: transform, max-width, border-radius;
 }
 .nav5-pill::before {
@@ -2901,43 +2859,7 @@ select option {
   color: var(--home-muted);
 }
 
-/* ===== Landing motion system =============================================
-   Entrance + scroll reveals + ambient life. Transform/opacity only, so no
-   layout shift and no horizontal overflow. `prefers-reduced-motion` users
-   get the static page: the global reduced-motion kill switch zeroes every
-   duration below, and useReveal never hides elements for them at all. ====== */
-
-@keyframes cc-rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes cc-pulse {
-  0%,
-  100% {
-    opacity: 0.45;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.12);
-  }
-}
-@keyframes cc-bob {
-  0%,
-  100% {
-    transform: none;
-  }
-}
-
-/* Hero entrance — staggered rise on first paint. */
-
-/* Ambient life inside the hero mock window. */
+/* Landing: no ambient rise, pulse, or bob. Scroll reveals stay opacity/state. */
 .home-page[data-motion="paused"] .copilot-icon [class^="ci-"] {
   animation-play-state: paused;
 }
@@ -3037,7 +2959,7 @@ select option {
 .home-footer-nav a {
   color: inherit;
   text-decoration: none;
-  transition: color 0.25s ease;
+  transition: color 0.25s var(--ease-track);
 }
 .home-footer-nav a:hover {
   color: var(--home-text);
@@ -3086,7 +3008,7 @@ select option {
 
 /* Shared Career Copilot design language
    The landing page is the visual source of truth for the product: quiet paper,
-   text-led hierarchy, blue wayfinding, lime action, and soft material surfaces. */
+   text-led hierarchy, logo-blue action, and soft material surfaces. */
 :root {
   --app-paper: var(--background);
   --app-panel: var(--surface);
@@ -3165,14 +3087,14 @@ select option {
 .workspace a.button {
   border-radius: 999px;
   transition:
-    transform 100ms ease-out,
-    background 180ms var(--ease-out),
-    border-color 180ms var(--ease-out),
-    box-shadow 180ms var(--ease-out);
+    transform 140ms var(--ease-snap),
+    background 180ms var(--ease-track),
+    border-color 180ms var(--ease-track),
+    box-shadow 180ms var(--ease-track);
 }
 .workspace .button:active,
 .workspace a.button:active {
-  transform: scale(0.985);
+  transform: scale(0.98);
 }
 .workspace .button-primary,
 .workspace a.button-primary {
@@ -3281,10 +3203,10 @@ select option {
   }
 }
 
-/* Auth + dashboard refresh: the same calm paper / deep text / lime language as the landing page. */
+/* Auth + dashboard refresh: the same calm paper / deep text / logo-blue language as the landing page. */
 
 /* Auth primary actions must keep a measured contrast in both themes. The
-   dark paper/text system uses a lime action surface so labels never disappear
+   dark paper/text system uses a logo-blue action surface so labels never disappear
    against the light text token. */
 
 /* Create-account is a five-field form: keep its complete first-paint surface
@@ -3358,7 +3280,6 @@ select option {
   color: var(--app-text);
 }
 .workspace .feature-page .path-card:hover {
-  transform: translateY(-2px);
   border-color: color-mix(
     in srgb,
     var(--app-blue) 38%,
@@ -3483,9 +3404,9 @@ select option {
   border: 1px solid var(--app-line);
   border-radius: 14px;
   transition:
-    border-color 160ms ease,
-    background 160ms ease,
-    box-shadow 160ms ease;
+    border-color 160ms var(--ease-track),
+    background 160ms var(--ease-track),
+    box-shadow 160ms var(--ease-track);
 }
 .profile-resume-row.is-selected {
   border-color: var(--app-blue);
@@ -3601,14 +3522,17 @@ select option {
     var(--profile-text) 28%,
     var(--profile-line)
   );
-  transform: translateY(-1px);
 }
-
-@media (prefers-reduced-motion: reduce) {
+@media (hover: hover) and (pointer: fine) {
+  .workspace
+    .profile-page-body
+    > .profile-card:not(.profile-resume-studio) {
+    transition: transform 180ms var(--ease-track), border-color 180ms var(--ease-track);
+  }
   .workspace
     .profile-page-body
     > .profile-card:not(.profile-resume-studio):hover {
-    transform: none;
+    transform: translateY(-1px);
   }
 }
 
@@ -3693,7 +3617,6 @@ select option {
     var(--profile-text) 25%,
     var(--profile-line)
   );
-  transform: translateY(-1px);
 }
 
 .workspace
@@ -3915,17 +3838,6 @@ select option {
   }
 }
 
-/* Auth aurora: a restrained landing-palette light field behind the introduction copy. */
-
-@keyframes auth-aurora-drift {
-  from {
-    transform: translate3d(-2%, 1%, 0) scale(1);
-  }
-  to {
-    transform: translate3d(3%, -2%, 0) scale(1.06);
-  }
-}
-
 /* Final collapsed-rail override: keep the narrow rail icon-first and centered. */
 
 /* Settings page visual contract: quiet segmented navigation, no offset/mint
@@ -4083,7 +3995,7 @@ select option {
   overflow: hidden;
   box-sizing: border-box;
   transform-origin: top left;
-  animation: apple-sheet-in 320ms var(--ease-enter);
+  animation: apple-sheet-in 280ms var(--ease-snap) both;
 }
 .phone-country-search {
   border: 0;
@@ -4422,57 +4334,6 @@ select option {
   opacity: 0.045;
 }
 
-/* ===== Landing ambient motion ============================================
-   Subtle, looping life after the first-paint rise. Transform/opacity only
-   (no layout shift, no overflow). Paused with data-motion and reduced-motion. */
-@keyframes cc-wave {
-  0%,
-  100% {
-    transform: scaleY(0.28);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-@keyframes cc-soft-glow {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-@keyframes cc-window-breathe {
-  0%,
-  100% {
-    transform: translateY(0) scale(1);
-  }
-  50% {
-    transform: translateY(-3px) scale(1.006);
-  }
-}
-@keyframes cc-cursor-on {
-  0%,
-  49% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes cc-cursor-blink {
-  0%,
-  45%,
-  100% {
-    opacity: 1;
-  }
-  55%,
-  90% {
-    opacity: 0;
-  }
-}
 .home-response-line i:nth-child(1) {
   animation-delay: 0s;
 }
@@ -4503,21 +4364,13 @@ select option {
 .home-response-line i:nth-child(10) {
   animation-delay: 0.24s;
 }
-.home-window-dots i:nth-child(1) {
-  animation: cc-soft-glow 3.2s ease-in-out infinite;
-}
-.home-window-dots i:nth-child(2) {
-  animation: cc-soft-glow 3.2s ease-in-out 0.4s infinite;
-}
-.home-window-dots i:nth-child(3) {
-  animation: cc-soft-glow 3.2s ease-in-out 0.8s infinite;
-}
-
-.home-feature {
-  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-.home-feature:hover {
-  transform: translateY(-6px);
+@media (hover: hover) and (pointer: fine) {
+  .home-feature {
+    transition: transform 320ms var(--ease-track);
+  }
+  .home-feature:hover {
+    transform: translateY(-6px);
+  }
 }
 
 .home-page[data-motion="paused"] .nav5-wrapper {
@@ -4676,43 +4529,6 @@ body,
 
 .empty-sparkline span {
   transform-origin: bottom center;
-  animation: dash-bar 1.4s var(--ease-out) infinite alternate;
-}
-
-.empty-sparkline span:nth-child(1) {
-  animation-delay: 0ms;
-}
-.empty-sparkline span:nth-child(2) {
-  animation-delay: 80ms;
-}
-.empty-sparkline span:nth-child(3) {
-  animation-delay: 160ms;
-}
-.empty-sparkline span:nth-child(4) {
-  animation-delay: 240ms;
-}
-.empty-sparkline span:nth-child(5) {
-  animation-delay: 320ms;
-}
-
-@keyframes dash-rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes dash-bar {
-  from {
-    transform: scaleY(0.45);
-  }
-  to {
-    transform: scaleY(1);
-  }
 }
 
 .score-ring-progress {
@@ -4734,11 +4550,6 @@ body,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .empty-sparkline span {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
   .trend-chart-line,
   .trend-chart-area,
   .trend-chart-dot,
@@ -4784,22 +4595,6 @@ body,
    Auth is an editorial split. Workspace chrome uses the same hairline glass
    language without changing product IA or form fields. ===================== */
 
-/* Both forms stay mounted on one track. The track slides; the card never unmounts. */
-@keyframes auth-pair-settle {
-  from { transform: translateY(8px); }
-  to { transform: none; }
-}
-@keyframes glass-rise {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 /* Ethereal Glass workspace chrome. Ice-blue + Outfit. CSS-only hairlines.
    Layouts, form fields, nav labels, interview studio, and ATS internals stay. */
 
@@ -4818,8 +4613,7 @@ body,
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   transition:
-    transform 520ms cubic-bezier(0.32, 0.72, 0, 1),
-    border-color 520ms cubic-bezier(0.32, 0.72, 0, 1);
+    border-color 180ms var(--ease-track);
 }
 
 .workspace .button,
@@ -4828,9 +4622,9 @@ body,
 .workspace .page-heading-actions a.button {
   border-radius: 999px;
   transition:
-    transform 420ms cubic-bezier(0.32, 0.72, 0, 1),
-    background-color 420ms cubic-bezier(0.32, 0.72, 0, 1),
-    border-color 420ms cubic-bezier(0.32, 0.72, 0, 1);
+    transform 140ms var(--ease-snap),
+    background-color 180ms var(--ease-track),
+    border-color 180ms var(--ease-track);
 }
 .workspace .button:active,
 .workspace a.button:active,
@@ -4933,7 +4727,7 @@ body,
 }
 
 .mini-ring-progress {
-  transition: stroke-dashoffset 720ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: stroke-dashoffset 720ms var(--ease-track);
 }
 
 .score-ring-sheen {
@@ -4942,14 +4736,10 @@ body,
   pointer-events: none;
 }
 
-.score-ring[data-drawn="true"] .score-ring-sheen {
-  opacity: 0.85;
-}
-
+.score-ring[data-drawn="true"] .score-ring-sheen,
 .score-ring[data-drawn="true"] .score-ring-sheen-spin {
-  transform-origin: 50% 50%;
-  transform-box: view-box;
-  animation: dashboard-ring-sheen 4.2s linear infinite;
+  opacity: 0;
+  animation: none;
 }
 
 .score-ring[data-tone="success"] .score-ring-progress {
@@ -4962,24 +4752,6 @@ body,
 
 .score-ring[data-tone="accent"] .score-ring-progress {
   stroke: var(--accent, var(--primary-strong));
-}
-
-@keyframes dashboard-ring-sheen {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes dashboard-skel-shine {
-  from {
-    background-position: 120% 0;
-  }
-  to {
-    background-position: -40% 0;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5059,7 +4831,7 @@ body,
   gap: 8px;
   min-height: 44px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: max(4px, calc(14px - 5px));
   font-size: 15px;
   overflow-wrap: anywhere;
   cursor: pointer;
@@ -5083,8 +4855,8 @@ body,
   outline-offset: 2px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .cc-select-trigger svg { transition: transform 160ms ease; }
-  .cc-select-menu { animation: cc-options-in 120ms ease-out; }
+  .cc-select-trigger svg { transition: transform 160ms var(--ease-snap); }
+  .cc-select-menu { animation: cc-options-in 120ms var(--ease-track); }
 }
 @keyframes cc-options-in { from { opacity: 0; } }
 @supports (appearance: base-select) {

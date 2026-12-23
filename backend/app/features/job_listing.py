@@ -1,9 +1,10 @@
 """Validation and presentation of source-reported job data."""
+import ipaddress
 import re
 from datetime import datetime
 from math import isfinite
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 PLATFORM_LABELS = {
     "linkedin": "LinkedIn",
@@ -58,6 +59,189 @@ def application_url(value):
     except ValueError:
         pass
     return None
+
+
+# Registrable hosts of job boards and listing APIs. Subdomains are the same source.
+_AGGREGATOR_DOMAINS = frozenset({
+    "freehire.me",
+    "linkedin.com",
+    "indeed.com",
+    "greenhouse.io",
+    "lever.co",
+    "ashbyhq.com",
+    "workday.com",
+    "myworkdayjobs.com",
+    "smartrecruiters.com",
+    "breezy.hr",
+    "icims.com",
+    "jobvite.com",
+    "ziprecruiter.com",
+    "glassdoor.com",
+    "remotive.com",
+    "remoteok.com",
+    "remoteok.io",
+    "jobicy.com",
+    "himalayas.app",
+})
+_LOGO_KEYS = (
+    "company_logo_url",
+    "company_logo",
+    "companyLogo",
+    "employer_logo",
+    "logo_url",
+    "logo",
+)
+_DOMAIN_KEYS = ("company_domain", "companyDomain")
+_WEBSITE_KEYS = (
+    "company_website",
+    "companyWebsite",
+    "company_url",
+    "website",
+    "employer_website",
+)
+_MAX_LOGO_URL_LENGTH = 2000
+_HOST_RE = re.compile(
+    r"(?=.{1,253}\Z)"
+    r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
+    r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z"
+)
+
+
+def _unsafe_url_text(value: Any) -> bool:
+    return not isinstance(value, str) or not value or bool(re.search(r"[\s\\\x00-\x1f\x7f]", value))
+
+
+def _hostname_rejected(hostname: str | None) -> bool:
+    if not hostname or "%" in hostname or any(label == "" for label in hostname.split(".")):
+        return True
+    try:
+        ipaddress.ip_address(hostname)
+    except ValueError:
+        pass
+    else:
+        return True
+    folded = hostname.casefold()
+    return folded == "localhost" or folded.endswith((".local", ".localhost", ".internal"))
+
+
+def _is_aggregator_host(hostname: str) -> bool:
+    host = hostname.casefold().rstrip(".")
+    return any(host == domain or host.endswith("." + domain) for domain in _AGGREGATOR_DOMAINS)
+
+
+def _candidates(value: Any) -> list[Any]:
+    if value is None:
+        return []
+    items = value if isinstance(value, (list, tuple)) else (value,)
+    found: list[Any] = []
+    for item in items:
+        if isinstance(item, (list, tuple)):
+            found.extend(_candidates(item))
+        elif isinstance(item, str):
+            if item:
+                found.append(item)
+        elif item is not None:
+            found.append(item)
+    return found
+
+
+def _record_values(record: Any, keys: tuple[str, ...]) -> list[Any]:
+    if not isinstance(record, dict):
+        return []
+    values: list[Any] = []
+    for key in keys:
+        if key not in record:
+            continue
+        value = record[key]
+        if isinstance(value, str) and not value:
+            continue
+        if value is None:
+            continue
+        values.append(value)
+    return values
+
+
+def company_mark_inputs(record: Any) -> tuple[list[Any], list[Any], list[Any]]:
+    """Logo, domain, and website candidates from an upstream job dict."""
+    enrichment = record.get("enrichment") if isinstance(record, dict) else None
+    if not isinstance(enrichment, dict):
+        enrichment = {}
+    domains = _record_values(record, _DOMAIN_KEYS) + _record_values(enrichment, _DOMAIN_KEYS)
+    websites = _record_values(record, _WEBSITE_KEYS) + _record_values(enrichment, _WEBSITE_KEYS)
+    return _record_values(record, _LOGO_KEYS), domains, websites
+
+
+def https_logo_url(value: Any) -> str | None:
+    """Accept only an https logo URL. Aggregator hosts are allowed; they serve real logos."""
+    if _unsafe_url_text(value) or len(value) > _MAX_LOGO_URL_LENGTH:
+        return None
+    try:
+        url = urlsplit(value)
+        host = url.hostname
+        if url.scheme.casefold() != "https" or not host or url.username is not None or url.password is not None:
+            return None
+        _ = url.port
+    except ValueError:
+        return None
+    if _hostname_rejected(host):
+        return None
+    return value
+
+
+def company_domain(value: Any) -> str | None:
+    """Employer registrable host from a bare domain or an http(s) URL. Never an aggregator."""
+    if _unsafe_url_text(value):
+        return None
+    if "://" in value:
+        try:
+            url = urlsplit(value)
+            host = url.hostname
+            if url.scheme.casefold() not in {"http", "https"} or not host or url.username is not None or url.password is not None:
+                return None
+            _ = url.port
+        except ValueError:
+            return None
+    else:
+        if any(char in value for char in "/?#@:"):
+            return None
+        host = value
+    host = host.casefold().rstrip(".")
+    while host.startswith("www."):
+        host = host[4:]
+    if _hostname_rejected(host) or "." not in host or _is_aggregator_host(host) or not _HOST_RE.fullmatch(host):
+        return None
+    return host
+
+
+def favicon_logo_url(domain: Any) -> str | None:
+    """Public Google S2 URL for a verified employer domain. The browser loads it; do not fetch it."""
+    host = company_domain(domain)
+    if not host:
+        return None
+    return f"https://www.google.com/s2/favicons?domain={quote(host, safe='')}&sz=128"
+
+
+def resolve_company_mark(
+    *,
+    logo: Any = None,
+    domain: Any = None,
+    website: Any = None,
+    application: Any = None,
+) -> tuple[str | None, str | None]:
+    """Pick a logo URL and employer domain. Application URLs are the last domain candidate."""
+    chosen_logo = None
+    for candidate in _candidates(logo):
+        chosen_logo = https_logo_url(candidate)
+        if chosen_logo:
+            break
+    chosen_domain = None
+    for candidate in (*_candidates(domain), *_candidates(website), *_candidates(application)):
+        chosen_domain = company_domain(candidate)
+        if chosen_domain:
+            break
+    if chosen_logo is None and chosen_domain:
+        chosen_logo = favicon_logo_url(chosen_domain)
+    return chosen_logo, chosen_domain
 
 
 def timestamp(value):
@@ -117,6 +301,13 @@ def stored_listing(row):
     job["source_label"] = row.get("source_label") or source_label_for(row.get("source"), row.get("original_source"))
     if job.get("published_at_precision") not in {"datetime", "date"}:
         job["published_at_precision"] = "datetime" if job.get("published_at") else None
+    logo_url, domain_name = resolve_company_mark(
+        logo=row.get("company_logo_url"),
+        domain=row.get("company_domain"),
+        application=job.get("application_url"),
+    )
+    job["company_logo_url"] = logo_url
+    job["company_domain"] = domain_name
     return job
 
 

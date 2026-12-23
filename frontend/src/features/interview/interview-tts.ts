@@ -15,7 +15,14 @@ export type SpeakOptions = {
   signal?: AbortSignal;
   /** Prefer Groq Orpheus when available (default true). */
   preferServer?: boolean;
+  /** Fired only when audible playback actually begins (`audio.onplaying` / `utterance.onstart`). */
   onStart?: () => void;
+  /** Fired when audio stalls waiting for buffer (`onwaiting`) or resumes (`onplaying`). */
+  onBuffering?: (buffering: boolean) => void;
+  /** Fired when audio pauses before ending. */
+  onPause?: () => void;
+  /** Latency telemetry callback for server TTS fetch. */
+  onTiming?: (timing: { ttsFirstByteMs: number; provider: string }) => void;
 };
 
 export type TtsStatus = {
@@ -32,8 +39,13 @@ export type TtsStatus = {
 let cachedStatus: TtsStatus | null = null;
 let statusFetchedAt = 0;
 const STATUS_TTL_MS = 60_000;
-/** Server may try Groq then NVIDIA. Keep this long enough, then use the browser. */
-const SERVER_TTS_FETCH_MS = 28_000;
+/** Server may try Groq then NVIDIA. Fail over to browser quickly so calls never stall. */
+const SERVER_TTS_FETCH_MS = 12_000;
+
+export function prewarmInterviewTts(): void {
+  if (isDemoSession()) return;
+  void fetchInterviewTtsStatus().catch(() => undefined);
+}
 
 /** Active HTMLAudioElement so we can cancel cleanly between turns. */
 let activeAudio: HTMLAudioElement | null = null;
@@ -146,12 +158,18 @@ function mergeAbortSignals(signals: Array<AbortSignal | undefined>): AbortSignal
   return controller.signal;
 }
 
-async function fetchServerTtsBlob(text: string, kind: InterviewTtsKind, signal?: AbortSignal): Promise<Blob> {
+async function fetchServerTtsBlob(
+  text: string,
+  kind: InterviewTtsKind,
+  signal?: AbortSignal,
+  onTiming?: SpeakOptions["onTiming"],
+): Promise<Blob> {
   const base = resolveApiBase();
   const headers = await interviewAuthHeaders();
   const timeout = new AbortController();
   const timer = window.setTimeout(() => timeout.abort(), SERVER_TTS_FETCH_MS);
   const combined = mergeAbortSignals([signal, timeout.signal]);
+  const startedAt = performance.now();
   try {
     const res = await fetch(`${base}/interviews/tts`, {
       method: "POST",
@@ -160,6 +178,9 @@ async function fetchServerTtsBlob(text: string, kind: InterviewTtsKind, signal?:
       signal: combined,
       body: JSON.stringify({ text, kind }),
     });
+    const ttsFirstByteMs = Math.round(performance.now() - startedAt);
+    const provider = res.headers.get("X-TTS-Provider") || "server";
+    onTiming?.({ ttsFirstByteMs, provider });
     if (!res.ok) {
       const detail = await res.text().catch(() => "");
       throw new Error(`Server TTS failed (${res.status})${detail ? `: ${detail.slice(0, 120)}` : ""}`);
@@ -174,7 +195,7 @@ async function fetchServerTtsBlob(text: string, kind: InterviewTtsKind, signal?:
   }
 }
 
-function playBlob(blob: Blob, signal?: AbortSignal, onStart?: () => void): Promise<void> {
+function playBlob(blob: Blob, signal?: AbortSignal, options?: Pick<SpeakOptions, "onStart" | "onBuffering" | "onPause">): Promise<void> {
   return new Promise((resolve, reject) => {
     cancelInterviewSpeech();
     if (signal?.aborted) {
@@ -184,12 +205,13 @@ function playBlob(blob: Blob, signal?: AbortSignal, onStart?: () => void): Promi
     const url = URL.createObjectURL(blob);
     activeObjectUrl = url;
     const audio = new Audio(url);
+    audio.preload = "auto";
     activeAudio = audio;
     let settled = false;
 
     const cleanup = () => {
       window.clearTimeout(timeout);
-      audio.onplaying = audio.onended = audio.onerror = null;
+      audio.onplaying = audio.onwaiting = audio.onpause = audio.onended = audio.onerror = null;
       if (activeAudio === audio) activeAudio = null;
       if (activeObjectUrl === url) {
         try {
@@ -205,6 +227,7 @@ function playBlob(blob: Blob, signal?: AbortSignal, onStart?: () => void): Promi
     const finish = (err?: Error) => {
       if (settled) return;
       settled = true;
+      options?.onBuffering?.(false);
       cleanup();
       if (err) reject(err);
       else resolve();
@@ -222,7 +245,18 @@ function playBlob(blob: Blob, signal?: AbortSignal, onStart?: () => void): Promi
     signal?.addEventListener("abort", onAbort, { once: true });
     audio.onended = () => finish();
     audio.onerror = () => finish(new Error("Audio playback failed"));
-    audio.onplaying = () => onStart?.();
+    audio.onwaiting = () => {
+      if (!settled) options?.onBuffering?.(true);
+    };
+    audio.onpause = () => {
+      if (!settled && !audio.ended) options?.onPause?.();
+    };
+    audio.onplaying = () => {
+      if (!settled) {
+        options?.onBuffering?.(false);
+        options?.onStart?.();
+      }
+    };
 
     const timeout = window.setTimeout(() => {
       audio.pause();
@@ -401,11 +435,15 @@ export async function speakInterviewLine(text: string, options?: SpeakOptions): 
     try {
       const status = await fetchInterviewTtsStatus();
       if (status.configured) {
-        const blob = await fetchServerTtsBlob(line, kind, options?.signal);
+        const blob = await fetchServerTtsBlob(line, kind, options?.signal, options?.onTiming);
         if (options?.signal?.aborted) {
           throw new DOMException("Aborted", "AbortError");
         }
-        await playBlob(blob, options?.signal, options?.onStart);
+        await playBlob(blob, options?.signal, {
+          onStart: options?.onStart,
+          onBuffering: options?.onBuffering,
+          onPause: options?.onPause,
+        });
         return;
       }
     } catch (err) {

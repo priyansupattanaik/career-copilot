@@ -103,6 +103,7 @@ const WORKSPACE_PREFETCH_HREFS = [
   "/dashboard",
   "/resume-analysis",
   "/mock-interview",
+  "/mock-interview/reports",
   "/mock-interview/preparation",
   "/learning",
   "/jobs",

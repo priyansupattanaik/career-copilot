@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { Button } from "@/shared/ui/workbench";
+import { CrossfadeLabel } from "@/components/ui/motion-system";
 import { controls, discoveryState } from "../model/discovery";
 import type { DiscoveryPreferences } from "../model/discovery";
 import { getDiscoveryPreferences, getJobSearchProfile, setDiscoveryPreferences, setJobSearchProfile } from "../jobs.api";
@@ -76,7 +77,15 @@ export function DiscoveryControls({ state, onChange }: {
         </div>
 
         <details className="jobs-extra-filters">
-          <summary>Filters{active ? ` (${active})` : ""}</summary>
+          <summary>
+            <CrossfadeLabel
+              value={active ? "count" : "plain"}
+              items={[
+                { id: "plain", label: "Filters" },
+                { id: "count", label: <>Filters (<span className="jobs-stable-num">{active}</span>)</> },
+              ]}
+            />
+          </summary>
           <div className="jobs-filter-grid">
             <div className="jobs-filter-field">
               <label htmlFor="discovery-location">Location</label>
@@ -204,7 +213,9 @@ export function PreferencesForm({ session, onSaved }: { session: string; onSaved
             </label>
           </div>
           <div className="jobs-actions">
-            <Button type="submit" variant="secondary" disabled={saving}>{saving ? "Saving…" : "Save preferences"}</Button>
+            <Button type="submit" variant="secondary" disabled={saving}>
+              <CrossfadeLabel value={saving ? "Saving…" : "Save preferences"} labels={["Save preferences", "Saving…"]} />
+            </Button>
           </div>
         </form>
       ) : null}
@@ -301,7 +312,9 @@ export function SearchProfileForm({ session, onSaved }: { session: string; onSav
             </label>
           </div>
           <div className="jobs-actions">
-            <Button type="submit" variant="secondary" disabled={saving}>{saving ? "Saving…" : "Save search profile"}</Button>
+            <Button type="submit" variant="secondary" disabled={saving}>
+              <CrossfadeLabel value={saving ? "Saving…" : "Save search profile"} labels={["Save search profile", "Saving…"]} />
+            </Button>
           </div>
         </form>
       ) : null}

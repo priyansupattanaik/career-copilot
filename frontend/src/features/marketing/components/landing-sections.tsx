@@ -312,7 +312,7 @@ function ReadinessAndProfileSection() {
           <ReadinessVisual progress={1} />
         </Reveal>
 
-        <Reveal delay={90} className="lr-dual-col">
+        <Reveal className="lr-dual-col">
           <h2 className="lr-dual-title">
             <LandingIcon name="eye" size={22} />
             <span>Public profile.</span>

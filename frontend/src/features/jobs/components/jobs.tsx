@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
+import { motion, useReducedMotion } from "motion/react";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
+import { CrossfadeLabel, SPRING_SNAP } from "@/components/ui/motion-system";
 import { Link } from "@/shared/ui/router-link";
 import { Button, Collapsible, CollapsibleContent, CollapsibleTrigger, EmptyState, PageHeader } from "@/shared/ui/workbench";
 import { Card } from "@/shared/ui/primitives";
@@ -11,6 +13,7 @@ import type { Job, Recommendation, SavedJobRow, SavedJobStatus } from "../model/
 import { isPipelineStatus } from "../model/jobs.types";
 import { currentJobsSession, useJobsSession } from "../use-jobs-session";
 import { JobCard } from "./job-card";
+import { CompanyLogo } from "./company-logo";
 import { JobCardSkeleton } from "./job-card-skeleton";
 import { JobFacts, JobModal, type JobAction } from "./job-modal";
 import { DiscoveryControls, PreferencesForm, SearchProfileForm } from "./discovery-controls";
@@ -38,6 +41,28 @@ function relativeUpdated(value?: string | null) {
 }
 type Feed = { key: string; jobs: Job[]; recommendations: Recommendation[]; total: number; catalogTotal?: number; shortlistLimit?: number; error?: string };
 type Selection = { id: string; key: string; trigger: HTMLButtonElement };
+
+function JobsTab({ pressed, layoutId, onClick, children }: {
+  pressed: boolean;
+  layoutId: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  const reduced = useReducedMotion();
+  return (
+    <Button variant="ghost" aria-pressed={pressed} onClick={onClick} className="jobs-tab">
+      {pressed ? (
+        <motion.span
+          className="jobs-tab-indicator"
+          layoutId={layoutId}
+          transition={reduced ? { duration: 0 } : SPRING_SNAP}
+          aria-hidden="true"
+        />
+      ) : null}
+      <span className="jobs-tab-label">{children}</span>
+    </Button>
+  );
+}
 
 function statusFor(rows: SavedJobRow[], jobId: string) {
   const row = rows.find(item => (item.job_id ?? item.jobs?.id) === jobId);
@@ -305,11 +330,11 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
         actions={<Link className="wb-button wb-button-ghost" href="/jobs">Back to jobs</Link>} />}
       {savedOnly ? (
         <nav className="jobs-tabs jobs-pipeline" aria-label="Job pipeline">
-          <Button variant="ghost" aria-pressed={tab === "all"} onClick={() => setParams({})}>All tracked</Button>
+          <JobsTab pressed={tab === "all"} layoutId="jobs-pipeline-tab" onClick={() => setParams({})}>All tracked</JobsTab>
           {pipeline.map(([value, label]) => (
-            <Button key={value} variant="ghost" aria-pressed={tab === value} onClick={() => setParams({ status: value })}>
-              <span className="jobs-tabular">{label} ({saved.filter(row => group(row.status) === value).length})</span>
-            </Button>
+            <JobsTab key={value} pressed={tab === value} layoutId="jobs-pipeline-tab" onClick={() => setParams({ status: value })}>
+              {label} (<span className="jobs-stable-num">{saved.filter(row => group(row.status) === value).length}</span>)
+            </JobsTab>
           ))}
         </nav>
       ) : (
@@ -320,18 +345,22 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
             actions={
               <div className="jobs-actions">
                 <Button variant="secondary" disabled={searching} onClick={() => void refresh()} data-testid="freehire-sync">
-                  <CopilotIcon name="refresh" size={16} />{searching ? "Refreshing…" : "Refresh listings"}
+                  <CopilotIcon name="refresh" size={16} />
+                  <CrossfadeLabel
+                    value={searching ? "Refreshing…" : "Refresh listings"}
+                    labels={["Refresh listings", "Refreshing…"]}
+                  />
                 </Button>
                 <Link className="wb-button wb-button-secondary" href="/jobs/saved">
-                  <CopilotIcon name="save" size={16} />Saved ({saved.filter(row => isPipelineStatus(row.status)).length})
+                  <CopilotIcon name="save" size={16} />Saved (<span className="jobs-stable-num">{saved.filter(row => isPipelineStatus(row.status)).length}</span>)
                 </Link>
               </div>
             }
           />
           <section className="jobs-toolbar ui-card" aria-label="Job discovery controls">
             {session !== "demo" && <nav className="jobs-tabs" aria-label="Job discovery mode">
-              <Button variant="ghost" aria-pressed={!personalized} onClick={() => changeMode("explore")}>Explore</Button>
-              <Button variant="ghost" aria-pressed={personalized} onClick={() => changeMode("recommended")}>Recommendations</Button>
+              <JobsTab pressed={!personalized} layoutId="jobs-mode-tab" onClick={() => changeMode("explore")}>Explore</JobsTab>
+              <JobsTab pressed={personalized} layoutId="jobs-mode-tab" onClick={() => changeMode("recommended")}>Recommendations</JobsTab>
             </nav>}
             <DiscoveryControls state={query} onChange={changeSearch} />
             <div className="jobs-actions">
@@ -414,8 +443,11 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
               </div>
             ))}
           </div>
-          {preview && <aside className="jobs-preview ui-card ui-enter" aria-label="Job details">
-            <p className="jobs-preview-company">{preview.company}</p>
+          {preview && <aside className="jobs-preview ui-card" aria-label="Job details">
+            <div className="jobs-preview-identity">
+              <CompanyLogo company={preview.company} logoUrl={preview.company_logo_url} domain={preview.company_domain} />
+              <p className="jobs-preview-company">{preview.company}</p>
+            </div>
             <h2>{preview.title}</h2>
             <JobFacts preview={!activeJob} key={preview.id} job={preview}
               recommendation={recommendations.find(row => row.job.id === preview.id)}
@@ -431,23 +463,22 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
       {!savedOnly && current && !current.error && (query.page > 1 || current.total > PAGE_SIZE) ? (
         <nav className="jobs-actions jobs-pagination" aria-label="Job results pages">
           <Button variant="secondary" disabled={query.page <= 1} onClick={() => changePage(query.page - 1)}>Previous page</Button>
-          <span className="jobs-tabular">Page {query.page}</span>
+          <span className="jobs-tabular jobs-page-label">Page {query.page}</span>
           <Button variant="secondary" disabled={query.page * PAGE_SIZE >= current.total} onClick={() => changePage(query.page + 1)}>Next page</Button>
         </nav>
       ) : null}
 
-      {compact && activeJob ? (
-        <JobModal
-          job={activeJob}
-          recommendation={recommendations.find(row => row.job.id === activeJob.id)}
-          status={statusFor(saved, activeJob.id)}
-          busy={mutations.pending.includes(activeJob.id)}
-          error={mutations.error}
-          onAction={action => void mutations.run(activeJob.id, action, statusFor(saved, activeJob.id))}
-          onClose={() => setSelected(null)}
-          trigger={selected?.trigger ?? null}
-        />
-      ) : null}
+      <JobModal
+        open={Boolean(compact && activeJob)}
+        job={activeJob ?? null}
+        recommendation={activeJob ? recommendations.find(row => row.job.id === activeJob.id) : undefined}
+        status={activeJob ? statusFor(saved, activeJob.id) : undefined}
+        busy={activeJob ? mutations.pending.includes(activeJob.id) : false}
+        error={mutations.error}
+        onAction={action => { if (activeJob) void mutations.run(activeJob.id, action, statusFor(saved, activeJob.id)); }}
+        onClose={() => setSelected(null)}
+        trigger={selected?.trigger ?? null}
+      />
     </div>
   );
 }

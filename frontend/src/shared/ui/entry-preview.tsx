@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { AudioLines, Check, FileCheck2, LockKeyhole, Map, Mic, ScanText } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
+import { PANEL_SPRING_TRANSITION, SPRING_SNAP } from "@/components/ui/motion-system";
 
 const tools = [
   { title: "Resume match", icon: ScanText, detail: "Backend Engineer" },
@@ -20,6 +21,7 @@ function Waveform() {
 
 export function EntryPreview({ background }: { background: ReactNode }) {
   const [active, setActive] = useState(0);
+  const reduced = useReducedMotion();
   return (
     <aside className="auth-showcase" aria-label="Career Copilot product preview">
       {background}
@@ -28,7 +30,8 @@ export function EntryPreview({ background }: { background: ReactNode }) {
           const slot = (index - active + tools.length) % tools.length;
           return (
             <motion.button type="button" key={title} layout="position"
-              transition={{ type: "spring", stiffness: 250, damping: 28 }}
+              whileTap={reduced ? undefined : { scale: 0.98 }}
+              transition={reduced ? { duration: 0 } : { ...SPRING_SNAP, layout: PANEL_SPRING_TRANSITION }}
               className="auth-tile" data-slot={slot} aria-pressed={active === index}
               onClick={() => setActive(index)}>
               <span className="auth-glass">

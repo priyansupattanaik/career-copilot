@@ -23,10 +23,10 @@
 .marked-report .ra-gap-summary dd { display: grid; gap: 8px; margin: 6px 0 0; }
 .gap-term { font: 640 22px/1.45 var(--body-face); color: var(--red-pen); text-decoration: underline wavy; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
 .report-margin a { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 580; touch-action: manipulation; }
-.report-percent { color: var(--pen); font: 740 52px/1.1 var(--title-face); letter-spacing: -.06em; }
+.report-percent { color: var(--pen); font: 740 52px/1.1 var(--title-face); letter-spacing: -.06em; font-variant-numeric: tabular-nums; min-width: 4.2ch; display: inline-block; }
 .marked-report .ra-coverage { display: grid; gap: 6px; }
 .marked-report .ra-final-score { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; font: 500 16px/1.5 var(--body-face); }
-.marked-report .ra-final-score strong { font-size: 18px; color: var(--pen); }
+.marked-report .ra-final-score strong { font-size: 18px; color: var(--pen); font-variant-numeric: tabular-nums; min-width: 6.5ch; text-align: right; }
 .marked-report .ra-sub { color: var(--pencil); font: 400 14px/1.5 var(--body-face); }
 .marked-report > section, .report-record, .marked-report > details {display:grid; gap:16px;}
 .marked-report .ra-result-panel { background: none; padding-inline: 0; border-radius: 0; box-shadow: none; }
@@ -45,7 +45,17 @@
 .marked-report .ra-match-status[data-status="strong_match"] { color: var(--confirmed); }
 .marked-report .ra-stamp { border: 0; background: none; color: var(--pencil); text-transform: none; letter-spacing: normal; }
 .marked-report .ra-coverage-bucket p { display: flex; gap: 18px; }
+.marked-report .ra-coverage-bucket p span { font-variant-numeric: tabular-nums; min-width: 4.5ch; }
+.marked-report .ra-coverage-track { height: 6px; border-radius: 6px; background: var(--track, var(--rule)); overflow: hidden; }
+.marked-report .ra-coverage-track span { display: block; height: 100%; background: var(--link-ink); transform-origin: left center; transition: width 220ms var(--ease-track); }
+@media (prefers-reduced-motion: no-preference) {
+  .marked-report .ra-coverage-track span { animation: ra-coverage-fill .55s var(--ease-track); }
+}
+@keyframes ra-coverage-fill { from { transform: scaleX(0); } }
 .marked-report summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; touch-action: manipulation; }
+.marked-report details { interpolate-size: allow-keywords; }
+.marked-report details::details-content { height: 0; overflow: clip; opacity: 0; transition: height 240ms var(--ease-panel), opacity 180ms var(--ease-track); }
+.marked-report details[open]::details-content { height: auto; opacity: 1; }
 @media (max-width: 767px) {
   .marked-report { gap: 20px; }
 
@@ -81,8 +91,12 @@
 .report-verdict a { display: inline-flex; align-items: center; min-height: 44px; background: #ffc2b5; color: #0d1017; touch-action: manipulation; }
 .report-spread {display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:16px;}
 .resume-paper,.report-margin,.report-record > section,.marked-report > section,.marked-report > details {border:0;background:var(--sheet);box-shadow:var(--wb-shadow);border-radius:24px;padding:24px;}
-.resume-paper mark {background:var(--marker);color:var(--night);}
+.resume-paper mark {background:var(--marker);color:var(--brand-blue-ink);}
 .report-margin:only-child {grid-column:1/-1;}
 .marked-report .gap-term {color:var(--red-pen);text-decoration:none;}
 .report-heading h1 {font-size:clamp(32px,4.4vw,58px);}
 @media(max-width:860px){.report-intro > * {grid-column:1/-1;} .report-spread {grid-template-columns:minmax(0,1fr);} .resume-paper,.report-margin,.report-record > section {padding:20px;}}
+@media (prefers-reduced-motion: reduce) {
+  .marked-report details::details-content,
+  .marked-report .ra-coverage-track span { transition: none; animation: none; }
+}

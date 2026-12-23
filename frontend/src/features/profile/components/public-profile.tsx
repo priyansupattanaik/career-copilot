@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { CrossfadeLabel } from "@/components/ui/motion-system";
 import { Link } from "@/shared/ui/router-link";
 import { usePublicProfile } from "@/features/profile/hooks/use-public-profile";
 import { BrandMark } from "@/components/ui/brand-mark";
@@ -110,8 +111,8 @@ function PageChrome({
       <div className="pp-nav-actions">
         <ThemeToggle compact />
         {onShare ? (
-          <button type="button" className="pp-button" onClick={onShare} aria-label={copied ? "Profile link copied" : "Share profile"}>
-            {copied ? "Link copied" : "Share profile"}
+          <button type="button" className="pp-button" onClick={onShare} aria-label={copied ? "Copied" : "Share profile"}>
+            <CrossfadeLabel value={copied ? "Copied" : "Share profile"} labels={["Share profile", "Copied"]} />
           </button>
         ) : null}
         {isOwner ? (

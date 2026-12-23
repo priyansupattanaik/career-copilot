@@ -363,6 +363,8 @@ function initialState(): DemoState {
     jobs: [
       { id: "demo-job-1", title: "Software Engineer", company: "Northstar Labs", location: "Bengaluru", work_mode: "hybrid", description: "Build dependable product experiences with a small engineering team.", is_active: true },
       { id: "demo-job-2", title: "Backend Engineer", company: "Atlas Systems", location: "Hyderabad", work_mode: "remote", description: "Design APIs and data workflows for a growing platform.", is_active: true },
+      { id: "demo-job-aalto", title: "Research Assistant", company: "Aalto University", location: "Espoo, Finland", work_mode: "onsite", description: "Demo listing with an employer domain so the company mark can resolve a logo.", company_domain: "aalto.fi", application_url: "https://www.aalto.fi/", is_active: true },
+      { id: "demo-job-coventry", title: "Service Advisor", company: "Coventry City Council", location: "Coventry, United Kingdom", work_mode: "hybrid", description: "Demo listing with an employer domain so the company mark can resolve a logo.", company_domain: "coventry.gov.uk", application_url: "https://www.coventry.gov.uk/", is_active: true },
     ],
     learningPaths: [
       {

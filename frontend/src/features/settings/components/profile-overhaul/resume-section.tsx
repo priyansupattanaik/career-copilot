@@ -1,4 +1,5 @@
 import { useState, useRef, type ChangeEvent } from "react";
+import { CrossfadeLabel } from "@/components/ui/motion-system";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { Checkbox, Surface } from "@/shared/ui/workbench";
 import type { ResumeItem } from "./profile-overhaul.types";
@@ -422,7 +423,7 @@ export function ResumeSection({
                 type="button"
                 onClick={() => fileInputRefB.current?.click()}
                 className="wb-button wb-button-secondary"
-                style={{ height: 40 }}
+                style={{ minHeight: 44 }}
               >
                 <span style={{ maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {selectedFile ? selectedFile.name : "Choose PDF or DOCX"}
@@ -434,9 +435,9 @@ export function ResumeSection({
                 disabled={!selectedFile || uploadBusy}
                 onClick={handleSubmitUpload}
                 className="wb-button wb-button-primary"
-                style={{ height: 40 }}
+                style={{ minHeight: 44 }}
               >
-                {uploadBusy ? "Uploading…" : "Upload"}
+                <CrossfadeLabel value={uploadBusy ? "Uploading…" : "Upload"} labels={["Upload", "Uploading…"]} />
               </button>
             </div>
 
@@ -574,7 +575,7 @@ export function ResumeSection({
                 type="button"
                 onClick={() => setRenamingResume(null)}
                 className="wb-button wb-button-ghost"
-                style={{ height: 40 }}
+                style={{ minHeight: 44 }}
               >
                 Cancel
               </button>
@@ -583,9 +584,9 @@ export function ResumeSection({
                 disabled={!newTitle.trim() || renameBusy}
                 onClick={handleSaveRename}
                 className="wb-button wb-button-primary"
-                style={{ height: 40 }}
+                style={{ minHeight: 44 }}
               >
-                {renameBusy ? "Saving…" : "Save"}
+                <CrossfadeLabel value={renameBusy ? "Saving…" : "Save"} labels={["Save", "Saving…"]} />
               </button>
             </div>
           </div>

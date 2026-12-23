@@ -72,27 +72,27 @@ time,
 
 [data-theme="dark"] :is(input, textarea, select, .wb-input):focus,
 [data-theme="dark"] :is(input, textarea, select, .wb-input):focus-within {
-  border-color: #3de0ff;
+  border-color: var(--brand-blue);
 }
 
-/* Primary NEON action button across the app */
+/* Primary logo-blue action. Label color follows --brand-blue-ink per theme. */
 .wb-btn-primary,
 .origin-submit,
 .button-primary,
 button.primary {
-  background-color: #c6ff1a;
-  color: #0a0a0a;
-  border: 1px solid #0a0a0a;
+  background-color: var(--brand-blue);
+  color: var(--brand-blue-ink);
+  border: 1px solid transparent;
   border-radius: 999px;
   font-weight: 600;
-  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) ease, background-color var(--dur-fast) ease;
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-track), background-color var(--dur-fast) var(--ease-track);
 }
 
 .wb-btn-primary:hover,
 .origin-submit:hover,
 .button-primary:hover,
 button.primary:hover {
-  background-color: #d4ff4d;
+  background-color: var(--brand-blue-hover);
   box-shadow: var(--wb-active-glow);
 }
 
@@ -117,7 +117,7 @@ button.primary:active {
   background: var(--wb-panel);
   color: var(--wb-text-secondary);
   cursor: pointer;
-  transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+  transition: border-color var(--dur-fast) var(--ease-track), color var(--dur-fast) var(--ease-track);
 }
 
 .tr-shell-collapse-btn:hover {
@@ -153,14 +153,8 @@ button.primary:active {
 }
 
 @keyframes tr-profile-chat-in {
-  from {
-    opacity: 0;
-    transform: translateY(-8px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* ============================================================================
@@ -215,7 +209,7 @@ button.primary:active {
   padding: 4px 10px;
   font-size: 13px;
   cursor: pointer;
-  transition: opacity var(--dur-fast) ease, border-color var(--dur-fast) ease;
+  transition: opacity var(--dur-fast) var(--ease-track), border-color var(--dur-fast) var(--ease-track);
 }
 
 .tr-block:hover .tr-block-toggle,
@@ -257,7 +251,7 @@ button.primary:active {
 
 .tr-onboard-fill {
   height: 100%;
-  background-color: #c6ff1a;
+  background-color: var(--brand-blue);
   transition: width 300ms var(--ease-out);
 }
 
@@ -318,9 +312,9 @@ button.primary:active {
 }
 
 .tr-onboard-chip.is-picked {
-  background-color: #c6ff1a;
-  border-color: #0a0a0a;
-  color: #0a0a0a;
+  background-color: var(--brand-blue);
+  border-color: transparent;
+  color: var(--brand-blue-ink);
 }
 
 .tr-onboard-actions {
@@ -565,19 +559,19 @@ html[data-theme="dark"] .landing-page .lh-root {
   background-color: var(--wb-secondary);
 }
 
-/* Ensure primary CTAs across all app screens use NEON lime pill with dark ink */
+/* Primary CTAs use logo blue with theme-aware ink. */
 .ui-button,
 .wb-primary-btn {
-  background-color: #c6ff1a;
-  color: #0a0a0a;
-  border: 1px solid #0a0a0a;
+  background-color: var(--brand-blue);
+  color: var(--brand-blue-ink);
+  border: 1px solid transparent;
   border-radius: 999px;
   font-weight: 600;
 }
 
 .ui-button:hover,
 .wb-primary-btn:hover {
-  background-color: #d4ff4d;
+  background-color: var(--brand-blue-hover);
   box-shadow: var(--wb-active-glow);
 }
 
@@ -698,7 +692,7 @@ html[data-theme="dark"] .landing-page .lh-root {
   color: #5a5a5a;
 }
 
-/* 2. All NEON lime buttons: always #0a0a0a ink and icons (never white on lime) */
+/* 2. Filled brand buttons use --brand-blue-ink (white on #3157FF, ink on #72C0FF). */
 .workspace .feature-page.settings-page.profile-v2 button.ps-btn-primary,
 .workspace .feature-page.settings-page.profile-v2 .wb-button-primary,
 .workspace .wb-button-primary,
@@ -707,15 +701,15 @@ html[data-theme="dark"] .landing-page .lh-root {
 .cc-search-form button[type="submit"],
 .jobs-page button.wb-button-primary,
 .jobs-page .job-save-btn {
-  color: #0a0a0a;
+  color: var(--brand-blue-ink);
 }
 
 .workspace .feature-page.settings-page.profile-v2 button.ps-btn-primary svg,
 .workspace .feature-page.settings-page.profile-v2 .wb-button-primary svg,
 .workspace .wb-button-primary svg,
 .workspace .ui-button svg {
-  color: #0a0a0a;
-  stroke: #0a0a0a;
+  color: var(--brand-blue-ink);
+  stroke: var(--brand-blue-ink);
 }
 
 /* 3. Dark-mode Profile Settings v2: eliminate subtle gray/white color-mix tints
@@ -766,7 +760,7 @@ html[data-theme="dark"] .landing-page .lh-root {
   margin-top: 0;
   z-index: 80;
   transform: none;
-  transition: top 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: top 320ms var(--ease-track);
 }
 
 .landing-page .lp-header.lh[data-hidden="true"] {
@@ -781,11 +775,11 @@ html[data-theme="dark"] .landing-page .lh-root {
   width: min(1248px, calc(100% - 32px));
   margin: 0 auto;
   transition:
-    width 380ms cubic-bezier(0.22, 1, 0.36, 1),
-    height 340ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 240ms ease,
-    box-shadow 280ms ease,
-    background-color 240ms ease;
+    width 380ms var(--ease-track),
+    height 340ms var(--ease-track),
+    border-color 240ms var(--ease-track),
+    box-shadow 280ms var(--ease-track),
+    background-color 240ms var(--ease-track);
 }
 
 .landing-page .lp-header.lh[data-scrolled="true"] .lh-bar.lp-pill-wrap {
@@ -809,13 +803,13 @@ html[data-theme="dark"] .landing-page .lh-root {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 320ms var(--ease-track);
   will-change: transform;
 }
 
 .brand-mark-image {
   display: block;
-  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 320ms var(--ease-track);
 }
 
 :is(.lp-nav-brand, .modern-rail-brand):hover .brand-mark {
@@ -957,7 +951,7 @@ html[data-theme="dark"] .landing-page .lh-root {
   background: transparent;
   color: var(--wb-text-secondary);
   cursor: pointer;
-  transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+  transition: color var(--dur-fast) var(--ease-track), background-color var(--dur-fast) var(--ease-track), border-color var(--dur-fast) var(--ease-track);
 }
 
 .modern-rail-signout:hover {
@@ -1005,7 +999,7 @@ html[data-theme="dark"] .landing-page .lh-root {
   color: var(--wb-text-secondary);
   text-decoration: none;
   font-weight: 500;
-  transition: color var(--dur-fast) ease;
+  transition: color var(--dur-fast) var(--ease-track);
 }
 
 .workspace-breadcrumb-parent:hover {
@@ -1061,7 +1055,7 @@ html[data-theme="dark"] .landing-page .lh-root {
   border-radius: 10px;
   cursor: pointer;
   color: var(--wb-text);
-  transition: background-color var(--dur-fast) ease, opacity var(--dur-fast) ease;
+  transition: background-color var(--dur-fast) var(--ease-track), opacity var(--dur-fast) var(--ease-track);
 }
 
 .workbench-logo-toggle:hover {
@@ -1100,7 +1094,7 @@ html[data-theme="dark"] .landing-page .lh-root {
   font-weight: 500;
   color: var(--wb-text-secondary);
   text-decoration: none;
-  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+  transition: background-color var(--dur-fast) var(--ease-track), color var(--dur-fast) var(--ease-track);
 }
 
 .settings-page.profile-v2 .settings-nav-tab:hover {
@@ -1166,7 +1160,7 @@ html[data-theme="dark"] .landing-page .lh-root {
   border-radius: 20px;
   padding: 4px 9px;
   background: var(--wb-action);
-  color: #0a0a0a;
+  color: var(--brand-blue-ink);
   font-weight: 600;
 }
 
@@ -1191,9 +1185,9 @@ html[data-theme="dark"] .landing-page .lh-root {
 }
 
 .cc-profile-toast-cta {
-  background: #c6ff1a;
-  color: #0a0a0a;
-  border: 1px solid #0a0a0a;
+  background: var(--brand-blue);
+  color: var(--brand-blue-ink);
+  border: 1px solid transparent;
   border-radius: 999px;
   padding: 7px 14px;
   font-size: 13px;
@@ -1202,7 +1196,7 @@ html[data-theme="dark"] .landing-page .lh-root {
 }
 
 .cc-profile-toast-cta:hover {
-  background: #d4ff4d;
+  background: var(--brand-blue-hover);
 }
 
 .cc-profile-toast-later {
@@ -1291,8 +1285,8 @@ html[data-theme="dark"] .landing-page .lh-root {
 
 .cc-chat-bubble.is-user {
   align-self: flex-end;
-  background: #c6ff1a;
-  color: #0a0a0a;
+  background: var(--brand-blue);
+  color: var(--brand-blue-ink);
   font-weight: 500;
   border-bottom-right-radius: 4px;
 }
@@ -1329,7 +1323,7 @@ html[data-theme="dark"] .landing-page .lh-root {
 }
 
 .cc-chat-ai-btn:hover:not(:disabled) {
-  border-color: #c6ff1a;
+  border-color: var(--brand-blue);
 }
 
 .cc-chat-rollback-btn {
@@ -1360,9 +1354,9 @@ html[data-theme="dark"] .landing-page .lh-root {
 .cc-chat-send-btn {
   padding: 9px 14px;
   border-radius: 999px;
-  border: 1px solid #0a0a0a;
-  background: #c6ff1a;
-  color: #0a0a0a;
+  border: 1px solid transparent;
+  background: var(--brand-blue);
+  color: var(--brand-blue-ink);
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
@@ -1431,7 +1425,7 @@ html[data-theme="dark"] .landing-page .lh-root {
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  transition: background-color 150ms var(--ease-track), border-color 150ms var(--ease-track), color 150ms var(--ease-track);
 }
 
 .workbench-topbar .theme-toggle:hover {
@@ -1488,9 +1482,9 @@ html[data-theme="dark"] .landing-page .lh-root {
   .cc-button-primary,
   button[class*="primary"]:not(.btn-ghost):not(.wb-button-ghost):not(.button-secondary):not(.button-ghost)
 ) {
-  background-color: #c6ff1a !important;
-  border-color: #c6ff1a !important;
-  color: #0a0a0a !important;
+  background-color: var(--brand-blue) !important;
+  border-color: var(--brand-blue) !important;
+  color: var(--brand-blue-ink) !important;
 }
 
 .workspace :is(
@@ -1502,7 +1496,7 @@ html[data-theme="dark"] .landing-page .lh-root {
   .cc-button-primary,
   button[class*="primary"]:not(.btn-ghost):not(.wb-button-ghost):not(.button-secondary):not(.button-ghost)
 ) :is(span, svg, strong) {
-  color: #0a0a0a !important;
+  color: var(--brand-blue-ink) !important;
 }
 
 .workspace :is(
@@ -1513,9 +1507,9 @@ html[data-theme="dark"] .landing-page .lh-root {
   .pv2-btn-primary,
   .cc-button-primary
 ):hover:not(:disabled) {
-  background-color: #d4ff4d !important;
-  border-color: #d4ff4d !important;
-  color: #0a0a0a !important;
+  background-color: var(--brand-blue-hover) !important;
+  border-color: var(--brand-blue-hover) !important;
+  color: var(--brand-blue-ink) !important;
 }
 
 /* Unified Settings Cards, Typography, Inputs, and Toggles (Light & Dark) */
@@ -1571,46 +1565,46 @@ html[data-theme="dark"] .landing-page .lh-root {
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  transition: border-color 140ms var(--ease-track), background-color 140ms var(--ease-track), color 140ms var(--ease-track);
 }
 
 .settings-page.profile-v2 .settings-theme-option.is-selected,
 [data-theme="dark"] .settings-page.profile-v2 .settings-theme-option.is-selected {
-  background: #c6ff1a !important;
-  background-color: #c6ff1a !important;
-  border-color: #c6ff1a !important;
-  color: #0a0a0a !important;
+  background: var(--brand-blue) !important;
+  background-color: var(--brand-blue) !important;
+  border-color: var(--brand-blue) !important;
+  color: var(--brand-blue-ink) !important;
 }
 
 .settings-page.profile-v2 .settings-theme-option.is-selected :is(span, svg) {
-  color: #0a0a0a !important;
+  color: var(--brand-blue-ink) !important;
 }
 
 /* Accessible toggle switches in Settings (no dark-on-dark contrast failure) */
 .settings-page.profile-v2 .settings-toggle input[type="checkbox"] {
-  accent-color: #0a0a0a;
+  accent-color: var(--brand-blue);
   color: transparent !important;
 }
 
 [data-theme="dark"] .settings-page.profile-v2 .settings-toggle input[type="checkbox"] {
-  accent-color: #c6ff1a;
+  accent-color: var(--brand-blue);
 }
 
 /* Profile v2 Light Mode explicit legibility on secondary text, labels, chips, inputs */
 [data-theme="light"] .settings-page.profile-v2 {
-  --ps-text: #0a0a0a;
+  --ps-text: #0D1017;
   --ps-muted: #4b5563;
   --ps-line: #e4e4e4;
   --ps-panel: #ffffff;
   --ps-soft: #f5f5f5;
   --ps-paper: #ffffff;
-  --ps-accent: #0a0a0a;
-  --ps-accent-soft: #f3f4f6;
+  --ps-accent: var(--brand-blue);
+  --ps-accent-soft: var(--brand-blue-soft);
 }
 
 [data-theme="light"] .settings-page.profile-v2 :is(input, textarea, select) {
   background-color: #ffffff;
-  color: #0a0a0a;
+  color: #0D1017;
   border-color: #d4d4d8;
 }
 
@@ -1623,12 +1617,12 @@ html[data-theme="dark"] .landing-page .lh-root {
 }
 
 [data-theme="light"] .settings-page.profile-v2 .settings-text-link {
-  color: #0a0a0a;
+  color: var(--brand-blue);
   font-weight: 600;
 }
 
 [data-theme="dark"] .settings-page.profile-v2 .settings-text-link {
-  color: #c6ff1a;
+  color: var(--brand-blue);
   font-weight: 600;
 }
 
@@ -1675,8 +1669,8 @@ html[data-theme="dark"] .landing-page .lh-root {
     min-width: 0;
     padding: 6px 8px;
     margin: 0;
-    transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
-                transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: background-color 180ms var(--ease-track),
+                transform 160ms var(--ease-track);
   }
 
   .workbench-logo-toggle:active {
@@ -1685,7 +1679,7 @@ html[data-theme="dark"] .landing-page .lh-root {
 
   .workbench-logo-toggle .brand-mark {
     flex-shrink: 0;
-    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 280ms var(--ease-track);
   }
 
   .workspace.is-sidebar-collapsed .workbench-logo-toggle .brand-mark {
@@ -1702,11 +1696,11 @@ html[data-theme="dark"] .landing-page .lh-root {
     max-width: 170px;
     opacity: 1;
     transform: translateX(0);
-    transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
-                max-width 280ms cubic-bezier(0.22, 1, 0.36, 1),
-                transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-                margin 220ms cubic-bezier(0.22, 1, 0.36, 1),
-                padding 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 180ms var(--ease-track),
+                max-width 280ms var(--ease-track),
+                transform 220ms var(--ease-track),
+                margin 220ms var(--ease-track),
+                padding 220ms var(--ease-track);
   }
 
   .modern-rail-user-meta {
@@ -1780,8 +1774,8 @@ html[data-theme="dark"] .landing-page .lh-root {
     overflow: hidden;
     padding: 6px 8px !important;
     gap: 8px;
-    transition: padding 260ms cubic-bezier(0.22, 1, 0.36, 1),
-                gap 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: padding 260ms var(--ease-track),
+                gap 260ms var(--ease-track);
   }
 
   .workspace.is-sidebar-collapsed .modern-rail-account {
@@ -1806,11 +1800,11 @@ html[data-theme="dark"] .landing-page .lh-root {
   }
 
   .modern-rail-signout {
-    transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1),
-                max-width 240ms cubic-bezier(0.22, 1, 0.36, 1),
-                opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
-                color var(--dur-fast) ease,
-                background-color var(--dur-fast) ease;
+    transition: width 240ms var(--ease-track),
+                max-width 240ms var(--ease-track),
+                opacity 180ms var(--ease-track),
+                color var(--dur-fast) var(--ease-track),
+                background-color var(--dur-fast) var(--ease-track);
   }
 }
 

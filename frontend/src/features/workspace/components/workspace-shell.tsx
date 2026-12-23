@@ -15,6 +15,7 @@ import { routes } from "@/shared/routes";
 import { Link } from "@/shared/ui/router-link";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { useTheme } from "@/shared/theme";
+import { CrossfadeLabel, SPRING_PANEL, SPRING_SNAP } from "@/components/ui/motion-system";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -54,9 +55,9 @@ const detailRoutes = [
   ["/jobs/:jobId", "Job details"],
   ["/learning/:pathId", "Learning details"],
   ["/mock-interview/preparation", "Preparation"],
-  ["/mock-interview/setup", "Setup"],
+  ["/mock-interview/live", "Live interview"],
+  ["/mock-interview/reports", "Reports"],
   ["/mock-interview/report/:sessionId", "Report"],
-  ["/mock-interview/session/:sessionId", "Session"],
   ["/resume-analysis/new", "New analysis"],
   ["/resume-analysis/report/:reportId/improve", "Resume improvement"],
   ["/resume-analysis/report/:reportId", "Report"],
@@ -240,7 +241,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
             aria-label="Workspace sidebar"
             initial={false}
             animate={{ width: sidebarCollapsed ? 76 : 244 }}
-            transition={{ type: "spring", stiffness: 320, damping: 32, mass: 0.85 }}
+            transition={SPRING_PANEL}
           >
                 <div className="workbench-mobile-brand modern-rail-header">
                   <WorkspaceLogo collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
@@ -266,7 +267,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                               <motion.span
                                 layoutId="sidebar-active-pill"
                                 className="modern-rail-active-pill"
-                                transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                                transition={SPRING_SNAP}
                                 aria-hidden="true"
                               />
                             )}
@@ -292,7 +293,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                               <motion.span
                                 layoutId="sidebar-active-pill"
                                 className="modern-rail-active-pill"
-                                transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                                transition={SPRING_SNAP}
                                 aria-hidden="true"
                               />
                             )}
@@ -314,7 +315,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                           <motion.span
                             layoutId="sidebar-active-pill"
                             className="modern-rail-active-pill"
-                            transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                            transition={SPRING_SNAP}
                             aria-hidden="true"
                           />
                         )}
@@ -399,12 +400,17 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => cycleTheme()}>
-                          <CopilotIcon name={resolvedTheme === "light" ? "moon" : "sun"} size={16} />
-                          {resolvedTheme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+                          <CrossfadeLabel
+                            value={resolvedTheme === "light" ? "dark" : "light"}
+                            items={[
+                              { id: "dark", label: <span className="workbench-label-swap"><CopilotIcon name="moon" size={16} /> Switch to dark mode</span> },
+                              { id: "light", label: <span className="workbench-label-swap"><CopilotIcon name="sun" size={16} /> Switch to light mode</span> },
+                            ]}
+                          />
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem isDanger onSelect={() => void logout()} disabled={loggingOut}>
-                          <CopilotIcon name="logout" size={16} /> {loggingOut ? "Signing out…" : "Log out"}
+                          <CopilotIcon name="logout" size={16} /> <CrossfadeLabel value={loggingOut ? "Signing out…" : "Log out"} labels={["Signing out…", "Log out"]} />
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenuPortal>
@@ -493,7 +499,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
               </nav>
               <div className="workbench-more-footer">
                 <button type="button" className="wb-button wb-button-destructive" onClick={() => void logout()} disabled={loggingOut}>
-                  <CopilotIcon name="logout" size={16} /> {loggingOut ? "Signing out…" : "Log out"}
+                  <CopilotIcon name="logout" size={16} /> <CrossfadeLabel value={loggingOut ? "Signing out…" : "Log out"} labels={["Signing out…", "Log out"]} />
                 </button>
               </div>
             </SheetContent>

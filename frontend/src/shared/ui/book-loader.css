@@ -27,7 +27,7 @@
 .book-loader .book,
 .book-loader .book__pg-shadow,
 .book-loader .book__pg {
-  animation: book-cover 5s ease-in-out infinite;
+  animation: book-cover 5s var(--ease-track) infinite;
 }
 
 .book-loader .book {
@@ -119,14 +119,14 @@
   55%,
   95%,
   to {
-    animation-timing-function: ease-out;
+    animation-timing-function: var(--ease-track);
     background-color: hsl(278, 84%, 67%);
   }
   10%,
   40%,
   60%,
   90% {
-    animation-timing-function: ease-in;
+    animation-timing-function: var(--ease-exit);
     background-color: hsl(271, 90%, 45%);
   }
 }
@@ -137,7 +137,7 @@
   20.01%,
   30.01%,
   40.01% {
-    animation-timing-function: ease-in;
+    animation-timing-function: var(--ease-exit);
     transform: translate3d(0, 0, 1px) scaleY(0) rotateY(0);
   }
   5%,
@@ -150,7 +150,7 @@
   75%,
   85%,
   95% {
-    animation-timing-function: ease-out;
+    animation-timing-function: var(--ease-track);
     transform: translate3d(0, 0, 1px) scaleY(0.2) rotateY(90deg);
   }
   10%,
@@ -159,7 +159,7 @@
   40%,
   50%,
   to {
-    animation-timing-function: ease-out;
+    animation-timing-function: var(--ease-track);
     transform: translate3d(0, 0, 1px) scaleY(0) rotateY(180deg);
   }
   50.01%,
@@ -167,7 +167,7 @@
   70.01%,
   80.01%,
   90.01% {
-    animation-timing-function: ease-in;
+    animation-timing-function: var(--ease-exit);
     transform: translate3d(0, 0, 1px) scaleY(0) rotateY(180deg);
   }
   60%,
@@ -175,7 +175,7 @@
   80%,
   90%,
   to {
-    animation-timing-function: ease-out;
+    animation-timing-function: var(--ease-track);
     transform: translate3d(0, 0, 1px) scaleY(0) rotateY(0);
   }
 }
@@ -183,25 +183,25 @@
 @keyframes book-pg1 {
   from,
   to {
-    animation-timing-function: ease-in-out;
+    animation-timing-function: var(--ease-track);
     background-color: hsl(223, 10%, 100%);
     transform: translate3d(0, 0, 1px) rotateY(0.4deg);
   }
   10%,
   15% {
-    animation-timing-function: ease-out;
+    animation-timing-function: var(--ease-track);
     background-color: hsl(223, 10%, 100%);
     transform: translate3d(0, 0, 1px) rotateY(180deg);
   }
   20%,
   80% {
-    animation-timing-function: ease-in;
+    animation-timing-function: var(--ease-exit);
     background-color: hsl(223, 10%, 45%);
     transform: translate3d(0, 0, 1px) rotateY(180deg);
   }
   85%,
   90% {
-    animation-timing-function: ease-in-out;
+    animation-timing-function: var(--ease-track);
     background-color: hsl(223, 10%, 100%);
     transform: translate3d(0, 0, 1px) rotateY(180deg);
   }
@@ -210,37 +210,37 @@
 @keyframes book-pg2 {
   from,
   to {
-    animation-timing-function: ease-in;
+    animation-timing-function: var(--ease-exit);
     background-color: hsl(223, 10%, 45%);
     transform: translate3d(0, 0, 1px) rotateY(0.3deg);
   }
   5%,
   10% {
-    animation-timing-function: ease-in-out;
+    animation-timing-function: var(--ease-track);
     background-color: hsl(223, 10%, 100%);
     transform: translate3d(0, 0, 1px) rotateY(0.3deg);
   }
   20%,
   25% {
-    animation-timing-function: ease-out;
+    animation-timing-function: var(--ease-track);
     background-color: hsl(223, 10%, 100%);
     transform: translate3d(0, 0, 1px) rotateY(179.9deg);
   }
   30%,
   70% {
-    animation-timing-function: ease-in;
+    animation-timing-function: var(--ease-exit);
     background-color: hsl(223, 10%, 45%);
     transform: translate3d(0, 0, 1px) rotateY(179.9deg);
   }
   75%,
   80% {
-    animation-timing-function: ease-in-out;
+    animation-timing-function: var(--ease-track);
     background-color: hsl(223, 10%, 100%);
     transform: translate3d(0, 0, 1px) rotateY(179.9deg);
   }
   90%,
   95% {
-    animation-timing-function: ease-out;
+    animation-timing-function: var(--ease-track);
     background-color: hsl(223, 10%, 100%);
     transform: translate3d(0, 0, 1px) rotateY(0.3deg);
   }
@@ -251,37 +251,37 @@
   10%,
   90%,
   to {
-    animation-timing-function: ease-in;
+    animation-timing-function: var(--ease-exit);
     background-color: hsl(223, 10%, 45%);
     transform: translate3d(0, 0, 1px) rotateY(0.2deg);
   }
   15%,
   20% {
-    animation-timing-function: ease-in-out;
+    animation-timing-function: var(--ease-track);
     background-color: hsl(223, 10%, 100%);
     transform: translate3d(0, 0, 1px) rotateY(0.2deg);
   }
   30%,
   35% {
-    animation-timing-function: ease-out;
+    animation-timing-function: var(--ease-track);
     background-color: hsl(223, 10%, 100%);
     transform: translate3d(0, 0, 1px) rotateY(179.8deg);
   }
   40%,
   60% {
-    animation-timing-function: ease-in;
+    animation-timing-function: var(--ease-exit);
     background-color: hsl(223, 10%, 45%);
     transform: translate3d(0, 0, 1px) rotateY(179.8deg);
   }
   65%,
   70% {
-    animation-timing-function: ease-in-out;
+    animation-timing-function: var(--ease-track);
     background-color: hsl(223, 10%, 100%);
     transform: translate3d(0, 0, 1px) rotateY(179.8deg);
   }
   80%,
   85% {
-    animation-timing-function: ease-out;
+    animation-timing-function: var(--ease-track);
     background-color: hsl(223, 10%, 100%);
     transform: translate3d(0, 0, 1px) rotateY(0.2deg);
   }
@@ -292,36 +292,36 @@
   20%,
   80%,
   to {
-    animation-timing-function: ease-in;
+    animation-timing-function: var(--ease-exit);
     background-color: hsl(223, 10%, 45%);
     transform: translate3d(0, 0, 1px) rotateY(0.1deg);
   }
   25%,
   30% {
-    animation-timing-function: ease-in-out;
+    animation-timing-function: var(--ease-track);
     background-color: hsl(223, 10%, 100%);
     transform: translate3d(0, 0, 1px) rotateY(0.1deg);
   }
   40%,
   45% {
-    animation-timing-function: ease-out;
+    animation-timing-function: var(--ease-track);
     background-color: hsl(223, 10%, 100%);
     transform: translate3d(0, 0, 1px) rotateY(179.7deg);
   }
   50% {
-    animation-timing-function: ease-in;
+    animation-timing-function: var(--ease-exit);
     background-color: hsl(223, 10%, 45%);
     transform: translate3d(0, 0, 1px) rotateY(179.7deg);
   }
   55%,
   60% {
-    animation-timing-function: ease-in-out;
+    animation-timing-function: var(--ease-track);
     background-color: hsl(223, 10%, 100%);
     transform: translate3d(0, 0, 1px) rotateY(179.7deg);
   }
   70%,
   75% {
-    animation-timing-function: ease-out;
+    animation-timing-function: var(--ease-track);
     background-color: hsl(223, 10%, 100%);
     transform: translate3d(0, 0, 1px) rotateY(0.1deg);
   }
@@ -332,24 +332,24 @@
   30%,
   70%,
   to {
-    animation-timing-function: ease-in;
+    animation-timing-function: var(--ease-exit);
     background-color: hsl(223, 10%, 45%);
     transform: translate3d(0, 0, 1px) rotateY(0);
   }
   35%,
   40% {
-    animation-timing-function: ease-in-out;
+    animation-timing-function: var(--ease-track);
     background-color: hsl(223, 10%, 100%);
     transform: translate3d(0, 0, 1px) rotateY(0deg);
   }
   50% {
-    animation-timing-function: ease-in-out;
+    animation-timing-function: var(--ease-track);
     background-color: hsl(223, 10%, 100%);
     transform: translate3d(0, 0, 1px) rotateY(179.6deg);
   }
   60%,
   65% {
-    animation-timing-function: ease-out;
+    animation-timing-function: var(--ease-track);
     background-color: hsl(223, 10%, 100%);
     transform: translate3d(0, 0, 1px) rotateY(0);
   }

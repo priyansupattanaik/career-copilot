@@ -8,7 +8,7 @@
   --origin-border: var(--wb-divider);
   --origin-control: var(--wb-control);
   --origin-primary: var(--wb-action);
-  --origin-primary-fg: var(--wb-action-text, #0A0A0A);
+  --origin-primary-fg: var(--wb-action-text, var(--brand-blue-ink));
   --origin-danger: var(--wb-error);
   --origin-accent: var(--wb-accent);
   box-sizing: border-box;
@@ -175,7 +175,7 @@
   line-height: 1.45;
   padding: 10px 12px;
   min-height: 44px;
-  transition: border-color 140ms ease;
+  transition: border-color 140ms var(--ease-track);
 }
 
 .origin-field input::placeholder,
@@ -184,9 +184,11 @@
   opacity: 1;
 }
 
-.origin-field input:hover,
-.origin-field textarea:hover {
-  border-color: var(--origin-accent);
+@media (hover: hover) and (pointer: fine) {
+  .origin-field input:hover,
+  .origin-field textarea:hover {
+    border-color: var(--origin-accent);
+  }
 }
 
 .origin-field textarea {
@@ -232,7 +234,7 @@
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
-  transition: background-color 150ms ease, transform 120ms ease;
+  transition: background-color 150ms var(--ease-track), transform 120ms var(--ease-snap);
 }
 
 .origin-primary {
@@ -240,10 +242,6 @@
   border: 0;
   background: var(--origin-primary);
   color: var(--origin-primary-fg);
-}
-
-.origin-primary:hover:not(:disabled) {
-  background: var(--wb-action-hover);
 }
 
 .origin-primary:active:not(:disabled),
@@ -258,8 +256,14 @@
   font-weight: 600;
 }
 
-.origin-secondary-action:hover:not(:disabled) {
-  background: var(--wb-secondary);
+@media (hover: hover) and (pointer: fine) {
+  .origin-primary:hover:not(:disabled) {
+    background: var(--wb-action-hover);
+  }
+
+  .origin-secondary-action:hover:not(:disabled) {
+    background: var(--wb-secondary);
+  }
 }
 
 .origin-primary:disabled,

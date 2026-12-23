@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import logging
 import struct
+from collections import OrderedDict
+from threading import Lock
 from typing import Any
 
 import httpx
@@ -33,7 +35,23 @@ DEFAULT_NVIDIA_TTS_URL = (
 )
 DEFAULT_NVIDIA_TTS_VOICE = "Magpie-Multilingual.EN-US.Jason.Calm"
 DEFAULT_NVIDIA_TTS_LANGUAGE = "en-US"
-GROQ_TTS_ATTEMPT_SECONDS = 6.0
+GROQ_TTS_ATTEMPT_SECONDS = 4.5
+_TTS_CACHE_MAX = 48
+_tts_cache: OrderedDict[tuple[str, str, str], tuple[bytes, str, str]] = OrderedDict()
+_tts_cache_lock = Lock()
+_groq_client: httpx.Client | None = None
+_groq_client_lock = Lock()
+
+
+def _get_groq_client(timeout: float) -> httpx.Client:
+    global _groq_client
+    with _groq_client_lock:
+        if _groq_client is None or _groq_client.is_closed:
+            _groq_client = httpx.Client(
+                timeout=timeout,
+                limits=httpx.Limits(max_connections=8, max_keepalive_connections=4),
+            )
+        return _groq_client
 
 
 def groq_tts_configured(settings: Settings) -> bool:
@@ -177,8 +195,8 @@ def _synthesize_groq_chunk(
         "Content-Type": "application/json",
     }
     try:
-        with httpx.Client(timeout=timeout) as client:
-            response = client.post(url, headers=headers, json=body)
+        client = _get_groq_client(timeout)
+        response = client.post(url, headers=headers, json=body, timeout=timeout)
     except httpx.TimeoutException as exc:
         logger.warning("Groq Orpheus TTS timeout after %ss", timeout)
         raise RuntimeError("Groq Orpheus timed out") from exc
@@ -326,8 +344,8 @@ def _synthesize_fish(settings: Settings, text: str) -> tuple[bytes, str]:
         "model": model,
     }
     try:
-        with httpx.Client(timeout=timeout) as client:
-            response = client.post(url, headers=headers, json=body)
+        client = _get_groq_client(timeout)
+        response = client.post(url, headers=headers, json=body, timeout=timeout)
     except httpx.TimeoutException as exc:
         raise RuntimeError("Fish Audio TTS timed out") from exc
     except httpx.HTTPError as exc:
@@ -362,6 +380,17 @@ def synthesize_speech(
     if not interviewer_tts_configured(settings):
         raise RuntimeError("Interviewer voice is not configured")
 
+    cache_key = (
+        (preferred_tts_provider(settings) or ""),
+        (getattr(settings, "groq_tts_voice", None) or "").strip(),
+        cleaned,
+    )
+    with _tts_cache_lock:
+        cached = _tts_cache.get(cache_key)
+        if cached is not None:
+            _tts_cache.move_to_end(cache_key)
+            return cached
+
     attempts: list[tuple[str, Any]] = []
     if groq_tts_configured(settings):
         attempts.append(("groq_orpheus", _synthesize_groq))
@@ -376,7 +405,14 @@ def synthesize_speech(
             audio, media_type = fn(settings, cleaned)
             if provider != attempts[0][0]:
                 logger.warning("Interviewer TTS using %s after earlier provider failed", provider)
-            return audio, media_type, provider
+            result = (audio, media_type, provider)
+            if len(cleaned) <= 260:
+                with _tts_cache_lock:
+                    _tts_cache[cache_key] = result
+                    _tts_cache.move_to_end(cache_key)
+                    while len(_tts_cache) > _TTS_CACHE_MAX:
+                        _tts_cache.popitem(last=False)
+            return result
         except ValueError:
             raise
         except Exception as exc:

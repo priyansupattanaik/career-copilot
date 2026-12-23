@@ -40,7 +40,7 @@ export const Button = forwardRef<
       className={cn(
         "button",
         `button-${resolved}`,
-        "max-md:min-h-11 touch-manipulation active:scale-[0.98] transition-transform duration-75",
+        "max-md:min-h-11 touch-manipulation active:scale-[0.98]",
         className,
       )}
       {...props}
@@ -69,7 +69,7 @@ export function ButtonLink({
       className={cn(
         "button",
         `button-${resolved}`,
-        "max-md:min-h-11 touch-manipulation active:scale-[0.98] transition-transform duration-75",
+        "max-md:min-h-11 touch-manipulation active:scale-[0.98]",
         className,
       )}
       onClick={onClick}
@@ -193,7 +193,7 @@ export function Progress({ value, label }: { value: number; label: string }) {
     <div className="progress-wrap">
       <div className="row">
         <span>{label}</span>
-        <strong>{pct}%</strong>
+        <strong style={{ fontVariantNumeric: "tabular-nums" }}>{pct}%</strong>
       </div>
       <div className="progress" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
         <span style={{ width: `${pct}%` }} />

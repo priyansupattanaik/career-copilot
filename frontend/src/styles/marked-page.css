@@ -119,7 +119,7 @@
  .workbench-bottom-bar .workbench-tab-slot[aria-current],
  .workbench-bottom-bar .workbench-tab-slot.is-active {color:var(--wb-text); font-weight:700;}
  .workbench-bottom-bar .workbench-tab-slot[aria-current] .workbench-tab-icon,
- .workbench-bottom-bar .workbench-tab-slot.is-active .workbench-tab-icon {background:var(--marker); color:var(--night);}
+ .workbench-bottom-bar .workbench-tab-slot.is-active .workbench-tab-icon {background:var(--marker); color:var(--brand-blue-ink);}
  .workbench-bottom-bar .workbench-tab-slot:focus-visible {outline:2px solid var(--wb-focus); outline-offset:-2px;}
  .workbench-bottom-bar .workbench-tab-slot:active {transform:scale(.97);}
 }

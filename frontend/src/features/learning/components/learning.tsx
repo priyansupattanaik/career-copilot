@@ -1,7 +1,9 @@
 import { Link } from "@/shared/ui/router-link";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
+import { CrossfadeLabel, SPRING_SNAP } from "@/components/ui/motion-system";
 import { apiRequest, isAbortError } from "@/shared/lib/client";
 import {
   commitLearningPlan,
@@ -48,6 +50,19 @@ import {
 } from "@/features/learning/watch-progress";
 import { YoutubeLessonPlayer, type LessonHeartbeat } from "@/features/learning/youtube-player";
 import "@/features/learning/learning.css";
+
+function ActiveTabMark({ id, active }: { id: string; active: boolean }) {
+  const reduced = useReducedMotion();
+  if (!active) return null;
+  return (
+    <motion.span
+      layoutId={id}
+      className="lp-tab-indicator"
+      aria-hidden="true"
+      transition={reduced ? { duration: 0 } : SPRING_SNAP}
+    />
+  );
+}
 
 function pathStepCount(path: Path): number {
   if (typeof path.item_count === "number" && Number.isFinite(path.item_count)) {
@@ -264,7 +279,7 @@ function DeletePathDialog({ title, busy, onDelete, compact = false }: {
             await onDelete();
             setOpen(false);
           }}>
-            {busy ? "Deleting…" : "Delete permanently"}
+            <CrossfadeLabel value={busy ? "Deleting…" : "Delete permanently"} labels={["Delete permanently", "Deleting…"]} />
           </Button>
         </div>
       </SheetContent>
@@ -515,7 +530,8 @@ export function LearningHome() {
                       setProposal(null);
                     }}
                   >
-                    {label}
+                    <ActiveTabMark id="lp-goal-mode" active={creationMode === modeKey} />
+                    <span className="lp-tab-label">{label}</span>
                   </Button>
                 ))}
               </div>
@@ -615,7 +631,10 @@ export function LearningHome() {
 
               <div className="lp-chip-row">
                 <Button variant="primary" disabled={previewBusy || busy || (creationMode === "ats_report" && !selectedId)} onClick={() => void runPreview()}>
-                  {previewBusy ? "Preparing preview…" : "Preview curriculum"}
+                  <CrossfadeLabel
+                    value={previewBusy ? "Preparing preview…" : "Preview curriculum"}
+                    labels={["Preview curriculum", "Preparing preview…"]}
+                  />
                 </Button>
                 {creationMode === "ats_report" && selectedId && (
                   <Button variant="ghost" disabled={busy || previewBusy || Boolean(deletingId)} onClick={() => void generate()}>
@@ -696,7 +715,10 @@ export function LearningHome() {
                       <div className="lp-chip-row">
                         <Button variant="primary" disabled={busy || selectedTopics.length === 0}
                           onClick={() => customized ? void runPreview(selectedTopics) : void confirmProposal()}>
-                          {busy ? "Saving plan…" : customized && selectedTopics.length ? "Review updated plan" : "Confirm & save plan"}
+                          <CrossfadeLabel
+                            value={busy ? "Saving plan…" : customized && selectedTopics.length ? "Review updated plan" : "Confirm & save plan"}
+                            labels={["Saving plan…", "Review updated plan", "Confirm & save plan"]}
+                          />
                         </Button>
                         <Button variant="ghost" onClick={() => setProposal(null)}>
                           Edit goal
@@ -711,7 +733,7 @@ export function LearningHome() {
 
           {continuePath && continueSummary ? (
             <section aria-labelledby="lp-continue-heading">
-              <div className="lp-continue-card ui-enter">
+              <div className="lp-continue-card">
                 <div style={{ minWidth: 0 }}>
                   <p id="lp-continue-heading" className="lp-continue-eyebrow">
                     {continueSummary.isComplete ? "Completed path" : "Continue learning"} / {pathCreationLabel(continuePath)}
@@ -726,11 +748,14 @@ export function LearningHome() {
                   <circle cx="56" cy="56" r="48" stroke="var(--wb-divider)" fill="none" strokeWidth="8" />
                   <circle cx="56" cy="56" r="48" stroke="var(--wb-action)" fill="none" strokeWidth="8"
                     pathLength="100" strokeDasharray={`${continueSummary.percent} 100`} transform="rotate(-90 56 56)" />
-                  <text x="56" y="64" textAnchor="middle" fill="var(--wb-text)">{continueSummary.percent}%</text>
+                  <text className="lp-percent" x="56" y="64" textAnchor="middle" fill="var(--wb-text)">{continueSummary.percent}%</text>
                 </svg>
                 <div className="lp-continue-actions">
                   <Link className="ui-button" href={`/learning/${continuePath.id}`}>
-                    {continueSummary.isComplete ? "Review path" : "Continue learning"}
+                    <CrossfadeLabel
+                      value={continueSummary.isComplete ? "Review path" : "Continue learning"}
+                      labels={["Review path", "Continue learning"]}
+                    />
                   </Link>
                 </div>
               </div>
@@ -746,7 +771,12 @@ export function LearningHome() {
               <div className="lp-chip-row lp-library-tabs" role="group" aria-label="Filter learning paths">
                 {(["all", "active", "completed"] as const).map(view => (
                   <Button variant="ghost" key={view} aria-pressed={libraryView === view} onClick={() => setLibraryView(view)}>
-                    {view === "all" ? `All (${paths.length})` : view === "active" ? `Active (${activePaths.length})` : `Completed (${completedPaths.length})`}
+                    <ActiveTabMark id="lp-library-filter" active={libraryView === view} />
+                    <span className="lp-tab-label">
+                      {view === "all" ? <>All (<span className="lp-count">{paths.length}</span>)</>
+                        : view === "active" ? <>Active (<span className="lp-count">{activePaths.length}</span>)</>
+                        : <>Completed (<span className="lp-count">{completedPaths.length}</span>)</>}
+                    </span>
                   </Button>
                 ))}
               </div>
@@ -763,11 +793,14 @@ export function LearningHome() {
                         <div style={{ flex: "1 1 280px", minWidth: 0 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 6 }}>
                             <h3 className="lp-path-title">{path.title}</h3>
-                            <span
+                            <CrossfadeLabel
                               className={`lp-path-progress-pill ${summary.isComplete ? "lp-path-progress-pill--done" : ""}`}
-                            >
-                              {summary.isComplete ? "Completed / 100%" : `${summary.percent}%`}
-                            </span>
+                              value={summary.isComplete ? "done" : "pct"}
+                              items={[
+                                { id: "pct", label: <span className="lp-percent">{summary.percent}%</span> },
+                                { id: "done", label: "Completed / 100%" },
+                              ]}
+                            />
                           </div>
                           <p style={{ fontSize: 13.5, color: "var(--ink-2)", margin: "0 0 8px 0" }}>
                             {pathCreationLabel(path)}
@@ -786,7 +819,10 @@ export function LearningHome() {
 
                         <div className="lp-path-actions">
                           <Link className="wb-button wb-button-secondary" href={`/learning/${path.id}`}>
-                            {summary.isComplete ? "Review path" : summary.percent > 0 ? "Continue" : "Open path"}
+                            <CrossfadeLabel
+                              value={summary.isComplete ? "Review path" : summary.percent > 0 ? "Continue" : "Open path"}
+                              labels={["Review path", "Continue", "Open path"]}
+                            />
                           </Link>
                           <DeletePathDialog compact title={path.title} busy={deletingId === path.id} onDelete={() => deletePath(path)} />
                         </div>
@@ -815,6 +851,7 @@ export function LearningPath({ pathId }: { pathId: string }) {
   const [loadedVideo, setLoadedVideo] = useState<string | null>(null);
   const [mobileRoadmapOpen, setMobileRoadmapOpen] = useState(false);
   const lessonRef = useRef<HTMLElement>(null);
+  const reduced = useReducedMotion();
   const persistTimer = useRef<number | null>(null);
   const pendingRef = useRef<{
     resourceId: string;
@@ -1138,7 +1175,7 @@ export function LearningPath({ pathId }: { pathId: string }) {
             <p className="lp-summary-line">
               {pathSummary?.isV3 ? "Required topics" : "Recorded activity progress"}
             </p>
-            <Badge variant={overall === 100 ? "default" : "secondary"}>{overall}%</Badge>
+            <Badge variant={overall === 100 ? "default" : "secondary"}><span className="lp-percent">{overall}%</span></Badge>
           </div>
           <p style={{ margin: 0, fontSize: 13, color: "var(--ink-2)" }}>
             {pathSummary?.label || `${completed}/${items.length || 0} steps complete`}
@@ -1150,7 +1187,7 @@ export function LearningPath({ pathId }: { pathId: string }) {
             <p className="lp-summary-line">{pathCreationLabel(path)}</p>
             <strong>{path.source_snapshot.role_title || path.source_snapshot.job_title || path.title}</strong>
             <p style={{ margin: "4px 0 0 0", fontSize: 13, color: "var(--ink-2)" }}>
-              {path.source_snapshot.overall_score != null ? `Score ${path.source_snapshot.overall_score}%` : "Deterministic plan"}
+              {path.source_snapshot.overall_score != null ? <>Score <span className="lp-percent">{path.source_snapshot.overall_score}%</span></> : "Deterministic plan"}
               {path.source_snapshot.missing_count ? ` / ${path.source_snapshot.missing_count} missing` : ""}
               {path.source_snapshot.resume_title ? ` / ${path.source_snapshot.resume_title}` : ""}
             </p>
@@ -1171,12 +1208,14 @@ export function LearningPath({ pathId }: { pathId: string }) {
               const isSelected = item.id === selectedItem?.id;
               return (
                 <li key={item.id} data-current={isSelected} data-finished={item.status === "completed"}>
-                  <button
+                  <motion.button
                     type="button"
                     className={`lp-step${isSelected ? " is-active" : ""}${finished ? " is-done" : percent > 0 || item.status === "in_progress" ? " is-current" : ""}`}
                     aria-current={isSelected ? "step" : undefined}
                     onClick={() => selectLesson(item)}
                     style={{ position: "relative" }}
+                    whileTap={reduced ? undefined : { scale: 0.98 }}
+                    transition={SPRING_SNAP}
                   >
                     <span className="lp-step-top" style={{ position: "relative", zIndex: 1 }}>
                       <span className="lp-chip-row">
@@ -1189,13 +1228,13 @@ export function LearningPath({ pathId }: { pathId: string }) {
                         )}
                         <span className="lp-step-title">{index + 1}. {item.title}</span>
                       </span>
-                      <span className="lp-step-watch">{percent}%</span>
+                      <span className="lp-step-watch lp-percent">{percent}%</span>
                     </span>
                     {isSelected && item.prerequisite_keys?.length ? <span>Builds on {item.prerequisite_keys.join(", ")}</span> : null}
                     <span className="lp-mini-bar" style={{ position: "relative", zIndex: 1 }} aria-hidden>
-                      <span style={{ width: `${percent}%` }} />
+                      <span style={{ transform: `scaleX(${percent / 100})` }} />
                     </span>
-                  </button>
+                  </motion.button>
                 </li>
               );
             })}
@@ -1321,7 +1360,7 @@ export function LearningPath({ pathId }: { pathId: string }) {
                       aria-valuemax={100}
                       aria-valuenow={watchPercent}
                     >
-                      <span style={{ width: `${watchPercent}%` }} />
+                      <span style={{ transform: `scaleX(${watchPercent / 100})` }} />
                     </div>
                     <p className="muted" style={{ margin: 0, fontSize: "var(--text-sm)" }}>
                       Progress counts only the parts you actually play. Skipping ahead does not fill the bar.
@@ -1341,7 +1380,14 @@ export function LearningPath({ pathId }: { pathId: string }) {
                           : "secondary"
                     }
                   >
-                    {selectedItem.status.replace("_", " ")}
+                    <CrossfadeLabel
+                      value={selectedItem.status}
+                      items={[
+                        { id: "not_started", label: "not started" },
+                        { id: "in_progress", label: "in progress" },
+                        { id: "completed", label: "completed" },
+                      ]}
+                    />
                   </Badge>
                   <span className="muted">~{selectedItem.estimated_minutes || 0} min estimate</span>
                   {selectedItem.difficulty ? <Badge variant="secondary">{selectedItem.difficulty}</Badge> : null}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { BrandMark } from "@/components/ui/brand-mark";
 import {
   SIGN_IN_LIGHT_BEND_DURATION_MS,
@@ -11,6 +12,7 @@ import {
 import { motionTokens } from "@/components/ui/motion-system";
 
 const EXIT_MS = Math.round(motionTokens.duration.fast * 1000);
+const TOTAL_S = (SIGN_IN_LIGHT_BEND_DURATION_MS + EXIT_MS) / 1000;
 
 export function SignInLightBend({ ambient = false }: { ambient?: boolean }) {
   if (!ambient) return <WorkspaceTransition />;
@@ -27,66 +29,70 @@ export function SignInLightBend({ ambient = false }: { ambient?: boolean }) {
 }
 
 function WorkspaceTransition() {
-  const [active, setActive] = useState(false);
-  const [exiting, setExiting] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const progress = useMotionValue(0);
+  const opacity = useTransform(progress, [0, 0.12, 0.82, 1], [0, 1, 1, 0]);
   const playingRef = useRef(false);
-  const finishTimer = useRef(0);
-  const exitTimer = useRef(0);
+  const controls = useRef<{ stop: () => void } | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    let alive = true;
 
-    const dismiss = (immediate = false) => {
-      window.clearTimeout(finishTimer.current);
-      window.clearTimeout(exitTimer.current);
+    const stop = () => {
+      controls.current?.stop();
+      controls.current = null;
+    };
+
+    const dismiss = () => {
+      stop();
       playingRef.current = false;
       consumeSignInLightBend();
-      if (immediate || readReducedMotionPreference()) {
-        setExiting(false);
-        setActive(false);
-        return;
-      }
-      setExiting(true);
-      exitTimer.current = window.setTimeout(() => {
-        setExiting(false);
-        setActive(false);
-      }, EXIT_MS);
+      progress.set(0);
+      if (alive) setMounted(false);
     };
 
     const start = () => {
+      if (playingRef.current) return;
       if (readReducedMotionPreference()) {
         consumeSignInLightBend();
         return;
       }
       playingRef.current = true;
-      setExiting(false);
-      setActive(true);
-      window.clearTimeout(finishTimer.current);
-      finishTimer.current = window.setTimeout(() => {
-        dismiss();
-      }, SIGN_IN_LIGHT_BEND_DURATION_MS);
+      stop();
+      progress.set(0);
+      if (alive) setMounted(true);
+      controls.current = animate(progress, 1, {
+        duration: TOTAL_S,
+        ease: "linear",
+        onComplete: () => {
+          if (!alive) return;
+          playingRef.current = false;
+          consumeSignInLightBend();
+          progress.set(0);
+          setMounted(false);
+        },
+      });
     };
 
     if (peekSignInLightBend()) start();
     const onArm = () => start();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") dismiss(true);
+      if (event.key === "Escape") dismiss();
     };
     window.addEventListener(SIGN_IN_LIGHT_BEND_EVENT, onArm);
     window.addEventListener("keydown", onKey);
     return () => {
+      alive = false;
       window.removeEventListener(SIGN_IN_LIGHT_BEND_EVENT, onArm);
       window.removeEventListener("keydown", onKey);
-      window.clearTimeout(finishTimer.current);
-      window.clearTimeout(exitTimer.current);
+      stop();
       playingRef.current = false;
-      setExiting(false);
-      setActive(false);
     };
-  }, []);
+  }, [progress]);
 
   useEffect(() => {
-    if (!active) return;
+    if (!mounted) return;
     const previousOverflow = document.body.style.overflow;
     const root = document.getElementById("root");
     const previousActive = document.activeElement;
@@ -97,13 +103,14 @@ function WorkspaceTransition() {
       document.body.style.overflow = previousOverflow;
       root?.removeAttribute("inert");
     };
-  }, [active]);
+  }, [mounted]);
 
-  if (typeof document === "undefined" || !active) return null;
+  if (typeof document === "undefined" || !mounted) return null;
 
   return createPortal(
-    <div
-      className={`signin-light-bend${exiting ? " is-exiting" : ""}`}
+    <motion.div
+      className="signin-light-bend"
+      style={{ opacity }}
       data-testid="signin-light-bend"
       role="status"
       aria-live="polite"
@@ -130,7 +137,7 @@ function WorkspaceTransition() {
         </span>
         <p>Opening workspace</p>
       </div>
-    </div>,
+    </motion.div>,
     document.body,
   );
 }

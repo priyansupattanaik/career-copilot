@@ -1,3 +1,4 @@
+import { MotionConfig } from "motion/react";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import {
   Navigate,
@@ -113,27 +114,24 @@ const LearningPath = lazy(() =>
     default: m.LearningPath,
   })),
 );
-const PracticeHub = lazy(() =>
-  import("@/features/interview/components/interview-hub").then(m => ({ default: m.InterviewHome })),
-);
 const InterviewHome = lazy(() =>
   import("@/features/interview/components/interview-flow").then((m) => ({
     default: m.InterviewHome,
   })),
 );
+const InterviewReports = lazy(() =>
+  import("@/features/interview/components/interview-flow").then((m) => ({
+    default: m.InterviewReports,
+  })),
+);
+const InterviewLive = lazy(() =>
+  import("@/features/interview/components/interview-flow").then((m) => ({
+    default: m.InterviewLive,
+  })),
+);
 const InterviewReport = lazy(() =>
   import("@/features/interview/components/interview-flow").then((m) => ({
     default: m.InterviewReport,
-  })),
-);
-const InterviewSession = lazy(() =>
-  import("@/features/interview/components/interview-flow").then((m) => ({
-    default: m.InterviewSession,
-  })),
-);
-const InterviewSetup = lazy(() =>
-  import("@/features/interview/components/interview-flow").then((m) => ({
-    default: m.InterviewSetup,
   })),
 );
 const InterviewPreparationHome = lazy(() =>
@@ -385,6 +383,7 @@ function PublicProfileRoute() {
 
 export function App() {
   return (
+    <MotionConfig reducedMotion="user">
     <ErrorBoundary>
       <ThemeFavicon />
       <CaptureEmailConfirmationRedirect />
@@ -467,6 +466,8 @@ export function App() {
               element={<Navigate to="/learning" replace />}
             />
             <Route path="/mock-interview" element={<InterviewHome />} />
+            <Route path="/mock-interview/live" element={<InterviewLive />} />
+            <Route path="/mock-interview/reports" element={<InterviewReports />} />
             <Route
               path="/mock-interview/preparation"
               element={<InterviewPreparationHome />}
@@ -476,11 +477,17 @@ export function App() {
               element={<InterviewReport />}
             />
             <Route
-              path="/mock-interview/session/:sessionId"
-              element={<InterviewSession />}
+              path="/mock-interview/practice"
+              element={<Navigate to="/mock-interview/reports" replace />}
             />
-            <Route path="/mock-interview/practice" element={<PracticeHub />} />
-            <Route path="/mock-interview/setup" element={<InterviewSetup />} />
+            <Route
+              path="/mock-interview/setup"
+              element={<Navigate to="/mock-interview/live" replace />}
+            />
+            <Route
+              path="/mock-interview/session/:sessionId"
+              element={<Navigate to="/mock-interview" replace />}
+            />
             <Route path="/resume-analysis" element={<AnalysisHistory />} />
             <Route path="/resume-analysis/new" element={<NewAnalysis />} />
             <Route
@@ -513,5 +520,6 @@ export function App() {
         <Route path="*" element={<LazyBoundary><NotFoundPage /></LazyBoundary>} />
       </Routes>
     </ErrorBoundary>
+    </MotionConfig>
   );
 }

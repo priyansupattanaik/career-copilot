@@ -749,9 +749,9 @@ export function ProfileOverhaulView() {
         id={`tabpanel-${activeSection}`}
         aria-labelledby={`tab-${activeSection}`}
         className="profile-tabpanel"
-        initial={reducedMotion ? false : { opacity: 0.72, y: 4 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+        initial={reducedMotion ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={reducedMotion ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
       >
         {activeSection === "resume" && (
           <ResumeSection

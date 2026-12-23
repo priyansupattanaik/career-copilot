@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, type ChangeEvent } from "react";
+import { CrossfadeLabel } from "@/components/ui/motion-system";
 import { Link } from "@/shared/ui/router-link";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { ScoreRing, Surface } from "@/shared/ui/workbench";
@@ -410,6 +411,8 @@ export function IdentityStrip({
                   fontSize: 14,
                   lineHeight: "20px",
                   fontWeight: 600,
+                  fontVariantNumeric: "tabular-nums",
+                  minWidth: "9ch",
                   color: "var(--ink)",
                 }}
               >
@@ -565,7 +568,7 @@ export function IdentityStrip({
               <a
                 href="/settings/privacy"
                 className="wb-button wb-button-secondary"
-                style={{ height: 40 }}
+                style={{ minHeight: 44 }}
               >
                 <CopilotIcon name="evidence" size={16} />
                 <span>Publication settings</span>
@@ -577,7 +580,7 @@ export function IdentityStrip({
                   target="_blank"
                   rel="noreferrer"
                   className="wb-button wb-button-secondary"
-                  style={{ height: 40 }}
+                  style={{ minHeight: 44 }}
                 >
                   <CopilotIcon name="external" size={16} />
                   <span>View public profile</span>
@@ -586,22 +589,23 @@ export function IdentityStrip({
                   type="button"
                   onClick={handleCopyLink}
                   className="wb-button wb-button-ghost"
-                  style={{ height: 40 }}
+                  style={{ minHeight: 44 }}
                   title="Copy public profile link"
+                  aria-label={copied ? "Copied" : "Copy link"}
                 >
                   <CopilotIcon
                     name={copied ? "check" : "link"}
                     size={16}
                     style={copied ? { color: "var(--ok)" } : undefined}
                   />
-                  <span>{copied ? "Copied!" : "Copy link"}</span>
+                  <CrossfadeLabel value={copied ? "Copied" : "Copy link"} labels={["Copy link", "Copied"]} />
                 </button>
               </>
             ) : (
               <a
                 href="#about"
                 className="wb-button wb-button-secondary"
-                style={{ height: 40 }}
+                style={{ minHeight: 44 }}
               >
                 Set username to share
               </a>

@@ -1,308 +1,460 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { Link } from "@/shared/ui/router-link";
-import { apiRequest } from "@/shared/lib/client";
-import { Button, PageHeader } from "@/shared/ui/workbench";
-import type { InterviewAssessment, InterviewCapabilities, InterviewReportPayload, Session } from "@/features/interview/interview.types";
-import { useInterviewOwner } from "@/features/interview/use-interview-owner";
+import { PageHeader } from "@/shared/ui/workbench";
+import { ScoreMeter } from "@/shared/ui/score-meter";
+import { getInterviewReport, type SavedInterviewReportResponse } from "../interview.api";
+import type { InterviewReportBreakdown, TranscriptTurn } from "../interview.types";
+import { useInterviewOwner } from "../use-interview-owner";
 import {
-  answerCaption,
-  criterionKind,
-  criterionKindLabel,
-  difficultyLabel,
-  formatSessionDate,
-  modeLabel,
-  outcomeLabel,
-  reportMethod,
-  sourceLabel,
+  buildTranscriptText,
+  formatDuration,
+  formatSessionDateTime,
+  formatTurnClock,
 } from "../presentation";
 import "@/features/interview/interview-phase-four.css";
 
-type SavedReport = {
-  session: Session;
-  report: InterviewReportPayload;
-  missing_question_count?: number;
-  unlinked_answers?: Array<{ id: string; text: string }>;
-  intelligence?: {
-    source: string;
-    difficulty: string;
-    sources: Array<{ kind: string; availability: string }>;
-    assessment: InterviewAssessment | null;
-  } | null;
-};
+const TRANSCRIPT_REPORT_VERSION = "interview-transcript-report-v1";
+
+function asScore(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  return Math.max(0, Math.min(100, Math.round(value)));
+}
+
+function asStringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((item) => String(item).trim()).filter(Boolean);
+}
+
+function HighlightedText({ text, query }: { text: string; query: string }) {
+  const needle = query.trim();
+  if (!needle) return <>{text}</>;
+  const lowerText = text.toLowerCase();
+  const lowerNeedle = needle.toLowerCase();
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  let hit = lowerText.indexOf(lowerNeedle);
+  let key = 0;
+  while (hit !== -1) {
+    if (hit > cursor) parts.push(text.slice(cursor, hit));
+    parts.push(<mark key={`hit-${key++}`}>{text.slice(hit, hit + needle.length)}</mark>);
+    cursor = hit + needle.length;
+    hit = lowerText.indexOf(lowerNeedle, cursor);
+  }
+  if (cursor < text.length) parts.push(text.slice(cursor));
+  return <>{parts}</>;
+}
+
+function BreakdownBars({ breakdown }: { breakdown: InterviewReportBreakdown }) {
+  const rows: Array<{ label: string; value: number | null }> = [
+    { label: "Clarity", value: asScore(breakdown.clarity) },
+    { label: "Role fit / Technical depth", value: asScore(breakdown.technical_depth) },
+    { label: "Structure", value: asScore(breakdown.structure) },
+    { label: "Ownership", value: asScore(breakdown.ownership) },
+  ];
+  const hasAny = rows.some((row) => row.value !== null);
+  return (
+    <div className="mi-breakdown">
+      {!hasAny ? (
+        <p className="mi-muted">
+          Breakdown unavailable for this session. Scores are only shown when the transcript had enough
+          evidence to evaluate.
+        </p>
+      ) : null}
+      {rows.map((row) => (
+        <div className="mi-breakdown-row" key={row.label}>
+          <div className="mi-breakdown-head">
+            <span>{row.label}</span>
+            <span className="mi-breakdown-value">
+              {row.value == null ? "Unavailable" : `${row.value}/100`}
+            </span>
+          </div>
+          <div
+            className="mi-breakdown-track"
+            role="progressbar"
+            aria-label={row.label}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={row.value ?? undefined}
+            aria-valuetext={row.value == null ? "Unavailable" : `${row.value} out of 100`}
+          >
+            <span className="mi-breakdown-fill" style={{ width: `${row.value ?? 0}%` }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TranscriptSection({ turns }: { turns: TranscriptTurn[] }) {
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const filtered = useMemo(() => {
+    if (!needle) return turns;
+    return turns.filter((turn) => {
+      return (
+        turn.text.toLowerCase().includes(needle) ||
+        turn.speaker_name.toLowerCase().includes(needle) ||
+        (turn.speaker === "recruiter" ? "interviewer recruiter" : "candidate you").includes(needle)
+      );
+    });
+  }, [needle, turns]);
+
+  return (
+    <section className="mi-card" aria-labelledby="mi-transcript-title">
+      <div className="mi-card-head">
+        <p className="mi-overline">Conversation</p>
+        <h2 id="mi-transcript-title">Full conversation transcript</h2>
+        <p>
+          Every recruiter question and candidate answer in chronological order, labeled with speaker
+          name and exact local time. Text only — no video or audio is stored.
+        </p>
+      </div>
+
+      {turns.length === 0 ? (
+        <p className="mi-muted">No transcript was saved for this session.</p>
+      ) : (
+        <>
+          <div className="mi-transcript-toolbar">
+            <label className="mi-search-field">
+              <span className="mi-visually-hidden">Search transcript</span>
+              <input
+                type="search"
+                className="mi-input mi-search-input"
+                placeholder="Search keywords, speaker, or phrase…"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+            <span className="mi-transcript-count" role="status" aria-live="polite">
+              {needle
+                ? `${filtered.length} of ${turns.length} turns match`
+                : `${turns.length} ${turns.length === 1 ? "turn" : "turns"}`}
+            </span>
+            {query ? (
+              <button type="button" className="mi-inline-button" onClick={() => setQuery("")}>
+                Clear
+              </button>
+            ) : null}
+          </div>
+
+          {filtered.length === 0 ? (
+            <p className="mi-notice" role="status">
+              No turns match “{query.trim()}”. Clear the search to see the full transcript.
+            </p>
+          ) : (
+            <ol className="mi-transcript">
+              {filtered.map((turn) => (
+                <li className="mi-turn" data-speaker={turn.speaker} key={turn.id}>
+                  <div className="mi-turn-head">
+                    <span className="mi-turn-name">{turn.speaker_name}</span>
+                    <span className="mi-turn-role">
+                      {turn.speaker === "recruiter" ? "Interviewer" : "You"}
+                    </span>
+                    <time className="mi-turn-time" dateTime={turn.timestamp}>
+                      {formatTurnClock(turn.timestamp)}
+                    </time>
+                  </div>
+                  <p className="mi-turn-text">
+                    <HighlightedText text={turn.text} query={query} />
+                  </p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
 
 function Report({ sessionId }: { sessionId: string }) {
-  const [data, setData] = useState<SavedReport>();
+  const [data, setData] = useState<SavedInterviewReportResponse>();
   const [error, setError] = useState(false);
-  const [canAssess, setCanAssess] = useState(false);
-  const [assessment, setAssessment] = useState<InterviewAssessment | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [assessmentMessage, setAssessmentMessage] = useState("");
-  const [consent, setConsent] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<"" | "copied" | "error">("");
+  const [downloadError, setDownloadError] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
-    void apiRequest<SavedReport>("/interviews/" + sessionId + "/report", { signal: controller.signal }).then(
+    void getInterviewReport(sessionId, controller.signal).then(
       (result) => {
-        if (controller.signal.aborted) return;
-        setData(result);
-        setAssessment(result.intelligence?.assessment ?? null);
-        if (result.intelligence) void apiRequest<InterviewCapabilities>("/interviews/capabilities", { signal: controller.signal })
-          .then((value) => { if (!controller.signal.aborted) setCanAssess(value.assessment); }, () => undefined);
+        if (!controller.signal.aborted) setData(result);
       },
-      () => { if (!controller.signal.aborted) setError(true); },
+      () => {
+        if (!controller.signal.aborted) setError(true);
+      },
     );
     return () => controller.abort();
   }, [sessionId]);
 
-  async function requestAssessment() {
-    if (!canAssess || !consent || busy) return;
-    setBusy(true);
-    setAssessmentMessage("");
-    try {
-      const result = await apiRequest<InterviewAssessment>("/interviews/" + sessionId + "/assessment", {
-        method: "POST", body: JSON.stringify({ consent }),
-      });
-      setAssessment(result);
-    } catch {
-      setAssessmentMessage("Assessment could not be saved. Your answers are still available. You can retry.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  useEffect(() => {
+    if (copyStatus !== "copied") return;
+    const timer = window.setTimeout(() => setCopyStatus(""), 2400);
+    return () => window.clearTimeout(timer);
+  }, [copyStatus]);
 
   if (!data) {
     return (
       <div className="mi-page mi-report">
         <PageHeader
-          title={error ? "Report unavailable" : "Loading practice report"}
-          description={error ? undefined : "Reading the saved questions and answers for this session."}
+          title={error ? "Report unavailable" : "Loading interview report"}
+          description={error ? undefined : "Reading the saved transcript and feedback report."}
         />
         {error ? (
           <section className="mi-card">
-            <p className="mi-notice" data-tone="danger" role="alert">A saved report could not be opened.</p>
-            <div className="mi-card-actions"><Link className="wb-button wb-button-secondary" href="/mock-interview/practice">Back to practice</Link></div>
+            <p className="mi-notice" data-tone="danger" role="alert">
+              This report could not be opened. It may have been deleted or belongs to another account.
+            </p>
+            <div className="mi-card-actions">
+              <Link className="wb-button wb-button-secondary" href="/mock-interview/reports">
+                Back to reports
+              </Link>
+            </div>
           </section>
         ) : (
           <div className="mi-skeleton" role="status" aria-label="Loading report">
-            <span style={{ width: "46%" }} /><span style={{ width: "82%" }} /><span style={{ width: "64%" }} />
+            <span style={{ width: "46%" }} />
+            <span style={{ width: "82%" }} />
+            <span style={{ width: "64%" }} />
           </div>
         )}
       </div>
     );
   }
 
-  const { report, session } = data;
-  const body = report.report;
-  const version = report.report_version || body?.report_version;
-  const evidenceOnly = version === "interview-evidence-v1";
-  const overall = report.overall_score ?? body?.overall_score;
-  const generation = body?.generation_status || report.generation_status;
-  const reviews = body?.question_reviews ?? [];
-  const planned = evidenceOnly ? body?.planned_count : session.question_count;
-  const answered = evidenceOnly ? body?.answered_count : undefined;
-  const date = formatSessionDate(session.created_at);
-  const method = reportMethod({ evidenceOnly, generation });
-  const title = data.intelligence ? "Practice assessment" : method.title;
-  const sourceUnavailable = Boolean(data.intelligence?.sources.some((item) => item.availability === "unavailable"));
-  const assessmentReady = assessment?.status === "available" || assessment?.status === "partial";
-  const historicalDimensions = [
-    ["Communication estimate", report.communication_score ?? body?.communication_score],
-    ["Structure estimate", report.structure_score ?? body?.structure_score],
-    ["Content estimate", report.content_score ?? body?.content_score],
-  ].filter(([name, value]) => value != null && (generation === "ai_generated" || name === "Communication estimate" || value !== overall));
+  const { session, report: reportRow } = data;
+  const transcript = Array.isArray(data.transcript) ? data.transcript : [];
+  const body = reportRow.report ?? {};
+  const reportVersion = reportRow.report_version || body.report_version || "";
+  const isTranscriptReport = reportVersion === TRANSCRIPT_REPORT_VERSION;
+  const role = session.target_role?.trim() || session.topic?.trim() || "Mock interview";
+  const interviewer = session.interviewer_name?.trim() || "Elena Vance";
+  const dateValue = session.started_at || session.ended_at || session.completed_at || session.created_at;
+  const dateTime = formatSessionDateTime(dateValue);
+  const duration = formatDuration(session.duration_seconds);
+  const candidateTurns = transcript.filter((turn) => turn.speaker === "candidate").length;
+
+  const overall = asScore(reportRow.overall_score ?? body.overall_score);
+  const breakdown: InterviewReportBreakdown = {
+    clarity:
+      body.breakdown?.clarity ?? reportRow.communication_score ?? body.communication_score ?? null,
+    technical_depth:
+      body.breakdown?.technical_depth ?? reportRow.content_score ?? body.content_score ?? null,
+    structure: body.breakdown?.structure ?? reportRow.structure_score ?? body.structure_score ?? null,
+    ownership: body.breakdown?.ownership ?? null,
+  };
+  const strengths = asStringList(body.strengths);
+  const improvements = asStringList(body.improvements);
+  const nextSteps = asStringList(body.next_steps?.length ? body.next_steps : body.practice_plan);
+  const summary = (body.overall_summary || reportRow.summary || "").trim();
+  const scoringUnavailableReason =
+    body.too_short || body.scoring_available === false
+      ? "This interview was too short to score honestly. The transcript is saved below."
+      : !isTranscriptReport
+        ? "This older session was saved as an evidence-only practice round without a performance score."
+        : "A score could not be generated for this session.";
+
+  function transcriptText() {
+    return buildTranscriptText({
+      role,
+      interviewerName: interviewer,
+      dateTime,
+      duration,
+      turns: transcript,
+    });
+  }
+
+  async function copyTranscript() {
+    if (transcript.length === 0) return;
+    setCopyStatus("");
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(transcriptText());
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("error");
+    }
+  }
+
+  function downloadTranscript() {
+    if (transcript.length === 0) return;
+    setDownloadError("");
+    try {
+      const blob = new Blob([transcriptText()], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      const slug = role.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "interview";
+      anchor.href = url;
+      anchor.download = `interview-transcript-${slug}-${sessionId.slice(0, 8)}.txt`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setDownloadError("The transcript could not be downloaded in this browser.");
+    }
+  }
 
   return (
     <div className="mi-page mi-report">
       <PageHeader
-        title={session.target_role ? session.target_role + " practice report" : "Practice *report*"}
-        actions={reviews.length ? <Link className="wb-button wb-button-secondary" href="/mock-interview/practice">All sessions</Link> : undefined}
+        title={`${role} *report*`}
+        description="Transcript-grounded coaching report. Video and audio are never stored."
+        actions={
+          <Link className="wb-button wb-button-secondary" href="/mock-interview/reports">
+            All reports
+          </Link>
+        }
       />
 
-      <div className="mi-report-grid">
-        <div className="mi-report-main">
-          <section className="mi-card" aria-labelledby="mi-questions-title">
-            <div className="mi-card-head">
-              <p className="mi-overline">Transcript</p>
-              <h2 id="mi-questions-title">Questions and answers</h2>
-              {reviews.length > 0 && <p>Answers are shown exactly as saved.</p>}
-            </div>
-            {reviews.length === 0 ? <><p className="mi-muted">This session has no saved transcript. You can still review its assessment below.</p><div><Link className="wb-button wb-button-primary" href="/mock-interview/practice">Choose another session</Link></div></> : null}
-            <div className="mi-review-list">
-              {reviews.map((review, index) => {
-                const attempted = Boolean(review.answer?.trim()) && review.verdict !== "unattempted";
-                const criteria = assessment?.items?.find((item) => item.question_id === review.question_id)?.criteria ?? [];
-                return (
-                  <details className="mi-review" key={review.question_id || index} open>
-                    <summary>
-                      <span className="mi-review-index">{String(review.position ?? index + 1).padStart(2, "0")}</span>
-                      <span className="mi-review-question">{review.question || "Question unavailable"}</span>
-                      <span className="mi-review-state">{answerCaption(review)}</span>
-                    </summary>
-                    <div className="mi-review-body">
-                      <p className="mi-answer-block" data-empty={!attempted}>
-                        {attempted ? review.answer : "Saved answer unavailable."}
-                      </p>
-                      {criteria.length ? (
-                        <div className="mi-criteria">
-                          {criteria.map((criterion) => {
-                            const kind = criterionKind(criterion.source);
-                            return (
-                              <article className="mi-criterion" data-kind={kind} key={criterion.criterion_id}>
-                                <div className="mi-criterion-head">
-                                  <strong>{criterion.description}</strong>
-                                  <span className="mi-criterion-source">{criterionKindLabel(kind)} / {outcomeLabel(criterion.outcome)}</span>
-                                </div>
-                                {criterion.quote ? <blockquote className="mi-quote">{criterion.quote}</blockquote> : null}
-                                <p>{criterion.explanation}</p>
-                                {criterion.improvement ? <p className="mi-improvement"><strong>Try this</strong> / {criterion.improvement}</p> : null}
-                              </article>
-                            );
-                          })}
-                        </div>
-                      ) : null}
-                      {!evidenceOnly && attempted && review.score != null ? (
-                        <p className="mi-fine">Historical answer score {review.score}/100</p>
-                      ) : null}
-                      {!evidenceOnly && attempted && review.interviewer_feedback ? (
-                        <p className="mi-fine">Historical feedback / {review.interviewer_feedback}</p>
-                      ) : null}
-                      {evidenceOnly && review.word_count == null && attempted ? (
-                        <p className="mi-fine">The original report did not store a word count.</p>
-                      ) : null}
-                    </div>
-                  </details>
-                );
-              })}
-            </div>
-            {data.unlinked_answers?.length ? (
-              <div className="mi-stack-tight" style={{ paddingTop: 16, borderTop: "1px solid var(--hairline)" }}>
-                <h3>Answers with no matching question</h3>
-                {data.unlinked_answers.map((answer) => <p key={answer.id} className="mi-answer-block">{answer.text}</p>)}
-              </div>
-            ) : null}
-          </section>
-          <section className="mi-card mi-report-hero" aria-labelledby="mi-outcome-title">
-            <div className="mi-report-hero-head">
-              <div>
-                <p className="mi-overline">Outcome</p>
-                <h2 id="mi-outcome-title">{title}</h2>
-              </div>
-              <span className="mi-chip" data-tone={data.intelligence ? (assessmentReady ? "success" : "accent") : method.tone}>
-                {data.intelligence ? (assessment ? "Assessment " + assessment.status : "Assessment not requested") : evidenceOnly ? "Evidence only" : "Historical report"}
-              </span>
-            </div>
-            <p className="mi-muted">{method.explanation}</p>
-            <dl className="mi-facts">
-              {date ? <div><dt>Date</dt><dd>{date}</dd></div> : null}
-              <div><dt>Focus</dt><dd>{modeLabel(session.mode)}</dd></div>
-              <div><dt>Status</dt><dd>{session.status === "completed" ? "Completed" : "Saved report"}</dd></div>
-              {planned != null ? <div><dt>Questions</dt><dd>{planned} planned{answered != null ? " / " + answered + " answered / " + Math.max(0, planned - answered) + " unanswered" : ""}</dd></div> : null}
-              {data.intelligence ? <div><dt>Source</dt><dd>{sourceLabel(data.intelligence.source)}</dd></div> : null}
-              {data.intelligence ? <div><dt>Difficulty</dt><dd>{difficultyLabel(data.intelligence.difficulty)}</dd></div> : null}
-            </dl>
-            {sourceUnavailable ? (
-              <p className="mi-notice" data-tone="warning" role="status">A source is no longer available. The saved questions are still shown below.</p>
-            ) : null}
-            {data.missing_question_count ? (
-              <p className="mi-notice" role="status">Some saved questions have no detail in this report ({data.missing_question_count} missing).</p>
-            ) : null}
-          </section>
-
-          {!evidenceOnly ? (
-            <section className="mi-card" aria-labelledby="mi-history-scores-title">
-              <div className="mi-card-head">
-                <p className="mi-overline">Historical estimates</p>
-                <h2 id="mi-history-scores-title">Kept exactly as they were saved</h2>
-                <p>These numbers are historical. They are not recalculated, and they are not part of the current evidence-only contract.</p>
-              </div>
-              {overall == null ? <p className="mi-muted">Overall score unavailable.</p> : <p className="mi-muted">Historical overall score {overall}/100</p>}
-              {historicalDimensions.length > 0 ? (
-                <dl className="mi-score-table">
-                  {historicalDimensions.map(([label, value]) => (
-                    <div className="mi-score-row" key={label}><dt>{label}</dt><dd>{value}/100</dd></div>
-                  ))}
-                </dl>
-              ) : null}
-              {body?.practice_readiness?.composite_score != null ? (
-                <p className="mi-fine">Historical readiness estimate {body.practice_readiness.composite_score}/100</p>
-              ) : null}
-              {body?.gaze_summary?.average_eye_contact_score != null ? (
-                <p className="mi-fine">The legacy assessment included a camera-derived gaze estimate. No camera data is used now.</p>
-              ) : null}
-              <p className="mi-historical-note">Historical record / not regenerated</p>
-            </section>
-          ) : null}
-
-          {!evidenceOnly && (body?.overall_summary || report.summary || body?.practice_plan?.length) ? (
-            <section className="mi-card" aria-labelledby="mi-guidance-title">
-              <div className="mi-card-head">
-                <p className="mi-overline">Historical guidance</p>
-                <h2 id="mi-guidance-title">What the old report said</h2>
-              </div>
-              {(body?.overall_summary || report.summary) ? <p className="mi-muted">{body?.overall_summary || report.summary}</p> : null}
-              {body?.practice_plan?.length ? (
-                <ul className="mi-summary-list">{body.practice_plan.map((item, index) => <li key={index}>{item}</li>)}</ul>
-              ) : null}
-            </section>
-          ) : null}
-
+      <section className="mi-card mi-report-header" aria-labelledby="mi-report-header-title">
+        <div className="mi-report-header-top">
+          <div>
+            <p className="mi-overline">Interview report</p>
+            <h2 id="mi-report-header-title">{role}</h2>
+            <p className="mi-muted">Interviewed by {interviewer}</p>
+          </div>
+          <span className="mi-privacy-badge">Transcript only · No video saved</span>
         </div>
 
-        <aside className="mi-report-side">
-          {data.intelligence ? (
-            <section className="mi-card" aria-labelledby="mi-assessment-title">
-              <p className="mi-overline">Assessment</p>
-              <h2 id="mi-assessment-title" style={{ fontFamily: "var(--font-display)", fontSize: 22 }}>Checks and coaching</h2>
-              <p className="mi-fine">
-                Reviewed factual checks and AI coaching appear beside the relevant answers. Overall performance is unassessed.
-              </p>
-              <p className="mi-chip" data-tone={assessmentReady ? "success" : assessment ? "accent" : "neutral"}>
-                {busy ? "Preparing assessment…" : assessment ? "Assessment " + assessment.status : "No assessment requested."}
-              </p>
-              {canAssess && !assessmentReady ? (
-                <>
-                  <label className="mi-check">
-                    <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
-                    <span>Allow AI processing of eligible saved answers for coaching.</span>
-                  </label>
-                  <Button variant="primary" disabled={!consent || busy} onClick={() => void requestAssessment()}>
-                    {assessment ? "Retry or check assessment" : "Request assessment"}
-                  </Button>
-                </>
-              ) : null}
-              {!canAssess && !assessment ? (
-                <p className="mi-fine">Assessment is not available in this environment. The saved answers remain available.</p>
-              ) : null}
-              {assessmentMessage ? <p className="mi-notice" data-tone="danger" role="alert">{assessmentMessage}</p> : null}
-            </section>
-          ) : null}
+        <dl className="mi-facts">
+          <div>
+            <dt>Date &amp; time</dt>
+            <dd>{dateTime || "Date unavailable"}</dd>
+          </div>
+          <div>
+            <dt>Duration</dt>
+            <dd>{duration || "Not recorded"}</dd>
+          </div>
+          <div>
+            <dt>Transcript</dt>
+            <dd>
+              {transcript.length} {transcript.length === 1 ? "turn" : "turns"}
+              {candidateTurns > 0 ? ` · ${candidateTurns} ${candidateTurns === 1 ? "answer" : "answers"}` : ""}
+            </dd>
+          </div>
+          <div>
+            <dt>Focus</dt>
+            <dd>{session.mode || "Mixed"}</dd>
+          </div>
+        </dl>
 
-          <section className="mi-card mi-legend" aria-labelledby="mi-legend-title">
-            <p className="mi-overline">Reading this report</p>
-            <h2 id="mi-legend-title" style={{ fontFamily: "var(--font-display)", fontSize: 22 }}>Evidence is not coaching</h2>
-            <ul className="mi-legend-list">
-              <li data-kind="evidence">
-                <span className="mi-legend-swatch" aria-hidden="true" />
-                <span><strong>Reviewed factual check</strong> compares an answer with a reviewed reference. It can be satisfied, not satisfied, or insufficient.</span>
-              </li>
-              <li data-kind="coaching">
-                <span className="mi-legend-swatch" aria-hidden="true" />
-                <span><strong>AI coaching</strong> comments on structure and clarity. It does not establish technical truth or hiring suitability.</span>
-              </li>
-              <li>
-                <span className="mi-legend-swatch" aria-hidden="true" />
-                <span><strong>Unavailable</strong> means no evidence was returned. Nothing is filled in to make the report look complete.</span>
-              </li>
-            </ul>
-            <p className="mi-fine">
-              {evidenceOnly
-                ? "This report contains no overall score, readiness estimate, or confidence value."
-                : "Scores on this page are historical. Current rounds produce evidence-only reports."}
+        <div className="mi-card-actions mi-report-toolbar">
+          <button
+            type="button"
+            className="wb-button wb-button-secondary"
+            disabled={transcript.length === 0}
+            onClick={() => void copyTranscript()}
+          >
+            {copyStatus === "copied" ? "Copied!" : "Copy Transcript"}
+          </button>
+          <button
+            type="button"
+            className="wb-button wb-button-secondary"
+            disabled={transcript.length === 0}
+            onClick={downloadTranscript}
+          >
+            Download Transcript (.txt)
+          </button>
+          {copyStatus === "error" ? (
+            <span className="mi-notice" data-tone="danger" role="alert">
+              Copy failed. Use Download Transcript instead.
+            </span>
+          ) : null}
+          {downloadError ? (
+            <span className="mi-notice" data-tone="danger" role="alert">
+              {downloadError}
+            </span>
+          ) : null}
+        </div>
+      </section>
+
+      <section className="mi-card" aria-labelledby="mi-performance-title">
+        <div className="mi-card-head">
+          <p className="mi-overline">Performance</p>
+          <h2 id="mi-performance-title">Performance report</h2>
+          <p>Only what your transcript shows is evaluated. Nothing is invented to fill gaps.</p>
+        </div>
+
+        <div className="mi-score-overview">
+          {overall != null ? (
+            <>
+              <ScoreMeter
+                score={overall}
+                label="Overall interview score"
+                description={`Overall interview score ${overall} out of 100`}
+              />
+              <div>
+                <p className="mi-score-caption">Overall score</p>
+                <p className="mi-muted">Coaching estimate grounded in this transcript only.</p>
+              </div>
+            </>
+          ) : (
+            <div className="mi-score-unavailable">
+              <p className="mi-score-caption">Score unavailable</p>
+              <p className="mi-muted">{scoringUnavailableReason}</p>
+            </div>
+          )}
+        </div>
+
+        {summary ? <p className="mi-report-summary-block">{summary}</p> : null}
+        {body.fallback_note ? <p className="mi-fine">{body.fallback_note}</p> : null}
+
+        <BreakdownBars breakdown={breakdown} />
+
+        <div className="mi-report-columns">
+          <div className="mi-report-block">
+            <h3>What went well</h3>
+            {strengths.length > 0 ? (
+              <ul className="mi-list-clean">
+                {strengths.map((item, index) => (
+                  <li key={`strength-${index}`}>{item}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mi-muted">No grounded strengths were recorded for this session.</p>
+            )}
+          </div>
+
+          <div className="mi-report-block">
+            <h3>Where to improve</h3>
+            {improvements.length > 0 ? (
+              <ul className="mi-list-clean">
+                {improvements.map((item, index) => (
+                  <li key={`improvement-${index}`}>{item}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mi-muted">No specific improvement notes were recorded.</p>
+            )}
+          </div>
+        </div>
+
+        <div className="mi-report-block">
+          <h3>Recommended next steps</h3>
+          {nextSteps.length > 0 ? (
+            <ol className="mi-list-ordered">
+              {nextSteps.map((item, index) => (
+                <li key={`next-${index}`}>{item}</li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mi-muted">
+              Run another live interview to compare your answers and build on this transcript.
             </p>
-          </section>
-        </aside>
-      </div>
+          )}
+          <div className="mi-next-links">
+            <Link className="wb-button wb-button-secondary" href="/resume-analysis">
+              Review resume analysis
+            </Link>
+            <Link className="wb-button wb-button-secondary" href="/learning">
+              Open learning paths
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <TranscriptSection turns={transcript} />
     </div>
   );
 }
@@ -315,12 +467,20 @@ export function InterviewReport() {
       <div className="mi-page mi-report">
         <PageHeader
           title={loading ? "Checking your account" : "Report unavailable"}
-          description={loading ? undefined : "This report is only available to the account that saved the session."}
+          description={
+            loading ? undefined : "This report is only available to the account that saved the session."
+          }
         />
         {!loading ? (
           <section className="mi-card">
-            <p className="mi-muted">Sign in with the account that completed this round, or return to your own practice sessions.</p>
-            <div className="mi-card-actions"><Link className="wb-button wb-button-secondary" href="/mock-interview/practice">Back to practice</Link></div>
+            <p className="mi-muted">
+              Sign in with the account that completed this interview, or return to your own reports.
+            </p>
+            <div className="mi-card-actions">
+              <Link className="wb-button wb-button-secondary" href="/mock-interview/reports">
+                Back to reports
+              </Link>
+            </div>
           </section>
         ) : null}
       </div>

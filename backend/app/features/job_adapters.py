@@ -16,7 +16,13 @@ from typing import Any
 
 import httpx
 
-from app.features.job_listing import application_url, requirements, source_label_for
+from app.features.job_listing import (
+    application_url,
+    company_mark_inputs,
+    requirements,
+    resolve_company_mark,
+    source_label_for,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -169,6 +175,9 @@ def _build_job(
     work_mode: str | None = None,
     employment_type: str | None = None,
     salary: dict[str, Any] | None = None,
+    logo: Any = None,
+    domain: Any = None,
+    website: Any = None,
 ) -> dict[str, Any] | None:
     slug = _text(external_id)[:200]
     clean_title = _text(title)[:300]
@@ -181,6 +190,7 @@ def _build_job(
     link = application_url(_text(url)) if isinstance(url, str) else None
     if not link:
         return None
+    logo_url, domain_name = resolve_company_mark(logo=logo, domain=domain, website=website, application=link)
     return {
         "source": source,
         "original_source": source,
@@ -198,7 +208,14 @@ def _build_job(
         "work_mode": work_mode,
         "employment_type": employment_type,
         **(salary or _salary_fields()),
+        "company_logo_url": logo_url,
+        "company_domain": domain_name,
     }
+
+
+def _company_kwargs(item: dict[str, Any]) -> dict[str, Any]:
+    logos, domains, websites = company_mark_inputs(item)
+    return {"logo": logos, "domain": domains, "website": websites}
 
 
 def _profile_terms(profile: Any) -> list[str]:
@@ -255,6 +272,7 @@ def _parse_greenhouse(payload: Any, company: str, profile: Any) -> list[dict[str
             posted=item.get("first_published") or item.get("updated_at"),
             tags=departments,
             work_mode=_work_mode(location),
+            **_company_kwargs(item),
         )
         if job:
             jobs.append(job)
@@ -292,6 +310,7 @@ def _parse_lever(payload: Any, company: str, profile: Any) -> list[dict[str, Any
                 salary_range.get("currency"),
                 salary_range.get("interval"),
             ),
+            **_company_kwargs(item),
         )
         if job:
             jobs.append(job)
@@ -323,6 +342,7 @@ def _parse_ashby(payload: Any, company: str, profile: Any) -> list[dict[str, Any
             tags=[item.get("department"), item.get("team")],
             work_mode=_work_mode(item.get("workplaceType"), "remote" if item.get("isRemote") else "", location),
             employment_type=_employment(item.get("employmentType")),
+            **_company_kwargs(item),
         )
         if job:
             jobs.append(job)
@@ -353,6 +373,7 @@ def _parse_remotive(payload: Any, profile: Any) -> list[dict[str, Any]]:
             tags=tags,
             work_mode="remote",
             employment_type=_employment(item.get("job_type")),
+            **_company_kwargs(item),
         )
         if job:
             jobs.append(job)
@@ -384,6 +405,7 @@ def _parse_remoteok(payload: Any, profile: Any) -> list[dict[str, Any]]:
             tags=tags,
             work_mode="remote",
             salary=_salary_fields(item.get("salary_min"), item.get("salary_max")),
+            **_company_kwargs(item),
         )
         if job:
             jobs.append(job)
@@ -420,6 +442,7 @@ def _parse_jobicy(payload: Any, profile: Any) -> list[dict[str, Any]]:
                 item.get("salaryCurrency"),
                 item.get("salaryPeriod"),
             ),
+            **_company_kwargs(item),
         )
         if job:
             jobs.append(job)
@@ -457,6 +480,7 @@ def _parse_himalayas(payload: Any, profile: Any) -> list[dict[str, Any]]:
                 item.get("currency"),
                 item.get("salaryPeriod"),
             ),
+            **_company_kwargs(item),
         )
         if job:
             jobs.append(job)
