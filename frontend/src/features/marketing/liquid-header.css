@@ -365,7 +365,7 @@
 
 /* Narrow tablet: keep Sign in visible with compact spacing so no header action disappears. */
 @media (min-width: 768px) and (max-width: 899px) {
-  .landing-page .lh .lh-theme { width: 38px; }
+  .landing-page .lh .lh-theme { width: 44px; flex: 0 0 44px; }
   .landing-page .lh .lp-nav-link { padding-inline: 7px; font-size: 13.5px; }
   .landing-page .lh .lh-cta { padding-inline: 12px; font-size: 13.5px; }
   .landing-page .lh .lh-brand { gap: 6px; font-size: 14px; }

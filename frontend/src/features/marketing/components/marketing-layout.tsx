@@ -46,8 +46,8 @@ function LandingFooter() {
         <div className="lp-footer-meta">
           <span>© 2026 Career Copilot</span>
           <span style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "center", gap: "16px" }}>
-            <Link href="/privacy" style={{ color: "inherit", textDecoration: "none" }}>Privacy</Link>
-            <Link href="/terms" style={{ color: "inherit", textDecoration: "none" }}>Terms</Link>
+            <Link href="/privacy" style={{ color: "inherit", textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: "44px", minHeight: "44px" }}>Privacy</Link>
+            <Link href="/terms" style={{ color: "inherit", textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: "44px", minHeight: "44px" }}>Terms</Link>
             <span>Sample previews only. Not your data.</span>
           </span>
         </div>

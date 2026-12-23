@@ -2137,7 +2137,7 @@ html[data-theme="dark"] .lr-gap-underline,
 .landing-page .lr-footer-tag { margin: 12px 0 0; font-size: 15px; color: var(--lr-ink-muted); }
 .landing-page .lp-footer-links { display: flex; flex-direction: column; gap: 10px; }
 .landing-page .lp-footer-group { margin: 0 0 4px; font-size: 15px; font-weight: 600; color: var(--lr-ink); }
-.landing-page .lp-footer-links a { color: var(--lr-ink-muted); text-decoration: none; }
+.landing-page .lp-footer-links a { display: inline-flex; align-items: center; min-width: 44px; width: fit-content; color: var(--lr-ink-muted); text-decoration: none; }
 .landing-page .lp-footer-links a:hover { color: var(--lr-ink); text-decoration: underline; text-underline-offset: 4px; }
 .landing-page .lp-footer-meta {
   display: flex;

@@ -128,6 +128,7 @@
 .auth-detail { display: grid; border-top: 1px solid var(--line); margin-top: 15px; padding-top: 13px; gap: 8px; font-size: 14px; }
 .auth-skills { gap: 7px; }
 .auth-skills span { gap: 4px; color: var(--positive); background: color-mix(in srgb, currentColor 9%, transparent); padding: 5px 9px; border-radius: 8px; font-size: 12px; font-weight: 550; }
+[data-theme="light"] .auth-skills span { color: #0e694f; background: #e8f5f0; }
 .auth-wave, .auth-progress { display: flex; align-items: center; gap: 3px; }
 .auth-wave i { width: 3px; border-radius: 3px; background: var(--link); animation: auth-voice 1.6s infinite alternate ease-in-out; }
 @keyframes auth-voice { to { transform: scaleY(.45); } }
@@ -283,7 +284,8 @@
   .auth-header-right { gap: 5px; }
   .auth-panel { padding: calc(84px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(30px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
   .auth-mode-tab,.auth-suggestions button { min-height: 44px; }
-  .auth-page .auth-forgot, .auth-switch a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -11px; }
+  .auth-page .auth-forgot, .auth-switch a { display: inline-flex; align-items: center; min-height: 44px; }
+  .auth-switch a { margin-block: -11px; }
   .auth-page .auth-surface :is(.auth-input,.phone-national,.phone-country-search) { font-size: 16px; }
   .auth-row { grid-template-columns: minmax(0,1fr); }
 }

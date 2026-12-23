@@ -1734,7 +1734,7 @@
 }
 
 .mi-page :is(.mi-start-card,.mi-prep-grid > section:first-child,.mi-setup-side > section:first-child,.mi-report-hero) {
-  --ink:white; --ink-2:#c5ccdc; --ink-3:#c5ccdc; --pen:white; --pencil:#c5ccdc; --link-ink:#bac8ff;
+  --ink:white; --ink-2:#c5ccdc; --ink-3:#c5ccdc; --pen:white; --pencil:#c5ccdc; --link-ink:#bac8ff; --wb-text-secondary:#d1d5db;
   background:var(--hero); color:white;
 }
 .mi-page :is(.mi-start-card,.mi-prep-grid > section:first-child,.mi-setup-side) .wb-button-primary { background:var(--marker); color:var(--night); }

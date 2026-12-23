@@ -273,6 +273,9 @@ function LegalDocument({
             <Link
               href="/"
               style={{
+                display: "inline-flex",
+                alignItems: "center",
+                minHeight: "44px",
                 color: "var(--mkt-ink-2)",
                 fontSize: "14px",
                 fontWeight: 500,
@@ -284,6 +287,9 @@ function LegalDocument({
             <Link
               href={crossLinkHref}
               style={{
+                display: "inline-flex",
+                alignItems: "center",
+                minHeight: "44px",
                 color: "var(--mkt-ink)",
                 fontSize: "14px",
                 fontWeight: 600,
