@@ -1,7 +1,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import type { Job, Recommendation, SavedJobStatus } from "../model/jobs.types";
 import {
-  evidenceLabel, formatFullPosted, postedTimeLabel, recommendationStrengthInfo, salaryLabel, sourcePlatformLabel,
+  evidenceLabel, formatFullPosted, plainJobText, postedTimeLabel, recommendationStrengthInfo, salaryLabel, sourcePlatformLabel,
 } from "../model/jobs.types";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { CrossfadeLabel, SPRING_SNAP } from "@/components/ui/motion-system";
@@ -67,10 +67,10 @@ export function JobCard({ job, recommendation, status, busy, onOpen, onToggleSav
     >
       <CompanyLogo company={job.company} logoUrl={job.company_logo_url} domain={job.company_domain} />
       <div className="jobs-listing-copy">
-        <p className="jobs-employer">{job.company}</p>
+        <p className="jobs-employer" dir="auto">{job.company}</p>
         <h2>
-          <button type="button" className="jobs-title-trigger" onClick={event => onOpen(event.currentTarget)}>
-            {job.title}
+          <button type="button" className="jobs-title-trigger" dir="auto" onClick={event => onOpen(event.currentTarget)}>
+            {plainJobText(job.title) || job.title}
           </button>
         </h2>
         <p className="jobs-listing-meta">

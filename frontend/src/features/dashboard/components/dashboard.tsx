@@ -25,14 +25,14 @@ function useMascotSize(): number {
   const [size, setSize] = useState<number>(() => {
     if (typeof window === "undefined") return 118;
     if (window.innerWidth <= 640) return 82;
-    if (window.innerWidth <= 1023) return 98;
+    if (window.innerWidth < 1200) return 98;
     return 118;
   });
 
   useEffect(() => {
     const update = () => {
       if (window.innerWidth <= 640) setSize(82);
-      else if (window.innerWidth <= 1023) setSize(98);
+      else if (window.innerWidth < 1200) setSize(98);
       else setSize(118);
     };
     window.addEventListener("resize", update, { passive: true });

@@ -1,10 +1,11 @@
 """Validation and presentation of source-reported job data."""
+import html
 import ipaddress
 import re
 from datetime import datetime
 from math import isfinite
 from typing import Any
-from urllib.parse import quote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 PLATFORM_LABELS = {
     "linkedin": "LinkedIn",
@@ -88,6 +89,9 @@ _AGGREGATOR_DOMAINS = frozenset({
     "remoteok.io",
     "jobicy.com",
     "himalayas.app",
+    "adzuna.co.uk",
+    "adzuna.com",
+    "adzuna.in",
 })
 _LOGO_KEYS = (
     "company_logo_url",
@@ -131,8 +135,12 @@ def _hostname_rejected(hostname: str | None) -> bool:
 
 
 _REGIONAL_AGGREGATOR_RE = re.compile(
-    r"(?:^|\.)(?:glassdoor|indeed|linkedin)\.(?:[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})\Z"
+    r"(?:^|\.)(?:glassdoor|indeed|linkedin|adzuna)\.(?:[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})\Z"
 )
+_HTML_BLOCK_RE = re.compile(r"<(script|style)\b[^>]*>.*?</\1>", re.I | re.S)
+_HTML_BREAK_RE = re.compile(r"<\s*br\s*/?>|</(?:p|div|li|h[1-6]|tr|ul|ol|blockquote)>", re.I)
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
+_HTTP_URL_RE = re.compile(r"https?://[^\s<>\"']+", re.I)
 
 
 def _is_aggregator_host(hostname: str) -> bool:
@@ -193,8 +201,21 @@ def company_mark_inputs(record: Any) -> tuple[list[Any], list[Any], list[Any]]:
     return _record_values(record, _LOGO_KEYS), domains, websites
 
 
+def _favicon_proxy_target(url: str) -> str | None:
+    """Host a favicon proxy would load, when the URL is not an employer logo itself."""
+    parts = urlsplit(url)
+    host = (parts.hostname or "").casefold()
+    if host.endswith("duckduckgo.com") and "/ip3/" in parts.path:
+        target = unquote(parts.path.split("/ip3/", 1)[1]).removesuffix(".ico").strip(".")
+        return target or None
+    if "google." in host and parts.path.rstrip("/").endswith("/s2/favicons"):
+        domain = (parse_qs(parts.query).get("domain") or [None])[0]
+        return str(domain).strip() if domain else None
+    return None
+
+
 def https_logo_url(value: Any) -> str | None:
-    """Accept only an https logo URL. Aggregator hosts are allowed; they serve real logos."""
+    """Accept only an https logo URL. Aggregator hosts are allowed when they serve a real logo file."""
     if _unsafe_url_text(value) or len(value) > _MAX_LOGO_URL_LENGTH:
         return None
     try:
@@ -207,7 +228,35 @@ def https_logo_url(value: Any) -> str | None:
         return None
     if _hostname_rejected(host):
         return None
+    target = _favicon_proxy_target(value)
+    if target and _is_aggregator_host(target.casefold().rstrip(".")):
+        return None
     return value
+
+
+def plain_description(value: Any) -> str:
+    """Drop inline HTML so descriptions render as text. Tags are never passed through."""
+    text = str(value or "")
+    text = _HTML_BLOCK_RE.sub(" ", text)
+    text = _HTML_BREAK_RE.sub("\n", text)
+    text = _HTML_TAG_RE.sub("", text)
+    text = html.unescape(text)
+    lines = [" ".join(line.split()) for line in text.splitlines()]
+    return "\n".join(line for line in lines if line).strip()
+
+
+def description_urls(value: Any) -> list[str]:
+    """Http(s) URLs mentioned in a raw description, including href values."""
+    if not isinstance(value, str) or not value:
+        return []
+    found: list[str] = []
+    for match in _HTTP_URL_RE.findall(value):
+        cleaned = match.rstrip(").,;]}>\"'")
+        if cleaned and cleaned not in found:
+            found.append(cleaned)
+        if len(found) >= 8:
+            break
+    return found
 
 
 def company_domain(value: Any) -> str | None:
@@ -321,11 +370,13 @@ def stored_listing(row):
     job["url"] = job["application_url"]
     job["availability"] = row.get("availability") if row.get("availability") in {"source_reports_active", "source_reports_unavailable"} else "unknown"
     job["source_label"] = row.get("source_label") or source_label_for(row.get("source"), row.get("original_source"))
+    job["description"] = plain_description(row.get("description"))[:20_000] or None
     if job.get("published_at_precision") not in {"datetime", "date"}:
         job["published_at_precision"] = "datetime" if job.get("published_at") else None
     logo_url, domain_name = resolve_company_mark(
         logo=row.get("company_logo_url"),
         domain=row.get("company_domain"),
+        website=[row.get("company_website"), row.get("website"), *description_urls(row.get("description"))],
         application=job.get("application_url"),
     )
     job["company_logo_url"] = logo_url

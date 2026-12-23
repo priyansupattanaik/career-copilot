@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
-import { flushSync } from "react-dom";
+import { useLocation } from "react-router-dom";
 
 export type ThemePreference = "light" | "dark";
 export type ResolvedTheme = "light" | "dark";
@@ -25,7 +25,7 @@ function isThemePreference(value: string | null): value is ThemePreference {
   return value === "light" || value === "dark";
 }
 
-export function readStoredTheme(): ThemePreference {
+function readPreference(): ThemePreference {
   if (typeof window === "undefined") return "light";
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
@@ -34,6 +34,13 @@ export function readStoredTheme(): ThemePreference {
   } catch {
     return "light";
   }
+}
+
+// One in-memory value so a route change cannot read storage before the click handler writes it.
+let memoryTheme: ThemePreference = readPreference();
+
+export function readStoredTheme(): ThemePreference {
+  return memoryTheme;
 }
 
 export function resolveTheme(theme: ThemePreference = readStoredTheme()): ResolvedTheme {
@@ -69,6 +76,7 @@ function subscribeToThemeChanges(onChange: () => void) {
 }
 
 function commitTheme(theme: ThemePreference) {
+  memoryTheme = theme;
   try {
     window.localStorage.setItem(STORAGE_KEY, theme);
   } catch {
@@ -83,24 +91,25 @@ function prefersReducedMotion() {
 }
 
 function storeTheme(theme: ThemePreference) {
+  // Commit before any view transition. A route change in the same turn must see this theme.
+  commitTheme(theme);
   const start = document.startViewTransition?.bind(document);
-  if (!start || prefersReducedMotion()) {
-    commitTheme(theme);
-    return;
-  }
-  // Old frame leaves, new frame settles. The live page is covered until this ends.
-  start(() => {
-    flushSync(() => {
-      commitTheme(theme);
+  if (!start || prefersReducedMotion()) return;
+  try {
+    start(() => {
+      applyThemeToDocument(theme);
     });
-  });
+  } catch {
+    applyThemeToDocument(theme);
+  }
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
   const getServerTheme = (): ThemePreference => "light";
   const theme = useSyncExternalStore(subscribeToThemeChanges, readStoredTheme, getServerTheme);
   const resolvedTheme = resolveTheme(theme);
-  useEffect(() => applyThemeToDocument(theme), [theme]);
+  useEffect(() => applyThemeToDocument(readStoredTheme()), [pathname, theme]);
   const setTheme = useCallback((nextTheme: ThemePreference) => storeTheme(nextTheme), []);
   const cycleTheme = useCallback(() => {
     const next = theme === "light" ? "dark" : "light";

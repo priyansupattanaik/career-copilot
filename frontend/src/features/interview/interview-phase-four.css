@@ -1847,13 +1847,17 @@
   }
 }
 
-.mi-action-card {
+.mi-action-card,
+.mi-action-card-live {
   gap: 18px;
   min-width: 0;
+  height: 100%;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--hairline));
+  border-radius: 24px;
 }
 
-.mi-action-card-live {
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--hairline));
+.mi-action-card .mi-card-actions {
+  margin-top: auto;
 }
 
 .mi-live-card-meta {

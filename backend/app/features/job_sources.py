@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -9,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from app.features.job_listing import company_domain
 from app.features.job_search_profile import is_seniority_mismatch
 
 logger = logging.getLogger(__name__)
@@ -48,6 +50,25 @@ def _norm_key(value: str | None) -> str:
     return " ".join(str(value or "").casefold().split())
 
 
+_COMPANY_NOISE = re.compile(
+    r"\b(?:university|universities|inc|incorporated|ltd|limited|corp|corporation)\b\.?",
+    re.IGNORECASE,
+)
+
+
+def _canonical_company(value: str | None) -> str:
+    text = _COMPANY_NOISE.sub(" ", _norm_key(value))
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", text).split())
+
+
+def _employer_domain(job: dict[str, Any]) -> str:
+    for value in (job.get("company_domain"), job.get("application_url"), job.get("url")):
+        host = company_domain(value)
+        if host:
+            return host
+    return ""
+
+
 def filter_fresh_jobs(
     jobs: list[dict[str, Any]],
     *,
@@ -80,23 +101,43 @@ def _is_direct_employer_url(job: dict[str, Any]) -> bool:
 
 
 def deduplicate_jobs(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Deduplicate by normalized (company, title, location), preferring direct employer links."""
-    chosen: dict[tuple[str, str, str], dict[str, Any]] = {}
+    """Drop near-duplicates of the same role, preferring a direct employer link.
+
+    A listing matches another when the title and location match and either the
+    canonical company (legal suffixes removed) or the non-aggregator root domain matches.
+    """
+    chosen: dict[tuple[str, int], dict[str, Any]] = {}
+    order: list[tuple[str, int]] = []
+    index_by_key: dict[tuple[str, str, str, str], tuple[str, int]] = {}
+
+    def identity_keys(job: dict[str, Any]) -> list[tuple[str, str, str, str]]:
+        title = _norm_key(job.get("title"))
+        location = _norm_key(job.get("location"))
+        if not title:
+            return []
+        keys: list[tuple[str, str, str, str]] = []
+        company = _canonical_company(job.get("company"))
+        domain = _employer_domain(job)
+        if company:
+            keys.append(("company", company, title, location))
+        if domain:
+            keys.append(("domain", domain, title, location))
+        return keys
+
     for job in jobs:
-        key = (
-            _norm_key(job.get("company")),
-            _norm_key(job.get("title")),
-            _norm_key(job.get("location")),
-        )
-        if not key[0] or not key[1]:
-            continue
-        existing = chosen.get(key)
-        if existing is None:
-            chosen[key] = job
-            continue
-        if _is_direct_employer_url(job) and not _is_direct_employer_url(existing):
-            chosen[key] = job
-    return list(chosen.values())
+        keys = identity_keys(job)
+        match = next((index_by_key[key] for key in keys if key in index_by_key), None)
+        if match is None:
+            match = ("row", len(order))
+            order.append(match)
+            chosen[match] = job
+        elif _is_direct_employer_url(job) and not _is_direct_employer_url(chosen[match]):
+            chosen[match] = job
+        for key in identity_keys(chosen[match]):
+            index_by_key[key] = match
+        for key in keys:
+            index_by_key[key] = match
+    return [chosen[key] for key in order]
 
 
 def run_sources_concurrently(

@@ -333,7 +333,7 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
           <JobsTab pressed={tab === "all"} layoutId="jobs-pipeline-tab" onClick={() => setParams({})}>All tracked</JobsTab>
           {pipeline.map(([value, label]) => (
             <JobsTab key={value} pressed={tab === value} layoutId="jobs-pipeline-tab" onClick={() => setParams({ status: value })}>
-              {label} (<span className="jobs-stable-num">{saved.filter(row => group(row.status) === value).length}</span>)
+              <span className="jobs-count-label">{label} (<span className="jobs-stable-num">{saved.filter(row => group(row.status) === value).length}</span>)</span>
             </JobsTab>
           ))}
         </nav>
@@ -352,7 +352,7 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
                   />
                 </Button>
                 <Link className="wb-button wb-button-secondary" href="/jobs/saved">
-                  <CopilotIcon name="save" size={16} />Saved (<span className="jobs-stable-num">{saved.filter(row => isPipelineStatus(row.status)).length}</span>)
+                  <CopilotIcon name="save" size={16} /><span className="jobs-count-label">Saved (<span className="jobs-stable-num">{saved.filter(row => isPipelineStatus(row.status)).length}</span>)</span>
                 </Link>
               </div>
             }
@@ -446,9 +446,9 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
           {preview && <aside className="jobs-preview ui-card" aria-label="Job details">
             <div className="jobs-preview-identity">
               <CompanyLogo company={preview.company} logoUrl={preview.company_logo_url} domain={preview.company_domain} />
-              <p className="jobs-preview-company">{preview.company}</p>
+              <p className="jobs-preview-company" dir="auto">{preview.company}</p>
             </div>
-            <h2>{preview.title}</h2>
+            <h2 dir="auto">{preview.title}</h2>
             <JobFacts preview={!activeJob} key={preview.id} job={preview}
               recommendation={recommendations.find(row => row.job.id === preview.id)}
               status={statusFor(saved, preview.id)}

@@ -46,6 +46,7 @@ from app.features.job_discovery import (
 from app.features.job_listing import eligibility, stored_listing
 from app.features.job_search_profile import JobSearchProfile, build_search_profile
 from app.features.job_sources import (
+    deduplicate_jobs,
     filter_fresh_jobs,
     get_user_sync_lock,
     run_sources_concurrently,
@@ -74,7 +75,7 @@ def list_jobs(user: CurrentUser = Depends(get_current_user), settings: Settings 
         .data
         or []
     )
-    return [listing(job) for job in filter_fresh_jobs(jobs, max_days_old=_fresh_window(settings))]
+    return deduplicate_jobs([listing(job) for job in filter_fresh_jobs(jobs, max_days_old=_fresh_window(settings))])
 
 
 @router.get("/jobs/catalog")
@@ -86,7 +87,7 @@ def search_catalog(
         update={"posted_days": _fresh_window(settings)}
     )
     result = client_for(settings, user).rpc("search_stored_jobs", catalog_params(effective))
-    return {**result, "jobs": [listing(job) for job in result["jobs"]], "scope": "stored_catalog",
+    return {**result, "jobs": deduplicate_jobs([listing(job) for job in result["jobs"]]), "scope": "stored_catalog",
             "offset": filters.offset, "limit": filters.limit}
 
 

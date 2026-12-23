@@ -518,8 +518,8 @@ export function Connector({
   height: number;
 }) {
   if (!from || !to || !active || width <= 0 || height <= 0) return null;
-  const midX = (from.x + to.x) / 2;
-  const d = `M ${from.x} ${from.y} C ${midX} ${from.y}, ${midX} ${to.y}, ${to.x} ${to.y}`;
+  const gutter = (from.x + to.x) / 2;
+  const d = `M ${from.x} ${from.y} C ${gutter} ${from.y}, ${gutter} ${to.y}, ${to.x} ${to.y}`;
   return (
     <svg
       className="lr-connector-svg"
@@ -528,6 +528,7 @@ export function Connector({
       viewBox={`0 0 ${width} ${height}`}
       aria-hidden="true"
     >
+      <path d={d} className="lr-connector-halo" pathLength={1} />
       {/* Neon casing under-stroke (visible in light mode so neon reads with AA ink core) */}
       <path d={d} className="lr-connector-casing" pathLength={1} />
       <path d={d} className="lr-connector-core" pathLength={1} />

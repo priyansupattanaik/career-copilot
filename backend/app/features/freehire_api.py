@@ -10,6 +10,8 @@ from app.core.errors import ApiError
 from app.features.job_listing import (
     application_url,
     company_mark_inputs,
+    description_urls,
+    plain_description,
     requirements,
     resolve_company_mark,
     salary,
@@ -138,7 +140,8 @@ class FreehireClient:
             company = item["company"].strip() if isinstance(item.get("company"), str) else ""
             if not slug or len(slug) > 200 or not title or not company:
                 continue
-            description = _clean_text(item.get("description"))[:20_000]
+            raw_description = item.get("description")
+            description = plain_description(raw_description)[:20_000]
             enrichment = item.get("enrichment") if isinstance(item.get("enrichment"), dict) else {}
             external = application_url(item.get("url"))
             public_slug = item.get("public_slug")
@@ -173,7 +176,7 @@ class FreehireClient:
             logo_url, domain_name = resolve_company_mark(
                 logo=logos,
                 domain=domains,
-                website=websites,
+                website=[*websites, *description_urls(raw_description)],
                 application=link,
             )
             job = {
@@ -200,9 +203,4 @@ class FreehireClient:
         return jobs
 
 
-def _clean_text(value: Any) -> str:
-    text = str(value or "")
-    text = re.sub(r"<\s*br\s*/?>", "\n", text, flags=re.I)
-    text = re.sub(r"</(p|li|ul|ol|div|h\d)>", "\n", text, flags=re.I)
-    text = re.sub(r"</?(?:p|br|ul|ol|li|div|span|a|strong|em|b|i|h[1-6])\b[^>]*>", " ", text, flags=re.I)
-    return re.sub(r"[ \t]+", " ", text).strip()
+

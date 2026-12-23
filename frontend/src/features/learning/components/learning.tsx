@@ -141,6 +141,18 @@ function pathProgressSummary(path: Path): { isV3: boolean; percent: number; labe
   };
 }
 
+function familiarPlaceholder(target: string): string {
+  const tokens = new Set(
+    target
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean),
+  );
+  const examples = ["Python", "SQL", "React"].filter((skill) => !tokens.has(skill.toLowerCase()));
+  if (!examples.length) return "Skills you already know";
+  return `e.g. ${examples.slice(0, 2).join(", ")}`;
+}
+
 function formatDate(value?: string | null) {
   if (!value) return "—";
   const date = new Date(value);
@@ -622,7 +634,11 @@ export function LearningHome() {
                     className="lp-input"
                     type="text"
                     aria-label="Familiar foundations"
-                    placeholder="e.g. Python, SQL"
+                    placeholder={familiarPlaceholder(
+                      `${skillQuery} ${
+                        (catalog?.skills || []).find((skill) => skill.skill_id === skillQuery)?.canonical_name || ""
+                      }`,
+                    )}
                     value={knownSkillsInput}
                     onChange={(e) => setKnownSkillsInput(e.target.value)}
                   />

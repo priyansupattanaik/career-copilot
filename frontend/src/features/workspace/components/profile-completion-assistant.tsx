@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
-import { useWorkspaceBootstrap } from "@/features/workspace/bootstrap-context";
+import { completionFromBootstrap, useWorkspaceBootstrap } from "@/features/workspace/bootstrap-context";
 import { notifyProfileUpdated } from "@/features/profile/model/profile-completion";
 import { apiRequest } from "@/shared/lib/client";
 import { isDemoSession } from "@/features/auth/demo-session";
@@ -174,7 +174,10 @@ export function ProfileCompletionAssistant() {
   const navigate = useNavigate();
 
   const [toastOpen, setToastOpen] = useState(false);
-  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(() =>
+    typeof document === "undefined" ? null : document.getElementById("profile-reminder-slot"),
+  );
+  const stableCompletion = useRef<number | null>(null);
 
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 861px) and (min-height: 480px)");
@@ -199,13 +202,11 @@ export function ProfileCompletionAssistant() {
 
   const profileObj = bootstrap?.profile as Record<string, unknown> | undefined;
   const completionPct = useMemo(() => {
-    const raw =
-      (profileObj?.profile_completion as number | undefined) ??
-      (profileObj?.completion_percentage as number | undefined) ??
-      (bootstrap as Record<string, unknown> | undefined)?.profile_completion;
-    const n = Number(raw);
-    return Number.isFinite(n) ? Math.round(n) : 100;
-  }, [bootstrap, profileObj]);
+    if (!bootstrap?.profile && !bootstrap?.workspace) return stableCompletion.current;
+    const { completion } = completionFromBootstrap(bootstrap);
+    stableCompletion.current = completion;
+    return completion;
+  }, [bootstrap]);
 
   const missingKeySet = useMemo(() => {
     const keys = new Set<string>();
@@ -224,7 +225,7 @@ export function ProfileCompletionAssistant() {
     [profileObj, missingKeySet],
   );
 
-  const isIncomplete = Boolean(bootstrap?.profile) && (completionPct < 100 || steps.length > 0);
+  const isIncomplete = completionPct !== null && completionPct < 100;
 
   // Keep the floating reminder clear of touch scrolling and form entry.
   useEffect(() => {
@@ -244,6 +245,7 @@ export function ProfileCompletionAssistant() {
 
   // Schedule login toast + 2-3x/day randomized reminder
   useEffect(() => {
+    if (completionPct !== null && completionPct >= 100) setToastOpen(false);
     if (!isIncomplete || chatOpen) return;
 
     const checkAndShow = () => {
@@ -267,7 +269,7 @@ export function ProfileCompletionAssistant() {
       window.clearTimeout(initialTimer);
       window.clearInterval(periodicTimer);
     };
-  }, [isIncomplete, chatOpen]);
+  }, [chatOpen, completionPct, isIncomplete]);
 
   const location = useLocation();
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -492,7 +494,7 @@ export function ProfileCompletionAssistant() {
 
   if (!toastOpen && !chatOpen) return null;
 
-  const reminder = toastOpen && !chatOpen ? (
+  const reminder = toastOpen && !chatOpen && isIncomplete ? (
     <aside className="cc-profile-toast" role="status" aria-live="polite" aria-label="Complete your profile reminder">
       <button type="button" className="cc-profile-reminder-action" onClick={openChat}>
         <strong>Profile {completionPct}% complete</strong>

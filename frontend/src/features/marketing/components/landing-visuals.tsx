@@ -139,17 +139,19 @@ export function ProofBoardVisual({
     const hRect = host.getBoundingClientRect();
     const rRect = reqEl.getBoundingClientRect();
     const lRect = lineEl.getBoundingClientRect();
+    const jobSheet = reqEl.closest(".lr-v1-sheet")?.getBoundingClientRect() ?? rRect;
+    const resumeSheet = lineEl.closest(".lr-v1-sheet")?.getBoundingClientRect() ?? lRect;
     // Account for ancestor CSS scale transitions (e.g. role switch .is-flipping scale(0.985)).
     const scaleX = host.offsetWidth > 0 ? hRect.width / host.offsetWidth : 1;
     const scaleY = host.offsetHeight > 0 ? hRect.height / host.offsetHeight : 1;
-    // Dot radius is 4.5px + 1px stroke (5.5px); offset by 8px to keep a crisp ~2.5px gap outside both boxes.
+    // Anchor on the sheet edges so the curve stays in the column gutter, not across the words.
     setCoords({
       from: {
-        x: (rRect.right - hRect.left) / scaleX + 8,
+        x: (jobSheet.right - hRect.left) / scaleX + 6,
         y: (rRect.top - hRect.top + rRect.height / 2) / scaleY,
       },
       to: {
-        x: (lRect.left - hRect.left) / scaleX - 8,
+        x: (resumeSheet.left - hRect.left) / scaleX - 6,
         y: (lRect.top - hRect.top + lRect.height / 2) / scaleY,
       },
       w: Math.round(host.offsetWidth || hRect.width),

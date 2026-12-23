@@ -62,7 +62,18 @@ export function scoreValue(value: unknown): number | null {
 export function formatReportDate(value?: string | null) {
   if (typeof value !== "string" || !value) return "Date unavailable";
   const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? date.toLocaleString() : "Date unavailable";
+  if (!Number.isFinite(date.getTime())) return "Date unavailable";
+  const datePart = new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+  const timePart = new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(date);
+  return `${datePart} · ${timePart}`;
 }
 
 function countValue(value: unknown): number | null {

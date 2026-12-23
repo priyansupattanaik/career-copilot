@@ -1763,6 +1763,11 @@ html[data-theme="dark"] .landing-page .lh-root {
   .modern-rail .marked-nav a[aria-current] {
     background: transparent !important;
     color: var(--sheet);
+    /* Keep the previous ink until the sliding pill arrives, then switch. */
+    transition: color 0s linear 180ms;
+  }
+  .modern-rail .marked-nav a:not([aria-current]) {
+    transition: color 0s linear;
   }
 
   .modern-rail-active-pill {

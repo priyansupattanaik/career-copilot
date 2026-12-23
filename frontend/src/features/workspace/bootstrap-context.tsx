@@ -157,7 +157,7 @@ export function WorkspaceBootstrapProvider({
       return current;
     });
     setError("");
-    const bootstrapScope = pathname === "/dashboard" ? "full" : "shell";
+    const bootstrapScope = window.location.pathname === "/dashboard" ? "full" : "shell";
     loadWorkspaceBootstrap<WorkspaceBootstrap>(bootstrapScope)
       .then((payload) => {
         if (gen !== fetchGen.current) return;
@@ -193,11 +193,12 @@ export function WorkspaceBootstrapProvider({
       .finally(() => {
         if (gen === fetchGen.current) setLoading(false);
       });
-  }, [pathname]);
+  }, []);
 
+  const bootstrapScope = pathname === "/dashboard" ? "full" : "shell";
   useEffect(() => {
     refresh();
-  }, [refresh]);
+  }, [refresh, bootstrapScope]);
 
   useEffect(() => {
     function onProfileUpdated() {

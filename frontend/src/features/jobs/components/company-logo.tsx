@@ -22,7 +22,12 @@ const AGGREGATOR_DOMAINS = [
   "remoteok.com",
   "jobicy.com",
   "himalayas.app",
+  "adzuna.co.uk",
+  "adzuna.com",
+  "adzuna.in",
 ] as const;
+
+const REGIONAL_AGGREGATOR_RE = /(?:^|\.)(?:glassdoor|indeed|linkedin|adzuna)\.(?:[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})$/i;
 
 function hasUnsafeLogoChars(value: string): boolean {
   if (/[\s\\]/.test(value)) return true;
@@ -46,6 +51,30 @@ function isSafeLogoUrl(value: string): boolean {
   }
 }
 
+function isAggregatorHost(host: string): boolean {
+  const name = host.toLowerCase().replace(/\.$/, "");
+  if (AGGREGATOR_DOMAINS.some(blocked => name === blocked || name.endsWith(`.${blocked}`))) return true;
+  return REGIONAL_AGGREGATOR_RE.test(name);
+}
+
+function aggregatorFavicon(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase();
+    if (host.endsWith("duckduckgo.com") && parsed.pathname.includes("/ip3/")) {
+      const target = decodeURIComponent(parsed.pathname.split("/ip3/")[1] || "").replace(/\.ico$/i, "");
+      return Boolean(target) && isAggregatorHost(target);
+    }
+    if (host.includes("google.") && parsed.pathname.includes("/s2/favicons")) {
+      const domain = parsed.searchParams.get("domain") || "";
+      return Boolean(domain) && isAggregatorHost(domain);
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
 function employerDomain(value?: string | null): string | null {
   if (!value || /[\s\\/@?#:]/.test(value) || hasUnsafeLogoChars(value)) return null;
   let host = value.toLowerCase();
@@ -62,14 +91,14 @@ function employerDomain(value?: string | null): string | null {
   ) return null;
   const labels = host.split(".");
   if (labels.some(label => !label || label.length > 63 || label.startsWith("-") || label.endsWith("-"))) return null;
-  if (AGGREGATOR_DOMAINS.some(blocked => host === blocked || host.endsWith(`.${blocked}`))) return null;
+  if (isAggregatorHost(host)) return null;
   return host;
 }
 
 function logoCandidates(logoUrl?: string | null, domain?: string | null): string[] {
   const urls: string[] = [];
   const add = (url?: string | null) => {
-    if (!url || urls.includes(url) || failedLogoUrls.has(url) || !isSafeLogoUrl(url)) return;
+    if (!url || urls.includes(url) || failedLogoUrls.has(url) || !isSafeLogoUrl(url) || aggregatorFavicon(url)) return;
     urls.push(url);
   };
   add(logoUrl);

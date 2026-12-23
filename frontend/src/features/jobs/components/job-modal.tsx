@@ -10,7 +10,7 @@ import { CompanyLogo } from "./company-logo";
 import { currentJobsSession } from "../use-jobs-session";
 import type { Job, Recommendation, SavedJobStatus } from "../model/jobs.types";
 import {
-  applicationDestination, evidenceLabel, formatDisplayDate, formatFullPosted, postedTimeLabel,
+  applicationDestination, evidenceLabel, formatDisplayDate, formatFullPosted, plainJobText, postedTimeLabel,
   recommendationStrengthInfo, salaryStatus, sourcePlatformLabel,
 } from "../model/jobs.types";
 
@@ -41,7 +41,7 @@ export function JobFacts({ preview = false, job, recommendation, status, busy, e
     <div className="jobs-facts">
       <section className="jobs-detail-section">
         <h2 className="jobs-section-title">Description</h2>
-        <p className="jobs-description">{job.description || "No description supplied."}</p>
+        <p className="jobs-description" dir="auto">{plainJobText(job.description) || "No description supplied."}</p>
       </section>
       <div className="jobs-detail-summary">
         <div className="jobs-detail-meta-row">
@@ -392,8 +392,8 @@ export function JobModal({ open, job, recommendation, status, busy, error, onAct
               <div className="jobs-dialog-identity">
                 <CompanyLogo company={view.job.company} logoUrl={view.job.company_logo_url} domain={view.job.company_domain} />
                 <div>
-                  <Dialog.Title>{view.job.title}</Dialog.Title>
-                  <p>{view.job.company} · {sourcePlatformLabel(view.job)}</p>
+                  <Dialog.Title dir="auto">{view.job.title}</Dialog.Title>
+                  <p dir="auto">{view.job.company} · {sourcePlatformLabel(view.job)}</p>
                 </div>
               </div>
               <Dialog.Close className="wb-button wb-button-ghost jobs-dialog-close" aria-label="Close details">

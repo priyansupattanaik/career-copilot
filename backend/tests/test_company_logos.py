@@ -20,6 +20,7 @@ from app.features.job_listing import (
     company_domain,
     favicon_logo_url,
     https_logo_url,
+    plain_description,
     resolve_company_mark,
     stored_listing,
 )
@@ -61,6 +62,10 @@ AGGREGATOR_URLS = (
     "https://careers.icims.com/jobs/1",
     "https://jobs.jobvite.com/acme/job/1",
     "https://Boards.Greenhouse.IO/acme/jobs/1",
+    "https://www.adzuna.co.uk/details/1",
+    "https://www.adzuna.com/details/1",
+    "https://www.adzuna.in/details/1",
+    "https://www.adzuna.de/details/1",
 )
 
 
@@ -111,6 +116,19 @@ def test_company_domain_rejects_aggregator_application_urls() -> None:
     assert company_domain("https://myindeed.com/careers") == "myindeed.com"
     assert company_domain("https://notglassdoor.co.uk/jobs") == "notglassdoor.co.uk"
     assert company_domain("https://indeed.company.com/jobs") == "indeed.company.com"
+    assert company_domain("adzuna.co.uk") is None
+    assert company_domain("www.adzuna.com") is None
+    assert https_logo_url("https://icons.duckduckgo.com/ip3/adzuna.co.uk.ico") is None
+    assert https_logo_url("https://www.google.com/s2/favicons?domain=adzuna.co.uk&sz=128") is None
+    assert https_logo_url("https://www.google.com/s2/favicons?domain=aalto.fi&sz=128") == S2
+
+
+def test_plain_description_strips_inline_html() -> None:
+    raw = "<u>האחריות שלך תכלול:</u><br><script>alert(1)</script><p>Build APIs</p>"
+    text = plain_description(raw)
+    assert text == "האחריות שלך תכלול:\nBuild APIs"
+    assert "<" not in text
+    assert "alert" not in text
 
 
 def test_resolve_company_mark_handles_deeply_nested_logo_list() -> None:
@@ -267,6 +285,16 @@ def test_freehire_maps_employer_url_and_keeps_explicit_logo(monkeypatch) -> None
     )])
     assert enriched[0]["company_domain"] == "aalto.fi"
     assert enriched[0]["company_logo_url"] == S2
+
+    adzuna = _freehire_jobs(monkeypatch, [_freehire_item(
+        url="https://www.adzuna.co.uk/jobs/view/1",
+        company_logo="https://icons.duckduckgo.com/ip3/adzuna.co.uk.ico",
+        description='<u>האחריות שלך תכלול:</u> <a href="https://www.aalto.fi/careers">Apply</a>',
+    )])
+    assert adzuna[0]["company_domain"] == "aalto.fi"
+    assert adzuna[0]["company_logo_url"] == S2
+    assert "<" not in (adzuna[0]["description"] or "")
+    assert "האחריות שלך תכלול:" in (adzuna[0]["description"] or "")
 
 
 def test_jobspy_board_urls_are_not_company_domains() -> None:

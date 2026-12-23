@@ -761,6 +761,10 @@ function AtsHistoryList() {
         <div className="ra-result-panel ra-empty">
           <h2>No resume checks yet</h2>
           <p className="ra-sub">Choose a resume and a job description to start your first analysis.</p>
+          <div className="ra-empty-actions">
+            <Link className="wb-button wb-button-primary" href="/resume-analysis?tab=upload">Upload resume</Link>
+            <Link className="wb-button wb-button-secondary" href="/resume-analysis?tab=resumes">Library</Link>
+          </div>
         </div>
       ) : null}
       {!analyses.length && error ? (

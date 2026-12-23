@@ -700,6 +700,15 @@ html[data-theme="dark"] .lr-gap-underline,
   overflow: visible;
 }
 
+.lr-connector-halo {
+  fill: none;
+  stroke: var(--lr-bg);
+  stroke-width: 12px;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: lr-draw-line 500ms var(--lr-ease-out) both;
+}
+
 .lr-connector-casing {
   fill: none;
   stroke: var(--lr-connector-casing);
@@ -1840,13 +1849,16 @@ html[data-theme="dark"] .lr-gap-underline,
 .teams-page .teams-card-body {
   padding: 18px 20px;
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
 }
 
 .teams-page .teams-name {
   margin: 0;
+  flex: 1 0 100%;
+  width: 100%;
   font-size: 18px;
   font-weight: 600;
   color: var(--lr-ink);
@@ -1912,6 +1924,7 @@ html[data-theme="dark"] .lr-gap-underline,
 
 @media (prefers-reduced-motion: reduce) {
   .lr-kinetic-tok,
+  .lr-connector-halo,
   .lr-connector-casing,
   .lr-connector-core,
   .lr-story-stage,

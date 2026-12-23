@@ -38,7 +38,8 @@
 }
 .workbench-rail-icon { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; }
 .marked-nav a:hover { background:var(--sheet); color:var(--pen); }
-.modern-rail .marked-nav a[aria-current] { background:var(--pen); color:var(--sheet); }
+.modern-rail .marked-nav a[aria-current] { background:var(--pen); color:var(--sheet); transition: color 0s linear 180ms; }
+.modern-rail .marked-nav a:not([aria-current]) { transition: color 0s linear; }
 .workbench-main { min-width:0; width:100%; max-width:1280px; padding:24px clamp(16px,3vw,40px) 110px; }
 .workbench-topbar { background:var(--wb-canvas); margin-bottom:20px; }
 .workbench-topbar-inner,.workbench-topbar-actions { display:flex; align-items:center; gap:8px; }

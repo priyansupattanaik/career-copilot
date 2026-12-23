@@ -81,6 +81,34 @@ def test_deduplicate_jobs_prefers_direct_employer_url() -> None:
     assert result[0]["source"] == "greenhouse"
 
 
+def test_deduplicate_jobs_merges_canonical_company_names() -> None:
+    summer = "Summer Jobs at the Department of Information and Communications Engineering 2027"
+    first = {
+        "company": "Aalto University",
+        "title": summer,
+        "location": "Espoo",
+        "company_domain": "aalto.fi",
+        "source": "freehire",
+    }
+    second = {
+        "company": "aalto",
+        "title": summer,
+        "location": "Espoo",
+        "url": "https://www.aalto.fi/en/open-positions/summer",
+        "source": "adzuna",
+    }
+    unrelated = {
+        "company": "Aalto University",
+        "title": "Research Engineer",
+        "location": "Espoo",
+        "source": "freehire",
+    }
+    result = deduplicate_jobs([first, second, unrelated])
+    assert len(result) == 2
+    assert result[0]["company"] == "Aalto University"
+    assert result[1]["title"] == "Research Engineer"
+
+
 def test_run_sources_concurrently_isolates_failures_and_skips() -> None:
     def ok_source():
         return [

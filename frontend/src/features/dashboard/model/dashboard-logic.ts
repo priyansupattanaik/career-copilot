@@ -461,6 +461,21 @@ function roundAts(raw: unknown): unknown {
   return Math.round(raw);
 }
 
+function groupConsecutiveActivity(items: DashboardActivity[]): DashboardActivity[] {
+  const grouped: DashboardActivity[] = [];
+  for (const item of items) {
+    const previous = grouped[grouped.length - 1];
+    const base = previous?.summary.replace(/ \(\d+ times\)$/, "");
+    if (previous && base === item.summary && previous.when === item.when) {
+      const current = Number(previous.summary.match(/ \((\d+) times\)$/)?.[1] ?? 1);
+      previous.summary = `${item.summary} (${current + 1} times)`;
+      continue;
+    }
+    grouped.push({ ...item });
+  }
+  return grouped;
+}
+
 function formatActivityWhen(iso: string): string | null {
   const parsed = Date.parse(iso);
   if (!Number.isFinite(parsed)) return null;
@@ -612,16 +627,17 @@ export function buildDashboardView(source: DashboardSource | null | undefined, n
         : "Saved-job count was not included.",
   };
 
-  const activity = (data.recent_activity || [])
-    .map((item) => {
-      const summary = String(item?.summary || "").trim();
-      const when = item?.created_at ? formatActivityWhen(item.created_at) : null;
-      const id = String(item?.id || "").trim();
-      if (!id || !summary || !when) return null;
-      return { id, summary, when };
-    })
-    .filter((item): item is DashboardActivity => Boolean(item))
-    .slice(0, 5);
+  const activity = groupConsecutiveActivity(
+    (data.recent_activity || [])
+      .map((item) => {
+        const summary = String(item?.summary || "").trim();
+        const when = item?.created_at ? formatActivityWhen(item.created_at) : null;
+        const id = String(item?.id || "").trim();
+        if (!id || !summary || !when) return null;
+        return { id, summary, when };
+      })
+      .filter((item): item is DashboardActivity => Boolean(item)),
+  ).slice(0, 5);
 
   return {
     greeting: greetingForHour(now.getHours(), fullName),

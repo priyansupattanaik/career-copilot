@@ -35,8 +35,8 @@
 .dash-metric > span::before {content:"";display:inline-block;width:14px;height:14px;margin-right:8px;border-radius:5px;background:var(--coral);}
 .dash-metric[data-icon=interview] > span::before {background:var(--cobalt);}
 .dash-metric[data-icon=save] > span::before {background:var(--mint);}
-.dash-metric b {display:block;font-size:48px;letter-spacing:-.04em;margin-top:18px;font-variant-numeric:tabular-nums;}
-.dash-metric b[data-word=true] {font-size:26px;}
+.dash-metric b {display:flex;align-items:flex-end;min-height:64px;font-size:48px;letter-spacing:-.04em;margin-top:18px;font-variant-numeric:tabular-nums;}
+.dash-metric b[data-word=true] {font-size:26px;line-height:1.2;}
 .dash-info,.dash-activity-block {grid-column:span 6;display:grid;align-content:start;gap:16px;}
 .dash-info:last-child {grid-column:1/-1;}
 .dash-profile {padding-bottom:12px;border-bottom:1px solid var(--rule);}
@@ -113,6 +113,15 @@
   position: relative;
   z-index: 1;
 }
+[data-theme="dark"] .dash-view-toggle {
+  color: #d5deea;
+}
+[data-theme="dark"] .dash-view-toggle[aria-pressed="true"] {
+  color: #f7fbff;
+}
+[data-theme="dark"] .dash-view-pill {
+  background: color-mix(in srgb, #72C0FF 32%, #121820);
+}
 .dash-work-stage {
   display: grid;
 }
@@ -121,7 +130,12 @@
 }
 .dash-metric {
   touch-action: manipulation;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
+.dash-metrics { align-items: stretch; }
+.dash-metric small { margin-top: 8px; }
 .dash-board .tr-block-head {
   flex-wrap: wrap;
   gap: 8px;
@@ -131,15 +145,35 @@
   -webkit-overflow-scrolling: touch;
   margin-top: 12px;
 }
-@media (max-width: 640px), (min-width: 861px) and (max-width: 1024px) {
+@media (max-width: 1024px) {
   .today-path {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
   .today-path a {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
     padding: 6px;
     border-radius: 10px;
+  }
+}
+@media (max-width: 1199px) {
+  .dash-board > .dash-action,
+  .dash-board > .dash-readiness,
+  .dash-contribs {
+    grid-column: 1 / -1;
+  }
+  .dash-contribs { grid-template-columns: minmax(0, 1fr); }
+  .dash-action-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) auto;
+    align-items: center;
+  }
+  .dash-action h1 {
+    max-width: 22ch;
+    text-wrap: balance;
   }
 }
 
@@ -180,22 +214,39 @@
   filter: drop-shadow(0 10px 14px rgba(10, 10, 10, 0.12));
 }
 .dash-mascot-bubble {
+  position: relative;
   max-width: 212px;
   padding: 6px 11px;
   border-radius: 14px;
-  border: 1.5px solid var(--brand-blue);
+  border: 1px solid var(--brand-blue);
   background: var(--wb-panel, #FFFFFF);
   color: var(--wb-text, #0D1017);
   font-size: 12px;
   font-weight: 500;
   line-height: 1.35;
   text-align: center;
-  box-shadow: 0 3px 0 rgba(49, 87, 255, 0.28);
+  box-shadow: none;
   transition: opacity 0.18s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), transform 0.18s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
 }
-[data-theme="dark"] .dash-mascot-bubble {
+.dash-mascot-bubble::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: -6px;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border-right: 1px solid var(--brand-blue);
+  border-bottom: 1px solid var(--brand-blue);
+  transform: translateX(-50%) rotate(45deg);
+}
+[data-theme="dark"] .dash-mascot-bubble,
+[data-theme="dark"] .dash-mascot-bubble::after {
   border-color: #72C0FF;
-  box-shadow: 0 3px 0 rgba(114, 192, 255, 0.35);
+}
+[data-theme="dark"] .dash-mascot-bubble {
+  box-shadow: none;
 }
 .dash-action.ui-hero .ui-button {
   background: var(--brand-blue);
@@ -259,6 +310,19 @@
   .dash-mascot-bubble {
     max-width: 220px;
     text-align: left;
+  }
+  .dash-mascot-bubble::after {
+    left: auto;
+    right: -6px;
+    bottom: 50%;
+    border-bottom: 0;
+    border-top: 1px solid var(--brand-blue);
+    border-right: 1px solid var(--brand-blue);
+    transform: translateY(50%) rotate(45deg);
+  }
+  [data-theme="dark"] .dash-mascot-bubble::after {
+    border-top-color: #72C0FF;
+    border-right-color: #72C0FF;
   }
 }
 

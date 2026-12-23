@@ -167,6 +167,29 @@ const PLATFORM_LABELS: Record<string, string> = {
   wellfound: "Wellfound",
 };
 
+/** Visible job text. Tags are removed so a description never renders raw HTML. */
+export function plainJobText(value?: string | null): string {
+  if (!value) return "";
+  const withoutBlocks = value.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, " ");
+  const withBreaks = withoutBlocks
+    .replace(/<\s*br\s*\/?>/gi, "\n")
+    .replace(/<\/(?:p|div|li|h[1-6]|ul|ol)>/gi, "\n");
+  const stripped = withBreaks.replace(/<[^>]+>/g, "");
+  const decoded = stripped
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, "\"")
+    .replace(/&#39;|&apos;/gi, "'");
+  return decoded
+    .split("\n")
+    .map(line => line.replace(/[ \t]+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n")
+    .trim();
+}
+
 export function sourcePlatformLabel(job: Job) {
   if (job.source_label) return job.source_label;
   const original = job.original_source?.trim();
