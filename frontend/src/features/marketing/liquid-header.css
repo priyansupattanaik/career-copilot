@@ -1,9 +1,13 @@
-/* Liquid landing header. Uses the existing landing tokens only. */
+/* Liquid landing header. Uses the shared theme tokens with safe fallbacks. */
 .landing-page .lp-header.lh {
   --lh-h: 64px;
-  --lh-surface: var(--lp-surface);
-  --lh-ink: var(--lp-text);
-  --lh-ink-2: var(--lp-text-secondary);
+  /* --lp-* aliases are optional; fall back to the active theme tokens so the
+     bar, panel and sheet are always opaque with crisp hairline borders. */
+  --lh-surface: var(--lp-surface, var(--mkt-card, #FFFFFF));
+  --lh-ink: var(--lp-text, var(--mkt-ink, #0D1017));
+  --lh-ink-2: var(--lp-text-secondary, var(--mkt-ink-2, #5A5A5A));
+  --lh-border: var(--lp-border, var(--mkt-line, #E4E4E4));
+  --lh-focus: var(--lp-focus, var(--brand-blue));
   --lh-blob: var(--lh-surface);
   --lh-blob-ink: var(--lh-ink);
   --lh-blob-ink-2: var(--lh-ink-2);
@@ -11,46 +15,60 @@
   --lh-cta: var(--brand-blue);
   --lh-cta-ink: var(--brand-blue-ink);
   --lh-pad: 6px;
-  position: sticky;
+  position: fixed;
   top: 12px;
-  margin-top: 12px;
-  z-index: 50;
+  left: 0;
+  right: 0;
+  margin-top: 0;
+  z-index: 80;
   /* 64px below 768, 72px from there. The notch inset sits inside that box. */
   height: calc(var(--lh-h) + env(safe-area-inset-top, 0px));
   padding-top: env(safe-area-inset-top, 0px);
   padding-inline: 0;
   background: transparent;
-  transition: transform 320ms var(--ease-panel);
+  /* Never clip the Platform dropdown; children stay within the viewport. */
+  overflow: visible;
+  transition: top 320ms var(--ease-track);
 }
 [data-theme="dark"] .landing-page .lp-header.lh {
+  --lh-surface: var(--lp-surface, #000000);
+  --lh-border: var(--lp-border, #1F1F1F);
+  --lh-ink: var(--lp-text, var(--mkt-ink, #EDEDED));
+  --lh-ink-2: var(--lp-text-secondary, var(--mkt-ink-2, #9A9A9A));
   --lh-blob: var(--lh-surface);
   --lh-indicator: color-mix(in srgb, var(--lh-ink) 12%, var(--lh-surface));
 }
 @media (min-width: 768px) {
   .landing-page .lp-header.lh { --lh-h: 72px; }
 }
-.landing-page .lh[data-hidden="true"] { transform: translateY(-110%); }
+.landing-page .lp-header.lh[data-scrolled="true"] { top: 10px; }
+.landing-page .lh[data-hidden="true"] { transform: none; }
 
 .lh-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
 .landing-page .lh .lh-bar {
   position: relative;
+  z-index: 2;
   display: block;
-  width: min(1200px, 100% - 2 * var(--lp-gutter));
+  width: min(1248px, calc(100% - 32px));
   height: var(--lh-h);
   margin-inline: auto;
   border-radius: 999px;
+  overflow: visible;
 }
 .landing-page .lh .lh-bar::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 0;
-  border: 1px solid var(--lp-border);
+  border: 1px solid var(--lh-border);
   border-radius: 999px;
   background: var(--lh-surface);
   box-shadow: 0 8px 24px -18px rgb(13 16 23 / 35%);
   pointer-events: none;
+}
+[data-theme="dark"] .landing-page .lh .lh-bar::before {
+  box-shadow: 0 12px 32px -18px rgb(0 0 0 / 90%);
 }
 
 /* Liquid layer: only solid shapes, filtered. */
@@ -105,18 +123,8 @@
 }
 .landing-page .lh[data-flat="true"] .lh-b-hover { background: var(--lh-indicator); }
 
-/* Platform drop: a neck from the nav body plus the panel body. */
-.lh-drop, .lh-b-panel { opacity: 0; transform: scaleY(0.2); transform-origin: 50% 0; transition: transform 280ms var(--ease-panel), opacity 160ms var(--ease-track); }
-.lh-drop { left: var(--drop-x, 0); top: calc(var(--nav-y, 8px) + var(--nav-h, 48px) - 10px); width: 28px; height: 34px; border-radius: 14px; }
-.lh-b-panel {
-  left: var(--pan-x, 0); top: var(--pan-y, 80px); width: var(--pan-w, 0); height: var(--pan-h, 0);
-  border-radius: 28px;
-}
-.landing-page .lh[data-platform="true"] .lh-drop,
-.landing-page .lh[data-platform="true"] .lh-b-panel { opacity: 1; transform: none; }
-.landing-page .lh[data-flat="true"] .lh-drop,
-.landing-page .lh[data-flat="true"] .lh-b-panel { transition: none; }
-.landing-page .lh[data-flat="true"] .lh-drop { display: none; }
+/* Tablet pocket filler: static opacity only, never animated geometry. */
+.lh-fill { transition: opacity 140ms var(--ease-track); }
 
 /* Content layer: never filtered. */
 .landing-page .lh .lh-content {
@@ -191,7 +199,7 @@
   box-shadow:
     0 -8px 0 -4px, 0 8px 0 -4px, -8px 0 0 -4px, 8px 0 0 -4px,
     -6px -6px 0 -4px, 6px -6px 0 -4px, -6px 6px 0 -4px, 6px 6px 0 -4px;
-  transition: transform 240ms var(--ease-snap), box-shadow 240ms var(--ease-track), background 240ms var(--ease-track);
+  transition: transform 240ms var(--ease-snap);
 }
 .lh-theme[data-mode="dark"] .lh-theme-ico {
   background: transparent;
@@ -229,40 +237,52 @@
   .lh-cta:hover .lh-arrow-b { transform: none; }
 }
 
-.lh-menu-button { color: var(--lh-blob-ink); background: transparent; border: 1px solid var(--lp-border); border-radius: 50%; }
+.lh-menu-button { color: var(--lh-blob-ink); background: transparent; border: 1px solid var(--lh-border); border-radius: 50%; }
 @media (hover: hover) and (pointer: fine) {
   .landing-page .lh .lh-menu-button:hover { background: transparent; }
 }
-.lh-burger { display: grid; gap: 6px; width: 20px; color: var(--lh-blob-ink); }
-.lh-burger i { display: block; height: 2px; border-radius: 2px; background: currentColor; transition: transform 240ms var(--ease-track), width 240ms var(--ease-track); }
-.lh-burger i:last-child { width: 14px; justify-self: end; }
-@media (hover: hover) and (pointer: fine) {
-  .lh-menu-button:hover .lh-burger i:last-child { width: 20px; }
+/* Burger → X morph: transform only, no width/layout animation. */
+.lh-burger { display: grid; gap: 6px; place-content: center; width: 20px; height: 20px; color: var(--lh-blob-ink); }
+.lh-burger i {
+  display: block;
+  width: 20px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: 50% 50%;
+  transition: transform 240ms var(--ease-snap);
+  will-change: transform;
 }
+.lh-burger i:last-child { transform: scaleX(0.7); transform-origin: 100% 50%; }
+@media (hover: hover) and (pointer: fine) {
+  .lh-menu-button:hover .lh-burger i:last-child { transform: scaleX(1); }
+}
+.landing-page .lh[data-menu="true"] .lh-burger i:first-child { transform: translateY(4px) rotate(45deg); }
+.landing-page .lh[data-menu="true"] .lh-burger i:last-child { transform: translateY(-4px) rotate(-45deg) scaleX(1); }
 
-/* Focus ring on the real element. */
-.landing-page .lh :focus-visible, .lh-sheet :focus-visible { outline: 2px solid var(--lp-focus); outline-offset: 2px; }
+/* Focus ring on the real element, using the theme accent (#3157FF / #72C0FF). */
+.landing-page .lh :focus-visible, .lh-sheet :focus-visible { outline: 2px solid var(--lh-focus); outline-offset: 2px; }
 
-/* Platform panel content */
+/* Platform panel: transform/opacity springs only (driven by motion/react). */
 .lh-panel {
   position: absolute;
   top: calc(100% + 22px);
   left: 50%;
   translate: -50% 0;
-  width: 340px;
-  max-width: calc(100vw - 32px);
+  z-index: 10;
+  width: min(340px, calc(100vw - 32px));
   padding: 12px;
-  color: var(--lh-blob-ink);
-  animation: lh-panel-in 240ms var(--ease-panel) both;
-  transform-origin: 50% 0;
+  border: 1px solid var(--lh-border);
+  border-radius: 24px;
+  background: var(--lh-surface);
+  color: var(--lh-ink);
+  box-shadow: 0 18px 44px -28px rgb(13 16 23 / 45%);
+  transform-origin: top center;
+  will-change: transform, opacity;
 }
-@keyframes lh-panel-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.landing-page .lh[data-flat="true"] .lh-panel { animation: none; }
+[data-theme="dark"] .lh-panel { box-shadow: 0 18px 44px -24px rgb(0 0 0 / 85%); }
 .lh-panel-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.lh-panel-link { display: grid; gap: 2px; padding: 10px 12px; min-height: 44px; border-radius: 16px; color: inherit; text-decoration: none; }
+.lh-panel-link { display: grid; gap: 2px; padding: 10px 12px; min-height: 44px; border-radius: 12px; color: inherit; text-decoration: none; }
 .lh-panel-link:focus-visible { background: color-mix(in srgb, var(--lh-blob-ink) 8%, transparent); text-decoration: none; }
 @media (hover: hover) and (pointer: fine) {
   .lh-panel-link:hover { background: color-mix(in srgb, var(--lh-blob-ink) 8%, transparent); text-decoration: none; }
@@ -293,7 +313,7 @@
 
 /* Mobile blobs: logo droplet and menu droplet */
 @media (max-width: 767px) {
-  .lh-b-nav, .lh-b-act, .lh-b-cta, .lh-n-a, .lh-n-b, .lh-drop, .lh-b-panel, .lh-b-hover { display: none; }
+  .lh-b-nav, .lh-b-act, .lh-b-cta, .lh-n-a, .lh-n-b, .lh-b-hover { display: none; }
   .lh-b-menu { display: block; left: var(--menu-x, 0); top: var(--menu-y, 8px); width: var(--menu-w, 48px); height: var(--menu-h, 48px); }
   .lh-n-m { display: block; left: var(--nm-x, 0); width: var(--nm-w, 0); }
   .landing-page .lh .lh-account { display: none; }
@@ -304,32 +324,28 @@
   .landing-page .lh .lh-brand { font-size: 17px; }
 }
 
-/* Full-screen menu sheet grown from the menu droplet */
+/* Full-screen menu sheet: opaque surface, transform/opacity springs only.
+   The pill bar sits above it (z-index 2) so the burger → X stays visible and clickable. */
 .lh-sheet {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  padding: calc(env(safe-area-inset-top, 0px) + 10px) max(24px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 20px) max(24px, env(safe-area-inset-left, 0px));
+  padding: calc(var(--lh-h) + env(safe-area-inset-top, 0px) + 24px) max(24px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 20px) max(24px, env(safe-area-inset-left, 0px));
   overscroll-behavior: contain;
-  background: var(--lh-blob);
-  color: var(--lh-blob-ink);
-  clip-path: circle(150% at var(--ox, 90%) var(--oy, 32px));
-  transition: clip-path 240ms var(--ease-panel);
+  border: 1px solid var(--lh-border);
+  background: var(--lh-surface);
+  color: var(--lh-ink);
+  transform-origin: top center;
+  will-change: transform, opacity;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
-.lh-sheet[data-open="false"] { clip-path: circle(0% at var(--ox, 90%) var(--oy, 32px)); pointer-events: none; }
-.lh-sheet-top { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
-.lh-sheet-top .lh-brand { margin-left: 0; }
-.lh-sheet-close { color: var(--lh-blob-ink); background: transparent; border: 0; width: 48px; height: 48px; }
-@media (hover: hover) and (pointer: fine) {
-  .landing-page .lh-sheet .lh-sheet-close:hover { background: transparent; }
-}
-.landing-page .lh .lp-sheet-links.lh-sheet-links { display: flex; flex-direction: column; gap: 4px; padding-block: 24px 12px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+/* The bar already carries the brand and the morphed X close control. */
+.lh-sheet-top { display: none; }
+.landing-page .lh .lp-sheet-links.lh-sheet-links { display: flex; flex-direction: column; gap: 4px; padding-block: 8px 12px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .lh-line { overflow: hidden; flex-shrink: 0; }
-.lh-line-inner { animation: lh-line-in 220ms var(--ease-track) both; }
-@keyframes lh-line-in { from { opacity: 0; } to { opacity: 1; } }
-.lh-sheet[data-open="false"] .lh-line-inner { animation: none; opacity: 0; }
 .landing-page .lh .lh-sheet-links a,
 .landing-page .lh .lh-sheet-links button {
   display: flex;
@@ -358,11 +374,9 @@
 .lh-sheet-cta { margin-top: auto; padding-top: 12px; }
 .landing-page .lh .lh-sheet-cta .lh-cta { width: 100%; min-height: 56px; background: var(--lh-cta); border-radius: 18px; font-size: 17px; }
 
-.landing-page .lh[data-flat="true"] .lh-sheet { transition: none; }
-.landing-page .lh[data-flat="true"] .lh-line-inner { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  .landing-page .lh, .lh-sheet, .lh-drop, .lh-b-panel, .lh-chev, .lh-arrow > *, .lh-theme-ico { transition: none !important; }
-  .lh-line-inner, .lh-panel { animation: none !important; }
+  .landing-page .lh, .lh-burger i, .lh-chev, .lh-arrow > *, .lh-theme-ico, .lh-fill { transition: none !important; }
+  .lh-sheet, .lh-panel, .lh-line, .lh-sheet-sub { animation: none !important; }
 }
 
 /* Tablet: tighten spacing so logo, shortened nav and actions keep necks between them. */
@@ -374,11 +388,6 @@
   .landing-page .lh .lh-cta { padding-inline: 14px; }
   .landing-page .lh .lh-actions .lp-nav-signin { display: inline-flex; padding-inline: 10px; }
 }
-/* Platform panel blob must extend past the content: pad via measured box. */
-
-/* Sheet must cover the viewport even though the header hides with a transform. */
-.landing-page .lh[data-hidden="true"]:has(.lh-sheet) { transform: none; }
-
 /* Narrow tablet: keep Sign in visible with compact spacing so no header action disappears. */
 @media (min-width: 768px) and (max-width: 899px) {
   .landing-page .lh .lh-theme { width: 44px; flex: 0 0 44px; }
@@ -387,8 +396,8 @@
   .landing-page .lh .lh-brand { gap: 6px; font-size: 14px; }
 }
 
-/* Keep the page free of horizontal overflow when labels are very long (translated copy). */
-.landing-page .lp-header.lh { overflow-x: clip; }
+/* Keep the page free of horizontal overflow without clipping the dropdown. */
+.landing-page .lp-header.lh { overflow: visible; }
 .landing-page .lp-header.lh .lh-content { min-width: 0; }
 
 /* Header CTA keeps the shared primary colours and radius; the brand end of the actions droplet sits behind it. */
@@ -419,10 +428,6 @@
 
 .landing-page .lh .lh-brand .brand-mark-image { width:26px; height:26px; }
 .landing-page .lh .lp-nav-link { min-height:44px; }
-/* Grow the filtered layer with the panel so the drop is not clipped at the bar. */
-.landing-page .lh[data-platform="true"] .goo {
-  height: calc(var(--lh-h) + var(--pan-h, 320px) + 48px);
-}
 @media (max-width: 1023px) {
   .landing-page .lh .lh-brand { font-weight: 700; }
 }

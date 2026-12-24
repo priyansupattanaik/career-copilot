@@ -33,11 +33,12 @@ export function PageMotion({ workspace = false }: { workspace?: boolean }) {
     const prevWillChange = el?.style.willChange ?? "";
     if (el) el.style.willChange = "opacity";
 
+    // Compositor-only arrival: no layout properties, no delay before content is usable.
     const animation = target.animate(
-      [{ opacity: 0.86 }, { opacity: 1 }],
+      [{ opacity: 0.9 }, { opacity: 1 }],
       {
         id: "page-arrival",
-        duration: 220,
+        duration: 160,
         easing: "cubic-bezier(0.16, 1, 0.3, 1)",
       },
     );

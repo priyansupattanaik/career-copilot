@@ -10,15 +10,13 @@ import { normalizePublicProfileUsername } from "@/features/profile/model/public-
 import { useWorkspaceBootstrap } from "@/features/workspace/bootstrap-context";
 import { ProfileCompletionAssistant } from "@/features/workspace/components/profile-completion-assistant";
 import { DEMO_COOKIE_NAME } from "@/shared/config";
-import { PullToRefresh } from "@/shared/pwa/PullToRefresh";
-import { PwaInstallPrompt } from "@/shared/pwa/PwaInstallPrompt";
 import { usePwaInstall } from "@/shared/pwa/use-pwa-install";
 import { prefetchRoute, prefetchWorkspace } from "@/shared/route-prefetch";
 import { routes } from "@/shared/routes";
 import { Link } from "@/shared/ui/router-link";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { useTheme } from "@/shared/theme";
-import { CrossfadeLabel, SPRING_PANEL, SPRING_SNAP } from "@/components/ui/motion-system";
+import { CrossfadeLabel, SPRING_PANEL, SPRING_TRACK } from "@/components/ui/motion-system";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -74,6 +72,19 @@ function currentLocation(pathname: string, item: (typeof destinations)[keyof typ
   if (pathname === item.href) return "page";
   const match = "match" in item ? item.match : item.href;
   if (pathname === match || pathname.startsWith(`${match}/`)) return "location";
+}
+
+/** Warm route chunks on hover, keyboard focus, and touch down — never on click. */
+function prefetchProps(href: string | readonly string[]) {
+  const prefetch = () => {
+    if (typeof href === "string") prefetchRoute(href);
+    else href.forEach(prefetchRoute);
+  };
+  return {
+    onPointerEnter: prefetch,
+    onFocus: prefetch,
+    onTouchStart: prefetch,
+  };
 }
 
 function WorkspaceLogo({
@@ -266,12 +277,12 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                             title={label}
                             className="modern-rail-link"
                             onClick={event => markNavigation(event, item.href)}
-                            onFocus={() => prefetchRoute(item.href)} onMouseEnter={() => prefetchRoute(item.href)}>
+                            {...prefetchProps(item.href)}>
                             {active && (
                               <motion.span
                                 layoutId="sidebar-active-pill"
                                 className="modern-rail-active-pill"
-                                transition={SPRING_SNAP}
+                                transition={SPRING_TRACK}
                                 aria-hidden="true"
                               />
                             )}
@@ -292,12 +303,12 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                             title={label}
                             className="modern-rail-link"
                             onClick={event => markNavigation(event, item.href)}
-                            onFocus={() => prefetchRoute(item.href)} onMouseEnter={() => prefetchRoute(item.href)}>
+                            {...prefetchProps(item.href)}>
                             {active && (
                               <motion.span
                                 layoutId="sidebar-active-pill"
                                 className="modern-rail-active-pill"
-                                transition={SPRING_SNAP}
+                                transition={SPRING_TRACK}
                                 aria-hidden="true"
                               />
                             )}
@@ -314,12 +325,12 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                         title="Settings"
                         className="modern-rail-link"
                         onClick={event => markNavigation(event, settings.href)}
-                        onFocus={() => prefetchRoute(settings.href)} onMouseEnter={() => prefetchRoute(settings.href)}>
+                        {...prefetchProps(settings.href)}>
                         {Boolean(currentLocation(pathname, settings)) && (
                           <motion.span
                             layoutId="sidebar-active-pill"
                             className="modern-rail-active-pill"
-                            transition={SPRING_SNAP}
+                            transition={SPRING_TRACK}
                             aria-hidden="true"
                           />
                         )}
@@ -329,7 +340,8 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                     </nav>
                     <div className="modern-rail-account">
                       <Link href={publicProfileHref} className="modern-rail-user" title={fullName}
-                        onClick={event => markNavigation(event, publicProfileHref)}>
+                        onClick={event => markNavigation(event, publicProfileHref)}
+                        {...prefetchProps(publicProfileHref)}>
                         {avatar}
                         <span className="modern-rail-user-meta">
                           <strong>{fullName}</strong>
@@ -340,6 +352,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                         type="button"
                         className="modern-rail-signout"
                         onClick={() => void logout()}
+                        {...prefetchProps("/sign-in")}
                         disabled={loggingOut}
                         aria-label={loggingOut ? "Signing out" : "Log out"}
                         title="Log out"
@@ -357,7 +370,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                     bootstrap?.profile?.full_name?.trim() ? "Good to see you, " + fullName.split(/\s+/)[0] : "Today"
                   ) : detail && category && pathname !== category.href ? (
                     <span className="workspace-breadcrumb">
-                      <Link href={category.href} className="workspace-breadcrumb-parent" onClick={(event) => markNavigation(event, category.href)}>
+                      <Link href={category.href} className="workspace-breadcrumb-parent" onClick={(event) => markNavigation(event, category.href)} {...prefetchProps(category.href)}>
                         {category.label}
                       </Link>
                       <span className="workspace-breadcrumb-sep" aria-hidden="true">/</span>
@@ -389,17 +402,17 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                         </div>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem asChild>
-                          <Link href={publicProfileHref} onClick={(event) => markNavigation(event, publicProfileHref)}>
+                          <Link href={publicProfileHref} onClick={(event) => markNavigation(event, publicProfileHref)} {...prefetchProps(publicProfileHref)}>
                             <CopilotIcon name="account" size={16} /> View profile
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
-                          <Link href={routes.settings} onClick={(event) => markNavigation(event, routes.settings)}>
+                          <Link href={routes.settings} onClick={(event) => markNavigation(event, routes.settings)} {...prefetchProps(routes.settings)}>
                             <CopilotIcon name="edit" size={16} /> Profile settings
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
-                          <Link href="/settings/account" onClick={(event) => markNavigation(event, "/settings/account")}>
+                          <Link href="/settings/account" onClick={(event) => markNavigation(event, "/settings/account")} {...prefetchProps("/settings/account")}>
                             <CopilotIcon name="settings" size={16} /> Settings
                           </Link>
                         </DropdownMenuItem>
@@ -413,7 +426,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                           />
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem isDanger onSelect={() => void logout()} disabled={loggingOut}>
+                        <DropdownMenuItem isDanger onSelect={() => void logout()} disabled={loggingOut} {...prefetchProps("/sign-in")}>
                           <CopilotIcon name="logout" size={16} /> <CrossfadeLabel value={loggingOut ? "Signing out…" : "Log out"} labels={["Signing out…", "Log out"]} />
                         </DropdownMenuItem>
                       </DropdownMenuContent>
@@ -424,9 +437,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
             </header>
             <main id="main" ref={main} tabIndex={-1} aria-label={currentTitle} className="workbench-content">
               <div className="workbench-route-content">
-                <PullToRefresh disabled={pathname === "/mock-interview/live" || moreOpen}>
-                  {children}
-                </PullToRefresh>
+                {children}
               </div>
             </main>
           </div>
@@ -445,6 +456,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                     aria-current={currentLocation(pathname, destination)}
                     onClick={(event) => markNavigation(event, destination.href)}
                     className="workbench-tab-slot" data-area={destination.icon}
+                    {...prefetchProps(destination.href)}
                   >
                     <span className="workbench-tab-icon">
                       <CopilotIcon name={destination.icon} size={22} active={active} />
@@ -460,6 +472,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                   className={`workbench-tab-slot${moreActive ? " is-active" : ""}`}
                   aria-label="More navigation options"
                   aria-current={moreActive ? "location" : moreOpen ? "true" : undefined}
+                  {...prefetchProps(more.map((item) => item.href))}
                 >
                   <span className="workbench-tab-icon">
                     <CopilotIcon name="more" size={22} active={moreActive || moreOpen} />
@@ -496,6 +509,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                       className="workbench-nav-item" data-area={item.icon}
                       aria-current={currentLocation(pathname, item)}
                       onClick={(event) => markNavigation(event, item.href)}
+                      {...prefetchProps(item.href)}
                     >
                       <span className="workbench-nav-icon"><CopilotIcon name={item.icon} size={20} active={active} /></span>
                       <span className="workbench-nav-label">{item.label}</span>
@@ -517,14 +531,13 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                 ) : null}
               </nav>
               <div className="workbench-more-footer">
-                <button type="button" className="wb-button wb-button-destructive" onClick={() => void logout()} disabled={loggingOut}>
+                <button type="button" className="wb-button wb-button-destructive" onClick={() => void logout()} disabled={loggingOut} {...prefetchProps("/sign-in")}>
                   <CopilotIcon name="logout" size={16} /> <CrossfadeLabel value={loggingOut ? "Signing out…" : "Log out"} labels={["Signing out…", "Log out"]} />
                 </button>
               </div>
             </SheetContent>
           </Sheet>
           <ProfileCompletionAssistant />
-          <PwaInstallPrompt pathname={pathname} />
         </ToastProvider>
       </div>
     </TooltipProvider>

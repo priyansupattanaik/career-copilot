@@ -6,12 +6,28 @@
    ============================================================================ */
 
 html,
-body {
+body,
+.workbench-main {
   background-color: var(--wb-canvas);
   color: var(--wb-text);
   font-family: var(--wb-interface);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  overscroll-behavior-y: contain;
+}
+
+@media (display-mode: standalone) {
+  html,
+  body,
+  .workbench-main {
+    overscroll-behavior-y: none;
+  }
+}
+
+html.pwa-standalone,
+html.pwa-standalone body,
+html.pwa-standalone .workbench-main {
+  overscroll-behavior-y: none;
 }
 
 /* Tabular numerals for scores, metrics, counts, and timestamps */
@@ -58,6 +74,15 @@ time,
   -webkit-backdrop-filter: none;
 }
 
+/* Active nav pill ink must flip atomically with its background on theme switch.
+   Overrides the delayed color transition in marked-page.css so no frame shows
+   light ink on a light pill (or dark ink on a dark pill). */
+.modern-rail .marked-nav a[aria-current] {
+  background: var(--wb-active-pill-bg);
+  color: var(--wb-active-pill-ink);
+  transition: none;
+}
+
 [data-theme="dark"] .wb-skip-link {
   background-color: #050505;
   color: #ededed;
@@ -85,7 +110,7 @@ button.primary {
   border: 1px solid transparent;
   border-radius: 999px;
   font-weight: 600;
-  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-track), background-color var(--dur-fast) var(--ease-track);
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-track);
 }
 
 .wb-btn-primary:hover,
@@ -252,7 +277,6 @@ button.primary:active {
 .tr-onboard-fill {
   height: 100%;
   background-color: var(--brand-blue);
-  transition: width 300ms var(--ease-out);
 }
 
 .tr-onboard-body {
@@ -751,7 +775,7 @@ html[data-theme="dark"] .landing-page .lh-root {
    Fluid Fixed Landing Header, Animated Logo & Revamped Auth Experience
    ============================================================================ */
 
-/* 1. Always-fixed fluid landing header that smoothly morphs on scroll */
+/* 1. Always-fixed fluid landing header — compositor-only settle on scroll */
 .landing-page .lp-header.lh {
   position: fixed;
   top: 12px;
@@ -760,36 +784,34 @@ html[data-theme="dark"] .landing-page .lh-root {
   margin-top: 0;
   z-index: 80;
   transform: none;
-  transition: top 320ms var(--ease-track);
+  transition: transform 240ms var(--ease-track);
 }
 
-.landing-page .lp-header.lh[data-hidden="true"] {
+.landing-page .lp-header.lh[data-hidden="true"],
+.landing-page .lp-header.lh[data-hidden="true"][data-scrolled="true"] {
   transform: none;
 }
 
 .landing-page .lp-header.lh[data-scrolled="true"] {
-  top: 10px;
+  transform: translateY(-2px);
 }
 
 .landing-page .lh-bar.lp-pill-wrap {
   width: min(1248px, calc(100% - 32px));
   margin: 0 auto;
   transition:
-    width 380ms var(--ease-track),
-    height 340ms var(--ease-track),
-    border-color 240ms var(--ease-track),
-    box-shadow 280ms var(--ease-track),
-    background-color 240ms var(--ease-track);
+    transform 240ms var(--ease-track),
+    border-color 200ms var(--ease-track),
+    background-color 200ms var(--ease-track);
 }
 
 .landing-page .lp-header.lh[data-scrolled="true"] .lh-bar.lp-pill-wrap {
-  width: min(1080px, calc(100% - 32px));
-  box-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.45);
+  transform: scale(0.985);
+  box-shadow: var(--wb-elevation-2);
 }
 
 [data-theme="dark"] .landing-page .lp-header.lh[data-scrolled="true"] .lh-bar.lp-pill-wrap {
   border-color: #2c2c2c;
-  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.9);
 }
 
 /* Reserve top offset for fixed header so content never sits underneath */
@@ -1135,12 +1157,12 @@ html[data-theme="dark"] .landing-page .lh-root {
   background: var(--wb-panel);
   color: var(--wb-text);
   border: 1px solid var(--wb-divider);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   padding: 3px 5px 3px 12px;
   display: flex;
   align-items: center;
   gap: 4px;
-  box-shadow: 0 5px 18px rgb(0 0 0 / 14%);
+  box-shadow: var(--wb-elevation-2);
 }
 
 .cc-profile-reminder-action {
@@ -1226,10 +1248,10 @@ html[data-theme="dark"] .landing-page .lh-root {
   flex-direction: column;
   background: var(--wb-canvas);
   border: 1px solid var(--wb-divider);
-  border-radius: 18px;
+  border-radius: var(--radius-panel);
   overflow: hidden;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-  animation: tr-profile-chat-in 200ms var(--ease-out) both;
+  box-shadow: var(--wb-elevation-3);
+  animation: tr-profile-chat-in 160ms var(--ease-out) both;
 }
 
 .cc-profile-chat-head {
@@ -1655,7 +1677,6 @@ html[data-theme="dark"] .landing-page .lh-root {
     flex: 0 0 auto;
     overflow-x: hidden;
     padding: 18px 12px;
-    will-change: width;
   }
 
   .workspace.workbench-shell .workbench-main {
@@ -1712,11 +1733,8 @@ html[data-theme="dark"] .landing-page .lh-root {
     max-width: 170px;
     opacity: 1;
     transform: translateX(0);
-    transition: opacity 180ms var(--ease-track),
-                max-width 280ms var(--ease-track),
-                transform 220ms var(--ease-track),
-                margin 220ms var(--ease-track),
-                padding 220ms var(--ease-track);
+    transition: opacity 140ms var(--ease-track),
+                transform 200ms var(--ease-track);
   }
 
   .modern-rail-user-meta {
@@ -1755,26 +1773,26 @@ html[data-theme="dark"] .landing-page .lh-root {
     gap: 12px;
     padding: 10px 15px !important;
     overflow: hidden;
-    border-radius: 14px;
+    border-radius: var(--radius-card);
     background: transparent;
     isolation: isolate;
   }
 
   .modern-rail .marked-nav a[aria-current] {
     background: transparent !important;
-    color: var(--sheet);
-    /* Keep the previous ink until the sliding pill arrives, then switch. */
-    transition: color 0s linear 180ms;
+    color: var(--wb-active-pill-ink);
+    /* Both pill bg and text ink resolve from theme tokens with zero transition. */
+    transition: none;
   }
   .modern-rail .marked-nav a:not([aria-current]) {
-    transition: color 0s linear;
+    transition: none;
   }
 
   .modern-rail-active-pill {
     position: absolute;
     inset: 0;
-    border-radius: 14px;
-    background: var(--pen);
+    border-radius: var(--radius-card);
+    background: var(--wb-active-pill-bg);
     z-index: 0;
   }
 
@@ -1795,8 +1813,6 @@ html[data-theme="dark"] .landing-page .lh-root {
     overflow: hidden;
     padding: 6px 8px !important;
     gap: 8px;
-    transition: padding 260ms var(--ease-track),
-                gap 260ms var(--ease-track);
   }
 
   .workspace.is-sidebar-collapsed .modern-rail-account {
@@ -1821,9 +1837,7 @@ html[data-theme="dark"] .landing-page .lh-root {
   }
 
   .modern-rail-signout {
-    transition: width 240ms var(--ease-track),
-                max-width 240ms var(--ease-track),
-                opacity 180ms var(--ease-track),
+    transition: opacity 140ms var(--ease-track),
                 color var(--dur-fast) var(--ease-track),
                 background-color var(--dur-fast) var(--ease-track);
   }
@@ -1853,13 +1867,13 @@ html[data-theme="dark"] .landing-page .lh-root {
   border-radius: inherit;
   background: var(--wb-panel);
   border: 1px solid var(--wb-divider);
-  box-shadow: 0 2px 10px rgb(0 0 0 / 12%);
+  box-shadow: var(--wb-elevation-1);
   z-index: 0;
 }
 
 [data-theme="light"] .motion-settings-tab-pill {
   background: #ffffff;
-  box-shadow: 0 2px 8px rgb(15 23 42 / 8%);
+  box-shadow: var(--wb-elevation-1);
 }
 
 .profile-section-tab-item {
@@ -1888,15 +1902,30 @@ html[data-theme="dark"] .landing-page .lh-root {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(5, 8, 16, 0.68);
-  -webkit-backdrop-filter: blur(14px) saturate(125%);
-  backdrop-filter: blur(14px) saturate(125%);
+  background: rgba(5, 8, 16, 0.72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 
 [data-theme="light"] .cc-modal-backdrop {
-  background: rgba(241, 245, 249, 0.62);
-  -webkit-backdrop-filter: blur(14px) saturate(145%);
-  backdrop-filter: blur(14px) saturate(145%);
+  background: rgba(241, 245, 249, 0.74);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+/* No blur compositing on mobile / coarse-pointer surfaces. */
+@media (any-pointer: coarse), (max-width: 860px) {
+  .cc-modal-backdrop,
+  [data-theme="light"] .cc-modal-backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .cc-modal-backdrop {
+    background: rgba(5, 8, 16, 0.84);
+  }
+  [data-theme="light"] .cc-modal-backdrop {
+    background: rgba(241, 245, 249, 0.92);
+  }
 }
 
 .cc-modal-card {
@@ -1909,15 +1938,11 @@ html[data-theme="dark"] .landing-page .lh-root {
   background: var(--surface);
   color: var(--ink);
   border: 1px solid var(--border, var(--wb-divider));
-  border-radius: 20px;
-  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.58);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--wb-elevation-3);
   width: 100%;
   max-height: 88dvh;
   overflow-wrap: anywhere;
-}
-
-[data-theme="light"] .cc-modal-card {
-  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.14), 0 4px 18px rgba(15, 23, 42, 0.06);
 }
 
 /* Coarse pointers also occur on wide tablets and touch laptops. */

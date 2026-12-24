@@ -10,6 +10,8 @@ import {
   useParams,
 } from "react-router-dom";
 import { PageMotion } from "@/shared/ui/page-motion";
+import { PullToRefresh } from "@/shared/pwa/PullToRefresh";
+import { PwaInstallPrompt } from "@/shared/pwa/PwaInstallPrompt";
 import { LandingPage } from "@/features/marketing/components/landing";
 import {
   createClient,
@@ -387,6 +389,8 @@ export function App() {
     <ErrorBoundary>
       <ThemeFavicon />
       <CaptureEmailConfirmationRedirect />
+      <PwaInstallPrompt />
+      <PullToRefresh>
       <Routes>
         <Route path="/" element={<LazyBoundary><LandingPage /></LazyBoundary>} />
         <Route
@@ -519,6 +523,7 @@ export function App() {
         <Route path="/:username" element={<LazyBoundary><PublicProfileRoute /></LazyBoundary>} />
         <Route path="*" element={<LazyBoundary><NotFoundPage /></LazyBoundary>} />
       </Routes>
+      </PullToRefresh>
     </ErrorBoundary>
     </MotionConfig>
   );

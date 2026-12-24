@@ -1,3 +1,24 @@
+/* Native pull-to-refresh must never double-fire with the custom PTR gesture layer. */
+html,
+body,
+.workbench-main {
+  overscroll-behavior-y: contain;
+}
+
+@media (display-mode: standalone) {
+  html,
+  body,
+  .workbench-main {
+    overscroll-behavior-y: none;
+  }
+}
+
+html.pwa-standalone,
+html.pwa-standalone body,
+html.pwa-standalone .workbench-main {
+  overscroll-behavior-y: none;
+}
+
 :root {
   /* Unified Career Copilot Design Tokens — NEON on White (Light) & NEON on True Black AMOLED (Dark) */
   --body-face: "Onest Variable", system-ui, -apple-system, sans-serif;
@@ -38,6 +59,24 @@
   --radius-sheet-inner: max(4px, calc(var(--radius-sheet) - 12px));
   --radius-pill: 999px;
   --workspace-max-width: 1200px;
+
+  /* Spacing rhythm (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Calibrated elevation: never animated (transform/opacity only in motion). */
+  --wb-elevation-1: 0 1px 2px rgb(0 0 0 / 6%);
+  --wb-elevation-2: 0 10px 28px -14px rgb(15 23 42 / 18%);
+  --wb-elevation-3: 0 24px 60px -20px rgb(15 23 42 / 24%);
+
+  /* Sidebar active pill is an exact inverse pair in both themes; flipped atomically. */
+  --wb-active-pill-bg: var(--wb-text);
+  --wb-active-pill-ink: var(--wb-panel);
 
   /* CSS stand-ins for the Motion springs in motion-system.tsx.
      Track and panel decelerate. Snap allows one small overshoot. Exit accelerates.
@@ -157,4 +196,7 @@
   --wb-confirmed: #19FF8C;
   --wb-shadow: none;
   --wb-active-glow: 0 0 0 1px var(--brand-blue);
+  --wb-elevation-1: 0 1px 2px rgb(0 0 0 / 60%);
+  --wb-elevation-2: 0 10px 28px -14px rgb(0 0 0 / 80%);
+  --wb-elevation-3: 0 24px 60px -20px rgb(0 0 0 / 90%);
 }

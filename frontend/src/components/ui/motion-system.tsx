@@ -180,11 +180,11 @@ export const pageTransitionVariants: Variants = {
   initial: { opacity: 0 },
   animate: {
     opacity: 1,
-    transition: { duration: 0.22, ease: easeEnter },
+    transition: { duration: 0.18, ease: easeEnter },
   },
   exit: {
     opacity: 0,
-    transition: { duration: 0.16, ease: easeExit },
+    transition: { duration: 0.12, ease: easeExit },
   },
 };
 
@@ -192,8 +192,7 @@ export const staggerContainerVariants: Variants = {
   hidden: {},
   visible: {
     transition: {
-      staggerChildren: 0.036,
-      delayChildren: 0.02,
+      staggerChildren: 0.024,
     },
   },
 };
@@ -202,7 +201,7 @@ export const staggerItemVariants: Variants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { duration: 0.22, ease: easeEnter },
+    transition: { duration: 0.18, ease: easeEnter },
   },
 };
 
@@ -224,11 +223,11 @@ export const modalBackdropVariants: Variants = {
   initial: { opacity: 0 },
   animate: {
     opacity: 1,
-    transition: { duration: 0.28, ease: easeEnter },
+    transition: { duration: 0.18, ease: easeEnter },
   },
   exit: {
     opacity: 0,
-    transition: { duration: 0.18, ease: easeExit },
+    transition: { duration: 0.12, ease: easeExit },
   },
 };
 

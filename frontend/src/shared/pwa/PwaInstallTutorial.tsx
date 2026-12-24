@@ -1,5 +1,11 @@
 import { useEffect, useId, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  useAnimationControls,
+  useReducedMotion,
+  type PanInfo,
+} from "motion/react";
 import {
   Check,
   Compass,
@@ -11,7 +17,12 @@ import {
   Share,
   X,
 } from "lucide-react";
-import { SPRING_EXIT, SPRING_PANEL, SPRING_SNAP } from "@/components/ui/motion-system";
+import {
+  SPRING_EXIT,
+  SPRING_PANEL,
+  SPRING_SNAP,
+  SPRING_TRACK,
+} from "@/components/ui/motion-system";
 import type { DevicePlatform } from "./detect-device";
 
 export interface PwaInstallTutorialProps {
@@ -35,6 +46,11 @@ interface TutorialConfig {
   title: string;
   subtitle: string;
   steps: TutorialStep[];
+}
+
+interface TapPoint {
+  x: number;
+  y: number;
 }
 
 function getTutorialConfig(
@@ -147,8 +163,8 @@ function getTutorialConfig(
           },
           {
             id: "install",
-              pillLabel: "2. Install app",
-              caption: "Tap Install app or Add to Home screen.",
+            pillLabel: "2. Install app",
+            caption: "Tap Install app or Add to Home screen.",
           },
           {
             id: "confirm",
@@ -232,6 +248,119 @@ function getTutorialConfig(
   }
 }
 
+/** Deterministic coordinates inside the fixed 192×218 phone screen. */
+function getTapTarget(
+  step: number,
+  platform: DevicePlatform,
+  canNativeInstall: boolean,
+): TapPoint {
+  const isIosBottomShare = platform === "ios-safari" || platform === "ios-other";
+  const isNativeAndroid = platform === "android-chromium" && canNativeInstall;
+  const isAndroidMenu =
+    (platform === "android-chromium" && !canNativeInstall) ||
+    platform === "android-firefox";
+  const isInApp = platform === "in-app-webview";
+
+  if (isNativeAndroid) {
+    return [
+      { x: 96, y: 82 },
+      { x: 96, y: 164 },
+      { x: 96, y: 146 },
+    ][step] ?? { x: 96, y: 146 };
+  }
+  if (isIosBottomShare) {
+    return [
+      { x: 96, y: 196 },
+      { x: 96, y: 188 },
+      { x: 96, y: 146 },
+    ][step] ?? { x: 96, y: 146 };
+  }
+  if (isInApp) {
+    return [
+      { x: 172, y: 30 },
+      { x: 96, y: 188 },
+      { x: 96, y: 188 },
+    ][step] ?? { x: 96, y: 188 };
+  }
+  return [
+    { x: 172, y: 30 },
+    isAndroidMenu ? { x: 115, y: 91 } : { x: 96, y: 188 },
+    { x: 96, y: 146 },
+  ][step] ?? { x: 96, y: 146 };
+}
+
+function TapChoreography({
+  step,
+  platform,
+  canNativeInstall,
+  reducedMotion,
+}: {
+  step: number;
+  platform: DevicePlatform;
+  canNativeInstall: boolean;
+  reducedMotion: boolean;
+}) {
+  const target = getTapTarget(step, platform, canNativeInstall);
+  const pressControls = useAnimationControls();
+
+  useEffect(() => {
+    if (reducedMotion) {
+      pressControls.set({ scale: 1, opacity: 0.85 });
+      return;
+    }
+    void pressControls.start({
+      scale: [1, 0.72, 1],
+      opacity: [0.85, 1, 0.85],
+      transition: {
+        duration: 0.34,
+        times: [0, 0.3, 1],
+        ease: [0.16, 1, 0.3, 1],
+      },
+    });
+  }, [step, reducedMotion, pressControls]);
+
+  return (
+    <motion.div
+      className="pwa-tap-indicator"
+      aria-hidden="true"
+      initial={false}
+      animate={{ x: target.x, y: target.y }}
+      transition={reducedMotion ? { duration: 0 } : SPRING_TRACK}
+    >
+      {[0, 1].map((ring) => (
+        <motion.span
+          key={`${step}-${ring}`}
+          className={
+            ring === 0
+              ? "pwa-tap-ripple"
+              : "pwa-tap-ripple pwa-tap-ripple--outer"
+          }
+          initial={reducedMotion ? { scale: 1, opacity: 0.7 } : { scale: 0.55, opacity: 0.9 }}
+          animate={
+            reducedMotion
+              ? { scale: 1, opacity: 0.7 }
+              : { scale: ring === 0 ? 1.5 : 1.9, opacity: 0 }
+          }
+          transition={
+            reducedMotion
+              ? { duration: 0 }
+              : {
+                  duration: 0.56 + ring * 0.14,
+                  delay: ring * 0.06,
+                  ease: [0.16, 1, 0.3, 1],
+                }
+          }
+        />
+      ))}
+      <motion.span
+        className="pwa-tap-indicator__dot"
+        initial={false}
+        animate={pressControls}
+      />
+    </motion.div>
+  );
+}
+
 function PhoneStage({
   platform,
   canNativeInstall,
@@ -250,6 +379,7 @@ function PhoneStage({
     (platform === "android-chromium" && !canNativeInstall) ||
     platform === "android-firefox";
   const isInApp = platform === "in-app-webview";
+  const showHome = activeStep === 2 && !isInApp;
 
   const stepTransition = reducedMotion ? { duration: 0 } : SPRING_SNAP;
 
@@ -263,18 +393,25 @@ function PhoneStage({
           <span>5G</span>
         </div>
 
-        {/* Native Android Install Preview */}
+        {/* Native Android Install Preview (persistent across steps) */}
         {isNativeAndroid ? (
           <motion.div
-            key={`native-${activeStep}`}
             className="pwa-native-install-preview"
-            initial={reducedMotion ? false : { opacity: 0.7, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
+            initial={false}
+            animate={{
+              opacity: activeStep === 2 ? 0.92 : 1,
+              scale: activeStep === 2 ? 0.97 : 1,
+            }}
             transition={stepTransition}
           >
-            <div className="pwa-native-install-preview__icon">
+            <motion.div
+              className="pwa-native-install-preview__icon"
+              initial={false}
+              animate={{ scale: activeStep === 2 ? 1.06 : 1 }}
+              transition={stepTransition}
+            >
               <img src="/icons/icon-192.png" alt="" />
-            </div>
+            </motion.div>
             <div className="pwa-native-install-preview__label">Career Copilot</div>
             <div className="pwa-native-install-preview__pill">
               {activeStep === 0 && "Ready to install"}
@@ -287,7 +424,7 @@ function PhoneStage({
             {/* Top URL bar (iOS Chrome, Android, In-App) */}
             {!isIosBottomShare && (
               <div className="pwa-phone-urlbar">
-                <span>careercopilot.app</span>
+                <span className="pwa-phone-url">careercopilotai.vercel.app</span>
                 <span
                   className={
                     activeStep === 0
@@ -300,32 +437,18 @@ function PhoneStage({
                   {(isInApp || platform === "desktop") && (
                     <MoreHorizontal size={13} strokeWidth={2.2} />
                   )}
-                  {activeStep === 0 && !reducedMotion && (
-                    <span className="pwa-tap-ripple" />
-                  )}
                 </span>
               </div>
             )}
 
-            {/* Main screen area: Step 2 shows Home Grid with app landing */}
-            {activeStep === 2 && !isInApp ? (
-              <div className="pwa-home-grid">
-                <div className="pwa-home-slot" />
-                <div className="pwa-home-slot" />
-                <div className="pwa-home-slot" />
-                <div className="pwa-home-slot" />
-                <motion.div
-                  className="pwa-home-app"
-                  initial={reducedMotion ? false : { scale: 0.45, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={stepTransition}
-                >
-                  <img src="/icons/icon-192.png" alt="" />
-                </motion.div>
-                <div className="pwa-home-slot" />
-              </div>
-            ) : (
-              <div className="pwa-phone-page-skeleton">
+            {/* Persistent crossfading page skeleton ↔ home grid (transform/opacity only) */}
+            <div className="pwa-phone-body">
+              <motion.div
+                className="pwa-phone-page-skeleton"
+                initial={false}
+                animate={{ opacity: showHome ? 0 : 1, scale: showHome ? 0.98 : 1 }}
+                transition={stepTransition}
+              >
                 <div className="pwa-skel-hero">
                   <span className="pwa-skel-dot" />
                   <span className="pwa-skel-line" style={{ width: "62%" }} />
@@ -333,8 +456,32 @@ function PhoneStage({
                 <span className="pwa-skel-line" style={{ width: "86%" }} />
                 <span className="pwa-skel-line" style={{ width: "70%" }} />
                 <span className="pwa-skel-line" style={{ width: "48%" }} />
-              </div>
-            )}
+              </motion.div>
+
+              <motion.div
+                className="pwa-home-grid"
+                initial={false}
+                animate={{ opacity: showHome ? 1 : 0, scale: showHome ? 1 : 0.96 }}
+                transition={stepTransition}
+              >
+                <div className="pwa-home-slot" />
+                <div className="pwa-home-slot" />
+                <div className="pwa-home-slot" />
+                <div className="pwa-home-slot" />
+                <motion.div
+                  className="pwa-home-app"
+                  initial={false}
+                  animate={{
+                    scale: showHome ? 1 : 0.45,
+                    opacity: showHome ? 1 : 0,
+                  }}
+                  transition={stepTransition}
+                >
+                  <img src="/icons/icon-192.png" alt="" />
+                </motion.div>
+                <div className="pwa-home-slot" />
+              </motion.div>
+            </div>
 
             {/* Bottom Safari bar (iOS Safari / iOS Other) */}
             {isIosBottomShare && (
@@ -350,9 +497,6 @@ function PhoneStage({
                   }
                 >
                   <Share size={14} strokeWidth={2.2} />
-                  {activeStep === 0 && !reducedMotion && (
-                    <span className="pwa-tap-ripple" />
-                  )}
                 </span>
                 <span className="pwa-target-icon">
                   <PlusSquare size={13} strokeWidth={1.8} />
@@ -361,7 +505,7 @@ function PhoneStage({
             )}
 
             {/* Step 1: iOS Action Sheet or In-App Sheet */}
-            <AnimatePresence>
+            <AnimatePresence initial={false}>
               {activeStep === 1 && (isIosBottomShare || isIosTopShare || isInApp) && (
                 <motion.div
                   className="pwa-mini-sheet"
@@ -388,7 +532,7 @@ function PhoneStage({
             </AnimatePresence>
 
             {/* Step 1: Android Dropdown Menu */}
-            <AnimatePresence>
+            <AnimatePresence initial={false}>
               {activeStep === 1 && isAndroidMenu && (
                 <motion.div
                   className="pwa-mini-dropdown"
@@ -411,10 +555,10 @@ function PhoneStage({
             </AnimatePresence>
 
             {/* Step 2 for In-App Webview: Handoff confirmation */}
-            <AnimatePresence>
+            <AnimatePresence initial={false}>
               {activeStep === 2 && isInApp && (
                 <motion.div
-                  className="pwa-mini-sheet"
+                  className="pwa-mini-sheet pwa-mini-sheet--single"
                   initial={reducedMotion ? false : { y: 40, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
                   exit={reducedMotion ? { opacity: 0 } : { y: 30, opacity: 0 }}
@@ -429,6 +573,14 @@ function PhoneStage({
             </AnimatePresence>
           </>
         )}
+
+        {/* Persistent tap cursor + concentric ripple choreography */}
+        <TapChoreography
+          step={activeStep}
+          platform={platform}
+          canNativeInstall={canNativeInstall}
+          reducedMotion={reducedMotion}
+        />
       </div>
     </div>
   );
@@ -512,6 +664,8 @@ export function PwaInstallTutorial({
   };
 
   const currentStep = config.steps[activeStep] ?? config.steps[0];
+  const progressTransition =
+    userPaused || prefersReducedMotion ? { duration: 0 } : SPRING_SNAP;
 
   return (
     <AnimatePresence>
@@ -520,7 +674,7 @@ export function PwaInstallTutorial({
           className="pwa-tutorial-backdrop"
           initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0 }}
+          exit={{ opacity: 0 }}
           transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.18 }}
           onClick={(e) => {
             if (e.target === e.currentTarget) {
@@ -584,6 +738,15 @@ export function PwaInstallTutorial({
                 activeStep={activeStep}
                 reducedMotion={prefersReducedMotion}
               />
+
+              <div className="pwa-step-progress" aria-hidden="true">
+                <motion.div
+                  className="pwa-step-progress__fill"
+                  initial={false}
+                  animate={{ scaleX: (activeStep + 1) / stepCount }}
+                  transition={progressTransition}
+                />
+              </div>
 
               <div className="pwa-step-pills" role="group" aria-label="Install steps">
                 {config.steps.map((step, idx) => (

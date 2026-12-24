@@ -8,7 +8,7 @@ import {
 export const PWA_SNOOZE_KEY = "career-copilot:pwa-snooze-until";
 export const PWA_DISMISSED_KEY = "career-copilot:pwa-dismissed";
 export const PWA_OPEN_TUTORIAL_EVENT = "career-copilot:open-pwa-tutorial";
-export const PWA_BANNER_DELAY_MS = 2500;
+export const PWA_BANNER_DELAY_MS = 1800;
 export const PWA_SNOOZE_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 const SUPPRESSED_PATHNAME = "/mock-interview/live";
 

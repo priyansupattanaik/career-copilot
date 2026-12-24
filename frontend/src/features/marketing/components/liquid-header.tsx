@@ -5,18 +5,23 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
   type MouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useLocation } from "react-router-dom";
+import { AnimatePresence, motion, type Variants } from "motion/react";
 import { Link } from "@/shared/ui/router-link";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
 import { useTheme } from "@/shared/theme";
 import { prefetchRoute } from "@/shared/route-prefetch";
+import { SPRING_EXIT, SPRING_PANEL, SPRING_SNAP } from "@/components/ui/motion-system";
 import { snap, spring, stepSpring } from "../liquid-spring";
 import "../liquid-header.css";
+
+// Asymmetric deceleration / acceleration only — never symmetric ease-in-out.
+const EASE_ENTER = [0.16, 1, 0.3, 1] as const;
+const EASE_EXIT = [0.4, 0, 1, 1] as const;
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -98,7 +103,8 @@ export function LiquidHeader({ className }: { className?: string }) {
   // Hover/press tracking lives in refs so pointer travel never re-renders the header.
   const activeKeyRef = useRef<string | null>(null);
   const pressedRef = useRef(false);
-  const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);
+  const triggerDownRef = useRef(false);
+  const restoreFocusRef = useRef(false);
 
   const headerRef = useRef<HTMLElement>(null);
   const kickRef = useRef<() => void>(() => {});
@@ -109,7 +115,6 @@ export function LiquidHeader({ className }: { className?: string }) {
   const menuBtnRef = useRef<HTMLButtonElement>(null);
   const platformBtnRef = useRef<HTMLButtonElement>(null);
   const platformWrapRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const platformId = useId();
   const menuId = useId();
@@ -117,9 +122,6 @@ export function LiquidHeader({ className }: { className?: string }) {
 
   // Geometry measured from the real DOM, relative to the bar.
   const geo = useRef<{ logo: Rect; nav: Rect; actions: Rect; menu: Rect; items: Map<string, Rect>; bar: Rect } | null>(null);
-  const panelBox = useRef<Rect | null>(null);
-  const panelObserved = useRef(false);
-  const panelObserver = useRef<ResizeObserver | null>(null);
   const blobRefs = useRef<Record<string, HTMLSpanElement | null>>({});
   const ctaWrapRef = useRef<HTMLSpanElement>(null);
   const ctaBox = useRef<{ cx: number; cy: number; w: number; h: number } | null>(null);
@@ -298,24 +300,6 @@ export function LiquidHeader({ className }: { className?: string }) {
     } else {
       ctaBox.current = null;
     }
-    const panel = panelRef.current;
-    if (panel && !panelObserved.current) { panelObserved.current = true; panelObserver.current?.observe(panel); }
-    if (panel && goo) {
-      // Layout size, not the animated (scaled) rect, so the blob matches the settled panel.
-      // Position from the rect (the entry animation scales from the top, so left/top are stable),
-      // size from layout so the blob matches the settled panel.
-      const pr = panel.getBoundingClientRect();
-      panelBox.current = { x: pr.left - b.left, y: pr.top - b.top, w: panel.offsetWidth, h: panel.offsetHeight };
-      setStatic("pan-x", panelBox.current.x.toFixed(2) + "px");
-      setStatic("pan-y", panelBox.current.y.toFixed(2) + "px");
-      setStatic("pan-w", panelBox.current.w.toFixed(2) + "px");
-      setStatic("pan-h", panelBox.current.h.toFixed(2) + "px");
-      const pb = platformBtnRef.current;
-      if (pb) {
-        const r = rel(pb);
-        setStatic("drop-x", (r.x + r.w / 2 - 14).toFixed(2) + "px");
-      }
-    }
     // Place the indicator instantly on first measure.
     const s = springs.current;
     const activeKey = activeKeyRef.current;
@@ -326,7 +310,7 @@ export function LiquidHeader({ className }: { className?: string }) {
     paint();
   }, [paint, paintStatic]);
 
-  useLayoutEffect(() => { measure(); }, [measure, compact, tablet, platformOpen, scrolled]);
+  useLayoutEffect(() => { measure(); }, [measure, compact, tablet, scrolled]);
 
   useEffect(() => {
     const bar = barRef.current;
@@ -337,7 +321,6 @@ export function LiquidHeader({ className }: { className?: string }) {
       scheduled = requestAnimationFrame(() => { scheduled = 0; measure(); });
     };
     const ro = new ResizeObserver(queue);
-    panelObserver.current = ro;
     ro.observe(bar);
     [navRef.current, actionsRef.current].forEach((el) => el && ro.observe(el));
     bar.querySelectorAll<HTMLElement>("[data-lh-item], [data-lh]").forEach((el) => ro.observe(el));
@@ -485,20 +468,32 @@ export function LiquidHeader({ className }: { className?: string }) {
     kick();
   }, [kick]);
 
-  // Platform panel: close on outside click, Escape, focus leaving.
+  // Platform panel: outside pointerdown, Escape, focus leaving.
+  // Explicitly ignoring the trigger prevents a pointerdown/click double toggle.
   useEffect(() => {
     if (!platformOpen) return;
+    const inTriggerOrWrap = (target: EventTarget | null) => {
+      const node = target instanceof Node ? target : null;
+      return Boolean(
+        (node && platformWrapRef.current?.contains(node)) ||
+        (node && platformBtnRef.current?.contains(node)),
+      );
+    };
     const onDown = (e: PointerEvent) => {
-      if (platformWrapRef.current && !platformWrapRef.current.contains(e.target as Node)) setPlatformOpen(false);
+      if (inTriggerOrWrap(e.target)) return;
+      setPlatformOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { setPlatformOpen(false); platformBtnRef.current?.focus(); }
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setPlatformOpen(false);
+        platformBtnRef.current?.focus();
+      }
     };
     // focusin, not blur: WebKit often omits relatedTarget, so the panel stayed open.
     const onFocus = (e: FocusEvent) => {
-      const wrap = platformWrapRef.current;
-      const target = e.target;
-      if (wrap && target instanceof Node && !wrap.contains(target)) setPlatformOpen(false);
+      if (inTriggerOrWrap(e.target)) return;
+      setPlatformOpen(false);
     };
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
@@ -510,52 +505,96 @@ export function LiquidHeader({ className }: { className?: string }) {
     };
   }, [platformOpen]);
 
+  // Link clicks close menus without stealing focus; only user dismissal restores it.
   const closeMenu = useCallback(() => {
+    restoreFocusRef.current = false;
     setMenuOpen(false);
     setMenuProductOpen(false);
-    window.setTimeout(() => menuBtnRef.current?.focus(), 0);
   }, []);
 
-  // Mobile sheet lifecycle: mount, lock scroll, inert background, trap focus.
+  const dismissMenu = useCallback(() => {
+    restoreFocusRef.current = true;
+    setMenuOpen(false);
+    setMenuProductOpen(false);
+  }, []);
+
+  // Deterministic AnimatePresence lifecycle: mount on open, unmount on exit complete.
+  // Rapid close → reopen cancels the exit without ever losing the sheet.
   useEffect(() => {
     if (menuOpen) setMenuMounted(true);
-    else panelObserved.current = false;
   }, [menuOpen]);
-  useEffect(() => {
-    if (!menuMounted || menuOpen) return;
-    const t = window.setTimeout(() => setMenuMounted(false), flags.current.flat ? 0 : 240);
-    return () => window.clearTimeout(t);
-  }, [menuMounted, menuOpen]);
 
+  const onSheetExitComplete = useCallback(() => {
+    setMenuMounted(false);
+    if (restoreFocusRef.current) {
+      restoreFocusRef.current = false;
+      requestAnimationFrame(() => menuBtnRef.current?.focus({ preventScroll: true }));
+    }
+  }, []);
+
+  // Route changes always close both menus and never restore focus to the old trigger.
   useEffect(() => {
-    if (!menuMounted || !menuOpen) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    restoreFocusRef.current = false;
+    setPlatformOpen(false);
+    setMenuOpen(false);
+    setMenuProductOpen(false);
+  }, [pathname]);
+
+  // Scroll lock: overflow: clip + scrollbar-width padding prevents layout shift.
+  // Keyed to menuMounted so the lock lasts exactly as long as the sheet is mounted.
+  useEffect(() => {
+    if (!menuMounted) return;
+    const body = document.body;
+    const prevOverflow = body.style.overflow;
+    const prevPadRight = body.style.paddingRight;
+    const gutter = Math.max(0, window.innerWidth - document.documentElement.clientWidth);
+    body.style.overflow = "clip";
+    if (gutter > 0) {
+      body.style.paddingRight = prevPadRight
+        ? `calc(${prevPadRight} + ${gutter}px)`
+        : `${gutter}px`;
+    }
+    return () => {
+      body.style.overflow = prevOverflow;
+      body.style.paddingRight = prevPadRight;
+    };
+  }, [menuMounted]);
+
+  // Inert background while the sheet is open; cleanup always releases it.
+  useEffect(() => {
+    if (!menuOpen) return;
     const page = document.querySelector(".landing-page");
     const targets = page ? Array.from(page.children).filter((el) => el !== headerRef.current) : [];
+    const hadInert = targets.map((el) => el.hasAttribute("inert"));
     targets.forEach((el) => el.setAttribute("inert", ""));
     return () => {
-      document.body.style.overflow = previous;
-      targets.forEach((el) => el.removeAttribute("inert"));
+      targets.forEach((el, i) => {
+        if (hadInert[i]) el.setAttribute("inert", "");
+        else el.removeAttribute("inert");
+      });
     };
-  }, [menuMounted, menuOpen]);
+  }, [menuOpen]);
 
+  // Outside-click dismissal, Escape, focus trap, and initial focus on the X control.
   useEffect(() => {
     if (!menuOpen || !menuMounted) return;
     const sheet = sheetRef.current;
     if (!sheet) return;
     const getFocusable = () =>
-      Array.from(sheet.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'))
-        .filter((el) => el.getClientRects().length > 0);
-    const focusFirst = () => {
-      const visible = getFocusable()[0];
-      const fallback = sheet.querySelector<HTMLElement>("a[href], button:not([disabled])");
-      (visible ?? fallback)?.focus();
+      [menuBtnRef.current, ...Array.from(sheet.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'))]
+        .filter((el): el is HTMLElement => Boolean(el && el.getClientRects().length));
+    const focusFrame = requestAnimationFrame(() => menuBtnRef.current?.focus({ preventScroll: true }));
+    const onDown = (e: PointerEvent) => {
+      const target = e.target instanceof Node ? e.target : null;
+      if (target && menuBtnRef.current?.contains(target)) return; // the button handles its own toggle
+      if (target === sheet || !sheet.contains(target)) dismissMenu();
     };
-    focusFirst();
-    const initial = window.setTimeout(focusFirst, 40);
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { closeMenu(); return; }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        dismissMenu();
+        return;
+      }
       if (event.key !== "Tab") return;
       const f = getFocusable();
       if (!f.length) return;
@@ -564,13 +603,21 @@ export function LiquidHeader({ className }: { className?: string }) {
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     };
+    document.addEventListener("pointerdown", onDown);
     window.addEventListener("keydown", onKeyDown);
-    return () => { window.clearTimeout(initial); window.removeEventListener("keydown", onKeyDown); };
-  }, [closeMenu, menuOpen, menuMounted]);
+    return () => {
+      cancelAnimationFrame(focusFrame);
+      document.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [dismissMenu, menuOpen, menuMounted]);
 
   useEffect(() => {
     const mq = matchMedia("(min-width: 768px)");
-    const on = (e: MediaQueryListEvent) => { if (e.matches) { setMenuOpen(false); setMenuProductOpen(false); } else setPlatformOpen(false); };
+    const on = (e: MediaQueryListEvent) => {
+      if (e.matches) { restoreFocusRef.current = false; setMenuOpen(false); setMenuProductOpen(false); }
+      else setPlatformOpen(false);
+    };
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
   }, []);
@@ -672,6 +719,51 @@ export function LiquidHeader({ className }: { className?: string }) {
 
   const current = (path: string) => (pathname === path ? "page" : undefined);
 
+  // Transform/opacity-only springs, asymmetric ease on opacity; zero ease-in-out.
+  const panelEnter = reduced
+    ? { duration: 0 }
+    : { opacity: { duration: 0.18, ease: EASE_ENTER }, y: SPRING_SNAP, scale: SPRING_SNAP };
+  const panelExit = reduced
+    ? { duration: 0 }
+    : { opacity: { duration: 0.12, ease: EASE_EXIT }, y: SPRING_EXIT, scale: SPRING_EXIT };
+
+  const sheetVariants: Variants = {
+    hidden: reduced ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.985 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      scale: 1,
+      transition: reduced
+        ? { duration: 0 }
+        : { y: SPRING_PANEL, scale: SPRING_PANEL, opacity: { duration: 0.2, ease: EASE_ENTER } },
+    },
+    exit: {
+      opacity: 0,
+      ...(reduced ? {} : { y: -8, scale: 0.985 }),
+      transition: reduced
+        ? { duration: 0 }
+        : { y: SPRING_EXIT, scale: SPRING_EXIT, opacity: { duration: 0.14, ease: EASE_EXIT } },
+    },
+  };
+
+  const lineVariants: Variants = {
+    hidden: reduced ? { opacity: 0 } : { opacity: 0, y: 10 },
+    visible: (i: number) => ({
+      opacity: 1,
+      y: 0,
+      transition: reduced
+        ? { duration: 0 }
+        : { ...SPRING_SNAP, opacity: { duration: 0.22, ease: EASE_ENTER }, delay: 0.03 + i * 0.028 },
+    }),
+    exit: (i: number) => ({
+      opacity: 0,
+      ...(reduced ? {} : { y: 6 }),
+      transition: reduced
+        ? { duration: 0 }
+        : { ...SPRING_EXIT, opacity: { duration: 0.12, ease: EASE_EXIT }, delay: (6 - i) * 0.01 },
+    }),
+  };
+
   return (
     <header
       ref={headerRef}
@@ -682,6 +774,7 @@ export function LiquidHeader({ className }: { className?: string }) {
       onFocusCapture={() => setHidden(false)}
       data-flat={flat}
       data-platform={platformOpen}
+      data-menu={menuOpen}
     >
       <svg className="lh-defs" aria-hidden="true" focusable="false" width="0" height="0">
         <defs>
@@ -701,14 +794,14 @@ export function LiquidHeader({ className }: { className?: string }) {
         <div className="goo" ref={gooRef} aria-hidden="true">
           {([
             ["lh-b-logo", "logo"], ["lh-neck lh-n-a", "na"], ["lh-neck lh-n-m", "nm"], ["lh-b-nav", ""],
-            ["lh-b-hover", "hover"], ["lh-drop", ""], ["lh-b-panel", ""], ["lh-neck lh-n-b", "nb"],
+            ["lh-b-hover", "hover"], ["lh-neck lh-n-b", "nb"],
             ["lh-fill", ""], ["lh-b-act", "act"], ["lh-b-cta", "cta"], ["lh-b-menu", "menu"],
           ] as const).map(([kind, name]) => (
             <span key={kind} className={"lh-blob " + kind} data-lh-blob={name || undefined} />
           ))}
         </div>
 
-        <nav className="lh-content" aria-label="Primary" inert={menuOpen}>
+        <nav className="lh-content" aria-label="Primary">
           <Link href="/" className="lp-nav-brand lh-brand" data-lh="brand" aria-label="Career Copilot home" tabIndex={0}>
             <HeaderMark />
             <span>Career Copilot</span>
@@ -741,36 +834,54 @@ export function LiquidHeader({ className }: { className?: string }) {
                 className="lp-nav-link lp-nav-platform" data-lh-item="platform"
                 aria-expanded={platformOpen}
                 aria-controls={platformId}
-                onClick={() => setPlatformOpen((v) => !v)}
+                onPointerDown={() => { triggerDownRef.current = true; }}
+                onClick={(e) => {
+                  // A single click toggles exactly once; ignore a click not started on the trigger.
+                  if (e.detail !== 0 && !triggerDownRef.current) return;
+                  triggerDownRef.current = false;
+                  setPlatformOpen((v) => !v);
+                }}
               >
                 <span>Platform</span>
                 <CopilotIcon name="expand" size={14} className={"lh-chev" + (platformOpen ? " is-open" : "")} />
               </button>
-              {platformOpen && (
-                <div className="lh-panel" id={platformId} ref={panelRef} role="group" aria-label="Platform pages">
-                  <ul className="lh-panel-list">
-                    {PLATFORM_PAGES.map((p) => (
-                      <li key={p.href}>
-                        <Link href={p.href} className="lh-panel-link" tabIndex={0} onClick={() => setPlatformOpen(false)}>
-                          <span className="lh-panel-title">{p.label}</span>
-                          <span className="lh-panel-copy">{p.copy}</span>
-                        </Link>
-                      </li>
-                    ))}
-                    {tablet && TABLET_EXTRAS.map((p) => (
-                      <li key={p.href}>
-                        <Link href={p.href} className="lh-panel-link" tabIndex={0} onClick={() => setPlatformOpen(false)} aria-current={current(p.href)}>
-                          <span className="lh-panel-title">{p.label}</span>
-                          <span className="lh-panel-copy">{p.copy}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="lh-panel-more">
-                    <Link href="/resume-analysis" className="lh-panel-minor" tabIndex={0} onClick={() => setPlatformOpen(false)}>Past checks</Link>
-                  </div>
-                </div>
-              )}
+              <AnimatePresence>
+                {platformOpen && (
+                  <motion.div
+                    key="lh-platform-panel"
+                    className="lh-panel"
+                    id={platformId}
+                    role="group"
+                    aria-label="Platform pages"
+                    initial={reduced ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1, transition: panelEnter }}
+                    exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -6, scale: 0.98, transition: panelExit }}
+                    style={{ transformOrigin: "top center" }}
+                  >
+                    <ul className="lh-panel-list">
+                      {PLATFORM_PAGES.map((p) => (
+                        <li key={p.href}>
+                          <Link href={p.href} className="lh-panel-link" tabIndex={0} onClick={() => setPlatformOpen(false)}>
+                            <span className="lh-panel-title">{p.label}</span>
+                            <span className="lh-panel-copy">{p.copy}</span>
+                          </Link>
+                        </li>
+                      ))}
+                      {tablet && TABLET_EXTRAS.map((p) => (
+                        <li key={p.href}>
+                          <Link href={p.href} className="lh-panel-link" tabIndex={0} onClick={() => setPlatformOpen(false)} aria-current={current(p.href)}>
+                            <span className="lh-panel-title">{p.label}</span>
+                            <span className="lh-panel-copy">{p.copy}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="lh-panel-more">
+                      <Link href="/resume-analysis" className="lh-panel-minor" tabIndex={0} onClick={() => setPlatformOpen(false)}>Past checks</Link>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
             <Link href="/community" className="lp-nav-link lh-wide-only" data-lh-item="community" tabIndex={0} aria-current={current("/community")}>
@@ -804,13 +915,11 @@ export function LiquidHeader({ className }: { className?: string }) {
                 ref={menuBtnRef}
                 type="button"
                 className="lp-icon-button lh-menu-button"
-                aria-label="Open navigation"
+                aria-label={menuOpen ? "Close navigation" : "Open navigation"}
                 aria-expanded={menuOpen}
                 aria-controls={menuId}
                 onClick={() => {
-                  if (menuOpen) { closeMenu(); return; }
-                  const r = menuBtnRef.current?.getBoundingClientRect();
-                  if (r) setOrigin({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+                  if (menuOpen) { dismissMenu(); return; }
                   setMenuOpen(true);
                 }}
               >
@@ -821,61 +930,76 @@ export function LiquidHeader({ className }: { className?: string }) {
         </nav>
       </div>
 
-      {menuMounted && (
-        <div
-          ref={sheetRef}
-          id={menuId}
-          className="lh-sheet"
-          data-open={menuOpen}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile navigation"
-          style={origin ? ({ "--ox": origin.x + "px", "--oy": origin.y + "px" } as CSSProperties) : undefined}
-        >
-          <div className="lh-sheet-top">
-            <Link href="/" className="lp-nav-brand lh-brand" aria-label="Career Copilot home" tabIndex={0} onClick={closeMenu}>
-              <HeaderMark />
-              <span>Career Copilot</span>
-            </Link>
-            <button type="button" className="lp-icon-button lh-sheet-close" aria-label="Close menu" onClick={closeMenu}>
-              <CopilotIcon name="close" size={20} />
-            </button>
-          </div>
-          <div className="lp-sheet-links lh-sheet-links">
-            {[
-              <SectionLink key="p" href={sectionHref("practice")} tabIndex={0} onClick={closeAndFollowAnchor}>Practice</SectionLink>,
-              <SectionLink key="s" href={sectionHref("system")} tabIndex={0} onClick={closeAndFollowAnchor}>How it works</SectionLink>,
-              <div key="prod" className="lh-sheet-product">
-                <button type="button" aria-expanded={menuProductOpen} aria-controls={menuProductId} onClick={() => setMenuProductOpen((v) => !v)}>
-                  <span>Product</span>
-                  <CopilotIcon name="expand" size={22} className={"lh-chev" + (menuProductOpen ? " is-open" : "")} />
-                </button>
-                {menuProductOpen && (
-                  <div id={menuProductId} className="lh-sheet-sub">
-                    {MOBILE_PRODUCT.map(([label, href]) => (
-                      <Link key={href} href={href} tabIndex={0} onClick={closeMenu}>{label}</Link>
-                    ))}
-                  </div>
-                )}
-              </div>,
-              <Link key="c" href="/community" tabIndex={0} onClick={closeMenu} aria-current={current("/community")}>Community</Link>,
-              <Link key="t" href="/teams" tabIndex={0} onClick={closeMenu} aria-current={current("/teams")}>Team</Link>,
-              <Link key="i" href="/sign-in" tabIndex={0} onClick={closeMenu}>Sign in</Link>,
-            ].map((node, i) => (
-              <div className="lh-line" key={i} style={{ "--i": i } as CSSProperties}><div className="lh-line-inner">{node}</div></div>
-            ))}
-            <div className="lh-line lh-line-theme" style={{ "--i": 6 } as CSSProperties}>
-              <div className="lh-line-inner lh-sheet-theme"><span>Theme</span><ThemeMorph /></div>
+      <AnimatePresence onExitComplete={onSheetExitComplete}>
+        {menuOpen && menuMounted && (
+          <motion.div
+            key="lh-sheet"
+            ref={sheetRef}
+            id={menuId}
+            className="lh-sheet"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation"
+            variants={sheetVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+          >
+            <div className="lh-sheet-top">
+              <Link href="/" className="lp-nav-brand lh-brand" aria-label="Career Copilot home" tabIndex={0} onClick={closeMenu}>
+                <HeaderMark />
+                <span>Career Copilot</span>
+              </Link>
+              <button type="button" className="lp-icon-button lh-sheet-close" aria-label="Close menu" onClick={dismissMenu}>
+                <CopilotIcon name="close" size={20} />
+              </button>
             </div>
-          </div>
-          <div className="lh-sheet-cta">
-            <Link href="/sign-up" className="lp-button lp-primary lp-sheet-signup lh-cta" tabIndex={0} onClick={closeMenu}>
-              <span>Get started</span>
-              <Arrow />
-            </Link>
-          </div>
-        </div>
-      )}
+            <div className="lp-sheet-links lh-sheet-links">
+              {[
+                <SectionLink key="p" href={sectionHref("practice")} tabIndex={0} onClick={closeAndFollowAnchor}>Practice</SectionLink>,
+                <SectionLink key="s" href={sectionHref("system")} tabIndex={0} onClick={closeAndFollowAnchor}>How it works</SectionLink>,
+                <div key="prod" className="lh-sheet-product">
+                  <button type="button" aria-expanded={menuProductOpen} aria-controls={menuProductId} onClick={() => setMenuProductOpen((v) => !v)}>
+                    <span>Product</span>
+                    <CopilotIcon name="expand" size={22} className={"lh-chev" + (menuProductOpen ? " is-open" : "")} />
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {menuProductOpen && (
+                      <motion.div
+                        id={menuProductId}
+                        className="lh-sheet-sub"
+                        initial={reduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                        animate={{ opacity: 1, y: 0, transition: reduced ? { duration: 0 } : panelEnter }}
+                        exit={reduced ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -6, transition: panelExit }}
+                      >
+                        {MOBILE_PRODUCT.map(([label, href]) => (
+                          <Link key={href} href={href} tabIndex={0} onClick={closeMenu}>{label}</Link>
+                        ))}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>,
+                <Link key="c" href="/community" tabIndex={0} onClick={closeMenu} aria-current={current("/community")}>Community</Link>,
+                <Link key="t" href="/teams" tabIndex={0} onClick={closeMenu} aria-current={current("/teams")}>Team</Link>,
+                <Link key="i" href="/sign-in" tabIndex={0} onClick={closeMenu}>Sign in</Link>,
+              ].map((node, i) => (
+                <motion.div className="lh-line" key={i} custom={i} variants={lineVariants}>
+                  <div className="lh-line-inner">{node}</div>
+                </motion.div>
+              ))}
+              <motion.div className="lh-line lh-line-theme" custom={6} variants={lineVariants}>
+                <div className="lh-line-inner lh-sheet-theme"><span>Theme</span><ThemeMorph /></div>
+              </motion.div>
+            </div>
+            <div className="lh-sheet-cta">
+              <Link href="/sign-up" className="lp-button lp-primary lp-sheet-signup lh-cta" tabIndex={0} onClick={closeMenu}>
+                <span>Get started</span>
+                <Arrow />
+              </Link>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

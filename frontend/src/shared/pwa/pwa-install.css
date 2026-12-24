@@ -6,14 +6,14 @@
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: calc(var(--mobile-nav-h, 76px) + env(safe-area-inset-bottom, 0px) + 12px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
   z-index: 1050;
   max-width: 480px;
   margin-inline: auto;
 
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 10px 10px 10px 12px;
 
   background: var(--wb-panel, #FFFFFF);
@@ -21,6 +21,21 @@
   border: 1px solid var(--wb-divider, #E4E4E4);
   border-radius: var(--radius-panel, 20px);
   box-shadow: 0 12px 32px rgba(13, 16, 23, 0.14), 0 2px 8px rgba(13, 16, 23, 0.06);
+  will-change: transform, opacity;
+}
+
+/* Workspace routes with a bottom tab bar: clear the nav by its full height. */
+.pwa-install-banner--workspace,
+body:has(.workbench-bottom-bar) .pwa-install-banner {
+  bottom: calc(var(--mobile-nav-h, 76px) + env(safe-area-inset-bottom, 0px) + 12px);
+}
+
+/* Never float over an open menu sheet or modal dialog. */
+body:has(.lh[data-menu="true"]) .pwa-install-banner,
+body:has([role="dialog"][data-state="open"]) .pwa-install-banner,
+body:has([aria-modal="true"]) .pwa-install-banner {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 [data-theme="dark"] .pwa-install-banner {
@@ -64,9 +79,8 @@
   font-weight: 600;
   line-height: 1.25;
   color: var(--wb-text, #0D1017);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .pwa-install-banner__subtitle {
@@ -74,9 +88,8 @@
   font-size: 0.75rem;
   line-height: 1.3;
   color: var(--wb-text-muted, var(--wb-muted, #4B5563));
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .pwa-install-banner__actions {
@@ -88,7 +101,7 @@
 
 .pwa-install-banner__cta {
   min-height: 44px;
-  padding: 0 14px;
+  padding: 0 12px;
   border: none;
   border-radius: var(--radius-control, 12px);
   background: var(--brand-blue, #3157FF);
@@ -146,6 +159,51 @@
 .pwa-install-banner__close:hover {
   background: var(--wb-secondary, #F5F5F5);
   color: var(--wb-text, #0D1017);
+}
+
+/* 320px-class screens: compact chrome, wrapping copy, 44px touch targets intact. */
+@media (max-width: 359px) {
+  .pwa-install-banner {
+    left: 8px;
+    right: 8px;
+    gap: 8px;
+    padding: 8px 8px 8px 10px;
+  }
+
+  .pwa-install-banner__icon {
+    width: 34px;
+    height: 34px;
+    border-radius: max(4px, calc(var(--radius-panel, 20px) - 12px));
+  }
+
+  .pwa-install-banner__copy {
+    gap: 1px;
+  }
+
+  .pwa-install-banner__title {
+    font-size: 0.8125rem;
+    line-height: 1.2;
+  }
+
+  .pwa-install-banner__subtitle {
+    font-size: 0.6875rem;
+    line-height: 1.25;
+  }
+
+  .pwa-install-banner__actions {
+    gap: 2px;
+  }
+
+  .pwa-install-banner__cta {
+    min-height: 44px;
+    padding: 0 9px;
+    font-size: 0.75rem;
+  }
+
+  .pwa-install-banner__close {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -296,12 +354,12 @@
   border-radius: var(--radius-card, 16px);
   background: var(--wb-secondary, #F5F5F5);
   border: 1px solid var(--wb-divider, #E4E4E4);
-  padding: 16px 14px 14px;
+  padding: 14px;
   margin-bottom: 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 [data-theme="dark"] .pwa-stage-card {
@@ -313,10 +371,10 @@
   position: relative;
   width: 212px;
   height: 238px;
-  border-radius: 26px;
+  border-radius: max(4px, calc(var(--radius-card, 16px) - 4px));
   padding: 8px;
   background: var(--wb-panel, #FFFFFF);
-  border: 2px solid var(--wb-divider, #E4E4E4);
+  border: 1px solid var(--wb-divider, #E4E4E4);
   box-shadow: 0 10px 24px rgba(13, 16, 23, 0.08);
   overflow: hidden;
 }
@@ -331,7 +389,7 @@
   position: relative;
   width: 100%;
   height: 100%;
-  border-radius: 18px;
+  border-radius: max(4px, calc(var(--radius-card, 16px) - 12px));
   background: var(--wb-canvas, #FFFFFF);
   border: 1px solid var(--wb-divider, #E4E4E4);
   overflow: hidden;
@@ -367,15 +425,24 @@
 .pwa-phone-urlbar {
   margin: 0 8px;
   padding: 5px 8px;
-  border-radius: 8px;
+  border-radius: 6px;
   background: var(--wb-secondary, #F5F5F5);
   border: 1px solid var(--wb-divider, #E4E4E4);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  font-size: 0.625rem;
+  gap: 4px;
+  font-size: 0.5625rem;
   color: var(--wb-text-muted, var(--wb-muted, #4B5563));
+}
+
+.pwa-phone-url {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.01em;
 }
 
 [data-theme="dark"] .pwa-phone-urlbar {
@@ -383,12 +450,21 @@
   border-color: #24262E;
 }
 
+.pwa-phone-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 .pwa-phone-page-skeleton {
-  flex: 1;
+  position: absolute;
+  inset: 0;
   padding: 10px;
   display: flex;
   flex-direction: column;
   gap: 7px;
+  pointer-events: none;
+  will-change: transform, opacity;
 }
 
 .pwa-skel-hero {
@@ -438,6 +514,7 @@
   position: relative;
   width: 26px;
   height: 26px;
+  flex-shrink: 0;
   border-radius: 7px;
   display: inline-flex;
   align-items: center;
@@ -451,27 +528,50 @@
 .pwa-target-icon--active {
   color: var(--brand-blue, #3157FF);
   background: var(--brand-blue-soft, #EEF2FF);
-  box-shadow: 0 0 0 1.5px var(--brand-blue, #3157FF);
+  box-shadow: 0 0 0 1px var(--brand-blue, #3157FF);
+}
+
+/* Persistent tap cursor: moves via translate3d, presses via scale, ripples via scale + opacity. */
+.pwa-tap-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  margin-top: -12px;
+  border-radius: 999px;
+  z-index: 20;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+}
+
+.pwa-tap-indicator__dot {
+  position: relative;
+  z-index: 2;
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: var(--brand-blue, #3157FF);
+  border: 1px solid #FFFFFF;
+  box-shadow: 0 2px 8px var(--brand-blue-soft, rgba(49, 87, 255, 0.35));
+  will-change: transform, opacity;
 }
 
 .pwa-tap-ripple {
   position: absolute;
-  inset: -5px;
-  border-radius: 11px;
-  border: 2px solid var(--brand-blue, #3157FF);
+  inset: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--brand-blue, #3157FF);
   pointer-events: none;
-  animation: pwa-ripple-pulse 1.5s var(--ease-track, cubic-bezier(0.16, 1, 0.3, 1)) infinite;
+  will-change: transform, opacity;
 }
 
-@keyframes pwa-ripple-pulse {
-  0% {
-    transform: scale(0.85);
-    opacity: 0.95;
-  }
-  75%, 100% {
-    transform: scale(1.45);
-    opacity: 0;
-  }
+.pwa-tap-ripple--outer {
+  inset: -2px;
 }
 
 .pwa-mini-sheet {
@@ -540,12 +640,15 @@
 }
 
 .pwa-home-grid {
-  flex: 1;
+  position: absolute;
+  inset: 0;
   padding: 14px 12px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
   align-content: start;
+  pointer-events: none;
+  will-change: transform, opacity;
 }
 
 .pwa-home-slot {
@@ -564,12 +667,13 @@
   aspect-ratio: 1;
   border-radius: 10px;
   background: var(--brand-blue, #3157FF);
-  box-shadow: 0 4px 12px rgba(49, 87, 255, 0.35);
+  box-shadow: 0 4px 12px var(--brand-blue-soft, rgba(49, 87, 255, 0.35));
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border: 1.5px solid var(--brand-blue-border, #C7D2FE);
+  border: 1px solid var(--brand-blue-border, #C7D2FE);
+  will-change: transform, opacity;
 }
 
 .pwa-home-app img {
@@ -588,6 +692,7 @@
   justify-content: center;
   gap: 10px;
   text-align: center;
+  will-change: transform, opacity;
 }
 
 .pwa-native-install-preview__icon {
@@ -595,8 +700,9 @@
   height: 54px;
   border-radius: 14px;
   overflow: hidden;
-  border: 1.5px solid var(--brand-blue-border, #C7D2FE);
-  box-shadow: 0 8px 20px rgba(49, 87, 255, 0.28);
+  border: 1px solid var(--brand-blue-border, #C7D2FE);
+  box-shadow: 0 8px 20px var(--brand-blue-soft, rgba(49, 87, 255, 0.28));
+  will-change: transform;
 }
 
 .pwa-native-install-preview__icon img {
@@ -622,8 +728,30 @@
 }
 
 /* --------------------------------------------------------------------------
-   Step Indicator Pills & Caption
+   Step Progress, Indicator Pills & Caption
    -------------------------------------------------------------------------- */
+
+.pwa-step-progress {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--wb-divider, #E4E4E4);
+  overflow: hidden;
+  position: relative;
+}
+
+[data-theme="dark"] .pwa-step-progress {
+  background: #23252C;
+}
+
+.pwa-step-progress__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--brand-blue, #3157FF);
+  transform-origin: left center;
+  will-change: transform;
+}
 
 .pwa-step-pills {
   width: 100%;
@@ -768,11 +896,6 @@
    -------------------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .pwa-tap-ripple {
-    animation: none;
-    opacity: 0.7;
-  }
-
   .pwa-install-banner__cta,
   .pwa-install-banner__close,
   .pwa-tutorial-close,
