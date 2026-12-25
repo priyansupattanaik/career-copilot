@@ -11,9 +11,108 @@ import { JobSignalPills } from "./job-card";
 import { currentJobsSession } from "../use-jobs-session";
 import type { Job, Recommendation, SavedJobStatus } from "../model/jobs.types";
 import {
-  applicationDestination, evidenceLabel, formatDisplayDate, formatFullPosted, plainJobText, postedTimeLabel,
+  applicationDestination, evidenceLabel, formatDisplayDate, formatFullPosted, postedTimeLabel,
   recommendationStrengthInfo, salaryStatus, sourcePlatformLabel,
 } from "../model/jobs.types";
+
+type DescriptionBlock =
+  | { kind: "heading"; text: string }
+  | { kind: "paragraph"; text: string }
+  | { kind: "list"; items: string[] };
+
+const SECTION_HEADER_RE = /^(?:about(?:\s+the)?\s+(?:role|company|team|us|job|position)|responsibilities|key\s+responsibilities|what\s+you(?:'ll|\s+will)\s+do|requirements|minimum\s+qualifications|preferred\s+qualifications|qualifications|skills(?:\s+required)?|nice\s+to\s+have|benefits(?:\s+&\s+perks)?|compensation|education|experience|how\s+to\s+apply)\s*:\s*/i;
+const STANDALONE_HEADER_RE = /^[A-Z][A-Za-z0-9 &/'()-]{1,48}:$/;
+const BULLET_LINE_RE = /^(?:[•▪◦‣⁃]|[-*–])\s+(.+)$/;
+
+function cleanDescriptionText(raw?: string | null): string {
+  if (!raw) return "";
+  return raw
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<\s*br\s*\/?>/gi, "\n")
+    .replace(/<\/(?:p|div|h[1-6]|ul|ol|blockquote)>/gi, "\n\n")
+    .replace(/<\/li>/gi, "\n")
+    .replace(/<li\b[^>]*>/gi, "• ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, "\"")
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/\r\n?/g, "\n");
+}
+
+function formatJobDescription(raw?: string | null): DescriptionBlock[] {
+  const text = cleanDescriptionText(raw).trim();
+  if (!text) return [];
+
+  // Normalize inline bullets and inline section headers into line breaks.
+  const expanded = text
+    .replace(/\s+[•▪◦]\s+/g, "\n• ")
+    .replace(/([.!?])\s+(?=(?:Responsibilities|Requirements|Qualifications|Benefits|Skills|What you(?:'ll| will) do|About the role|Preferred Qualifications|Minimum Qualifications)\s*:)/gi, "$1\n\n");
+
+  const blocks: DescriptionBlock[] = [];
+  let listItems: string[] = [];
+  let paragraphLines: string[] = [];
+
+  const flushList = () => {
+    if (listItems.length) {
+      blocks.push({ kind: "list", items: listItems });
+      listItems = [];
+    }
+  };
+  const flushParagraph = () => {
+    if (paragraphLines.length) {
+      blocks.push({ kind: "paragraph", text: paragraphLines.join(" ") });
+      paragraphLines = [];
+    }
+  };
+
+  for (const rawLine of expanded.split("\n")) {
+    const line = rawLine.replace(/[ \t]+/g, " ").trim();
+    if (!line) {
+      flushList();
+      flushParagraph();
+      continue;
+    }
+
+    const bulletMatch = BULLET_LINE_RE.exec(line);
+    if (bulletMatch) {
+      flushParagraph();
+      listItems.push(bulletMatch[1].trim());
+      continue;
+    }
+
+    const inlineHeaderMatch = SECTION_HEADER_RE.exec(line);
+    if (inlineHeaderMatch) {
+      flushList();
+      flushParagraph();
+      const heading = inlineHeaderMatch[0].trim().replace(/:$/, "");
+      const rest = line.slice(inlineHeaderMatch[0].length).trim();
+      blocks.push({ kind: "heading", text: heading });
+      if (rest) {
+        const restBullet = BULLET_LINE_RE.exec(rest);
+        if (restBullet) listItems.push(restBullet[1].trim());
+        else paragraphLines.push(rest);
+      }
+      continue;
+    }
+
+    if (STANDALONE_HEADER_RE.test(line)) {
+      flushList();
+      flushParagraph();
+      blocks.push({ kind: "heading", text: line.replace(/:$/, "") });
+      continue;
+    }
+
+    flushList();
+    paragraphLines.push(line);
+  }
+
+  flushList();
+  flushParagraph();
+  return blocks;
+}
 
 export type JobAction = "toggle-save" | "applied" | "rejected" | "dismissed";
 
@@ -37,12 +136,31 @@ export function JobFacts({ preview = false, job, recommendation, status, busy, e
   const retrieved = formatDisplayDate(job.retrieved_at);
   const observed = formatDisplayDate(job.last_observed_at);
   const expires = formatDisplayDate(job.expires_at);
+  const descriptionBlocks = formatJobDescription(job.description);
 
   return (
     <div className="jobs-facts">
       <section className="jobs-detail-section">
         <h2 className="jobs-section-title">Description</h2>
-        <p className="jobs-description" dir="auto">{plainJobText(job.description) || "No description supplied."}</p>
+        {descriptionBlocks.length ? (
+          <div className="jobs-description jobs-description-blocks" dir="auto">
+            {descriptionBlocks.map((block, idx) => {
+              if (block.kind === "heading") {
+                return <h3 key={idx} className="jobs-description-heading">{block.text}</h3>;
+              }
+              if (block.kind === "list") {
+                return (
+                  <ul key={idx} className="jobs-description-list">
+                    {block.items.map((item, itemIdx) => <li key={itemIdx}>{item}</li>)}
+                  </ul>
+                );
+              }
+              return <p key={idx} className="jobs-description-paragraph">{block.text}</p>;
+            })}
+          </div>
+        ) : (
+          <p className="jobs-description" dir="auto">No description supplied.</p>
+        )}
       </section>
       <div className="jobs-detail-summary">
         <div className="jobs-detail-meta-row">

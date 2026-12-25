@@ -132,10 +132,11 @@
 .auth-progress i { width: 10px; height: 8px; border-radius: 3px; background: var(--edge); }
 .auth-progress i:nth-child(-n+4) { background: var(--link); }
 .auth-editorial { width: min(100%, 470px); padding-top: 22px; }
-.auth-editorial h2 { font: 650 clamp(42px,4.1vw,68px)/1.04 var(--title-face); letter-spacing: -.065em; }
-.auth-editorial h2 span { color: var(--link); }
+.auth-editorial h2 { font: 650 clamp(42px,4.1vw,68px)/1.1 var(--title-face); letter-spacing: -.065em; }
+.auth-editorial h2 span { color: var(--link); position: relative; z-index: 0; }
 [data-theme="light"] .auth-editorial h2 span {
-  background: linear-gradient(transparent 69%, var(--beam) 69% 91%, transparent 91%);
+  padding-bottom: 4px;
+  background: linear-gradient(transparent 88%, color-mix(in srgb, var(--beam) 38%, transparent) 88% 96%, transparent 96%);
 }
 .auth-editorial ul { margin-top: 26px; list-style: none; display: flex; justify-content: space-between; }
 .auth-editorial li { color: var(--muted); font-size: 13px; font-weight: 500; gap: 6px; }

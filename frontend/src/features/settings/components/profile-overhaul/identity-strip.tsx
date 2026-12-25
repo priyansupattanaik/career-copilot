@@ -589,7 +589,7 @@ export function IdentityStrip({
                   type="button"
                   onClick={handleCopyLink}
                   className="wb-button wb-button-ghost"
-                  style={{ minHeight: 44 }}
+                  style={{ minHeight: 44, border: "1px solid var(--wb-divider)" }}
                   title="Copy public profile link"
                   aria-label={copied ? "Copied" : "Copy link"}
                 >

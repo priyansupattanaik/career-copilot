@@ -1,7 +1,27 @@
-import { useMemo, useState, type SyntheticEvent } from "react";
+import { useEffect, useMemo, useState, type SyntheticEvent } from "react";
 
-/** URLs that 404'd or came back as a tiny placeholder. Never requested again. */
+/** URLs that 404'd, stalled, or came back as a tiny placeholder. Never requested again. */
 const failedLogoUrls = new Set<string>();
+const LOGO_LOAD_TIMEOUT_MS = 3500;
+
+const NON_EMPLOYER_DOMAINS = [
+  "benefit-info.com",
+  "notion.site",
+  "notion.so",
+] as const;
+
+const CAREER_SUBDOMAIN_PREFIXES = [
+  "careers.",
+  "jobs.",
+  "apply.",
+  "talent.",
+  "recruiting.",
+  "hiring.",
+  "join.",
+  "boards.",
+] as const;
+
+const SECOND_LEVEL_PUBLIC_LABELS = new Set(["co", "com", "org", "net", "edu", "gov", "ac"]);
 
 const AGGREGATOR_DOMAINS = [
   "freehire.me",
@@ -75,10 +95,43 @@ function aggregatorFavicon(url: string): boolean {
   return false;
 }
 
+function isNonEmployerHost(host: string): boolean {
+  const name = host.toLowerCase().replace(/\.$/, "");
+  if (NON_EMPLOYER_DOMAINS.some(blocked => name === blocked || name.endsWith(`.${blocked}`))) return true;
+  if (name.startsWith("benefits.") || name.includes(".benefits.")) return true;
+  return false;
+}
+
+function stripCareerSubdomains(host: string): string {
+  let current = host;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    if (current.startsWith("www.")) {
+      current = current.slice(4);
+      changed = true;
+      continue;
+    }
+    for (const prefix of CAREER_SUBDOMAIN_PREFIXES) {
+      if (current.startsWith(prefix)) {
+        const candidate = current.slice(prefix.length);
+        const parts = candidate.split(".");
+        // Preserve root domain; don't strip into a bare public suffix like co.uk or com.au.
+        if (parts.length >= 2 && !(parts.length === 2 && SECOND_LEVEL_PUBLIC_LABELS.has(parts[0]) && parts[1].length <= 3)) {
+          current = candidate;
+          changed = true;
+          break;
+        }
+      }
+    }
+  }
+  return current;
+}
+
 function employerDomain(value?: string | null): string | null {
   if (!value || /[\s\\/@?#:]/.test(value) || hasUnsafeLogoChars(value)) return null;
-  let host = value.toLowerCase();
-  if (host.startsWith("www.")) host = host.slice(4);
+  let host = value.toLowerCase().replace(/\.$/, "");
+  host = stripCareerSubdomains(host);
   if (
     !/^[a-z0-9.-]+$/.test(host)
     || !host.includes(".")
@@ -91,7 +144,7 @@ function employerDomain(value?: string | null): string | null {
   ) return null;
   const labels = host.split(".");
   if (labels.some(label => !label || label.length > 63 || label.startsWith("-") || label.endsWith("-"))) return null;
-  if (isAggregatorHost(host)) return null;
+  if (isAggregatorHost(host) || isNonEmployerHost(host)) return null;
   return host;
 }
 
@@ -129,6 +182,16 @@ function CompanyLogoMark({ company, logoUrl, domain }: {
   const [ready, setReady] = useState(false);
   const current = candidates[index];
 
+  useEffect(() => {
+    if (!current || ready) return;
+    const timer = window.setTimeout(() => {
+      failedLogoUrls.add(current);
+      setReady(false);
+      setIndex(position => (candidates[position] === current ? position + 1 : position));
+    }, LOGO_LOAD_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [current, ready, candidates]);
+
   function fail(url: string) {
     failedLogoUrls.add(url);
     setReady(false);
@@ -138,7 +201,7 @@ function CompanyLogoMark({ company, logoUrl, domain }: {
   function onLoad(event: SyntheticEvent<HTMLImageElement>) {
     if (!current) return;
     const image = event.currentTarget;
-    if (image.naturalWidth <= 16 && image.naturalHeight <= 16) {
+    if (image.naturalWidth === 0 || (image.naturalWidth <= 16 && image.naturalHeight <= 16)) {
       fail(current);
       return;
     }

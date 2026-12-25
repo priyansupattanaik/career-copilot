@@ -60,9 +60,17 @@
   color: var(--brand-blue-ink);
 }
 .feature-page.settings-page :is(.btn-primary, .button-primary, .wb-button-primary, button[class*="primary"]):disabled {
-  opacity: 0.72;
+  opacity: 0.48;
 }
-.workspace .feature-page.settings-page .settings-card :is(input:not([type="checkbox"]), select, textarea) {
+.feature-page.settings-page .settings-save-actions :is(.btn-primary, .button-primary, .wb-button-primary, button[class*="primary"]):disabled {
+  opacity: 0.48;
+  background: var(--wb-secondary);
+  background-color: var(--wb-secondary);
+  border-color: var(--wb-divider);
+  color: var(--wb-text-secondary);
+  cursor: not-allowed;
+}
+.workspace .feature-page.settings-page .settings-card :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
   background-color: var(--surface, var(--paper));
 }
 @media (max-width: 640px) {
@@ -1764,6 +1772,7 @@
   min-height: 36px;
   padding: 6px 14px;
   border-radius: 14px;
+  overflow: hidden;
   font-family: var(--body-face);
   font-size: 0.8rem;
   font-weight: 500;
@@ -2003,7 +2012,7 @@
   border-radius: 10px;
   background: var(--ps-panel);
   cursor: pointer;
-  transition: border-color 140ms var(--ease-track), background 140ms var(--ease-track);
+  transition: border-color 140ms var(--ease-track);
 }
 .feature-page.settings-page.profile-v2 .settings-option:hover {
   border-color: color-mix(in srgb, var(--ps-accent) 34%, var(--ps-line));
@@ -2351,4 +2360,43 @@
 @media (max-width:359px) {
   .workspace .feature-page.settings-page.profile-v2 .settings-nav.ui-tabs { grid-template-columns:1fr 1fr; }
   .settings-page .settings-nav-tab .settings-nav-tab-inner { flex-direction:row; }
+}
+
+/* Dark mode: Settings sub-nav pill & Privacy visibility cards */
+[data-theme="dark"] .workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab {
+  color: var(--wb-text-secondary, #A3A3A3);
+}
+[data-theme="dark"] .workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab:hover,
+[data-theme="dark"] .workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab.is-active {
+  color: var(--wb-text, #EDEDED);
+}
+[data-theme="dark"] .workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab.is-active .motion-settings-tab-pill {
+  background: var(--wb-surface, #111318);
+  border-color: var(--wb-divider, #1F1F1F);
+}
+[data-theme="dark"] .workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab-inner,
+[data-theme="dark"] .workspace .feature-page.settings-page.profile-v2 .settings-nav .settings-nav-tab-inner small {
+  color: inherit;
+}
+[data-theme="dark"] .feature-page.settings-page.profile-v2 .settings-option {
+  background: var(--wb-surface, #111318);
+  border-color: var(--wb-divider, #1F1F1F);
+}
+[data-theme="dark"] .feature-page.settings-page.profile-v2 .settings-option:hover {
+  border-color: color-mix(in srgb, var(--brand-blue) 42%, var(--wb-divider, #1F1F1F));
+}
+[data-theme="dark"] .feature-page.settings-page.profile-v2 .settings-option.is-selected {
+  background: color-mix(in srgb, var(--brand-blue) 12%, var(--wb-surface, #111318));
+  border-color: color-mix(in srgb, var(--brand-blue) 56%, var(--wb-divider, #1F1F1F));
+}
+[data-theme="dark"] .feature-page.settings-page.profile-v2 .settings-option-copy strong {
+  color: var(--wb-text, #EDEDED);
+}
+[data-theme="dark"] .feature-page.settings-page.profile-v2 .settings-option-copy small {
+  color: var(--wb-text-secondary, #A3A3A3);
+}
+[data-theme="dark"] .feature-page.settings-page.profile-v2 .settings-option input[type="radio"] {
+  color-scheme: dark;
+  accent-color: var(--brand-blue);
+  background: transparent;
 }

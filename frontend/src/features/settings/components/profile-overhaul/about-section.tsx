@@ -71,6 +71,7 @@ export function AboutSection({
   // Username availability state
   const [availability, setAvailability] = useState<{
     available?: boolean;
+    isCurrent?: boolean;
     reason?: string | null;
   } | null>(null);
   const [checkingUsername, setCheckingUsername] = useState(false);
@@ -96,7 +97,7 @@ export function AboutSection({
     }
 
     if (savedUsername && normalized === normalizePublicProfileUsername(savedUsername)) {
-      setAvailability({ available: true });
+      setAvailability({ available: true, isCurrent: true });
       setCheckingUsername(false);
       return;
     }
@@ -289,7 +290,11 @@ export function AboutSection({
               {checkingUsername ? (
                 <span style={{ color: "var(--ink-3)" }}>Checking availability…</span>
               ) : availability ? (
-                availability.available ? (
+                availability.isCurrent ? (
+                  <span style={{ color: "var(--ink-2)" }}>
+                    Your current handle: /{normalizePublicProfileUsername(username)}
+                  </span>
+                ) : availability.available ? (
                   <span style={{ color: "var(--ok)" }}>
                     Available. Public profile: /{normalizePublicProfileUsername(username)}
                   </span>

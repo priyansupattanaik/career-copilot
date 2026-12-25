@@ -86,19 +86,51 @@ function BreakdownBars({ breakdown }: { breakdown: InterviewReportBreakdown }) {
   );
 }
 
-function TranscriptSection({ turns }: { turns: TranscriptTurn[] }) {
+function formatFocusLabel(mode?: string | null): string {
+  const cleaned = mode?.trim();
+  if (!cleaned) return "Mixed";
+  return cleaned
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function resolveTurnSpeaker(turn: TranscriptTurn, interviewerName?: string) {
+  const roleText = turn.speaker === "recruiter" ? "Interviewer" : "You";
+  const rawName = turn.speaker_name?.trim() || "";
+  const lowerRaw = rawName.toLowerCase();
+  const displayName =
+    turn.speaker === "recruiter"
+      ? !rawName || lowerRaw === "interviewer" || lowerRaw === "recruiter"
+        ? interviewerName?.trim() || "Elena Vance"
+        : rawName
+      : rawName || "You";
+  return {
+    displayName,
+    roleText,
+    showRolePill: displayName.toLowerCase() !== roleText.toLowerCase(),
+  };
+}
+
+function TranscriptSection({
+  turns,
+  interviewerName,
+}: {
+  turns: TranscriptTurn[];
+  interviewerName?: string;
+}) {
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
   const filtered = useMemo(() => {
     if (!needle) return turns;
     return turns.filter((turn) => {
+      const { displayName } = resolveTurnSpeaker(turn, interviewerName);
       return (
         turn.text.toLowerCase().includes(needle) ||
-        turn.speaker_name.toLowerCase().includes(needle) ||
+        displayName.toLowerCase().includes(needle) ||
         (turn.speaker === "recruiter" ? "interviewer recruiter" : "candidate you").includes(needle)
       );
     });
-  }, [needle, turns]);
+  }, [interviewerName, needle, turns]);
 
   return (
     <section className="mi-card" aria-labelledby="mi-transcript-title">
@@ -144,22 +176,23 @@ function TranscriptSection({ turns }: { turns: TranscriptTurn[] }) {
             </p>
           ) : (
             <ol className="mi-transcript">
-              {filtered.map((turn) => (
-                <li className="mi-turn" data-speaker={turn.speaker} key={turn.id}>
-                  <div className="mi-turn-head">
-                    <span className="mi-turn-name">{turn.speaker_name}</span>
-                    <span className="mi-turn-role">
-                      {turn.speaker === "recruiter" ? "Interviewer" : "You"}
-                    </span>
-                    <time className="mi-turn-time" dateTime={turn.timestamp}>
-                      {formatTurnClock(turn.timestamp)}
-                    </time>
-                  </div>
-                  <p className="mi-turn-text">
-                    <HighlightedText text={turn.text} query={query} />
-                  </p>
-                </li>
-              ))}
+              {filtered.map((turn) => {
+                const { displayName, roleText, showRolePill } = resolveTurnSpeaker(turn, interviewerName);
+                return (
+                  <li className="mi-turn" data-speaker={turn.speaker} key={turn.id}>
+                    <div className="mi-turn-head">
+                      <span className="mi-turn-name">{displayName}</span>
+                      {showRolePill ? <span className="mi-turn-role">{roleText}</span> : null}
+                      <time className="mi-turn-time" dateTime={turn.timestamp}>
+                        {formatTurnClock(turn.timestamp)}
+                      </time>
+                    </div>
+                    <p className="mi-turn-text">
+                      <HighlightedText text={turn.text} query={query} />
+                    </p>
+                  </li>
+                );
+              })}
             </ol>
           )}
         </>
@@ -335,7 +368,7 @@ function Report({ sessionId }: { sessionId: string }) {
           </div>
           <div>
             <dt>Focus</dt>
-            <dd>{session.mode || "Mixed"}</dd>
+            <dd>{formatFocusLabel(session.mode)}</dd>
           </div>
         </dl>
 
@@ -391,7 +424,9 @@ function Report({ sessionId }: { sessionId: string }) {
             </>
           ) : (
             <div className="mi-score-unavailable">
-              <p className="mi-score-caption">Score unavailable</p>
+              <p className="mi-score-caption">
+                {body.too_short || body.scoring_available === false ? "Too short to score" : "Unscored"}
+              </p>
               <p className="mi-muted">{scoringUnavailableReason}</p>
             </div>
           )}
@@ -454,7 +489,7 @@ function Report({ sessionId }: { sessionId: string }) {
         </div>
       </section>
 
-      <TranscriptSection turns={transcript} />
+      <TranscriptSection turns={transcript} interviewerName={interviewer} />
     </div>
   );
 }
@@ -466,7 +501,7 @@ export function InterviewReport() {
     return (
       <div className="mi-page mi-report">
         <PageHeader
-          title={loading ? "Checking your account" : "Report unavailable"}
+          title={loading ? "Checking your session…" : "Report unavailable"}
           description={
             loading ? undefined : "This report is only available to the account that saved the session."
           }

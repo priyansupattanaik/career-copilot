@@ -9,7 +9,6 @@ import { InfoTip } from "@/shared/ui/info-tip";
 import { Card } from "@/shared/ui/primitives";
 import { useWorkspaceBootstrapOptional } from "@/features/workspace/bootstrap-context";
 import { generateJobRecommendations, searchCatalog, getJob, listResumeRows, listSavedJobs, saveJob, syncExternalJobs, unsaveJob, updateSavedJobStatus } from "../jobs.api";
-import type { SourceStatus } from "../jobs.api";
 import type { Job, Recommendation, SavedJobRow, SavedJobStatus } from "../model/jobs.types";
 import { isPipelineStatus } from "../model/jobs.types";
 import { currentJobsSession, useJobsSession } from "../use-jobs-session";
@@ -25,10 +24,6 @@ export type { Job, Recommendation } from "../model/jobs.types";
 
 const pipeline = [["saved", "Saved"], ["applied", "Applied"], ["rejected", "Rejected"]] as const;
 const pendingWrites = new Set<string>();
-const SOURCE_NAMES: Record<string, string> = {
-  freehire: "FreeHire", greenhouse: "Greenhouse", lever: "Lever", ashby: "Ashby",
-  remotive: "Remotive", remoteok: "RemoteOK", jobicy: "Jobicy", himalayas: "Himalayas", jobspy: "JobSpy",
-};
 
 function relativeUpdated(value?: string | null) {
   if (!value || !Number.isFinite(Date.parse(value))) return "";
@@ -129,7 +124,7 @@ function useSavedMutation(session: string, onRows: (rows: SavedJobRow[]) => void
 
 export function JobsHome({ savedOnly = false }: { savedOnly?: boolean }) {
   const { owner, session, loading } = useJobsSession();
-  if (!owner) return <PageHeader title={savedOnly ? "Saved jobs" : "Explore jobs"} description={loading ? "Checking your session…" : "Sign in again to open jobs."} />;
+  if (!owner) return <PageHeader title={savedOnly ? "Saved Jobs" : "Explore Jobs"} description={loading ? "Checking your session…" : "Sign in again to open jobs."} />;
   return <JobsFeed key={`${owner}:${session}:${savedOnly}`} savedOnly={savedOnly} session={session} />;
 }
 
@@ -141,7 +136,6 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
   const [lastUpdated, setLastUpdated] = useState("");
-  const [sourceStatus, setSourceStatus] = useState<Record<string, SourceStatus>>({});
   const autoSyncStarted = useRef(false);
   const [params, setParams] = useSearchParams();
   const refreshController = useRef<AbortController | null>(null);
@@ -233,7 +227,7 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
         const result = await syncExternalJobs(controller.signal);
         if (controller.signal.aborted || currentJobsSession() !== session) return;
         setLastUpdated(result.synced_at || new Date().toISOString());
-        setSourceStatus(result.sources || {});
+        if (import.meta.env.DEV && result.sources) console.debug("[jobs-sync]", result.sources);
         setSearchVersion(value => value + 1);
       } catch {
         // Keep stored results when the background refresh is rate-limited or a source fails.
@@ -267,7 +261,7 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
       const result = await syncExternalJobs(controller.signal);
       if (!controller.signal.aborted && currentJobsSession() === session) {
         setLastUpdated(result.synced_at || new Date().toISOString());
-        setSourceStatus(result.sources || {});
+        if (import.meta.env.DEV && result.sources) console.debug("[jobs-sync]", result.sources);
         setSearchVersion(version => version + 1);
       }
     } catch (error) {
@@ -327,7 +321,7 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
 
   return (
     <div className="feature-page jobs-radar-page">
-      {savedOnly && <PageHeader title="Saved jobs" description="Jobs you saved or tracked in your pipeline."
+      {savedOnly && <PageHeader title="Saved Jobs" description="Jobs you saved or tracked in your pipeline."
         actions={<Link className="wb-button wb-button-ghost" href="/jobs">Back to jobs</Link>} />}
       {savedOnly ? (
         <nav className="jobs-tabs jobs-pipeline" aria-label="Job pipeline">
@@ -341,7 +335,7 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
       ) : (
         <div className="jobs-tools">
           <PageHeader
-            title={personalized ? "Recommended jobs" : "Explore jobs"}
+            title={personalized ? "Recommended Jobs" : "Explore Jobs"}
             description={personalized ? "Ranked for your resume." : "Search and track roles."}
             actions={
               <div className="jobs-actions">
@@ -364,19 +358,11 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
               <JobsTab pressed={personalized} layoutId="jobs-mode-tab" onClick={() => changeMode("recommended")}>Recommendations</JobsTab>
             </nav>}
             <DiscoveryControls state={query} onChange={changeSearch} />
-            <div className="jobs-actions">
-              {lastUpdatedValue ? <span role="status" className="jobs-result-count jobs-tabular">Last updated {relativeUpdated(lastUpdatedValue)}</span> : null}
-              {Object.keys(sourceStatus).length ? (
-                <ul className="jobs-card-chips" aria-label="Job sources">
-                  {Object.entries(sourceStatus).map(([name, state]) => (
-                    <li key={name} className="jobs-chip jobs-chip-neutral jobs-source-chip" data-status={state.status}
-                      title={state.reason ? `${state.status}: ${state.reason}` : undefined}>
-                      {SOURCE_NAMES[name] ?? name}: {state.status}{state.status === "ok" && state.count ? ` (${state.count})` : ""}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
+            {lastUpdatedValue ? (
+              <div className="jobs-actions">
+                <span role="status" className="jobs-result-count jobs-tabular">Last updated {relativeUpdated(lastUpdatedValue)}</span>
+              </div>
+            ) : null}
             {session !== "demo" ? (
               <SearchProfileForm session={session} onSaved={() => { if (query.page !== 1) changePage(1); else setSearchVersion(value => value + 1); }} />
             ) : null}
@@ -412,9 +398,16 @@ function JobsFeed({ savedOnly, session }: { savedOnly: boolean; session: string 
         </div>
       ) : list.length === 0 ? (
         <div className="jobs-empty">
-          <div className="jobs-empty-card" aria-hidden="true" />
-          <h3 className="jobs-empty-title">{savedOnly ? "No saved jobs" : "No matching listings"}</h3>
-          {savedOnly ? <Link className="wb-button wb-button-primary" href="/jobs">Browse jobs</Link>
+          <div className="jobs-empty-icon" aria-hidden="true">
+            <CopilotIcon name={savedOnly ? "bookmark" : "search"} size={24} />
+          </div>
+          <h3 className="jobs-empty-title">{savedOnly ? "No saved jobs yet" : "No matching listings"}</h3>
+          <p className="jobs-empty-copy">
+            {savedOnly
+              ? "Save roles from Explore Jobs to track your applications here."
+              : "Try broadening your search terms or clearing active filters."}
+          </p>
+          {savedOnly ? <Link className="wb-button wb-button-primary" href="/jobs">Explore jobs</Link>
             : query.q || query.location || Object.keys(query.values).length
               ? <Button onClick={() => changeSearch({})}>Reset search</Button>
               : <Button disabled={searching} onClick={() => void refresh()}>Refresh listings</Button>}

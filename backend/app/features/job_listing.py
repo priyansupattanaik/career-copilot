@@ -93,11 +93,23 @@ _AGGREGATOR_DOMAINS = frozenset({
     "adzuna.com",
     "adzuna.in",
 })
-# Page hosts, not employers. Checked only when choosing a domain so a real https logo on these CDNs still passes.
+# Page hosts and third-party benefits microsites, not employers.
 _NON_EMPLOYER_HOSTS = frozenset({
     "notion.site",
     "notion.so",
+    "benefit-info.com",
 })
+_CAREER_SUBDOMAINS = (
+    "careers.",
+    "jobs.",
+    "apply.",
+    "talent.",
+    "recruiting.",
+    "hiring.",
+    "join.",
+    "boards.",
+)
+_SECOND_LEVEL_PUBLIC_LABELS = frozenset({"co", "com", "org", "net", "edu", "gov", "ac"})
 _LOGO_KEYS = (
     "company_logo_url",
     "company_logo",
@@ -268,6 +280,25 @@ def description_urls(value: Any) -> list[str]:
     return found
 
 
+def _strip_career_subdomains(host: str) -> str:
+    changed = True
+    while changed:
+        changed = False
+        if host.startswith("www."):
+            host = host[4:]
+            changed = True
+            continue
+        for prefix in _CAREER_SUBDOMAINS:
+            if host.startswith(prefix):
+                candidate = host[len(prefix):]
+                parts = candidate.split(".")
+                if len(parts) >= 2 and not (len(parts) == 2 and parts[0] in _SECOND_LEVEL_PUBLIC_LABELS and len(parts[1]) <= 3):
+                    host = candidate
+                    changed = True
+                    break
+    return host
+
+
 def company_domain(value: Any) -> str | None:
     """Employer registrable host from a bare domain or an http(s) URL. Never an aggregator or page host."""
     if _unsafe_url_text(value):
@@ -285,12 +316,12 @@ def company_domain(value: Any) -> str | None:
         if any(char in value for char in "/?#@:"):
             return None
         host = value
-    host = host.casefold().rstrip(".")
-    while host.startswith("www."):
-        host = host[4:]
+    host = _strip_career_subdomains(host.casefold().rstrip("."))
     if (
         _hostname_rejected(host)
         or "." not in host
+        or host.startswith("benefits.")
+        or ".benefits." in host
         or _is_aggregator_host(host)
         or _host_in(host, _NON_EMPLOYER_HOSTS)
         or not _HOST_RE.fullmatch(host)

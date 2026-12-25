@@ -52,15 +52,26 @@ import {
 import { YoutubeLessonPlayer, type LessonHeartbeat } from "@/features/learning/youtube-player";
 import "@/features/learning/learning.css";
 
-function ActiveTabMark({ id, active }: { id: string; active: boolean }) {
+function ActiveTabMark({ id, active, sharedLayout = true }: { id: string; active: boolean; sharedLayout?: boolean }) {
   const reduced = useReducedMotion();
   if (!active) return null;
+  if (!sharedLayout) {
+    return (
+      <motion.span
+        className="lp-tab-indicator"
+        aria-hidden="true"
+        initial={reduced ? false : { opacity: 0, scale: 0.98 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={reduced ? { duration: 0 } : { duration: 0.16, ease: [0.2, 0, 0, 1] }}
+      />
+    );
+  }
   return (
     <motion.span
       layoutId={id}
       className="lp-tab-indicator"
       aria-hidden="true"
-      transition={reduced ? { duration: 0 } : SPRING_SNAP}
+      transition={reduced ? { duration: 0 } : { duration: 0.18, ease: [0.2, 0, 0, 1] }}
     />
   );
 }
@@ -555,7 +566,7 @@ export function LearningHome() {
                       setProposal(null);
                     }}
                   >
-                    <ActiveTabMark id="lp-goal-mode" active={creationMode === mode.key} />
+                    <ActiveTabMark id="lp-goal-mode" active={creationMode === mode.key} sharedLayout={false} />
                     <span className="lp-mode-face">
                       <span className="lp-mode-title">
                         <CopilotIcon name={mode.icon} size={18} />
@@ -633,7 +644,19 @@ export function LearningHome() {
                       {analyses.map(row => <option key={row.id} value={row.id}>{analysisLabel(row)} · {formatDate(row.completed_at || row.created_at)}</option>)}
                     </select>
                   </label>
-                ) : <Link href="/resume-analysis?tab=upload">Complete a resume check first</Link>)}
+                ) : (
+                  <div className="lp-field lp-resume-empty">
+                    <span>Resume check</span>
+                    <p style={{ margin: 0, fontSize: 13.5, color: "var(--ink-2)" }}>
+                      No completed resume checks yet. Run a check first to build a plan from your missing skills.
+                    </p>
+                    <div>
+                      <Link className="wb-button wb-button-primary" href="/resume-analysis?tab=upload" style={{ minHeight: 44 }}>
+                        Run a resume check
+                      </Link>
+                    </div>
+                  </div>
+                ))}
                 <label className="lp-field">
                   <span>Starting level</span>
                   <select
@@ -806,26 +829,34 @@ export function LearningHome() {
           ) : null}
 
 
-          {paths.length > 0 && <section aria-labelledby="lp-paths-heading">
+          <section aria-labelledby="lp-paths-heading">
             <div className="lp-section-header">
               <h2 id="lp-paths-heading" className="lp-section-title">
-                Your saved learning paths
+                {paths.length > 0 ? "Your saved learning paths" : "My paths"}
               </h2>
-              <div className="lp-chip-row lp-library-tabs" role="group" aria-label="Filter learning paths">
-                {(["all", "active", "completed"] as const).map(view => (
-                  <Button variant="ghost" key={view} aria-pressed={libraryView === view} onClick={() => setLibraryView(view)}>
-                    <ActiveTabMark id="lp-library-filter" active={libraryView === view} />
-                    <span className="lp-tab-label">
-                      {view === "all" ? <>All (<span className="lp-count">{paths.length}</span>)</>
-                        : view === "active" ? <>Active (<span className="lp-count">{activePaths.length}</span>)</>
-                        : <>Completed (<span className="lp-count">{completedPaths.length}</span>)</>}
-                    </span>
-                  </Button>
-                ))}
-              </div>
+              {paths.length > 0 ? (
+                <div className="lp-chip-row lp-library-tabs" role="group" aria-label="Filter learning paths">
+                  {(["all", "active", "completed"] as const).map(view => (
+                    <Button variant="ghost" key={view} aria-pressed={libraryView === view} onClick={() => setLibraryView(view)}>
+                      <ActiveTabMark id="lp-library-filter" active={libraryView === view} />
+                      <span className="lp-tab-label">
+                        {view === "all" ? <>All (<span className="lp-count">{paths.length}</span>)</>
+                          : view === "active" ? <>Active (<span className="lp-count">{activePaths.length}</span>)</>
+                          : <>Completed (<span className="lp-count">{completedPaths.length}</span>)</>}
+                      </span>
+                    </Button>
+                  ))}
+                </div>
+              ) : null}
             </div>
 
-            {!visiblePaths.length ? <p role="status">No {libraryView} paths yet.</p> : (
+            {paths.length === 0 ? (
+              <div className="lp-empty" role="status">
+                <p style={{ margin: 0 }}>
+                  No learning paths saved yet. Choose a mode above and preview a curriculum to save your first path.
+                </p>
+              </div>
+            ) : !visiblePaths.length ? <p role="status">No {libraryView} paths yet.</p> : (
               <div className="lp-path-list">
                 {visiblePaths.map((path) => {
                   const steps = pathStepCount(path);
@@ -875,7 +906,7 @@ export function LearningHome() {
                 })}
               </div>
             )}
-          </section>}
+          </section>
 
         </>
       )}

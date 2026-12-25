@@ -246,7 +246,7 @@ function GoogleEntry({ next, disabled }: { next: string | null; disabled: boolea
         }
       />
       <Feedback>{error}</Feedback>
-      <div className="auth-divider">or continue with email</div>
+      <div className="auth-divider">or continue with your account</div>
     </>
   );
 }

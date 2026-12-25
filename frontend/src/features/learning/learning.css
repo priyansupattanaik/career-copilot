@@ -703,8 +703,18 @@
   border-color: transparent;
 }
 .lp-page.lp-home .lp-modes > button.wb-button[aria-pressed="true"] .lp-mode-badge {
-  background: color-mix(in srgb, var(--brand-blue-ink) 14%, transparent);
-  color: var(--brand-blue-ink);
+  background: var(--brand-blue-ink);
+  color: var(--brand-blue);
+  border: 1px solid color-mix(in srgb, var(--brand-blue-ink) 20%, transparent);
+}
+.lp-resume-empty {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--wb-divider);
+  background: var(--wb-secondary);
 }
 .lp-gap-actions, .lp-review-note {
   display: inline-flex;

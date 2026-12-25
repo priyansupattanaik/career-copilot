@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ComponentProps, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { CrossfadeLabel, SPRING_SNAP } from "@/components/ui/motion-system";
 import { Link } from "@/shared/ui/router-link";
@@ -173,7 +174,9 @@ function LoadingRows() {
 }
 
 export function CommunityProfiles() {
-  const [query, setQuery] = useState(readLastQuery);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlQuery = normalizeSearchQuery(searchParams.get("q") || "");
+  const [query, setQuery] = useState(() => urlQuery || readLastQuery());
   const [results, setResults] = useState<PublicProfileResult[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -196,6 +199,18 @@ export function CommunityProfiles() {
   useEffect(() => {
     needleRef.current = needle;
   }, [needle]);
+
+  useEffect(() => {
+    const currentParam = normalizeSearchQuery(searchParams.get("q") || "");
+    if (needle === currentParam) return;
+    const next = new URLSearchParams(searchParams);
+    if (needle) {
+      next.set("q", needle);
+    } else {
+      next.delete("q");
+    }
+    setSearchParams(next, { replace: true });
+  }, [needle, searchParams, setSearchParams]);
 
   useEffect(() => {
     setLoadingMore(false);
@@ -407,8 +422,6 @@ export function CommunityProfiles() {
           <p className="cc-search-hint" id="cc-search-hint">
             {query && !searching ? "Enter at least two characters." : "Only published profiles appear in search."}
           </p>
-          {query && <TapButton type="button" className="cc-link-button" onClick={clearSearch}
-            aria-label="Clear search and results">Clear search</TapButton>}
         </form>
 
       </section>
@@ -460,9 +473,8 @@ export function CommunityProfiles() {
           <h2 className="cc-notice-title">No profiles found</h2>
           <div className="cc-notice-actions">
             <TapButton type="button" className="cc-button cc-button-secondary" onClick={clearSearch}>
-              Clear search
+              Reset search
             </TapButton>
-
           </div>
         </div>
       ) : null}

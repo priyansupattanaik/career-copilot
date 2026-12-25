@@ -604,7 +604,7 @@ function ResumeLibrary() {
             </div>
             <iframe
               className="pdf-frame"
-              title={`Resume PDF — ${preview.resume.title}`}
+              aria-label={`Resume PDF — ${preview.resume.title}`}
               src={pdfUrl}
             />
         </dialog>
@@ -1304,7 +1304,11 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                 </div>
               </div>
               {loadingResumes ? (
-                <p className="ra-hint">Loading saved resumes…</p>
+                <div className="ra-intake-loading" role="status" aria-label="Loading saved resumes">
+                  <div className="ra-intake-skeleton-tabs" aria-hidden="true" />
+                  <div className="ra-intake-skeleton-box" aria-hidden="true" />
+                  <p className="ra-hint">Loading saved resumes…</p>
+                </div>
               ) : (
                 <>
                   {libraryUnavailable && <p className="ra-hint" role="status">Saved resumes could not be loaded. You can still upload a file.</p>}
@@ -1323,18 +1327,9 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                     >
                       {resumeSource === "stored" && (
                         <motion.span
+                          className="ra-mode-pill"
                           layoutId="resume-source-pill"
                           transition={shouldReduceMotion ? { duration: 0 } : FLUID_SPRING_TRANSITION}
-                          style={{
-                            position: "absolute",
-                            inset: 0,
-                            borderRadius: "inherit",
-                            background: "var(--surface)",
-                            border: "1px solid var(--border-strong)",
-                            boxShadow: "var(--shadow-sm)",
-                            pointerEvents: "none",
-                            zIndex: 0,
-                          }}
                         />
                       )}
                       <span style={{ position: "relative", zIndex: 1 }}>Saved resume</span>
@@ -1352,18 +1347,9 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                     >
                       {resumeSource === "upload" && (
                         <motion.span
+                          className="ra-mode-pill"
                           layoutId="resume-source-pill"
                           transition={shouldReduceMotion ? { duration: 0 } : FLUID_SPRING_TRANSITION}
-                          style={{
-                            position: "absolute",
-                            inset: 0,
-                            borderRadius: "inherit",
-                            background: "var(--surface)",
-                            border: "1px solid var(--border-strong)",
-                            boxShadow: "var(--shadow-sm)",
-                            pointerEvents: "none",
-                            zIndex: 0,
-                          }}
                         />
                       )}
                       <span style={{ position: "relative", zIndex: 1 }}>Upload new</span>
@@ -1447,18 +1433,9 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                 >
                   {jdMode === "text" && (
                     <motion.span
+                      className="ra-mode-pill"
                       layoutId="jd-mode-pill"
                       transition={shouldReduceMotion ? { duration: 0 } : FLUID_SPRING_TRANSITION}
-                      style={{
-                        position: "absolute",
-                        inset: 0,
-                        borderRadius: "inherit",
-                        background: "var(--surface)",
-                        border: "1px solid var(--border-strong)",
-                        boxShadow: "var(--shadow-sm)",
-                        pointerEvents: "none",
-                        zIndex: 0,
-                      }}
                     />
                   )}
                   <span style={{ position: "relative", zIndex: 1 }}>Paste text</span>
@@ -1472,18 +1449,9 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
                 >
                   {jdMode === "file" && (
                     <motion.span
+                      className="ra-mode-pill"
                       layoutId="jd-mode-pill"
                       transition={shouldReduceMotion ? { duration: 0 } : FLUID_SPRING_TRANSITION}
-                      style={{
-                        position: "absolute",
-                        inset: 0,
-                        borderRadius: "inherit",
-                        background: "var(--surface)",
-                        border: "1px solid var(--border-strong)",
-                        boxShadow: "var(--shadow-sm)",
-                        pointerEvents: "none",
-                        zIndex: 0,
-                      }}
                     />
                   )}
                   <span style={{ position: "relative", zIndex: 1 }}>Upload file</span>
@@ -1529,11 +1497,19 @@ export function NewAnalysis({ embedded = false }: { embedded?: boolean }) {
           <div className="ra-ready">
             <ul className="ra-ready-list">
               <li className={`ra-ready-item ${resumeReady ? "is-ok" : "is-wait"}`}>
-                <CopilotIcon name="check" size={14} />
+                {resumeReady ? (
+                  <CopilotIcon name="check" size={14} />
+                ) : (
+                  <span className="ra-ready-dot" aria-hidden="true" />
+                )}
                 Resume {resumeReady ? "ready" : "needed"}
               </li>
               <li className={`ra-ready-item ${jdReady ? "is-ok" : "is-wait"}`}>
-                <CopilotIcon name="check" size={14} />
+                {jdReady ? (
+                  <CopilotIcon name="check" size={14} />
+                ) : (
+                  <span className="ra-ready-dot" aria-hidden="true" />
+                )}
                 Job description {jdReady ? "ready" : "needed"}
               </li>
             </ul>

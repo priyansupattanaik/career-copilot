@@ -1704,3 +1704,249 @@ html[data-theme="dark"] .ra-page button.button-quiet { color:#b6bbc4; }
     font-size: 16px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Upload intake polish, Library doc tile, PDF Preview modal, & Dark mode
+   -------------------------------------------------------------------------- */
+
+.ra-page .ra-doctile {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  background: var(--primary-soft);
+  border: 1px solid color-mix(in srgb, var(--primary-strong) 24%, var(--border));
+  color: var(--primary-strong);
+}
+
+.ra-mode-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border-strong, #d4d8e0);
+  box-shadow: var(--shadow-sm);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ra-ready-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  opacity: 0.78;
+}
+
+.ra-intake-loading {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-height: 226px;
+}
+
+.ra-intake-skeleton-tabs,
+.ra-intake-skeleton-box {
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--wb-text, #0d1017) 7%, transparent);
+}
+
+.ra-intake-skeleton-tabs {
+  height: 44px;
+  width: 100%;
+}
+
+.ra-intake-skeleton-box {
+  height: 152px;
+  width: 100%;
+}
+
+/* PDF Preview modal */
+.workspace .modal-panel.ra-preview,
+.ra-preview {
+  background: var(--paper, #ffffff);
+  color: var(--wb-text, #0d1017);
+  border: 1px solid var(--wb-divider, #e4e4e4);
+  border-radius: 20px;
+  box-shadow: 0 24px 60px -16px rgb(15 23 42 / 28%);
+  padding: 0;
+  overflow: hidden;
+  width: min(960px, calc(100vw - 32px));
+  max-inline-size: calc(100vw - 32px);
+  max-block-size: calc(100dvh - 32px);
+}
+
+.ra-preview[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.ra-preview .modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  background: var(--paper, #ffffff);
+  border-bottom: 1px solid var(--wb-divider, #e4e4e4);
+  flex: 0 0 auto;
+}
+
+.ra-preview .modal-header h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.3;
+  color: inherit;
+}
+
+.ra-preview .pdf-frame {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: min(72dvh, 760px);
+  border: 0;
+  display: block;
+}
+
+.ra-preview::backdrop {
+  background: rgb(0 0 0 / 62%);
+  backdrop-filter: blur(4px);
+}
+
+[data-theme="dark"] .workspace .modal-panel.ra-preview,
+[data-theme="dark"] .ra-preview {
+  background: var(--wb-surface, #111318);
+  color: var(--wb-text, #ededed);
+  border-color: #2a303c;
+  box-shadow: 0 24px 64px -16px rgb(0 0 0 / 88%);
+}
+
+[data-theme="dark"] .ra-preview .modal-header {
+  background: var(--wb-surface, #111318);
+  border-bottom-color: #252a34;
+}
+
+[data-theme="dark"] .ra-preview .ra-docpanel-kicker,
+[data-theme="dark"] .ra-preview .ra-doc-meta {
+  color: #a3a3a3;
+}
+
+/* Dark mode high-contrast surfaces & controls for /resume-analysis */
+[data-theme="dark"] .ra-page .ra-hub-tabs {
+  background: var(--wb-surface, #111318);
+  border: 1px solid #252a34;
+}
+
+[data-theme="dark"] .ra-page .ra-hub-tabs .wb-tab-item {
+  color: #a3a3a3;
+}
+
+[data-theme="dark"] .ra-page .ra-hub-tabs .wb-tab-item:hover {
+  color: #ffffff;
+}
+
+[data-theme="dark"] .ra-page .ra-hub-tabs .wb-tab-item.is-active,
+[data-theme="dark"] .ra-page .ra-hub-tabs .wb-tab-item[aria-selected="true"] {
+  background: #ffffff;
+  color: #0d1017;
+  border: 0;
+  border-bottom-color: transparent;
+  box-shadow: none;
+}
+
+[data-theme="dark"] .ra-page .ui-card:is(.ra-intake-card, .ra-docpanel, .ra-run),
+[data-theme="dark"] .ra-page .ra-ready,
+[data-theme="dark"] .ra-page .ra-confirm {
+  background: var(--wb-surface, #111318);
+  border: 1px solid #252a34;
+  color: var(--wb-text, #ededed);
+}
+
+[data-theme="dark"] .ra-page .ra-intake-icon {
+  background: #1a1e26;
+  color: var(--brand-blue, #72c0ff);
+}
+
+[data-theme="dark"] .ra-page .ra-mode {
+  background: #090b0f;
+  border-color: #252a34;
+}
+
+[data-theme="dark"] .ra-page .ra-mode-btn {
+  color: #a3a3a3;
+}
+
+[data-theme="dark"] .ra-page .ra-mode-btn:hover {
+  color: #ededed;
+}
+
+[data-theme="dark"] .ra-page .ra-mode-btn[aria-pressed="true"] {
+  color: #ffffff;
+}
+
+[data-theme="dark"] .ra-page .ra-mode-pill {
+  background: #1b2029;
+  border-color: #323947;
+  box-shadow: none;
+}
+
+[data-theme="dark"] .ra-page .field-label {
+  color: var(--wb-text, #ededed);
+}
+
+[data-theme="dark"] .ra-page .ra-intake-head p,
+[data-theme="dark"] .ra-page .ra-hint,
+[data-theme="dark"] .ra-page .analysis-count,
+[data-theme="dark"] .ra-page .ra-ready-item.is-wait {
+  color: #a3a3a3;
+}
+
+[data-theme="dark"] .ra-page .ra-ready-copy {
+  color: #d1d5db;
+}
+
+[data-theme="dark"] .ra-page .ra-intake-body :is(select, textarea),
+[data-theme="dark"] .ra-page .ra-docpanel textarea {
+  background-color: var(--wb-surface, #111318);
+  border: 1px solid #2a303c;
+  color: var(--wb-text, #ededed);
+}
+
+[data-theme="dark"] .ra-page .ra-intake-body :is(select, textarea)::placeholder,
+[data-theme="dark"] .ra-page .ra-docpanel textarea::placeholder {
+  color: #8b93a1;
+}
+
+[data-theme="dark"] .ra-page .ra-intake-body :is(select, textarea):focus,
+[data-theme="dark"] .ra-page .ra-docpanel textarea:focus {
+  border-color: var(--brand-blue, #72c0ff);
+  outline: none;
+}
+
+[data-theme="dark"] .ra-page .ra-filepick {
+  background: #0b0d12;
+  border-color: #2e3440;
+}
+
+[data-theme="dark"] .ra-page .ra-filepick:is(:hover, :focus-within) {
+  border-color: var(--brand-blue, #72c0ff);
+}
+
+[data-theme="dark"] .ra-page .ra-filepick-name {
+  color: #a3a3a3;
+}
+
+[data-theme="dark"] .ra-page .ra-ready :is(button, .wb-button):disabled {
+  background-color: #181c24;
+  border: 1px solid #2a303c;
+  color: #9ca3af;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+[data-theme="dark"] .ra-page .ra-intake-skeleton-tabs,
+[data-theme="dark"] .ra-page .ra-intake-skeleton-box {
+  background: #1a1e26;
+}

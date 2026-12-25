@@ -28,7 +28,7 @@ function scoreState(item: SavedInterviewSummary): { label: string; tone: "accent
   if (item.scoring_available === false) {
     return { label: "Too short to score", tone: "neutral" };
   }
-  return { label: "Score unavailable", tone: "neutral" };
+  return { label: "Unscored", tone: "neutral" };
 }
 
 export function InterviewReportList({
@@ -164,12 +164,10 @@ export function InterviewReportList({
                       <dt>Date &amp; time</dt>
                       <dd>{reportDate(item)}</dd>
                     </div>
-                    {duration ? (
-                      <div>
-                        <dt>Duration</dt>
-                        <dd>{duration}</dd>
-                      </div>
-                    ) : null}
+                    <div>
+                      <dt>Duration</dt>
+                      <dd>{duration || "Not recorded"}</dd>
+                    </div>
                     <div>
                       <dt>Transcript</dt>
                       <dd>

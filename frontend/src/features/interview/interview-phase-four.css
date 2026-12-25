@@ -369,7 +369,13 @@
 }
 
 .mi-select {
-  appearance:auto; cursor:pointer; padding-right:12px;
+  appearance: auto;
+  cursor: pointer;
+  padding-right: 12px;
+  height: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mi-textarea {
@@ -401,6 +407,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+  align-items: start;
 }
 
 /* ---------- Hub ---------------------------------------------------------- */
@@ -1906,6 +1913,22 @@
   border: 1px solid var(--hairline);
   background: var(--surface-3);
   flex: none;
+}
+
+.mi-live-avatar-fallback {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display, var(--font-sans));
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+.mi-action-card .mi-facts {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
 }
 
 .mi-live-card-meta div {

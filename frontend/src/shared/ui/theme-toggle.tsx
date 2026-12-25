@@ -1,6 +1,5 @@
 import { useTheme } from "@/shared/theme";
 import { CopilotIcon } from "@/components/ui/copilot-icons";
-import { CrossfadeLabel } from "@/components/ui/motion-system";
 import { StateLabelCrossfade } from "@/shared/ui/state-label-crossfade";
 
 export function ThemeToggle({ compact = false }: { compact?: boolean }) {
@@ -18,14 +17,9 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
       data-theme-toggle=""
       data-current-theme={theme}
     >
-      <CrossfadeLabel
-        className="theme-toggle-icon"
-        value={icon}
-        items={[
-          { id: "moon", label: <CopilotIcon name="moon" size={16} /> },
-          { id: "sun", label: <CopilotIcon name="sun" size={16} /> },
-        ]}
-      />
+      <span className="theme-toggle-icon" aria-hidden="true">
+        <CopilotIcon name={icon} size={16} />
+      </span>
       {!compact && (
         <span className="theme-toggle-label">
           <StateLabelCrossfade value={isLight ? "Dark" : "Light"} options={["Dark", "Light"]} />

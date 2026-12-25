@@ -73,6 +73,11 @@
   font-size: 16px;
   height: 44px;
 }
+.community-page .cc-search-field input.cc-search-input:focus,
+.community-page .cc-search-field input.cc-search-input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
 .cc-search-field .cc-button { border-radius: 11px; }
 .cc-search-input::placeholder { color: var(--pencil); }
 .cc-search-hint, .cc-privacy p, .cc-results-summary, .cc-card-handle, .cc-card-location, .cc-role-label {

@@ -1,10 +1,15 @@
+import { useState } from "react";
 import { Link } from "@/shared/ui/router-link";
 import { PageHeader } from "@/shared/ui/workbench";
 import { InterviewReportList } from "./interview-report-list";
 import { PRIVACY_NOTE } from "../presentation";
 import "@/features/interview/interview-phase-four.css";
 
+const ELENA_AVATAR_SRC = `${import.meta.env.BASE_URL}interview/elena/elena-still.webp`;
+
 export function InterviewHome() {
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
   return (
     <div className="mi-page mi-hub">
       <PageHeader
@@ -37,12 +42,19 @@ export function InterviewHome() {
             </p>
           </div>
           <div className="mi-live-card-meta">
-            <img
-              className="mi-live-avatar"
-              src="/interview/elena/elena-still.webp"
-              alt="Elena Vance"
-              loading="lazy"
-            />
+            {avatarFailed ? (
+              <span className="mi-live-avatar mi-live-avatar-fallback" role="img" aria-label="Elena Vance">
+                EV
+              </span>
+            ) : (
+              <img
+                className="mi-live-avatar"
+                src={ELENA_AVATAR_SRC}
+                alt="Elena Vance"
+                decoding="async"
+                onError={() => setAvatarFailed(true)}
+              />
+            )}
             <div>
               <strong>Elena Vance</strong>
               <span>Principal Technical Recruiter &amp; Bar Raiser</span>

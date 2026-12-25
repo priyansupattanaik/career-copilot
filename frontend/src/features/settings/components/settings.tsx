@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
-import { CrossfadeLabel, SPRING_SNAP } from "@/components/ui/motion-system";
+import { CrossfadeLabel } from "@/components/ui/motion-system";
 import {
   checkUsernameAvailability,
   deleteAccount as deleteAccountRequest,
@@ -124,9 +124,10 @@ function SettingsFrame({
             >
               {active && (
                 <motion.span
-                  layoutId="settings-active-tab-pill"
                   className="motion-settings-tab-pill"
-                  transition={SPRING_SNAP}
+                  initial={{ opacity: 0, scale: 0.97 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
                   aria-hidden="true"
                 />
               )}
@@ -358,7 +359,7 @@ export function ProfileSettings() {
   return (
     <SettingsFrame
       title="Your profile"
-      description="Your professional record, résumé library and job search preferences."
+      description="Your professional record, resume library and job search preferences."
       rail="wide"
     >
       <span className="sr-only" aria-hidden="true">
@@ -372,10 +373,17 @@ export function ProfileSettings() {
 
 /* ——————————————————————————— Account ——————————————————————————— */
 
+function readFreshUsernameCache(): string | null {
+  if (usernameCache && Date.now() - usernameCache.ts < SETTINGS_CACHE_TTL_MS) {
+    return usernameCache.username;
+  }
+  return null;
+}
+
 function UsernameChangeCard() {
-  const [current, setCurrent] = useState("");
-  const [draft, setDraft] = useState("");
-  const [loaded, setLoaded] = useState(false);
+  const [current, setCurrent] = useState(() => readFreshUsernameCache() ?? "");
+  const [draft, setDraft] = useState(() => readFreshUsernameCache() ?? "");
+  const [loaded, setLoaded] = useState(() => readFreshUsernameCache() !== null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -388,9 +396,14 @@ function UsernameChangeCard() {
 
   useEffect(() => {
     let active = true;
-    setLoaded(false);
-    setLoadFailed(false);
-    setDraft("");
+    const hasFreshCache =
+      reloadTick === 0 &&
+      usernameCache !== null &&
+      Date.now() - usernameCache.ts < SETTINGS_CACHE_TTL_MS;
+    if (!hasFreshCache) {
+      setLoaded(false);
+      setLoadFailed(false);
+    }
     void getCachedProfileUsername(reloadTick > 0)
       .then((result) => {
         if (!active) return;
@@ -500,7 +513,9 @@ function UsernameChangeCard() {
         <>
           <p className="settings-value-line">
             Current{" "}
-            {current ? (
+            {!loaded ? (
+              <span className="settings-value-empty">Loading…</span>
+            ) : current ? (
               <Link href={`/${encodeURIComponent(current)}`}>@{current}</Link>
             ) : (
               <span className="settings-value-empty">No username yet</span>
@@ -570,22 +585,33 @@ type AccountIdentity = {
   loaded: boolean;
 };
 
+let identityCache: { data: AccountIdentity; ts: number } | null = null;
+
 /**
  * The signed-in identity is read from the browser auth client when one exists,
  * and otherwise from the authenticated session endpoint. Account deletion needs
  * a known address, so it must not depend on the browser SDK alone.
  */
 function useAccountIdentity() {
-  const [identity, setIdentity] = useState<AccountIdentity>({
-    email: "",
-    phone: "",
-    provider: "unknown",
-    loaded: false,
+  const [identity, setIdentity] = useState<AccountIdentity>(() => {
+    if (identityCache && Date.now() - identityCache.ts < SETTINGS_CACHE_TTL_MS) {
+      return identityCache.data;
+    }
+    return {
+      email: "",
+      phone: "",
+      provider: "unknown",
+      loaded: false,
+    };
   });
 
   useEffect(() => {
     let active = true;
     (async () => {
+      if (identityCache && Date.now() - identityCache.ts < SETTINGS_CACHE_TTL_MS) {
+        if (active) setIdentity(identityCache.data);
+        return;
+      }
       let email = "";
       let phone = "";
       let provider = "unknown";
@@ -613,12 +639,16 @@ function useAccountIdentity() {
         }
       }
       if (!active) return;
-      setIdentity({
+      const nextIdentity: AccountIdentity = {
         email,
         phone,
         provider: provider === "google" ? "google" : provider === "email" ? "email" : "unknown",
         loaded: true,
-      });
+      };
+      if (email) {
+        identityCache = { data: nextIdentity, ts: Date.now() };
+      }
+      setIdentity(nextIdentity);
     })();
     return () => {
       active = false;
@@ -744,7 +774,7 @@ function SessionCard({
       </div>
       <div className="settings-session-identity">
         <span className="settings-session-mark" aria-hidden="true">
-          {profileInitials(accountEmail.split("@")[0] || "A")}
+          {accountEmail ? profileInitials(accountEmail.split("@")[0]) : "·"}
         </span>
         <div>
           <strong>{providerLabel}</strong>
@@ -848,8 +878,8 @@ function DeleteAccountCard({ identity }: { identity: AccountIdentity }) {
         <h2>Delete account</h2>
         <p>
           Permanently removes your account and the candidate data stored with it:
-          profile, skills, experience, education, résumés and stored files, job
-          descriptions, résumé checks, interview records, study plans, saved jobs,
+          profile, skills, experience, education, resumes and stored files, job
+          descriptions, resume checks, interview records, study plans, saved jobs,
           activity and preferences.
         </p>
       </div>
@@ -1385,9 +1415,9 @@ function PrivacySettingsForm() {
         <div className="settings-toggle-list">
           <label className="settings-toggle">
             <span className="settings-toggle-copy">
-              <strong>Allow résumé processing</strong>
+              <strong>Allow resume processing</strong>
               <small>
-                Stored only. Uploading a résumé and confirming extraction is what
+                Stored only. Uploading a resume and confirming extraction is what
                 actually enables analysis.
               </small>
             </span>
@@ -1407,7 +1437,7 @@ function PrivacySettingsForm() {
               <strong>Allow job recommendations</strong>
               <small>
                 Stored only. Recommendations are generated from your saved preferences
-                and confirmed résumé.
+                and confirmed resume.
               </small>
             </span>
             <input
@@ -1509,7 +1539,7 @@ export function PrivacySettings() {
 const SETTINGS_META: Record<string, { title: string; description: string }> = {
   "/settings/profile": {
     title: "Your profile",
-    description: "Your professional record, résumé library and job search preferences.",
+    description: "Your professional record, resume library and job search preferences.",
   },
   "/settings/account": {
     title: "Your account",

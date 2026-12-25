@@ -13,6 +13,8 @@ export function DiscoveryControls({ state, onChange }: {
   state: ReturnType<typeof discoveryState>;
   onChange: (values: Record<string, string>) => void;
 }) {
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -76,41 +78,51 @@ export function DiscoveryControls({ state, onChange }: {
           </select>
         </div>
 
-        <details className="jobs-extra-filters">
-          <summary>
-            <CrossfadeLabel
-              value={active ? "count" : "plain"}
-              items={[
-                { id: "plain", label: "Filters" },
-                { id: "count", label: <>Filters (<span className="jobs-stable-num">{active}</span>)</> },
-              ]}
-            />
-          </summary>
-          <div className="jobs-filter-grid">
-            <div className="jobs-filter-field">
-              <label htmlFor="discovery-location">Location</label>
-              <input id="discovery-location" name="location" defaultValue={state.location} maxLength={100} placeholder="City or region" />
-            </div>
-            {controls.filter(([name]) => name !== "sort").map(([name, label, options]) => (
-              <div className="jobs-filter-field" key={name}>
-                <label htmlFor={`discovery-${name}`}>{label}</label>
-                <select id={`discovery-${name}`} name={name} defaultValue={state.values[name] || (name === "posted_days" ? "7" : "")}>
-                  <option value="">Any</option>
-                  {options
-                    .filter(([value]) => !(state.mode === "recommended" && name === "availability" && value === "unavailable"))
-                    .map(([value, copy]) => <option key={value} value={value}>{copy}</option>)}
-                </select>
-              </div>
-            ))}
-          </div>
-          <Button type="submit" className="jobs-apply-filters">Apply filters</Button>
-        </details>
+        <button
+          type="button"
+          className="wb-button wb-button-ghost jobs-filters-toggle"
+          aria-expanded={filtersOpen}
+          aria-controls="jobs-filter-drawer"
+          onClick={() => setFiltersOpen(open => !open)}
+        >
+          <CrossfadeLabel
+            value={active ? "count" : "plain"}
+            items={[
+              { id: "plain", label: "Filters" },
+              { id: "count", label: <>Filters (<span className="jobs-stable-num">{active}</span>)</> },
+            ]}
+          />
+          <CopilotIcon name="chevron-down" size={14} className={filtersOpen ? "jobs-filters-chevron is-open" : "jobs-filters-chevron"} />
+        </button>
 
         {hasReset ? (
           <Button type="button" variant="ghost" className="jobs-clear-btn" onClick={() => onChange({})}>
             Clear search and filters
           </Button>
         ) : null}
+      </div>
+
+      <div id="jobs-filter-drawer" className="jobs-filter-drawer" hidden={!filtersOpen}>
+        <div className="jobs-filter-grid">
+          <div className="jobs-filter-field">
+            <label htmlFor="discovery-location">Location</label>
+            <input id="discovery-location" name="location" defaultValue={state.location} maxLength={100} placeholder="City or region" />
+          </div>
+          {controls.filter(([name]) => name !== "sort").map(([name, label, options]) => (
+            <div className="jobs-filter-field" key={name}>
+              <label htmlFor={`discovery-${name}`}>{label}</label>
+              <select id={`discovery-${name}`} name={name} defaultValue={state.values[name] || ""}>
+                <option value="">Any</option>
+                {options
+                  .filter(([value]) => !(state.mode === "recommended" && name === "availability" && value === "unavailable"))
+                  .map(([value, copy]) => <option key={value} value={value}>{copy}</option>)}
+              </select>
+            </div>
+          ))}
+          <div className="jobs-filter-apply-cell">
+            <Button type="submit" className="jobs-apply-filters">Apply filters</Button>
+          </div>
+        </div>
       </div>
 
       {activeEntries.length > 0 ? (

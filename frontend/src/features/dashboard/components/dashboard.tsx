@@ -1,6 +1,6 @@
 import { ScoreMeter } from "@/shared/ui/score-meter";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { motion, useReducedMotion } from "motion/react";
+import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { Link } from "@/shared/ui/router-link";
 import { useWorkspaceBootstrap } from "@/features/workspace/bootstrap-context";
 import { buildDashboardView, type DashboardMetric } from "@/features/dashboard/model/dashboard-logic";
@@ -155,6 +155,10 @@ function heroSubtitle(step: number): string {
   return "Optional practice";
 }
 
+function formatMetricValue(value: string): string {
+  return value.replace("Not analysed", "Not analyzed");
+}
+
 function MetricLink({
   metric,
   icon,
@@ -166,12 +170,13 @@ function MetricLink({
   onReact: (emotion: MascotEmotion, message: string) => void;
   onReset: () => void;
 }) {
+  const displayValue = formatMetricValue(metric.value);
   const hoverEmotion: MascotEmotion =
     icon === "interview"
       ? "listening"
       : icon === "save"
         ? "excited"
-        : metric.value.endsWith("%") && Number.parseInt(metric.value, 10) >= 80
+        : displayValue.endsWith("%") && Number.parseInt(displayValue, 10) >= 80
           ? "happy"
           : "confused";
 
@@ -180,9 +185,9 @@ function MetricLink({
       ? "Ready to practice?"
       : icon === "save"
         ? "Open saved jobs"
-        : metric.value.endsWith("%") && Number.parseInt(metric.value, 10) >= 80
+        : displayValue.endsWith("%") && Number.parseInt(displayValue, 10) >= 80
           ? "Strong momentum"
-          : metric.value === "Not started" || metric.value === "Not analysed"
+          : displayValue === "Not started" || displayValue === "Not analyzed"
             ? "Add a resume"
             : "Check your gaps";
 
@@ -197,7 +202,7 @@ function MetricLink({
       onBlur={onReset}
     >
       <span>{metric.label}</span>
-      <b data-word={!/^\d/.test(metric.value)}>{metric.value.replace(" · ", ", ").replace("/100", "")}</b>
+      <b data-word={!/^\d/.test(displayValue)}>{displayValue.replace(" · ", ", ").replace("/100", "")}</b>
       <small>{metric.context}</small>
     </Link>
   );
@@ -365,16 +370,22 @@ export function Dashboard() {
                 <h1>{view.next.title}</h1>
                 <p>{heroSubtitle(view.next.step)}</p>
               </div>
-              <Link
-                className="ui-button"
-                href={view.next.actionHref}
-                onMouseEnter={() => triggerMascot("excited", "Let's go")}
-                onMouseLeave={clearMascotOverride}
-                onFocus={() => triggerMascot("excited", "Let's go")}
-                onBlur={clearMascotOverride}
-              >
-                {view.next.actionLabel}
-              </Link>
+              <div className="dash-action-cta-group">
+                <Link
+                  className="ui-button"
+                  href={view.next.actionHref}
+                  onMouseEnter={() => triggerMascot("excited", "Let's go")}
+                  onMouseLeave={clearMascotOverride}
+                  onFocus={() => triggerMascot("excited", "Let's go")}
+                  onBlur={clearMascotOverride}
+                >
+                  {view.next.actionLabel}
+                </Link>
+                <details className="dash-action-why">
+                  <summary>Why this action?</summary>
+                  <p>{view.next.description}</p>
+                </details>
+              </div>
             </div>
 
             <div className="dash-mascot-slot">
@@ -417,30 +428,30 @@ export function Dashboard() {
           <div className="tr-block-head">
             <h2 className="tr-block-title">Your work</h2>
             <div className="dash-view-switch" role="group" aria-label="Work layout">
-              {(["cards", "table"] as const).map((id) => {
-                const active = workView === id;
-                return (
-                  <motion.button
-                    key={id}
-                    type="button"
-                    className="tr-block-toggle dash-view-toggle"
-                    aria-pressed={active}
-                    onClick={() => setWorkView(id)}
-                    whileTap={tap}
-                    transition={SPRING_SNAP}
-                  >
-                    {active ? (
-                      <motion.span
-                        layoutId="dash-work-view-pill"
-                        className="dash-view-pill"
-                        transition={reduced ? { duration: 0 } : SPRING_SNAP}
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                    <span className="dash-view-toggle-label">{id === "cards" ? "Cards" : "Table"}</span>
-                  </motion.button>
-                );
-              })}
+              <LayoutGroup id="dash-work-view">
+                {(["cards", "table"] as const).map((id) => {
+                  const active = workView === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className="tr-block-toggle dash-view-toggle"
+                      aria-pressed={active}
+                      onClick={() => setWorkView(id)}
+                    >
+                      {active ? (
+                        <motion.span
+                          layoutId="dash-work-view-pill"
+                          className="dash-view-pill"
+                          transition={reduced ? { duration: 0 } : SPRING_SNAP}
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                      <span className="dash-view-toggle-label">{id === "cards" ? "Cards" : "Table"}</span>
+                    </button>
+                  );
+                })}
+              </LayoutGroup>
               <motion.button
                 type="button"
                 className="tr-block-toggle"
@@ -466,20 +477,20 @@ export function Dashboard() {
                 </WorkPane>
                 <WorkPane active={workView === "table"}>
                   <div className="dash-table-wrap">
-                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "14px" }}>
+                    <table className="dash-work-table">
                       <thead>
-                        <tr style={{ borderBottom: "1px solid var(--wb-divider)", textAlign: "left", color: "var(--wb-text-secondary)" }}>
-                          <th style={{ padding: "8px 10px" }}>Area</th>
-                          <th style={{ padding: "8px 10px" }}>Status</th>
-                          <th style={{ padding: "8px 10px" }}>Note</th>
+                        <tr>
+                          <th>Area</th>
+                          <th>Status</th>
+                          <th>Note</th>
                         </tr>
                       </thead>
                       <tbody>
                         {[view.resume, view.interview, view.saved].map((m) => (
-                          <tr key={m.label} style={{ borderBottom: "1px solid var(--wb-divider)" }}>
-                            <td style={{ padding: "10px" }}><Link href={m.href}>{m.label}</Link></td>
-                            <td className="dash-num" style={{ padding: "10px", fontWeight: 600 }}>{m.value}</td>
-                            <td style={{ padding: "10px", color: "var(--wb-text-secondary)" }}>{m.context}</td>
+                          <tr key={m.label}>
+                            <td><Link href={m.href}>{m.label}</Link></td>
+                            <td className="dash-num">{formatMetricValue(m.value)}</td>
+                            <td className="dash-work-note">{m.context}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -517,7 +528,6 @@ export function Dashboard() {
           ) : null}
         </section>
           {view.next.secondaryHref && view.next.secondaryLabel && <Link href={view.next.secondaryHref}>{view.next.secondaryLabel}</Link>}
-          <details><summary>Why this action?</summary><p>{view.next.description}</p></details>
           {ready && <>
             <h2>{ready.tier}</h2><p>{ready.hint.replace(/The next step is below\.|Follow the next step below\./g, "").trim()}</p>
               <div className="dash-contribs">

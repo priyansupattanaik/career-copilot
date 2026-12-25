@@ -16,7 +16,7 @@ import { routes } from "@/shared/routes";
 import { Link } from "@/shared/ui/router-link";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { useTheme } from "@/shared/theme";
-import { CrossfadeLabel, SPRING_PANEL, SPRING_TRACK } from "@/components/ui/motion-system";
+import { SPRING_PANEL } from "@/components/ui/motion-system";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -274,15 +274,13 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                         const active = Boolean(currentLocation(pathname, item));
                         return (
                           <Link key={item.href} href={item.href} aria-current={currentLocation(pathname, item)}
-                            title={label}
+                            aria-label={sidebarCollapsed ? label : undefined}
                             className="modern-rail-link"
                             onClick={event => markNavigation(event, item.href)}
                             {...prefetchProps(item.href)}>
                             {active && (
-                              <motion.span
-                                layoutId="sidebar-active-pill"
+                              <span
                                 className="modern-rail-active-pill"
-                                transition={SPRING_TRACK}
                                 aria-hidden="true"
                               />
                             )}
@@ -300,15 +298,13 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                         const active = Boolean(currentLocation(pathname, item));
                         return (
                           <Link key={item.href} href={item.href} aria-current={currentLocation(pathname, item)}
-                            title={label}
+                            aria-label={sidebarCollapsed ? label : undefined}
                             className="modern-rail-link"
                             onClick={event => markNavigation(event, item.href)}
                             {...prefetchProps(item.href)}>
                             {active && (
-                              <motion.span
-                                layoutId="sidebar-active-pill"
+                              <span
                                 className="modern-rail-active-pill"
-                                transition={SPRING_TRACK}
                                 aria-hidden="true"
                               />
                             )}
@@ -322,15 +318,13 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                   <div className="modern-rail-footer">
                     <nav className="marked-nav modern-rail-utility" aria-label="Account and settings">
                       <Link href={settings.href} aria-current={currentLocation(pathname, settings)}
-                        title="Settings"
+                        aria-label={sidebarCollapsed ? "Settings" : undefined}
                         className="modern-rail-link"
                         onClick={event => markNavigation(event, settings.href)}
                         {...prefetchProps(settings.href)}>
                         {Boolean(currentLocation(pathname, settings)) && (
-                          <motion.span
-                            layoutId="sidebar-active-pill"
+                          <span
                             className="modern-rail-active-pill"
-                            transition={SPRING_TRACK}
                             aria-hidden="true"
                           />
                         )}
@@ -339,7 +333,8 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                       </Link>
                     </nav>
                     <div className="modern-rail-account">
-                      <Link href={publicProfileHref} className="modern-rail-user" title={fullName}
+                      <Link href={publicProfileHref} className="modern-rail-user"
+                        aria-label={sidebarCollapsed ? fullName : undefined}
                         onClick={event => markNavigation(event, publicProfileHref)}
                         {...prefetchProps(publicProfileHref)}>
                         {avatar}
@@ -417,17 +412,14 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem onSelect={() => cycleTheme()}>
-                          <CrossfadeLabel
-                            value={resolvedTheme === "light" ? "dark" : "light"}
-                            items={[
-                              { id: "dark", label: <span className="workbench-label-swap"><CopilotIcon name="moon" size={16} /> Switch to dark mode</span> },
-                              { id: "light", label: <span className="workbench-label-swap"><CopilotIcon name="sun" size={16} /> Switch to light mode</span> },
-                            ]}
-                          />
+                          <span className="workbench-label-swap">
+                            <CopilotIcon name={resolvedTheme === "light" ? "moon" : "sun"} size={16} />{" "}
+                            {resolvedTheme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+                          </span>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem isDanger onSelect={() => void logout()} disabled={loggingOut} {...prefetchProps("/sign-in")}>
-                          <CopilotIcon name="logout" size={16} /> <CrossfadeLabel value={loggingOut ? "Signing out…" : "Log out"} labels={["Signing out…", "Log out"]} />
+                          <CopilotIcon name="logout" size={16} /> <span>{loggingOut ? "Signing out…" : "Log out"}</span>
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenuPortal>
@@ -532,7 +524,7 @@ export function WorkspaceShell({ children, rail = "standard" }: { children: Reac
               </nav>
               <div className="workbench-more-footer">
                 <button type="button" className="wb-button wb-button-destructive" onClick={() => void logout()} disabled={loggingOut} {...prefetchProps("/sign-in")}>
-                  <CopilotIcon name="logout" size={16} /> <CrossfadeLabel value={loggingOut ? "Signing out…" : "Log out"} labels={["Signing out…", "Log out"]} />
+                  <CopilotIcon name="logout" size={16} /> <span>{loggingOut ? "Signing out…" : "Log out"}</span>
                 </button>
               </div>
             </SheetContent>

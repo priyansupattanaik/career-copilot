@@ -206,9 +206,10 @@ function LazyBoundary({
 function initialAuthState(): "loading" | "ok" | "no" {
   if (typeof window === "undefined") return "loading";
   if (isDemoSession()) return "ok";
-  // Optimistic: token present → enter workspace immediately; revalidate once in background.
-  if (window.localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY)) return "ok";
-  return "no";
+  const token = window.localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY)?.trim();
+  if (!token || token === "null" || token === "undefined") return "no";
+  // Validate token before mounting workspace shell so stale/revoked tokens redirect cleanly.
+  return "loading";
 }
 
 function ProtectedRoute() {
@@ -224,33 +225,37 @@ function ProtectedRoute() {
         active = false;
       };
     }
-    const token = window.localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
-    if (!token) {
+    const token = window.localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY)?.trim();
+    if (!token || token === "null" || token === "undefined") {
+      window.localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
       setState("no");
       return () => {
         active = false;
       };
     }
-    // Keep UX instant; confirm token against API in background.
-    setState("ok");
     void (async () => {
       try {
         const client = createClient();
         const { data, error } = await client.auth.getUser();
         if (!active) return;
-        if (error || !data?.user) {
-          // Log out only on definitive rejections. Transient server failures
-          // (5xx) and unreachable backends keep the optimistic session; later
-          // API 401s still fire career-copilot:auth-expired.
-          if (!error || isDefinitiveSessionRejection(error)) {
-            window.localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
-            setState("no");
-          }
+        if (!error && data?.user) {
+          setState("ok");
+          return;
+        }
+        // Log out only on definitive rejections. Transient server failures
+        // (5xx) and unreachable backends keep the session; later
+        // API 401s still fire career-copilot:auth-expired.
+        if (!error || isDefinitiveSessionRejection(error)) {
+          window.localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+          setState("no");
+        } else {
+          setState("ok");
         }
       } catch {
         // Transient network failure: do not boot the user out when a token is present.
         // Subsequent API 401s still fire career-copilot:auth-expired.
         if (!active) return;
+        setState("ok");
       }
     })();
     return () => {
@@ -270,7 +275,7 @@ function ProtectedRoute() {
   }, []);
 
   if (state === "loading") {
-    return <RouteFallback label="Checking session…" />;
+    return <RouteFallback label="Checking your session…" />;
   }
   if (state === "no") {
     return (

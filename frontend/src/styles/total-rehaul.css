@@ -76,7 +76,12 @@ time,
 
 /* Active nav pill ink must flip atomically with its background on theme switch.
    Overrides the delayed color transition in marked-page.css so no frame shows
-   light ink on a light pill (or dark ink on a dark pill). */
+   light ink on a light pill (or dark ink on a dark pill), and no faint gray flash. */
+.modern-rail .marked-nav a,
+.modern-rail .marked-nav a:not([aria-current]) {
+  transition: none;
+}
+
 .modern-rail .marked-nav a[aria-current] {
   background: var(--wb-active-pill-bg);
   color: var(--wb-active-pill-ink);
@@ -928,7 +933,9 @@ html[data-theme="dark"] .landing-page .lh-root {
   background: var(--wb-panel);
 }
 
-.modern-rail-user {
+.modern-rail-user,
+.modern-rail-user:hover,
+.modern-rail-user:visited {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -936,6 +943,7 @@ html[data-theme="dark"] .landing-page .lh-root {
   flex: 1;
   text-decoration: none;
   color: var(--wb-text);
+  transition: none;
 }
 
 .modern-rail-user-meta {
@@ -948,9 +956,11 @@ html[data-theme="dark"] .landing-page .lh-root {
 .modern-rail-user-meta strong {
   font-size: 13px;
   font-weight: 600;
+  color: var(--wb-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: none;
 }
 
 .modern-rail-user-meta small {
@@ -959,6 +969,18 @@ html[data-theme="dark"] .landing-page .lh-root {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: none;
+}
+
+[data-theme="dark"] .modern-rail-user,
+[data-theme="dark"] .modern-rail-user:hover,
+[data-theme="dark"] .modern-rail-user:visited,
+[data-theme="dark"] .modern-rail-user-meta strong {
+  color: var(--wb-text, #ededed);
+}
+
+[data-theme="dark"] .modern-rail-user-meta small {
+  color: var(--wb-text-secondary, #a3a3a3);
 }
 
 .modern-rail-signout {

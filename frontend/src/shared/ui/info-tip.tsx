@@ -1,9 +1,11 @@
 // The tip holds moved explanations so the page stays short.
 import { useEffect, useId, useLayoutEffect, useRef, useState, type JSX } from "react";
 import type * as React from "react";
+import { createPortal } from "react-dom";
 import "./info-tip.css";
 
 const VIEWPORT_MARGIN = 12;
+const PANEL_GAP = 6;
 
 export function InfoTip({ label, content }: { label: string; content: React.ReactNode }): JSX.Element {
   const panelId = useId();
@@ -12,13 +14,13 @@ export function InfoTip({ label, content }: { label: string; content: React.Reac
   const panelRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [place, setPlace] = useState<"below" | "above">("below");
-  const [shift, setShift] = useState(0);
+  const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
   const [frame, setFrame] = useState(0);
 
   useEffect(() => {
     if (open) return;
     setPlace("below");
-    setShift(0);
+    setCoords(null);
   }, [open]);
 
   useLayoutEffect(() => {
@@ -29,30 +31,37 @@ export function InfoTip({ label, content }: { label: string; content: React.Reac
 
     const buttonBox = button.getBoundingClientRect();
     const panelBox = panel.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - buttonBox.bottom;
-    const spaceAbove = buttonBox.top;
-    let nextPlace = place;
-    if (place === "below" && spaceBelow < panelBox.height + VIEWPORT_MARGIN && spaceAbove > spaceBelow) {
-      nextPlace = "above";
-    } else if (place === "above" && spaceAbove < panelBox.height + VIEWPORT_MARGIN && spaceBelow > spaceAbove) {
-      nextPlace = "below";
-    }
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
 
-    const unshiftedLeft = panelBox.left - shift;
-    let nextShift = 0;
-    if (unshiftedLeft < VIEWPORT_MARGIN) nextShift = VIEWPORT_MARGIN - unshiftedLeft;
-    if (unshiftedLeft + nextShift + panelBox.width > window.innerWidth - VIEWPORT_MARGIN) {
-      nextShift = window.innerWidth - VIEWPORT_MARGIN - panelBox.width - unshiftedLeft;
-    }
-    const rounded = Math.round(nextShift);
-    if (nextPlace !== place) setPlace(nextPlace);
-    if (rounded !== shift) setShift(rounded);
-  }, [open, place, shift, content, frame]);
+    const spaceBelow = vh - buttonBox.bottom - VIEWPORT_MARGIN;
+    const spaceAbove = buttonBox.top - VIEWPORT_MARGIN;
+    const nextPlace: "below" | "above" =
+      spaceBelow < panelBox.height + PANEL_GAP && spaceAbove > spaceBelow ? "above" : "below";
+
+    const rawTop =
+      nextPlace === "above"
+        ? buttonBox.top - panelBox.height - PANEL_GAP
+        : buttonBox.bottom + PANEL_GAP;
+    const maxTop = Math.max(VIEWPORT_MARGIN, vh - panelBox.height - VIEWPORT_MARGIN);
+    const top = Math.round(Math.min(Math.max(rawTop, VIEWPORT_MARGIN), maxTop));
+
+    const preferRightAlign = buttonBox.left + panelBox.width > vw - VIEWPORT_MARGIN;
+    const rawLeft = preferRightAlign ? buttonBox.right - panelBox.width : buttonBox.left;
+    const maxLeft = Math.max(VIEWPORT_MARGIN, vw - panelBox.width - VIEWPORT_MARGIN);
+    const left = Math.round(Math.min(Math.max(rawLeft, VIEWPORT_MARGIN), maxLeft));
+
+    setPlace((prev) => (prev === nextPlace ? prev : nextPlace));
+    setCoords((prev) => (prev && prev.top === top && prev.left === left ? prev : { top, left }));
+  }, [open, content, frame]);
 
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (!rootRef.current?.contains(target) && !panelRef.current?.contains(target)) {
+        setOpen(false);
+      }
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
@@ -73,6 +82,27 @@ export function InfoTip({ label, content }: { label: string; content: React.Reac
     };
   }, [open]);
 
+  const panel = (
+    <div
+      ref={panelRef}
+      id={panelId}
+      className="info-tip__panel"
+      role="dialog"
+      aria-modal={false}
+      aria-live="polite"
+      aria-label={label}
+      hidden={!open}
+      data-place={place}
+      style={
+        coords
+          ? { top: `${coords.top}px`, left: `${coords.left}px`, visibility: "visible" }
+          : { top: "0px", left: "0px", visibility: "hidden" }
+      }
+    >
+      {typeof content === "string" ? <p>{content}</p> : content}
+    </div>
+  );
+
   return (
     <span className="info-tip" ref={rootRef}>
       <button
@@ -88,20 +118,7 @@ export function InfoTip({ label, content }: { label: string; content: React.Reac
           ?
         </span>
       </button>
-      <div
-        ref={panelRef}
-        id={panelId}
-        className="info-tip__panel"
-        role="dialog"
-        aria-modal={false}
-        aria-live="polite"
-        aria-label={label}
-        hidden={!open}
-        data-place={place}
-        style={shift === 0 ? undefined : { transform: `translateX(${shift}px)` }}
-      >
-        {typeof content === "string" ? <p>{content}</p> : content}
-      </div>
+      {typeof document !== "undefined" ? createPortal(panel, document.body) : panel}
     </span>
   );
 }

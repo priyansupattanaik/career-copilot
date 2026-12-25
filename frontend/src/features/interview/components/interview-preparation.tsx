@@ -270,7 +270,7 @@ export function InterviewPreparationHome() {
             <aside className="mi-stack mi-sticky">
               <section className="mi-card" aria-labelledby="mi-method-title">
                 <p className="mi-overline">How this works</p>
-                <h2 id="mi-method-title" style={{ fontFamily: "var(--font-display)", fontSize: 22 }}>Word overlap, honestly labelled</h2>
+                <h2 id="mi-method-title" style={{ fontFamily: "var(--font-display)", fontSize: 22 }}>Word overlap, honestly labeled</h2>
                 <ul className="mi-summary-list">
                   <li>The percentage compares job-description wording with resume wording.</li>
                   <li>It is not a hiring prediction, readiness score, or assessment of ability.</li>
