@@ -254,7 +254,8 @@ async def _verified_review(call, resume_text, job_description, base, pillars, ke
                 ),
                 schema_model=NvidiaAtsReviewOutput,
                 timeout_seconds=18.0,
-                allow_repair=attempt == 0,
+                max_retries=0,
+                allow_repair=False,
             )
             review = NvidiaAtsReviewOutput.model_validate(result)
             if any(b.original_bullet not in resume_text for b in review.bullet_critiques) or any(
@@ -304,7 +305,7 @@ async def evaluate_ats_v2_with_nvidia(
     if allow_ai and (injected_nvidia_call or getattr(settings, "nvidia_configured", False)):
         try:
             call = injected_nvidia_call or NvidiaClient(settings).generate_structured
-            async with asyncio.timeout(90):
+            async with asyncio.timeout(22):
                 review = await _verified_review(
                     call, resume_text, job_description, base, pillars, keyword_score, domain_gate
                 )

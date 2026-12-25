@@ -491,7 +491,7 @@ function ResumeLibrary() {
 
   return (
     <section className="ra-section" aria-label="Stored resumes">
-      {error ? <InlineNotice tone="error" message={error} /> : null}
+      {resumes.length && error ? <InlineNotice tone="error" message={error} /> : null}
       {message ? <StatusNote>{message}</StatusNote> : null}
       {!resumes.length && !error ? (
         <section className="library-start">
@@ -716,7 +716,7 @@ function AtsHistoryList() {
 
   return (
     <section className="ra-section" aria-label="Past resume checks">
-      {error ? <ErrorBanner>{error}</ErrorBanner> : null}
+      {analyses.length && error ? <ErrorBanner>{error}</ErrorBanner> : null}
       {message ? <StatusNote>{message}</StatusNote> : null}
       {analyses.length ? (
         <div className="ra-history-tools">
@@ -873,8 +873,9 @@ function SectionEntries({
   if (!lines?.length) {
     return <p className="ra-block-empty">No content extracted for this section.</p>;
   }
+  const isSkills = section === "skills";
   return (
-    <div className="ra-entries">
+    <div className={isSkills ? "ra-entries ra-entries--skills" : "ra-entries"}>
       {lines.map((entry, index) => (
         <div key={index} className="ra-entry">
           {editable ? (
@@ -882,7 +883,7 @@ function SectionEntries({
               aria-label={`Edit ${section.replaceAll("_", " ")} entry ${index + 1}`}
               value={entry}
               onChange={event => onEdit?.(index, event.target.value)}
-              rows={Math.min(6, Math.max(2, entry.split("\n").length))}
+              rows={isSkills ? 1 : Math.min(6, Math.max(2, entry.split("\n").length))}
             />
           ) : (
             entry
@@ -915,7 +916,15 @@ function ExtractionPanel({
   onAdd?: (section: string) => void;
 }) {
   const entries = Object.entries(sections || {});
-  const contentCount = entries.reduce((total, [, lines]) => total + lines.length, 0);
+  const normalizedAuth = authoritativeText?.trim() || "";
+  const isRedundantWithAuthoritative =
+    Boolean(normalizedAuth) &&
+    !editable &&
+    entries.length === 1 &&
+    (entries[0][1].join("\n").trim() === normalizedAuth ||
+      (entries[0][0] === "body" && entries[0][1].length === 1));
+  const visibleEntries = isRedundantWithAuthoritative ? [] : entries;
+  const contentCount = visibleEntries.reduce((total, [, lines]) => total + lines.length, 0);
   const isResume = title.toLowerCase().startsWith("resume");
   return (
     <article id={isResume ? "review-resume" : "review-job"} className="ra-docpanel ui-card">
@@ -934,9 +943,19 @@ function ExtractionPanel({
         </span>
       </div>
       <p className="ra-docpanel-meta">
-        <span>{entries.length ? `${entries.length} sections` : "Raw text"}</span>
+        <span>
+          {visibleEntries.length
+            ? `${visibleEntries.length} ${visibleEntries.length === 1 ? "section" : "sections"}`
+            : "Raw text"}
+        </span>
         <span aria-hidden="true">·</span>
-        <span>{contentCount ? `${contentCount} entries` : "Needs review"}</span>
+        <span>
+          {contentCount
+            ? `${contentCount} ${contentCount === 1 ? "entry" : "entries"}`
+            : authoritativeText
+              ? "1 entry"
+              : "Needs review"}
+        </span>
         {editable ? (
           <>
             <span aria-hidden="true">·</span>
@@ -951,9 +970,9 @@ function ExtractionPanel({
           <pre tabIndex={0} className="ra-block-empty ra-block-fallback">{authoritativeText}</pre>
         </section>
       )}
-      {entries.length ? (
+      {visibleEntries.length ? (
         <div className="ra-blocks">
-          {entries.map(([section, lines]) => (
+          {visibleEntries.map(([section, lines]) => (
             <section className="ra-block" key={section}>
               <div className="ra-block-head">
                 <h3>{section.replaceAll("_", " ")}</h3>

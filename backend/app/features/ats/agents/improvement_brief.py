@@ -249,11 +249,6 @@ async def evaluate_ats_domain_gate(
     }
     for provider in preferred_llm_providers(settings):
         try:
-            timeout = _optional_timeout(
-                settings,
-                "groq_timeout_seconds" if provider == "groq" else "nvidia_timeout_seconds",
-                _OPTIONAL_BRIEF_TIMEOUT_SECONDS,
-            )
             client = GroqClient(settings) if provider == "groq" else NvidiaClient(settings)
             result = await asyncio.wait_for(
                 client.generate_structured(
@@ -261,8 +256,11 @@ async def evaluate_ats_domain_gate(
                     user_payload=payload,
                     schema_model=AtsDomainGateResult,
                     temperature=0.1,
+                    timeout_seconds=10.0,
+                    max_retries=0,
+                    allow_repair=False,
                 ),
-                timeout=timeout,
+                timeout=10.0,
             )
             return {
                 "decision": result.decision,
