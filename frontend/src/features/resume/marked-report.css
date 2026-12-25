@@ -10,8 +10,10 @@
   min-height: 1em;
 }
 .annotated-line { margin-block: 16px; }
-.annotated-line summary { display: inline-flex; align-items: center; gap: 8px; color: var(--link-ink); cursor: pointer; font-size: 14px; font-weight: 620; }
-.annotated-line summary::before { content: "↳"; font-size: 18px; }
+.annotated-line summary { display: inline-flex; align-items: center; gap: 8px; color: var(--link-ink); cursor: pointer; font-size: 14px; font-weight: 620; list-style: none; }
+.annotated-line summary::-webkit-details-marker { display: none; }
+.annotated-line-chevron { flex-shrink: 0; transition: transform 150ms linear; }
+.annotated-line details[open] .annotated-line-chevron { transform: rotate(180deg); }
 .annotated-line details p { font-size: 14px; }
 [data-marked] .resume-paper .paper-caution { border-top: 1px solid var(--rule); padding-top: 14px; font-size: 14px; margin-top: 26px; }
 [data-marked] .resume-paper .paper-empty { margin-top: 18px; max-width: 46ch; font-size: 19px; }
@@ -77,7 +79,7 @@
   .marked-report .ra-source-list { gap: 12px; }
 }
 
-.annotated-line details:not([open]) summary span:nth-child(2), .annotated-line details[open] summary span:first-child { display:none; }
+.annotated-line details:not([open]) summary .annotated-line-hide, .annotated-line details[open] summary .annotated-line-show { display:none; }
 .annotated-line summary { flex-wrap:wrap; min-height:44px; }
 
 .marked-report {gap:16px;}
@@ -94,6 +96,8 @@
 .resume-paper mark {background:var(--marker);color:var(--brand-blue-ink);}
 .report-margin:only-child {grid-column:1/-1;}
 .marked-report .gap-term {color:var(--red-pen);text-decoration:none;}
+.marked-report [data-status="partial_match"] .gap-term { color: #b45309; }
+[data-theme="dark"] .marked-report [data-status="partial_match"] .gap-term { color: #fbbf24; }
 .report-heading h1 {font-size:clamp(32px,4.4vw,58px);}
 @media(max-width:860px){.report-intro > * {grid-column:1/-1;} .report-spread {grid-template-columns:minmax(0,1fr);} .resume-paper,.report-margin,.report-record > section {padding:20px;}}
 @media (prefers-reduced-motion: reduce) {

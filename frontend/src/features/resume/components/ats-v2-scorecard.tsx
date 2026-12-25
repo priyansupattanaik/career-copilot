@@ -41,7 +41,7 @@ function signals(key: Key, s: Pillar["signals"]) {
     case "role_skill_evidence":
       return [`${s.proven_in_experience} proven in experience`, `${s.skills_list_only} listed only`, `${s.missing_required} required missing`];
     case "experience_seniority":
-      return [`${s.experience_years} yrs detected`, `${s.dated_roles} dated roles`, `${s.minimum_years} yrs target`];
+      return [`${s.experience_years} yrs detected`, `${s.dated_roles} ${s.dated_roles === 1 ? "dated role" : "dated roles"}`, `${s.minimum_years} yrs target`];
     case "impact_bullet_quality":
       return [`${s.bullets_analyzed} bullets`, `${s.quantified_bullets} quantified`, `${s.strong_verb_bullets} strong verbs`];
     case "ats_parseability":

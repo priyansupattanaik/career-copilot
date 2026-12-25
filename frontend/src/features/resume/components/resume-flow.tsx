@@ -1723,7 +1723,10 @@ function ResumePage({ analysis, evidence }: { analysis: Analysis; evidence: Evid
               <div key={index} className="annotated-line">
                 <MarkedLine line={line} matches={matches} />
                 <details>
-                  <summary><span>Show evidence</span><span>Hide evidence</span> for {labels.join(", ")}</summary>
+                  <summary>
+                    <CopilotIcon name="expand" size={14} className="annotated-line-chevron" />
+                    <span className="annotated-line-show">Show evidence</span><span className="annotated-line-hide">Hide evidence</span> for {labels.join(", ")}
+                  </summary>
                   {matches.map(row => (
                     <p key={row.id}>{evidenceStatus(row.match_status)}: {evidenceOrigin(row, analysis.source_integrity)}</p>
                   ))}
@@ -1815,6 +1818,7 @@ function ReportReader({ reportId }: { reportId: string }) {
     { label: "Partial matches", terms: analysis.summary?.partial_terms, type: null, status: "partial_match" },
   ].map(group => ({
     label: group.label,
+    status: group.status,
     terms: uniqueTerms(metrics.complete
       ? evidence.filter(row => row.match_status === group.status && (!group.type || row.requirement_type === group.type)).map(row => row.requirement_text)
       : group.terms ?? evidence.filter(row => row.match_status === group.status && (!group.type || row.requirement_type === group.type)).map(row => row.requirement_text)),
@@ -1826,7 +1830,7 @@ function ReportReader({ reportId }: { reportId: string }) {
   ]).filter(term => !gapGroups.some(group => group.terms.includes(term)) &&
     !evidence.some(row => row.match_status !== "not_found" && row.requirement_text.toLowerCase() === term.toLowerCase()));
   if (recordedMissing.length && !metrics.complete) {
-    gapGroups.push({ label: "Other terms not found", terms: recordedMissing });
+    gapGroups.push({ label: "Other terms not found", status: "not_found", terms: recordedMissing });
   }
   const hasGaps = gapGroups.some(group => group.terms.length > 0);
 
@@ -1887,7 +1891,7 @@ function ReportReader({ reportId }: { reportId: string }) {
         {hasGaps ? (
           <>
           <dl className="ra-gap-summary">{gapGroups.filter(group => group.terms.length > 0).map(group =>
-            <div key={group.label}><dt>{group.label}</dt><dd>{group.terms.map(term => <span className="gap-term" key={term}>{term}</span>)}</dd></div>)}</dl>
+            <div key={group.label} data-status={group.status}><dt>{group.label}</dt><dd>{group.terms.map(term => <span className="gap-term" key={term}>{term}</span>)}</dd></div>)}</dl>
           <a href="#requirement-evidence">Review requirement evidence</a></>
         ) : <p>{metrics.complete ? "No gaps were recorded in the scored requirements." : "No gap list was saved."}</p>}
       </section>
@@ -1910,7 +1914,6 @@ function ReportReader({ reportId }: { reportId: string }) {
       <div className="report-record">
         <section className="ra-result-panel" aria-labelledby="report-sources">
           <h2 id="report-sources">Referenced sources</h2>
-          {!analysis.source_integrity && <p className="ra-sub">This report has no confirmed-source record.</p>}
           <dl className="ra-source-list">
             <div><dt>Resume</dt><dd>{resumeLabel(analysis)}</dd></div>
             <div><dt>Job description</dt><dd>{jdLabel(analysis)}</dd></div>
@@ -1947,7 +1950,7 @@ function ReportReader({ reportId }: { reportId: string }) {
         <h2 id="report-evidence-title">Requirement evidence</h2>
         <p className="ra-sub">{analysis.source_integrity
           ? "Quotes are linked to entries in the confirmed source. Provenance is shown where it is available."
-          : "Matched text may come from the extraction or reviewed resume sections. This legacy report does not retain evidence origin."}</p>
+          : "Matched text is drawn from your reviewed resume sections."}</p>
         {state.evidence === null ? (
           <div className="ra-evidence-unavailable"><ErrorBanner>We couldn't load the evidence for this report.</ErrorBanner><Button variant="secondary" onClick={retry}>Retry evidence</Button></div>
         ) : evidence.length ? (
@@ -1971,13 +1974,16 @@ function ReportReader({ reportId }: { reportId: string }) {
                     </div>
                     <div className="ra-evidence-quote">
                       {row.resume_evidence_text && (row.match_status === "strong_match" || row.match_status === "partial_match")
-                        ? <><p className="ra-evidence-type">{evidenceOrigin(row, analysis.source_integrity)}</p><p className="ra-evidence-text">“{row.resume_evidence_text}”</p></>
+                        ? <>
+                            {analysis.source_integrity ? <p className="ra-evidence-type">{evidenceOrigin(row, analysis.source_integrity)}</p> : null}
+                            <p className="ra-evidence-text">“{row.resume_evidence_text}”</p>
+                          </>
                         : <p>{row.match_status === "not_found" ? "No matching evidence was identified." : row.match_status === "unavailable" ? "Original source was deleted; evidence text is no longer available." : "No matched text is available."}</p>}
                       {(row.resume_section || alias) && <p className="ra-evidence-type">{[row.resume_section?.replaceAll("_", " "), alias && `Alias: ${alias}`].filter(Boolean).join(", ")}</p>}
                     </div>
                     <div className="ra-evidence-outcome">
                       <span className="ra-match-status" data-status={row.match_status}>{evidenceStatus(row.match_status)}</span>
-                      {contribution !== null && <span className="ra-evidence-contribution">{contribution} percentage points</span>}
+                      {contribution !== null && <span className="ra-evidence-contribution">{Number(contribution.toFixed(1))} percentage points</span>}
                     </div>
                   </li>
                 );

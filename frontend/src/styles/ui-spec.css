@@ -25,8 +25,8 @@
 .workbench-shell .wb-page-description { margin-top:8px; color:var(--pencil); }
 .workbench-shell :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea) { border-radius:var(--radius-control, 12px); font-family:var(--body-face); }
 .wb-sheet-content[data-workspace-overlay], .wb-dropdown-content { border:0; border-radius:var(--radius-sheet, 24px); background:var(--sheet); color:var(--pen); box-shadow:var(--wb-shadow); }
-.ui-ring { --value:0; width:176px; aspect-ratio:1; border-radius:50%; display:grid; place-items:center; font:800 54px/1 var(--body-face); font-variant-numeric:tabular-nums; letter-spacing:-.05em; background:radial-gradient(closest-side,var(--sheet) 76%,transparent 77%),conic-gradient(var(--cobalt) calc(var(--value)*1%),var(--track) 0); }
-.ui-ring strong { font-variant-numeric:tabular-nums; min-width:4ch; text-align:center; }
+.ui-ring { --value:0; width:176px; aspect-ratio:1; border-radius:50%; display:grid; place-items:center; font:800 54px/1 var(--body-face); font-variant-numeric:tabular-nums; letter-spacing:-.05em; background:radial-gradient(closest-side,var(--sheet) 82%,transparent 83%),conic-gradient(var(--cobalt) calc(var(--value)*1%),var(--track) 0); }
+.ui-ring strong { font-size:clamp(1.5rem, 2vw, 2rem); line-height:1; font-variant-numeric:tabular-nums; min-width:4ch; text-align:center; }
 .ui-word { display:inline-block; }
 @keyframes ui-enter { from { opacity:0; } to { opacity:1; } }
 @keyframes ui-up { from { opacity:0; } to { opacity:1; } }
