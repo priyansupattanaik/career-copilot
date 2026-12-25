@@ -47,20 +47,33 @@
 }
 
 /* Settings Phase 2 — Essential accessibility & contrast corrections (feature-scoped) */
-.feature-page.settings-page :is(.btn-primary, .button-primary, .wb-button-primary, button[class*="primary"], button[type="submit"]:not(.btn-ghost):not(.wb-button-ghost)) {
+.feature-page.settings-page :is(.btn-primary, .button-primary, .wb-button-primary, button[class*="primary"], button[type="submit"]:not(.btn-ghost):not(.wb-button-ghost)):not(:disabled) {
   background: var(--brand-blue);
   background-color: var(--brand-blue);
   border-color: var(--brand-blue);
   color: var(--brand-blue-ink);
 }
-[data-theme="dark"] .feature-page.settings-page :is(.btn-primary, .button-primary, .wb-button-primary, button[class*="primary"], button[type="submit"]:not(.btn-ghost):not(.wb-button-ghost)) {
+[data-theme="dark"] .feature-page.settings-page :is(.btn-primary, .button-primary, .wb-button-primary, button[class*="primary"], button[type="submit"]:not(.btn-ghost):not(.wb-button-ghost)):not(:disabled) {
   background: var(--brand-blue);
   background-color: var(--brand-blue);
   border-color: var(--brand-blue);
   color: var(--brand-blue-ink);
 }
-.feature-page.settings-page :is(.btn-primary, .button-primary, .wb-button-primary, button[class*="primary"]):disabled {
-  opacity: 0.48;
+.feature-page.settings-page :is(.btn-primary, .button-primary, .wb-button-primary, button[class*="primary"], button[type="submit"]:not(.btn-ghost):not(.wb-button-ghost)):disabled {
+  opacity: 1;
+  background: #e9edf5;
+  background-color: #e9edf5;
+  border-color: #d5dce8;
+  color: #5b6475;
+  cursor: not-allowed;
+}
+[data-theme="dark"] .feature-page.settings-page :is(.btn-primary, .button-primary, .wb-button-primary, button[class*="primary"], button[type="submit"]:not(.btn-ghost):not(.wb-button-ghost)):disabled {
+  opacity: 1;
+  background: #181c24;
+  background-color: #181c24;
+  border-color: #2a303c;
+  color: #9ca3af;
+  cursor: not-allowed;
 }
 .feature-page.settings-page .settings-save-actions :is(.btn-primary, .button-primary, .wb-button-primary, button[class*="primary"]):disabled {
   opacity: 0.48;
