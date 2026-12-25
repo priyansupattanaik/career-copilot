@@ -523,7 +523,7 @@ a.wb-button-primary {
   transform: none;
 }
 
-.wb-button-primary:disabled {
+:is(.wb-button-primary, .button-primary, .btn-primary):disabled {
   opacity: 1;
   background: #e9edf5;
   border-color: #d5dce8;
@@ -531,7 +531,7 @@ a.wb-button-primary {
   cursor: not-allowed;
 }
 
-[data-theme="dark"] .wb-button-primary:disabled {
+[data-theme="dark"] :is(.wb-button-primary, .button-primary, .btn-primary):disabled {
   opacity: 1;
   background: #181c24;
   border-color: #2a303c;
@@ -1582,14 +1582,14 @@ a.wb-button-primary {
 }
 :is(.workbench-shell, [data-workspace-overlay]) .wb-button-primary:hover:not(:disabled) { background: var(--wb-action-hover); }
 :is(.workbench-shell, [data-workspace-overlay]) .wb-button-primary:active:not(:disabled) { background: var(--wb-action-active); }
-:is(.workbench-shell, [data-workspace-overlay]) .wb-button-primary:disabled {
+:is(.workbench-shell, [data-workspace-overlay]) :is(.wb-button-primary, .button-primary, .btn-primary):disabled {
   opacity: 1;
   background: #e9edf5;
   border-color: #d5dce8;
   color: #5b6475;
   cursor: not-allowed;
 }
-[data-theme="dark"] :is(.workbench-shell, [data-workspace-overlay]) .wb-button-primary:disabled {
+[data-theme="dark"] :is(.workbench-shell, [data-workspace-overlay]) :is(.wb-button-primary, .button-primary, .btn-primary):disabled {
   opacity: 1;
   background: #181c24;
   border-color: #2a303c;

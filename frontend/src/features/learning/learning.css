@@ -702,12 +702,13 @@
   color: var(--brand-blue-ink);
   border-color: transparent;
 }
-.workspace .lp-page.lp-home .lp-modes > button.wb-button[aria-pressed="true"] .lp-mode-badge {
-  background: var(--brand-blue-ink);
-  color: var(--brand-blue) !important;
-  border: 1px solid color-mix(in srgb, var(--brand-blue-ink) 20%, transparent);
+.workspace .lp-page.lp-home .lp-modes > button.wb-button.wb-button-primary[aria-pressed="true"] span.lp-mode-badge {
+  background: #ffffff;
+  color: #1d4ed8 !important;
+  opacity: 1;
+  border: 1px solid rgba(29, 78, 216, 0.22);
 }
-[data-theme="dark"] .workspace .lp-page.lp-home .lp-modes > button.wb-button[aria-pressed="true"] .lp-mode-badge {
+[data-theme="dark"] .workspace .lp-page.lp-home .lp-modes > button.wb-button.wb-button-primary[aria-pressed="true"] span.lp-mode-badge {
   background: #0D1017;
   color: #FFFFFF !important;
   border: 1px solid rgba(255, 255, 255, 0.2);
