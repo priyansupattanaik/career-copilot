@@ -50,8 +50,24 @@ export function resolveTheme(theme: ThemePreference = readStoredTheme()): Resolv
 export function applyThemeToDocument(theme: ThemePreference = readStoredTheme()): void {
   if (typeof document !== "undefined") {
     const resolved = resolveTheme(theme);
-    document.documentElement.setAttribute("data-theme", resolved);
-    document.documentElement.style.colorScheme = resolved;
+    const root = document.documentElement;
+    if (root.getAttribute("data-theme") !== resolved) {
+      root.setAttribute("data-theme-switching", "true");
+      root.setAttribute("data-theme", resolved);
+      root.style.colorScheme = resolved;
+      if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => {
+            root.removeAttribute("data-theme-switching");
+          });
+        });
+      } else {
+        root.removeAttribute("data-theme-switching");
+      }
+    } else {
+      root.setAttribute("data-theme", resolved);
+      root.style.colorScheme = resolved;
+    }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
       meta.setAttribute("content", resolved === "dark" ? "#000000" : "#ffffff");

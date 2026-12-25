@@ -1541,7 +1541,7 @@ html[data-theme="dark"] .landing-page .lh-root {
   .pv2-btn-primary,
   .cc-button-primary,
   button[class*="primary"]:not(.btn-ghost):not(.wb-button-ghost):not(.button-secondary):not(.button-ghost)
-) {
+):not(:disabled) {
   background-color: var(--brand-blue) !important;
   border-color: var(--brand-blue) !important;
   color: var(--brand-blue-ink) !important;
@@ -1555,7 +1555,7 @@ html[data-theme="dark"] .landing-page .lh-root {
   .pv2-btn-primary,
   .cc-button-primary,
   button[class*="primary"]:not(.btn-ghost):not(.wb-button-ghost):not(.button-secondary):not(.button-ghost)
-) :is(span, svg, strong) {
+):not(:disabled) :is(span, svg, strong) {
   color: var(--brand-blue-ink) !important;
 }
 
@@ -2097,4 +2097,36 @@ body:has(.lrs-call-grid, [aria-modal="true"], .cc-profile-chat) .cc-profile-toas
   .workbench-bottom-bar {
     padding-bottom: max(6px, env(safe-area-inset-bottom, 0px));
   }
+}
+
+/* Cold-load RouteFallback & crisp single-frame theme switching */
+.route-fallback {
+  min-height: 100dvh;
+  padding: 24px;
+  background: #ffffff;
+  box-sizing: border-box;
+}
+.route-fallback-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  display: grid;
+  gap: 16px;
+}
+.route-fallback-block {
+  background: #f3f5f9;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 16px;
+}
+[data-theme="dark"] .route-fallback {
+  background: #0b0e14;
+}
+[data-theme="dark"] .route-fallback-block {
+  background: #161b24;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme-switching] *,
+html[data-theme-switching] *::before,
+html[data-theme-switching] *::after {
+  transition: none !important;
 }

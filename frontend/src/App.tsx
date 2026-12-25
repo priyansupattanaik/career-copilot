@@ -169,45 +169,11 @@ const SettingsWorkspace = lazy(() =>
 
 function RouteFallback({ label = "Loading…" }: { label?: string }) {
   return (
-    <main
-      role="status"
-      aria-live="polite"
-      aria-label={label}
-      style={{
-        minHeight: "100dvh",
-        padding: "24px",
-        background: "var(--canvas, #ffffff)",
-        boxSizing: "border-box",
-      }}
-    >
-      <div style={{ maxWidth: "960px", margin: "0 auto", display: "grid", gap: "16px" }}>
-        <div
-          style={{
-            height: "32px",
-            width: "min(240px, 60%)",
-            borderRadius: "10px",
-            background: "var(--sheet, #f3f5f9)",
-            border: "1px solid var(--hairline, rgba(15, 23, 42, 0.08))",
-          }}
-        />
-        <div
-          style={{
-            height: "120px",
-            width: "100%",
-            borderRadius: "16px",
-            background: "var(--sheet, #f3f5f9)",
-            border: "1px solid var(--hairline, rgba(15, 23, 42, 0.08))",
-          }}
-        />
-        <div
-          style={{
-            height: "84px",
-            width: "100%",
-            borderRadius: "16px",
-            background: "var(--sheet, #f3f5f9)",
-            border: "1px solid var(--hairline, rgba(15, 23, 42, 0.08))",
-          }}
-        />
+    <main className="route-fallback" role="status" aria-live="polite" aria-label={label}>
+      <div className="route-fallback-inner">
+        <div className="route-fallback-block" style={{ height: "32px", width: "min(240px, 60%)", borderRadius: "10px" }} />
+        <div className="route-fallback-block" style={{ height: "120px", width: "100%" }} />
+        <div className="route-fallback-block" style={{ height: "84px", width: "100%" }} />
       </div>
     </main>
   );

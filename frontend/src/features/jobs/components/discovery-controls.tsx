@@ -284,7 +284,10 @@ export function SearchProfileForm({ session, onSaved }: { session: string; onSav
 
   return (
     <details className="jobs-preferences">
-      <summary>Job search profile</summary>
+      <summary className="jobs-pref-summary">
+        <span>Job search profile</span>
+        <CopilotIcon name="expand" size={16} className="jobs-pref-chevron" />
+      </summary>
       <p className="jobs-pref-note">
         Built from your active confirmed resume and preferences. Sources receive only titles, skills, experience level and location — never resume text or contact details.
         {value?.resume_used === false ? " No confirmed resume was found, so preferences were used." : ""}

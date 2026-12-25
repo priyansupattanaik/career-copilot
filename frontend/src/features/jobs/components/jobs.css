@@ -192,6 +192,23 @@
   font-weight: 500;
   cursor: pointer;
 }
+.jobs-preferences summary.jobs-pref-summary {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+}
+.jobs-preferences summary.jobs-pref-summary::-webkit-details-marker {
+  display: none;
+}
+.jobs-pref-chevron {
+  transition: transform 150ms linear;
+  flex-shrink: 0;
+}
+.jobs-preferences[open] .jobs-pref-chevron {
+  transform: rotate(180deg);
+}
 .jobs-active-chips {
   display: flex;
   flex-wrap: wrap;
