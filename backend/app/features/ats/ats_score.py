@@ -81,7 +81,19 @@ ALIAS_GROUPS: dict[str, tuple[str, ...]] = {
     "deep learning": ("deep learning", "neural networks"),
     "natural language processing": ("nlp", "natural language processing"),
     "artificial intelligence": ("artificial intelligence", "ai"),
-    "ci/cd": ("ci/cd", "ci cd", "continuous integration", "continuous delivery", "ci/cd pipelines", "ci/cd pipeline"),
+    "ci/cd": (
+        "ci/cd",
+        "ci cd",
+        "continuous integration",
+        "continuous delivery",
+        "ci/cd pipelines",
+        "ci/cd pipeline",
+        "jenkins",
+        "github actions",
+        "gitlab ci",
+        "circleci",
+        "jenkins pipeline",
+    ),
     ".net": (".net", "dotnet", "dot net", "asp.net"),
     "c++": ("c++", "cpp"),
     "c#": ("c#", "csharp", "c sharp"),
@@ -713,10 +725,10 @@ _CLAUSE_BOUNDARIES = (". ", "! ", "? ", "; ", " \u2022 ")
 _STRENGTH_RANK = {"strong": 2, "partial": 1, "missing": 0}
 
 # v8 evidence-context contract.
-# Strength follows the specificity of the candidate's claim, not the section
-# that contains it. A bare skills-list entry is self-reported evidence (partial).
-# An affirmative claim of implementation, application or professional use is
-# strong in any section.
+# A bare skills-list entry is self-reported evidence (partial). An affirmative
+# claim is strong in any section. When strengths tie, prefer the section that
+# is harder to fake: experience > projects > summary > skills > education.
+# An affirmative experience mention is strong even without a leading action verb.
 _COORDINATOR_RE = re.compile(
     r"(?i)\s*(?:[,;]\s*|\s+(?:but|however|although|though|whereas|yet|instead)\s+)"
 )
@@ -972,6 +984,28 @@ def _occurrences(normalized_line: str, aliases: tuple[str, ...]) -> list[tuple[i
     return chosen
 
 
+def _section_credibility(section: str) -> int:
+    """Higher is better evidence. Unknown sections stay below education."""
+    slug = re.sub(r"[^a-z0-9]+", " ", (section or "").casefold()).strip()
+    if not slug:
+        return 0
+    if re.search(r"\b(?:experience|employment|internships?)\b", slug) or slug in {
+        "work",
+        "work history",
+        "history",
+    }:
+        return 5
+    if re.search(r"\bprojects?\b", slug):
+        return 4
+    if re.search(r"\b(?:summary|profile|objective)\b", slug):
+        return 3
+    if re.search(r"\b(?:skills?|technologies|tools)\b", slug):
+        return 2
+    if re.search(r"\b(?:education|academic)\b", slug):
+        return 1
+    return 0
+
+
 def _find_match(
     term: str,
     lines: list[tuple[str, str]],
@@ -980,14 +1014,16 @@ def _find_match(
     """Return the strongest supported match across every occurrence.
 
     Every occurrence of the requirement is evaluated, because an early negated
-    or deferred mention must not hide a later affirmative claim. Strength comes
-    from the claim in the matching segment, not from the section heading.
+    or deferred mention must not hide a later affirmative claim. Equal strengths
+    keep the highest-credibility section, and an affirmative experience mention
+    counts as a strong match.
     """
     normalized_aliases = tuple(_normalize(alias) for alias in _aliases(term) if _normalize(alias))
     if not normalized_aliases:
         return None, None, "missing", None
     stuffed = stuffed or set()
     best: tuple[str | None, str | None, str, str | None] = (None, None, "missing", None)
+    best_rank = (-1, -1)
     for line, section in lines:
         normalized_line = _match_text(line)
         if not normalized_line:
@@ -1021,10 +1057,20 @@ def _find_match(
                             break
                     if _is_strong_claim(clause[c_start:c_end]):
                         strength = "strong"
-            if _STRENGTH_RANK[strength] > _STRENGTH_RANK[best[2]]:
+            if (
+                strength == "partial"
+                and _section_credibility(section) >= 5
+                and not (
+                    AMBIGUOUS_RE.search(seg_text)
+                    or ATTRIBUTED_RE.search(seg_text)
+                    or COURSEWORK_RE.search(seg_text)
+                )
+            ):
+                strength = "strong"
+            rank = (_STRENGTH_RANK[strength], _section_credibility(section))
+            if rank > best_rank:
                 best = (line, section, strength, matched_alias)
-        if best[2] == "strong":
-            break
+                best_rank = rank
     return best
 
 

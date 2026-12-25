@@ -132,6 +132,34 @@ ACTION = re.compile(
     r"(added|integrated|built|developed|delivered|designed|led|launched|implemented|reduced|increased|improved|optimized|created|managed|scaled|automated|deployed|architected|saved|drove|shipped)\b",
     re.I,
 )
+_EXPLICIT_BULLET_RE = re.compile(r"(?:[-–—•●▪*►▸]|\d+[.)])\s*(.+)")
+_ROLE_TITLE_RE = re.compile(
+    r"(?i)^(?=.{0,90}$)(?:[\w.&+/#-]+\s+){0,8}"
+    r"(?:engineer|developer|intern|manager|scientist|analyst|consultant|architect|director|lead|officer)\b"
+    r"(?:\s*(?:[,|@]|at)\s*.*)?$"
+)
+
+
+def _work_or_project(section: str) -> tuple[bool, bool]:
+    key = section.replace("_", " ")
+    job = key in {"work", "history", "employment", "experience", "internship", "internships"} or key.endswith(
+        " experience"
+    )
+    project = key.startswith("project")
+    return job, project
+
+
+def _fallback_accomplishment(line: str) -> bool:
+    """PDF text that lost its bullet glyph but still reads as an accomplishment."""
+    if len(line.split()) < 6:
+        return False
+    if SPAN.search(line) or HEADINGS.fullmatch(line.rstrip(":").strip()):
+        return False
+    if _ROLE_TITLE_RE.match(line):
+        return False
+    if re.search(r"[|–—]", line) and not ACTION.search(line):
+        return False
+    return True
 
 
 def impact(bullets):
@@ -168,6 +196,8 @@ def impact(bullets):
 
 def measure(text, jd, evidence, confirmed_lines):
     work, bullets, headings = [], [], set()
+    fallback: list[str] = []
+    explicit_bullets = 0
     section = ""
     rows = confirmed_lines or [(line, None) for line in text.splitlines()]
     for index, (raw, owner) in enumerate(rows):
@@ -180,16 +210,18 @@ def measure(text, jd, evidence, confirmed_lines):
             section = heading[1].lower()
             headings.add(section)
             continue
-        job = section in ("work", "history", "employment", "experience", "internship", "internships")
+        job, project = _work_or_project(section)
         if job:
             work.append(line)
-        if job or section.startswith("project"):
-            bullet = re.match(r"(?:[-–—•●▪*►]|\d+[.)])\s*(.+)", line)
+        if job or project:
+            bullet = _EXPLICIT_BULLET_RE.match(line)
             if bullet:
                 bullets.append(bullet[1])
+                explicit_bullets += 1
             elif line and not SPAN.search(line):
                 # PDF readers may emit the marker after the first line of a wrapped bullet.
                 detached = index + 1 < len(rows) and rows[index + 1][0].strip() in {"•", "▪", "●"}
+                consumed = False
                 if (
                     detached
                     or ACTION.match(line)
@@ -198,6 +230,15 @@ def measure(text, jd, evidence, confirmed_lines):
                     bullets.append(line)
                 elif bullets and (line[0].islower() or line[0].isdigit()) and not bullets[-1].endswith("."):
                     bullets[-1] += " " + line
+                    consumed = True
+                if not consumed and _fallback_accomplishment(line):
+                    fallback.append(line)
+    if explicit_bullets < 3:
+        seen = {item.strip() for item in bullets}
+        for line in fallback:
+            if line not in seen:
+                bullets.append(line)
+                seen.add(line)
     words = len(text.split())
     checks = dict(
         has_email=bool(re.search(r"\S+@\S+\.\w+", text)),

@@ -26,6 +26,24 @@ def utc_now() -> str:
     return datetime.now(UTC).isoformat()
 
 
+def _title_from_upload_filename(filename: str | None, profile_name: str) -> str:
+    """Name an uploaded resume from its file, not the signed-in account."""
+    name = (filename or "").replace("\\", "/").rsplit("/", 1)[-1]
+    stem = name
+    for ext in (".pdf", ".docx", ".txt"):
+        if stem.lower().endswith(ext):
+            stem = stem[: -len(ext)]
+            break
+    cleaned = " ".join(stem.replace("_", " ").replace("-", " ").split())
+    if not cleaned or cleaned.casefold() in {"document", "resume"}:
+        if profile_name:
+            return f"{profile_name} Resume"[:200]
+        return infer_resume_title(filename)
+    if cleaned.islower():
+        cleaned = cleaned.title()
+    return cleaned[:200]
+
+
 async def _extract_resume_content(
     content: bytes, filename: str, declared_mime: str | None, settings: Settings
 ) -> tuple[str, dict[str, Any]]:
@@ -467,10 +485,8 @@ async def _store_uploaded_resume(
         profile_name = ""
     if (title or "").strip():
         resume_title = title.strip()[:200]
-    elif profile_name:
-        resume_title = f"{profile_name} Resume"[:200]
     else:
-        resume_title = infer_resume_title(file.filename)
+        resume_title = _title_from_upload_filename(file.filename, profile_name)
     has_existing = bool(
         client.table("resumes")
         .select("id")

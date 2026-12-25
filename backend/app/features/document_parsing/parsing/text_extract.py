@@ -25,6 +25,9 @@ MIN_DOCX_TEXT_CHARS = 80
 
 _PUA_RE = re.compile(r"[\ue000-\uf8ff\U000f0000-\U000ffffd\U00100000-\U0010fffd]+")
 _CID_PLACEHOLDER_RE = re.compile(r"\(cid:\d+\)", re.IGNORECASE)
+# PDF icon fonts leak as "/g♀be", "/♀nedn", "/♀r" and bare FontAwesome commands.
+_ICON_LIGATURE_RE = re.compile(r"/\S*[♀♂●▪◆★☆►▸]+\S*")
+_FA_TOKEN_RE = re.compile(r"(?:^|\s)/(?:gtb|gbe|nedn|fa[a-z]+)\b", re.IGNORECASE)
 
 
 def _normalize_extracted_text(text: str) -> str:
@@ -32,6 +35,8 @@ def _normalize_extracted_text(text: str) -> str:
     text = text.replace("\u00ad", "").replace("\ufeff", "")
     text = _CID_PLACEHOLDER_RE.sub(" ", text)
     text = _PUA_RE.sub(" ", text)
+    text = _ICON_LIGATURE_RE.sub(" ", text)
+    text = _FA_TOKEN_RE.sub(" ", text)
     lines: list[str] = []
     for raw in text.split("\n"):
         line = re.sub(r"[ \t]+", " ", raw).strip()

@@ -66,6 +66,11 @@ HEADING_ALIASES: dict[str, frozenset[str]] = {
             "work_history",
             "career_history",
             "research_experience",
+            "work_and_research_experience",
+            "research_and_work_experience",
+            "professional_and_research_experience",
+            "industry_and_research_experience",
+            "employment_and_research_experience",
             "internships",
             "internship",
         }
@@ -161,7 +166,7 @@ HEADING_ALIASES: dict[str, frozenset[str]] = {
     "links": frozenset({"links", "profiles", "online_profiles", "embedded_links"}),
 }
 
-_MAX_HEADING_CHARS = 40
+_MAX_HEADING_CHARS = 45
 _MAX_HEADING_WORDS = 4
 _MAX_CUSTOM_SINGLE_WORD_LEN = 18
 _ISBN_RE = re.compile(r"\bisbn\b|isbn[-\s:]*\d", re.I)
@@ -272,6 +277,18 @@ def _slug_key(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", (value or "").casefold()).strip("_")
 
 
+def _compact_alpha(value: str) -> str:
+    return re.sub(r"[^a-z]", "", (value or "").lower())
+
+
+# Kerning-split PDF headings ("Educa Tion", "A W ARDS") compare equal once
+# spaces and punctuation are removed. First alias wins if two compact forms collide.
+_ALIAS_COMPACT: dict[str, str] = {}
+for _canonical_name, _aliases in HEADING_ALIASES.items():
+    for _alias in (_canonical_name, *_aliases):
+        _ALIAS_COMPACT.setdefault(_compact_alpha(_alias), _canonical_name)
+
+
 def canonical_section_key(value: str) -> str:
     raw = (value or "").strip().casefold()
     slug = _slug_key(raw)
@@ -280,6 +297,12 @@ def canonical_section_key(value: str) -> str:
             return canonical
         if raw in aliases or slug in aliases:
             return canonical
+    candidate = (value or "").strip()
+    # Only short heading-like lines. A sentence must not collapse into a section name.
+    if candidate and len(candidate) <= 45 and not candidate.endswith("."):
+        mapped = _ALIAS_COMPACT.get(_compact_alpha(candidate))
+        if mapped:
+            return mapped
     return slug or raw
 
 

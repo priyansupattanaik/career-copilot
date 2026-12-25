@@ -1463,6 +1463,17 @@
   background: var(--surface-soft);
 }
 
+[data-theme="dark"] .ra-page .ra-loading,
+[data-theme="dark"] .ra-loading {
+  color: #e5e7eb;
+}
+
+[data-theme="dark"] .ra-page .ra-loading :is(.book-loader__label, .book-loader__label strong, .ra-scanning),
+[data-theme="dark"] .ra-loading :is(.book-loader__label, .book-loader__label strong, .ra-scanning) {
+  color: #f3f4f6;
+  opacity: 1;
+}
+
 /* --------------------------------------------------------------------------
    Responsive
    -------------------------------------------------------------------------- */
