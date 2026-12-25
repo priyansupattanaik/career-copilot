@@ -21,8 +21,54 @@ type DescriptionBlock =
   | { kind: "list"; items: string[] };
 
 const SECTION_HEADER_RE = /^(?:about(?:\s+the)?\s+(?:role|company|team|us|job|position)|responsibilities|key\s+responsibilities|what\s+you(?:'ll|\s+will)\s+do|requirements|minimum\s+qualifications|preferred\s+qualifications|qualifications|skills(?:\s+required)?|nice\s+to\s+have|benefits(?:\s+&\s+perks)?|compensation|education|experience|how\s+to\s+apply)\s*:\s*/i;
+const INLINE_TITLE_HEADING_RE = /^(About\s+(?:the\s+(?:role|company|team|us|job|position)|[A-Z][A-Za-z0-9&'-]+(?:\s+(?!At\b|In\b|On\b|We\b|Our\b|The\b|For\b|With\b|As\b|To\b)[A-Z][A-Za-z0-9&'-]+){0,2})|Responsibilities|Key\s+Responsibilities|What\s+you(?:'ll|\s+will)\s+do|Requirements|Minimum\s+Qualifications|Preferred\s+Qualifications|Qualifications|Benefits(?:\s+&\s+Perks)?|Compensation)\s+(?=[A-Z])/;
 const STANDALONE_HEADER_RE = /^[A-Z][A-Za-z0-9 &/'()-]{1,48}:$/;
 const BULLET_LINE_RE = /^(?:[•▪◦‣⁃]|[-*–])\s+(.+)$/;
+const ABBREVIATION_END_RE = /(?:^|[\s(])(?:e\.g|i\.e|inc|ltd|u\.s|u\.k|dr|sr|jr|mr|mrs|ms|prof|vs|etc|co|corp|no|fig|approx|est|[A-Z])\.$/i;
+const DOMAIN_TECH_END_RE = /(?:[A-Za-z0-9-]+\.(?:js|ts|jsx|tsx|py|com|io|ai|org|net))$/i;
+
+function splitLongWallOfText(text: string): string[] {
+  if (text.length <= 500) return [text];
+
+  const sentences: string[] = [];
+  let start = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch !== "." && ch !== "!" && ch !== "?") continue;
+    const next = text.slice(i + 1);
+    const spaceMatch = /^\s+(?=[A-Z"'(])/.exec(next);
+    if (!spaceMatch) continue;
+
+    const candidate = text.slice(start, i + 1);
+    if (ch === "." && (ABBREVIATION_END_RE.test(candidate) || DOMAIN_TECH_END_RE.test(candidate))) {
+      continue;
+    }
+    sentences.push(candidate.trim());
+    start = i + 1 + spaceMatch[0].length;
+    i = start - 1;
+  }
+
+  const tail = text.slice(start).trim();
+  if (tail) sentences.push(tail);
+  if (sentences.length <= 2) return [text];
+
+  const paragraphs: string[] = [];
+  let bucket: string[] = [];
+  let bucketLen = 0;
+  for (const sentence of sentences) {
+    bucket.push(sentence);
+    bucketLen += sentence.length;
+    if (bucket.length >= 3 || (bucket.length >= 2 && bucketLen >= 260)) {
+      paragraphs.push(bucket.join(" "));
+      bucket = [];
+      bucketLen = 0;
+    }
+  }
+  if (bucket.length) {
+    paragraphs.push(bucket.join(" "));
+  }
+  return paragraphs;
+}
 
 function cleanDescriptionText(raw?: string | null): string {
   if (!raw) return "";
@@ -49,7 +95,7 @@ function formatJobDescription(raw?: string | null): DescriptionBlock[] {
   // Normalize inline bullets and inline section headers into line breaks.
   const expanded = text
     .replace(/\s+[•▪◦]\s+/g, "\n• ")
-    .replace(/([.!?])\s+(?=(?:Responsibilities|Requirements|Qualifications|Benefits|Skills|What you(?:'ll| will) do|About the role|Preferred Qualifications|Minimum Qualifications)\s*:)/gi, "$1\n\n");
+    .replace(/([.!?])\s+(?=(?:Responsibilities|Key\s+Responsibilities|Requirements|Minimum\s+Qualifications|Preferred\s+Qualifications|Qualifications|Benefits(?:\s+&\s+Perks)?|Skills|What\s+you(?:'ll|\s+will)\s+do|About\s+(?:the\s+(?:role|company|team|us)|[A-Z][A-Za-z0-9&'-]+))\s*(?::|(?=[A-Z])))/gi, "$1\n\n");
 
   const blocks: DescriptionBlock[] = [];
   let listItems: string[] = [];
@@ -63,7 +109,10 @@ function formatJobDescription(raw?: string | null): DescriptionBlock[] {
   };
   const flushParagraph = () => {
     if (paragraphLines.length) {
-      blocks.push({ kind: "paragraph", text: paragraphLines.join(" ") });
+      const joined = paragraphLines.join(" ");
+      for (const chunk of splitLongWallOfText(joined)) {
+        blocks.push({ kind: "paragraph", text: chunk });
+      }
       paragraphLines = [];
     }
   };
@@ -95,6 +144,16 @@ function formatJobDescription(raw?: string | null): DescriptionBlock[] {
         if (restBullet) listItems.push(restBullet[1].trim());
         else paragraphLines.push(rest);
       }
+      continue;
+    }
+
+    const titleHeaderMatch = INLINE_TITLE_HEADING_RE.exec(line);
+    if (titleHeaderMatch) {
+      flushList();
+      flushParagraph();
+      blocks.push({ kind: "heading", text: titleHeaderMatch[1].trim() });
+      const rest = line.slice(titleHeaderMatch[1].length).trim();
+      if (rest) paragraphLines.push(rest);
       continue;
     }
 

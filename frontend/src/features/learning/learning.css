@@ -702,10 +702,15 @@
   color: var(--brand-blue-ink);
   border-color: transparent;
 }
-.lp-page.lp-home .lp-modes > button.wb-button[aria-pressed="true"] .lp-mode-badge {
+.workspace .lp-page.lp-home .lp-modes > button.wb-button[aria-pressed="true"] .lp-mode-badge {
   background: var(--brand-blue-ink);
-  color: var(--brand-blue);
+  color: var(--brand-blue) !important;
   border: 1px solid color-mix(in srgb, var(--brand-blue-ink) 20%, transparent);
+}
+[data-theme="dark"] .workspace .lp-page.lp-home .lp-modes > button.wb-button[aria-pressed="true"] .lp-mode-badge {
+  background: #0D1017;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 .lp-resume-empty {
   grid-column: 1 / -1;

@@ -157,8 +157,13 @@
 }
 .jobs-filters-toggle[aria-expanded="true"] {
   border-color: var(--brand-blue);
-  background: var(--marker);
-  color: var(--brand-blue-ink);
+  background: rgba(49, 87, 255, 0.08);
+  color: var(--brand-blue);
+}
+[data-theme="dark"] .jobs-filters-toggle[aria-expanded="true"] {
+  border-color: #72C0FF;
+  background: rgba(114, 192, 255, 0.14);
+  color: #FFFFFF;
 }
 .jobs-filters-chevron {
   transition: transform 150ms linear;

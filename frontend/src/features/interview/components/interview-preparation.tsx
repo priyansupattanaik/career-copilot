@@ -198,15 +198,25 @@ export function InterviewPreparationHome() {
                 <div className="mi-field-row">
                   <label className="mi-field">
                     <span className="mi-field-label">Confirmed resume</span>
-                    <select className="mi-select" value={resumeVersionId} onChange={(event) => setResumeVersionId(event.target.value)}>
-                      {confirmedResumes.map((resume) => <option key={resume.latest_version?.id} value={resume.latest_version?.id}>{resume.title}{resume.is_active ? " (active)" : ""}</option>)}
-                    </select>
+                    <span className="mi-select-wrap">
+                      <select className="mi-select" value={resumeVersionId} onChange={(event) => setResumeVersionId(event.target.value)}>
+                        {confirmedResumes.map((resume) => <option key={resume.latest_version?.id} value={resume.latest_version?.id}>{resume.title}{resume.is_active ? " (active)" : ""}</option>)}
+                      </select>
+                      <svg className="mi-select-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </span>
                   </label>
                   <label className="mi-field">
                     <span className="mi-field-label">Confirmed job description</span>
-                    <select className="mi-select" value={jobDescriptionId} onChange={(event) => setJobDescriptionId(event.target.value)}>
-                      {confirmedJobs.map((job) => <option key={job.id} value={job.id}>{job.role_title || job.title}{job.company ? " / " + job.company : ""}</option>)}
-                    </select>
+                    <span className="mi-select-wrap">
+                      <select className="mi-select" value={jobDescriptionId} onChange={(event) => setJobDescriptionId(event.target.value)}>
+                        {confirmedJobs.map((job) => <option key={job.id} value={job.id}>{job.role_title || job.title}{job.company ? " / " + job.company : ""}</option>)}
+                      </select>
+                      <svg className="mi-select-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </span>
                   </label>
                 </div>
                 <div className="mi-card-actions">
