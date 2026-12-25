@@ -384,7 +384,8 @@
   color: var(--ink-2);
 }
 
-.mi-select {
+.mi-select,
+.workspace .mi-page .mi-field .mi-select-wrap > select.mi-select {
   appearance: none;
   -webkit-appearance: none;
   cursor: pointer;
@@ -392,7 +393,7 @@
   height: 44px;
   min-height: 44px;
   max-height: 44px;
-  line-height: 1.25;
+  line-height: 42px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
