@@ -170,11 +170,45 @@ const SettingsWorkspace = lazy(() =>
 function RouteFallback({ label = "Loading…" }: { label?: string }) {
   return (
     <main
-      className="container"
-      style={{ paddingBlock: "96px" }}
+      role="status"
       aria-live="polite"
+      aria-label={label}
+      style={{
+        minHeight: "100dvh",
+        padding: "24px",
+        background: "var(--canvas)",
+        boxSizing: "border-box",
+      }}
     >
-      {label}
+      <div style={{ maxWidth: "960px", margin: "0 auto", display: "grid", gap: "16px" }}>
+        <div
+          style={{
+            height: "32px",
+            width: "min(240px, 60%)",
+            borderRadius: "10px",
+            background: "var(--sheet)",
+            border: "1px solid var(--hairline)",
+          }}
+        />
+        <div
+          style={{
+            height: "120px",
+            width: "100%",
+            borderRadius: "16px",
+            background: "var(--sheet)",
+            border: "1px solid var(--hairline)",
+          }}
+        />
+        <div
+          style={{
+            height: "84px",
+            width: "100%",
+            borderRadius: "16px",
+            background: "var(--sheet)",
+            border: "1px solid var(--hairline)",
+          }}
+        />
+      </div>
     </main>
   );
 }

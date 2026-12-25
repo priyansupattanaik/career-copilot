@@ -589,7 +589,7 @@
   align-items: start;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1200px) {
   .mi-prep-grid {
     grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr);
   }

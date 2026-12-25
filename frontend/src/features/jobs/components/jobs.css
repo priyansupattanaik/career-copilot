@@ -685,6 +685,7 @@
 .jobs-radar-page .jobs-tools {
   gap: 22px;
   width: 100%;
+  grid-template-columns: minmax(0, 1fr);
   box-sizing: border-box;
 }
 .jobs-results {
@@ -708,6 +709,18 @@
   border-radius: 22px;
   background: linear-gradient(115deg, var(--sheet), color-mix(in srgb, var(--sheet) 90%, #b2c4ff));
 }
+@media (max-width: 640px) {
+  .workspace .jobs-radar-page,
+  .workspace .jobs-radar-page .jobs-tools,
+  .workspace .jobs-radar-page .jobs-toolbar.ui-card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    box-sizing: border-box;
+  }
+}
+
 .jobs-radar-page .jobs-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
 .jobs-radar-page .jobs-tabs button { min-height: 44px; padding: 10px 16px; border-radius: var(--radius-control, 12px); font-variant-numeric: tabular-nums; }
 .jobs-radar-page .jobs-tabs button[aria-pressed=true] { color: var(--brand-blue-ink); background: var(--brand-blue); }

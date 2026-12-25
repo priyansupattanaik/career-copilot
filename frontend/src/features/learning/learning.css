@@ -779,9 +779,11 @@
   .lp-reader .lp-masthead { flex-wrap: wrap; }
   .lp-page :is(.lp-card-box, .lp-resource, .lp-lesson-copy) { max-width: 100%; }
 }
+@media(max-width:640px) {
+  .lp-home .lp-modes { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .lp-home .lp-modes > button.wb-button { min-height: 52px; padding: 10px 12px; }
+}
 @media(max-width:600px) {
-  .lp-home .lp-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .lp-home .lp-modes > button.wb-button { min-height: 64px; padding: 8px 10px; }
   .lp-home .lp-builder { gap: 16px; padding: 12px; }
   .lp-gap-group { grid-template-columns: minmax(0,1fr); }
   .lp-home .lp-preview-panel { padding: 10px; }
