@@ -1938,10 +1938,20 @@ html[data-theme="dark"] .ra-page button.button-quiet { color:#b6bbc4; }
   color: #a3a3a3;
 }
 
-[data-theme="dark"] .ra-page .ra-ready :is(button, .wb-button):disabled {
-  background-color: #181c24;
-  border: 1px solid #2a303c;
-  color: #9ca3af;
+.workspace .ra-page .ra-ready :is(button, .wb-button):disabled,
+.workspace .ra-page .ra-ready :is(button, .wb-button):is(.wb-button-primary, [class*="primary"]):disabled:not(.wb-button-ghost):not(.button-secondary) {
+  background-color: #f1f3f5 !important;
+  border: 1px solid #d8dde6 !important;
+  color: #6b7280 !important;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+[data-theme="dark"] .workspace .ra-page .ra-ready :is(button, .wb-button):disabled,
+[data-theme="dark"] .workspace .ra-page .ra-ready :is(button, .wb-button):is(.wb-button-primary, [class*="primary"]):disabled:not(.wb-button-ghost):not(.button-secondary) {
+  background-color: #181c24 !important;
+  border: 1px solid #2a303c !important;
+  color: #9ca3af !important;
   opacity: 1;
   cursor: not-allowed;
 }

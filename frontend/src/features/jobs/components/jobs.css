@@ -37,7 +37,7 @@
   border-bottom: 1px solid var(--hairline);
 }
 .jobs-tabs > [aria-current],
-.jobs-tabs > [aria-pressed="true"] {
+.jobs-tabs > [aria-pressed="true"]:not(.jobs-tab) {
   background: var(--marker);
   color: var(--brand-blue-ink);
   border-radius: 14px;
@@ -880,7 +880,9 @@
 }
 .jobs-radar-page .jobs-tabs button.jobs-tab[aria-pressed="true"] {
   background: transparent;
+  border-color: transparent;
   color: var(--brand-blue-ink);
+  font-weight: 600;
 }
 
 /* Count chips stay content-sized. The selected-card footer must not stretch into a bar. */

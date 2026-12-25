@@ -22,6 +22,7 @@ type DescriptionBlock =
 
 const SECTION_HEADER_RE = /^(?:about(?:\s+the)?\s+(?:role|company|team|us|job|position)|responsibilities|key\s+responsibilities|what\s+you(?:'ll|\s+will)\s+do|requirements|minimum\s+qualifications|preferred\s+qualifications|qualifications|skills(?:\s+required)?|nice\s+to\s+have|benefits(?:\s+&\s+perks)?|compensation|education|experience|how\s+to\s+apply)\s*:\s*/i;
 const INLINE_TITLE_HEADING_RE = /^(About\s+(?:the\s+(?:role|company|team|us|job|position)|[A-Z][A-Za-z0-9&'-]+(?:\s+(?!At\b|In\b|On\b|We\b|Our\b|The\b|For\b|With\b|As\b|To\b)[A-Z][A-Za-z0-9&'-]+){0,2})|Responsibilities|Key\s+Responsibilities|What\s+you(?:'ll|\s+will)\s+do|Requirements|Minimum\s+Qualifications|Preferred\s+Qualifications|Qualifications|Benefits(?:\s+&\s+Perks)?|Compensation)\s+(?=[A-Z])/;
+const INLINE_ALLCAPS_HEADING_RE = /^([A-Z][A-Z0-9&'/-]{1,}(?:\s+[A-Z0-9&'/-]{2,}){1,6})\s+(?=[A-Z][a-z])/;
 const STANDALONE_HEADER_RE = /^[A-Z][A-Za-z0-9 &/'()-]{1,48}:$/;
 const BULLET_LINE_RE = /^(?:[•▪◦‣⁃]|[-*–])\s+(.+)$/;
 const ABBREVIATION_END_RE = /(?:^|[\s(])(?:e\.g|i\.e|inc|ltd|u\.s|u\.k|dr|sr|jr|mr|mrs|ms|prof|vs|etc|co|corp|no|fig|approx|est|[A-Z])\.$/i;
@@ -153,6 +154,16 @@ function formatJobDescription(raw?: string | null): DescriptionBlock[] {
       flushParagraph();
       blocks.push({ kind: "heading", text: titleHeaderMatch[1].trim() });
       const rest = line.slice(titleHeaderMatch[1].length).trim();
+      if (rest) paragraphLines.push(rest);
+      continue;
+    }
+
+    const allCapsHeaderMatch = INLINE_ALLCAPS_HEADING_RE.exec(line);
+    if (allCapsHeaderMatch) {
+      flushList();
+      flushParagraph();
+      blocks.push({ kind: "heading", text: allCapsHeaderMatch[1].trim() });
+      const rest = line.slice(allCapsHeaderMatch[1].length).trim();
       if (rest) paragraphLines.push(rest);
       continue;
     }

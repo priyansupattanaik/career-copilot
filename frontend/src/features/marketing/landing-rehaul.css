@@ -203,7 +203,10 @@ html[data-theme="dark"] .landing-page .lh-root {
   background-repeat: no-repeat;
   background-position: 0 88%;
   background-size: 0% 38%;
-  background-image: linear-gradient(var(--lr-neon), var(--lr-neon));
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--lr-neon) 18%, transparent),
+    color-mix(in srgb, var(--lr-neon) 18%, transparent)
+  );
   transition: background-size 600ms var(--lr-ease-out);
 }
 
@@ -215,6 +218,7 @@ html[data-theme="dark"] .lr-hl,
 [data-surface="stage"] .lr-hl {
   background-position: 0 100%;
   background-size: 0% 20%;
+  background-image: linear-gradient(var(--lr-neon), var(--lr-neon));
   color: #ededed;
 }
 
@@ -2258,6 +2262,9 @@ html[data-theme="dark"] .landing-page .lr-v1-panel,
   .lr-hero-grid {
     gap: 20px;
   }
+  .lr-hero-board {
+    scroll-margin-top: 96px;
+  }
   .lr-hero-board .lr-media-canvas,
   .lr-hero-board .lr-v1-sheet {
     padding: 12px;
@@ -2277,4 +2284,8 @@ html[data-theme="dark"] .landing-page .lr-v1-panel,
     padding: 6px 8px;
     font-size: 14px;
   }
+}
+
+.lr-hero-board {
+  scroll-margin-top: 96px;
 }

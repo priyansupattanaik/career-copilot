@@ -13,7 +13,7 @@ import { SPRING_SNAP } from "@/components/ui/motion-system";
 import "@/features/dashboard/dashboard.css";
 
 const READINESS_CALCULATION =
-  "A preparation summary, not a chance of being hired. Career readiness adds three parts: profile up to 20, resume up to 40, and interview up to 40. A raw assessment score is not the same as its contribution points. A confirmed resume with no match score adds 15 activity-credit points. A completed practice session with no score adds 15. A measured score replaces that credit, so a low score can lower the total. A real zero stays zero. Missing or out-of-range values stay unavailable. They are not shown as zero or as a perfect score. This total is not a hiring probability, an interview-success probability, or an ATS pass rate. Points use a 20 / 40 / 40 weighting.";
+  "A preparation summary, not hire odds. Adds profile (up to 20), resume (up to 40), and interview (up to 40). Confirmed resumes or practice sessions without a score add 15 activity points until replaced by a measured score. Real zeros stay zero; missing values stay unavailable.";
 
 const VIEW_CROSSFADE = {
   opacity: { duration: 0.18, ease: [0.16, 1, 0.3, 1] as const },
@@ -430,13 +430,14 @@ export function Dashboard() {
             <div className="dash-view-switch" role="group" aria-label="Work layout">
               <LayoutGroup id="dash-work-view">
                 {(["cards", "table"] as const).map((id) => {
-                  const active = workView === id;
+                  const active = workView === id && !collapsed.work;
                   return (
                     <button
                       key={id}
                       type="button"
                       className="tr-block-toggle dash-view-toggle"
                       aria-pressed={active}
+                      disabled={collapsed.work}
                       onClick={() => setWorkView(id)}
                     >
                       {active ? (

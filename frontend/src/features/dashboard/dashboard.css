@@ -129,6 +129,11 @@
   justify-content: center;
   overflow: hidden;
 }
+.dash-view-toggle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
 .dash-view-pill {
   position: absolute;
   inset: 0;

@@ -280,7 +280,12 @@
   transform-origin: top center;
   will-change: transform, opacity;
 }
-[data-theme="dark"] .lh-panel { box-shadow: 0 18px 44px -24px rgb(0 0 0 / 85%); }
+[data-theme="dark"] .lh-panel {
+  background: rgba(15, 18, 26, 0.96);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 18px 44px -24px rgb(0 0 0 / 85%);
+}
 .lh-panel-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .lh-panel-link { display: grid; gap: 2px; padding: 10px 12px; min-height: 44px; border-radius: 12px; color: inherit; text-decoration: none; }
 .lh-panel-link:focus-visible { background: color-mix(in srgb, var(--lh-blob-ink) 8%, transparent); text-decoration: none; }
