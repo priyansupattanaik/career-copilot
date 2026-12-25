@@ -84,7 +84,7 @@ def skills(evidence):
     return pillar(40, earned / possible if possible else 0, total_requirements=len(evidence), **counts)
 
 
-MONTH = r"(?:(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+)?((?:19|20)\d{2})"
+MONTH = r"(?:(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*(?:\.\s*|\s+))?((?:19|20)\d{2})"
 SPAN = re.compile(rf"\b{MONTH}\s*(?:[-–—]|to)\s*(?:{MONTH}|present|current|now)\b", re.I)
 HEADINGS = re.compile(
     r"(?:(?:professional|relevant|technical|personal|selected|core|work|employment|career)\s+)*(experience|employment|history|work|internships?|projects?|skills|education|certifications?|summary|awards|languages|activities|interests|publications|volunteering)",
@@ -214,8 +214,15 @@ def measure(text, jd, evidence, confirmed_lines):
         if job:
             work.append(line)
         if job or project:
+            if re.fullmatch(r"\d{1,2}", line):
+                continue
+            prev_line = rows[index - 1][0].strip() if index > 0 else ""
+            split_bullet = re.match(r"^\.\s*(.+)", line) if re.fullmatch(r"\d{1,2}", prev_line) else None
             bullet = _EXPLICIT_BULLET_RE.match(line)
-            if bullet:
+            if split_bullet:
+                bullets.append(split_bullet[1])
+                explicit_bullets += 1
+            elif bullet:
                 bullets.append(bullet[1])
                 explicit_bullets += 1
             elif line and not SPAN.search(line):

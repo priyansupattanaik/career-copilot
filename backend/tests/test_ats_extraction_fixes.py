@@ -94,3 +94,45 @@ Docker, Git, and Jenkins are part of the production platform for this team.
         item = found[term]
         assert item.match_strength == "strong", term
         assert item.resume_section == "experience"
+
+
+def test_dot_separated_dates_without_spaces_measure_experience_accurately() -> None:
+    from app.features.ats.nvidia_ats_engine import experience
+
+    lines = [
+        "Senior Research Engineer — Lab A | Sep.2021 - Present",
+        "Software Engineer — Company B | Jul.2020 - Sep.2021",
+        "Research Assistant — Institute C | May.2013 - Apr.2018",
+    ]
+    result = experience(lines, "")
+    sigs = result["signals"]
+    assert sigs["dated_roles"] == 3
+    assert sigs["experience_years"] >= 9.5
+
+
+def test_intact_and_pdf_split_numbered_bullets_score_impact() -> None:
+    from app.features.ats.nvidia_ats_engine import measure
+
+    class _Kw:
+        evidence = []
+
+    text = "\n".join(
+        [
+            "Experience",
+            "Senior Engineer — Acme | Sep.2021 - Present",
+            "1. Built distributed caching layer reducing p99 latency by 40%.",
+            "2. Reduced cloud compute spend by 25% across 12 services.",
+            "Projects",
+            "1",
+            ". Developed automated CI/CD pipeline serving 50,000+ daily requests.",
+            "2",
+            ". Reduced deployment rollback time by 60% using canary checks.",
+        ]
+    )
+    pillars = measure(text, "", _Kw().evidence, None)
+    impact_pillar = pillars["impact_bullet_quality"]
+    sigs = impact_pillar["signals"]
+    assert sigs["bullets_analyzed"] == 4
+    assert sigs["strong_verb_bullets"] >= 4
+    assert sigs["quantified_bullets"] >= 4
+    assert impact_pillar["score"] > 0
