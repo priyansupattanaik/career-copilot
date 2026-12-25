@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.agents.providers.nvidia_client import NvidiaClient
 from app.core.errors import ApiError
+from app.features.document_parsing.parsing.sections import match_section_heading
 
 ATS_V2_VERSION = "ats-4pillar-nvidia-v1"
 
@@ -153,7 +154,7 @@ def _fallback_accomplishment(line: str) -> bool:
     """PDF text that lost its bullet glyph but still reads as an accomplishment."""
     if len(line.split()) < 6:
         return False
-    if SPAN.search(line) or HEADINGS.fullmatch(line.rstrip(":").strip()):
+    if SPAN.search(line) or HEADINGS.fullmatch(line.rstrip(":").strip()) or match_section_heading(line):
         return False
     if _ROLE_TITLE_RE.match(line):
         return False
@@ -205,11 +206,15 @@ def measure(text, jd, evidence, confirmed_lines):
             section = owner.lower().replace("_", " ")
             headings.add(section)
         line = raw.strip()
-        heading = HEADINGS.fullmatch(line.rstrip(":").strip())
-        if heading and not owner:
-            section = heading[1].lower()
-            headings.add(section)
-            continue
+        if not owner:
+            matched_heading = match_section_heading(line)
+            if not matched_heading:
+                heading = HEADINGS.fullmatch(line.rstrip(":").strip())
+                matched_heading = heading[1].lower() if heading else None
+            if matched_heading:
+                section = matched_heading.lower().replace("_", " ")
+                headings.add(section)
+                continue
         job, project = _work_or_project(section)
         if job:
             work.append(line)

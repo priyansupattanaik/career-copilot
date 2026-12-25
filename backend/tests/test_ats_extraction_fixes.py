@@ -136,3 +136,23 @@ def test_intact_and_pdf_split_numbered_bullets_score_impact() -> None:
     assert sigs["strong_verb_bullets"] >= 4
     assert sigs["quantified_bullets"] >= 4
     assert impact_pillar["score"] > 0
+
+
+def test_measure_reuses_section_heading_matcher_for_compound_experience_header() -> None:
+    from app.features.ats.nvidia_ats_engine import measure
+
+    resume = "\n".join(
+        [
+            "Priyansu Pattanaik",
+            "Work and Research Experience",
+            "Senior Research Engineer — Acme | Sep.2021 - Present",
+            "1. Built distributed caching layer reducing p99 latency by 40%.",
+            "2. Led migration of 12 microservices to FastAPI and PostgreSQL.",
+        ]
+    )
+    pillars = measure(resume, "Python FastAPI engineer with 2+ years experience", [], None)
+    assert pillars["ats_parseability"]["signals"]["has_experience"] is True
+    assert pillars["experience_seniority"]["signals"]["dated_roles"] >= 1
+    assert pillars["experience_seniority"]["score"] > 0
+    assert pillars["impact_bullet_quality"]["signals"]["bullets_analyzed"] >= 1
+    assert pillars["impact_bullet_quality"]["score"] > 0
