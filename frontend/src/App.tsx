@@ -176,7 +176,7 @@ function RouteFallback({ label = "Loading…" }: { label?: string }) {
       style={{
         minHeight: "100dvh",
         padding: "24px",
-        background: "var(--canvas)",
+        background: "var(--canvas, #ffffff)",
         boxSizing: "border-box",
       }}
     >
@@ -186,8 +186,8 @@ function RouteFallback({ label = "Loading…" }: { label?: string }) {
             height: "32px",
             width: "min(240px, 60%)",
             borderRadius: "10px",
-            background: "var(--sheet)",
-            border: "1px solid var(--hairline)",
+            background: "var(--sheet, #f3f5f9)",
+            border: "1px solid var(--hairline, rgba(15, 23, 42, 0.08))",
           }}
         />
         <div
@@ -195,8 +195,8 @@ function RouteFallback({ label = "Loading…" }: { label?: string }) {
             height: "120px",
             width: "100%",
             borderRadius: "16px",
-            background: "var(--sheet)",
-            border: "1px solid var(--hairline)",
+            background: "var(--sheet, #f3f5f9)",
+            border: "1px solid var(--hairline, rgba(15, 23, 42, 0.08))",
           }}
         />
         <div
@@ -204,8 +204,8 @@ function RouteFallback({ label = "Loading…" }: { label?: string }) {
             height: "84px",
             width: "100%",
             borderRadius: "16px",
-            background: "var(--sheet)",
-            border: "1px solid var(--hairline)",
+            background: "var(--sheet, #f3f5f9)",
+            border: "1px solid var(--hairline, rgba(15, 23, 42, 0.08))",
           }}
         />
       </div>
