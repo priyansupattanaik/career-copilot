@@ -7,21 +7,29 @@ import "./info-tip.css";
 const VIEWPORT_MARGIN = 12;
 const PANEL_GAP = 6;
 
-export function InfoTip({ label, content }: { label: string; content: React.ReactNode }): JSX.Element {
+export function InfoTip({
+  label,
+  content,
+  preferPlacement = "below",
+}: {
+  label: string;
+  content: React.ReactNode;
+  preferPlacement?: "above" | "below";
+}): JSX.Element {
   const panelId = useId();
   const rootRef = useRef<HTMLSpanElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [place, setPlace] = useState<"below" | "above">("below");
+  const [place, setPlace] = useState<"below" | "above">(preferPlacement);
   const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
   const [frame, setFrame] = useState(0);
 
   useEffect(() => {
     if (open) return;
-    setPlace("below");
+    setPlace(preferPlacement);
     setCoords(null);
-  }, [open]);
+  }, [open, preferPlacement]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -37,7 +45,13 @@ export function InfoTip({ label, content }: { label: string; content: React.Reac
     const spaceBelow = vh - buttonBox.bottom - VIEWPORT_MARGIN;
     const spaceAbove = buttonBox.top - VIEWPORT_MARGIN;
     const nextPlace: "below" | "above" =
-      spaceBelow < panelBox.height + PANEL_GAP && spaceAbove > spaceBelow ? "above" : "below";
+      preferPlacement === "above"
+        ? spaceAbove >= panelBox.height + PANEL_GAP
+          ? "above"
+          : "below"
+        : spaceBelow < panelBox.height + PANEL_GAP && spaceAbove > spaceBelow
+          ? "above"
+          : "below";
 
     const rawTop =
       nextPlace === "above"
@@ -53,7 +67,7 @@ export function InfoTip({ label, content }: { label: string; content: React.Reac
 
     setPlace((prev) => (prev === nextPlace ? prev : nextPlace));
     setCoords((prev) => (prev && prev.top === top && prev.left === left ? prev : { top, left }));
-  }, [open, content, frame]);
+  }, [open, content, frame, preferPlacement]);
 
   useEffect(() => {
     if (!open) return;

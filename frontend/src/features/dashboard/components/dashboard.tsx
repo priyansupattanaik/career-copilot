@@ -420,7 +420,7 @@ export function Dashboard() {
             />
             <div className="dash-readiness-caption">
               <small>Prep index · not hire odds</small>
-              <InfoTip label="How readiness is calculated" content={READINESS_CALCULATION} />
+              <InfoTip label="How readiness is calculated" content={READINESS_CALCULATION} preferPlacement="above" />
             </div>
           </> : <p>{view.readiness.status === "unavailable" ? view.readiness.reason : "Unavailable"}</p>}
         </aside>
